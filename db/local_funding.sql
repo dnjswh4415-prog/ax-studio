@@ -1,0 +1,701 @@
+-- MySQL dump 10.13  Distrib 8.0.44, for Win64 (x86_64)
+--
+-- Host: 127.0.0.1    Database: local_funding
+-- ------------------------------------------------------
+-- Server version	8.0.44
+
+/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
+/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
+/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
+/*!50503 SET NAMES utf8mb4 */;
+/*!40103 SET @OLD_TIME_ZONE=@@TIME_ZONE */;
+/*!40103 SET TIME_ZONE='+00:00' */;
+/*!40014 SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0 */;
+/*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
+/*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
+/*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
+
+--
+-- Current Database: `local_funding`
+--
+
+CREATE DATABASE /*!32312 IF NOT EXISTS*/ `local_funding` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci */ /*!80016 DEFAULT ENCRYPTION='N' */;
+
+USE `local_funding`;
+
+--
+-- Table structure for table `ax_artifacts`
+--
+
+DROP TABLE IF EXISTS `ax_artifacts`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `ax_artifacts` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `ax_project_id` bigint NOT NULL,
+  `user_id` bigint NOT NULL,
+  `artifact_type` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `title` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `content` longtext COLLATE utf8mb4_unicode_ci,
+  `file_url` varchar(2048) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `status` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'SAVED',
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  KEY `idx_ax_artifacts_project` (`ax_project_id`),
+  KEY `fk_ax_artifacts_user` (`user_id`),
+  CONSTRAINT `fk_ax_artifacts_project` FOREIGN KEY (`ax_project_id`) REFERENCES `ax_projects` (`id`),
+  CONSTRAINT `fk_ax_artifacts_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `ax_artifacts`
+--
+
+LOCK TABLES `ax_artifacts` WRITE;
+/*!40000 ALTER TABLE `ax_artifacts` DISABLE KEYS */;
+/*!40000 ALTER TABLE `ax_artifacts` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `ax_conversations`
+--
+
+DROP TABLE IF EXISTS `ax_conversations`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `ax_conversations` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `ax_project_id` bigint NOT NULL,
+  `user_id` bigint NOT NULL,
+  `title` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `summary` text COLLATE utf8mb4_unicode_ci,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  KEY `fk_ax_conv_project` (`ax_project_id`),
+  KEY `fk_ax_conv_user` (`user_id`),
+  CONSTRAINT `fk_ax_conv_project` FOREIGN KEY (`ax_project_id`) REFERENCES `ax_projects` (`id`),
+  CONSTRAINT `fk_ax_conv_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `ax_conversations`
+--
+
+LOCK TABLES `ax_conversations` WRITE;
+/*!40000 ALTER TABLE `ax_conversations` DISABLE KEYS */;
+/*!40000 ALTER TABLE `ax_conversations` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `ax_generation_jobs`
+--
+
+DROP TABLE IF EXISTS `ax_generation_jobs`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `ax_generation_jobs` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `ax_project_id` bigint NOT NULL,
+  `user_id` bigint NOT NULL,
+  `generation_type` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `provider` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `external_job_id` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `prompt` longtext COLLATE utf8mb4_unicode_ci,
+  `status` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'QUEUED',
+  `result_url` varchar(2048) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `error_message` text COLLATE utf8mb4_unicode_ci,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `completed_at` datetime(6) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_ax_generation_project` (`ax_project_id`),
+  KEY `idx_ax_generation_external` (`provider`,`external_job_id`),
+  KEY `fk_ax_generation_user` (`user_id`),
+  CONSTRAINT `fk_ax_generation_project` FOREIGN KEY (`ax_project_id`) REFERENCES `ax_projects` (`id`),
+  CONSTRAINT `fk_ax_generation_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `ax_generation_jobs`
+--
+
+LOCK TABLES `ax_generation_jobs` WRITE;
+/*!40000 ALTER TABLE `ax_generation_jobs` DISABLE KEYS */;
+/*!40000 ALTER TABLE `ax_generation_jobs` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `ax_messages`
+--
+
+DROP TABLE IF EXISTS `ax_messages`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `ax_messages` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `conversation_id` bigint NOT NULL,
+  `role` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `content` longtext COLLATE utf8mb4_unicode_ci NOT NULL,
+  `model_name` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `input_tokens` int DEFAULT NULL,
+  `output_tokens` int DEFAULT NULL,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  KEY `idx_ax_messages_conversation` (`conversation_id`,`id`),
+  CONSTRAINT `fk_ax_messages_conversation` FOREIGN KEY (`conversation_id`) REFERENCES `ax_conversations` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `ax_messages`
+--
+
+LOCK TABLES `ax_messages` WRITE;
+/*!40000 ALTER TABLE `ax_messages` DISABLE KEYS */;
+/*!40000 ALTER TABLE `ax_messages` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `ax_project_goals`
+--
+
+DROP TABLE IF EXISTS `ax_project_goals`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `ax_project_goals` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `ax_project_id` bigint NOT NULL,
+  `goal_type` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `sales_channel` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `preparation_level` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `product_category` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `target_customer` text COLLATE utf8mb4_unicode_ci,
+  `goal_description` text COLLATE utf8mb4_unicode_ci,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `ax_project_id` (`ax_project_id`),
+  CONSTRAINT `fk_ax_goals_project` FOREIGN KEY (`ax_project_id`) REFERENCES `ax_projects` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `ax_project_goals`
+--
+
+LOCK TABLES `ax_project_goals` WRITE;
+/*!40000 ALTER TABLE `ax_project_goals` DISABLE KEYS */;
+/*!40000 ALTER TABLE `ax_project_goals` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `ax_projects`
+--
+
+DROP TABLE IF EXISTS `ax_projects`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `ax_projects` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `user_id` bigint NOT NULL,
+  `funding_project_id` bigint DEFAULT NULL,
+  `title` varchar(200) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `description` text COLLATE utf8mb4_unicode_ci,
+  `category` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `status` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'DRAFT',
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  KEY `idx_ax_projects_user` (`user_id`),
+  KEY `idx_ax_projects_funding` (`funding_project_id`),
+  CONSTRAINT `fk_ax_projects_funding` FOREIGN KEY (`funding_project_id`) REFERENCES `projects` (`id`),
+  CONSTRAINT `fk_ax_projects_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `ax_projects`
+--
+
+LOCK TABLES `ax_projects` WRITE;
+/*!40000 ALTER TABLE `ax_projects` DISABLE KEYS */;
+/*!40000 ALTER TABLE `ax_projects` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `ax_stages`
+--
+
+DROP TABLE IF EXISTS `ax_stages`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `ax_stages` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `ax_project_id` bigint NOT NULL,
+  `stage_code` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `stage_name` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `sort_order` int NOT NULL,
+  `status` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'TODO',
+  `completed_at` datetime(6) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_ax_stage` (`ax_project_id`,`stage_code`),
+  CONSTRAINT `fk_ax_stage_project` FOREIGN KEY (`ax_project_id`) REFERENCES `ax_projects` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `ax_stages`
+--
+
+LOCK TABLES `ax_stages` WRITE;
+/*!40000 ALTER TABLE `ax_stages` DISABLE KEYS */;
+/*!40000 ALTER TABLE `ax_stages` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `ax_tasks`
+--
+
+DROP TABLE IF EXISTS `ax_tasks`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `ax_tasks` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `ax_project_id` bigint NOT NULL,
+  `stage_id` bigint NOT NULL,
+  `title` varchar(200) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `description` text COLLATE utf8mb4_unicode_ci,
+  `status` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'TODO',
+  `sort_order` int NOT NULL DEFAULT '0',
+  `completed_at` datetime(6) DEFAULT NULL,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  KEY `idx_ax_tasks_project` (`ax_project_id`),
+  KEY `fk_ax_tasks_stage` (`stage_id`),
+  CONSTRAINT `fk_ax_tasks_project` FOREIGN KEY (`ax_project_id`) REFERENCES `ax_projects` (`id`),
+  CONSTRAINT `fk_ax_tasks_stage` FOREIGN KEY (`stage_id`) REFERENCES `ax_stages` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `ax_tasks`
+--
+
+LOCK TABLES `ax_tasks` WRITE;
+/*!40000 ALTER TABLE `ax_tasks` DISABLE KEYS */;
+/*!40000 ALTER TABLE `ax_tasks` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `ax_usage_logs`
+--
+
+DROP TABLE IF EXISTS `ax_usage_logs`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `ax_usage_logs` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `user_id` bigint NOT NULL,
+  `ax_project_id` bigint DEFAULT NULL,
+  `feature_type` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `provider` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `model_name` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `input_tokens` bigint NOT NULL DEFAULT '0',
+  `output_tokens` bigint NOT NULL DEFAULT '0',
+  `estimated_cost_usd` decimal(18,8) DEFAULT NULL,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  KEY `idx_ax_usage_user_date` (`user_id`,`created_at`),
+  KEY `fk_ax_usage_project` (`ax_project_id`),
+  CONSTRAINT `fk_ax_usage_project` FOREIGN KEY (`ax_project_id`) REFERENCES `ax_projects` (`id`),
+  CONSTRAINT `fk_ax_usage_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `ax_usage_logs`
+--
+
+LOCK TABLES `ax_usage_logs` WRITE;
+/*!40000 ALTER TABLE `ax_usage_logs` DISABLE KEYS */;
+/*!40000 ALTER TABLE `ax_usage_logs` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `creator_follows`
+--
+
+DROP TABLE IF EXISTS `creator_follows`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `creator_follows` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `created_at` datetime(6) NOT NULL,
+  `creator_id` bigint NOT NULL,
+  `user_id` bigint NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_creator_follow_user_creator` (`user_id`,`creator_id`),
+  KEY `FKa2i0o1j3twu7083jx3asdxebr` (`creator_id`),
+  CONSTRAINT `FKa2i0o1j3twu7083jx3asdxebr` FOREIGN KEY (`creator_id`) REFERENCES `creators` (`id`),
+  CONSTRAINT `FKo229muaxervxf7wugdw4pcm8v` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `creator_follows`
+--
+
+LOCK TABLES `creator_follows` WRITE;
+/*!40000 ALTER TABLE `creator_follows` DISABLE KEYS */;
+INSERT INTO `creator_follows` VALUES (1,'2026-10-08 01:04:40.208732',1,2);
+/*!40000 ALTER TABLE `creator_follows` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `creator_settlement_accounts`
+--
+
+DROP TABLE IF EXISTS `creator_settlement_accounts`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `creator_settlement_accounts` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `account_holder` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `account_number` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `bank_name` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` datetime(6) NOT NULL,
+  `updated_at` datetime(6) DEFAULT NULL,
+  `creator_id` bigint NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `UK7dyufpug1c15yg490741a2bu2` (`creator_id`),
+  CONSTRAINT `FKjyt08752wijyadg50qmuoh2ui` FOREIGN KEY (`creator_id`) REFERENCES `creators` (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `creator_settlement_accounts`
+--
+
+LOCK TABLES `creator_settlement_accounts` WRITE;
+/*!40000 ALTER TABLE `creator_settlement_accounts` DISABLE KEYS */;
+INSERT INTO `creator_settlement_accounts` VALUES (1,'홍길동','123-456-789012','국민은행','2026-09-16 11:20:36.951515',NULL,1);
+/*!40000 ALTER TABLE `creator_settlement_accounts` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `creators`
+--
+
+DROP TABLE IF EXISTS `creators`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `creators` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `craft_field` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` datetime(6) NOT NULL,
+  `creator_name` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `introduction` varchar(1000) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `region` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `updated_at` datetime(6) DEFAULT NULL,
+  `user_id` bigint NOT NULL,
+  `creator_type` enum('BUSINESS','INDIVIDUAL') COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `profile_image_url` varchar(1000) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `sns_url` varchar(1000) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `website` varchar(1000) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `UKronbxm94ekj2n4uldbx07n44i` (`user_id`),
+  CONSTRAINT `FKhre21tikgmu7lxr8rcl2uppra` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `creators`
+--
+
+LOCK TABLES `creators` WRITE;
+/*!40000 ALTER TABLE `creators` DISABLE KEYS */;
+INSERT INTO `creators` VALUES (1,'도예','2026-09-11 17:18:39.337836','길동공방','지역 공예 작품을 제작하는 창작자입니다.','안성',NULL,1,NULL,NULL,NULL,NULL);
+/*!40000 ALTER TABLE `creators` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `payments`
+--
+
+DROP TABLE IF EXISTS `payments`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `payments` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `amount` bigint NOT NULL,
+  `confirm_idempotency_key` varchar(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `created_at` datetime(6) NOT NULL,
+  `order_id` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `payment_key` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `status` enum('CANCELED','CONFIRMING','DONE','FAILED','READY','WAITING_FOR_DEPOSIT') COLLATE utf8mb4_unicode_ci NOT NULL,
+  `updated_at` datetime(6) NOT NULL,
+  `pledge_id` bigint NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `UKw9py6ucn3fuw2uaw2cv731gw` (`confirm_idempotency_key`),
+  UNIQUE KEY `UK8vo36cen604as7etdfwmyjsxt` (`order_id`),
+  UNIQUE KEY `UK2vri5oxq9g1a75qvi2qibkgx3` (`pledge_id`),
+  UNIQUE KEY `UK35yqdahtiysne6iij9ske72bj` (`payment_key`),
+  CONSTRAINT `FK354mxaah6ojc2fiut45elfgk9` FOREIGN KEY (`pledge_id`) REFERENCES `pledges` (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `payments`
+--
+
+LOCK TABLES `payments` WRITE;
+/*!40000 ALTER TABLE `payments` DISABLE KEYS */;
+INSERT INTO `payments` VALUES (1,33000,'4f4d56a3-35ea-4423-ace8-5fe7986d6114','2026-09-25 14:55:55.388878','LF_5ea58d276ae14ac09bf7e030301c7a6e','tviva20260925150525NUct7','CANCELED','2026-10-07 19:35:00.443325',2);
+/*!40000 ALTER TABLE `payments` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `pledges`
+--
+
+DROP TABLE IF EXISTS `pledges`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `pledges` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `user_id` bigint NOT NULL,
+  `project_id` bigint NOT NULL,
+  `reward_id` bigint NOT NULL,
+  `quantity` int NOT NULL,
+  `reward_amount` bigint NOT NULL,
+  `shipping_fee` bigint NOT NULL,
+  `total_amount` bigint NOT NULL,
+  `status` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `created_at` datetime(6) NOT NULL,
+  `updated_at` datetime(6) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `fk_pledge_user` (`user_id`),
+  KEY `fk_pledge_project` (`project_id`),
+  KEY `fk_pledge_reward` (`reward_id`),
+  CONSTRAINT `fk_pledge_project` FOREIGN KEY (`project_id`) REFERENCES `projects` (`id`),
+  CONSTRAINT `fk_pledge_reward` FOREIGN KEY (`reward_id`) REFERENCES `rewards` (`id`),
+  CONSTRAINT `fk_pledge_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `pledges`
+--
+
+LOCK TABLES `pledges` WRITE;
+/*!40000 ALTER TABLE `pledges` DISABLE KEYS */;
+INSERT INTO `pledges` VALUES (1,1,1,3,2,60000,3000,63000,'PENDING_PAYMENT','2026-09-25 10:05:13.531465','2026-09-25 10:05:13.531465'),(2,2,1,3,1,30000,3000,33000,'REFUNDED','2026-09-25 11:32:41.062740','2026-10-07 19:35:00.441821'),(3,2,1,1,1,20000,0,20000,'PENDING_PAYMENT','2026-09-25 12:36:57.093256','2026-09-25 12:36:57.093256');
+/*!40000 ALTER TABLE `pledges` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `project_favorites`
+--
+
+DROP TABLE IF EXISTS `project_favorites`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `project_favorites` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `created_at` datetime(6) NOT NULL,
+  `project_id` bigint NOT NULL,
+  `user_id` bigint NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_project_favorite_user_project` (`user_id`,`project_id`),
+  KEY `FKou33ap52w7r0gpvltur3ypta6` (`project_id`),
+  CONSTRAINT `FK1gflm0uj3mvjd0oyxamq6cr39` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`),
+  CONSTRAINT `FKou33ap52w7r0gpvltur3ypta6` FOREIGN KEY (`project_id`) REFERENCES `projects` (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `project_favorites`
+--
+
+LOCK TABLES `project_favorites` WRITE;
+/*!40000 ALTER TABLE `project_favorites` DISABLE KEYS */;
+INSERT INTO `project_favorites` VALUES (1,'2026-10-08 00:52:19.206781',1,1);
+/*!40000 ALTER TABLE `project_favorites` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `project_tags`
+--
+
+DROP TABLE IF EXISTS `project_tags`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `project_tags` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `name` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `project_id` bigint NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_project_tag` (`project_id`,`name`),
+  CONSTRAINT `FKra1vi3p19o2pqtm3c1geaose9` FOREIGN KEY (`project_id`) REFERENCES `projects` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `project_tags`
+--
+
+LOCK TABLES `project_tags` WRITE;
+/*!40000 ALTER TABLE `project_tags` DISABLE KEYS */;
+/*!40000 ALTER TABLE `project_tags` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `projects`
+--
+
+DROP TABLE IF EXISTS `projects`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `projects` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `budget_plan` text COLLATE utf8mb4_unicode_ci,
+  `category` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` datetime(6) NOT NULL,
+  `description` text COLLATE utf8mb4_unicode_ci,
+  `end_date` date DEFAULT NULL,
+  `execution_plan` text COLLATE utf8mb4_unicode_ci,
+  `funding_method` enum('AON') COLLATE utf8mb4_unicode_ci NOT NULL,
+  `goal_amount` bigint DEFAULT NULL,
+  `pre_open_date` date DEFAULT NULL,
+  `risk_notice` text COLLATE utf8mb4_unicode_ci,
+  `start_date` date DEFAULT NULL,
+  `status` enum('APPROVED','DRAFT','FAILED','FUNDING','PRE_OPEN','REJECTED','REVIEW','SUCCESS') COLLATE utf8mb4_unicode_ci NOT NULL,
+  `summary` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `title` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `updated_at` datetime(6) DEFAULT NULL,
+  `creator_id` bigint NOT NULL,
+  `rejection_reason` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `main_image_url` varchar(1000) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `short_title` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `sub_category` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `thumbnail_image_url` varchar(1000) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `video_url` varchar(1000) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `reward_production_end_date` date DEFAULT NULL,
+  `reward_production_start_date` date DEFAULT NULL,
+  `shipping_end_date` date DEFAULT NULL,
+  `shipping_start_date` date DEFAULT NULL,
+  `expected_effect` text COLLATE utf8mb4_unicode_ci,
+  `motivation` text COLLATE utf8mb4_unicode_ci,
+  `plan_image_url` varchar(1000) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `project_value` text COLLATE utf8mb4_unicode_ci,
+  PRIMARY KEY (`id`),
+  KEY `FK92ot6pwaunfktr1xoxpro4n6` (`creator_id`),
+  CONSTRAINT `FK92ot6pwaunfktr1xoxpro4n6` FOREIGN KEY (`creator_id`) REFERENCES `creators` (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `projects`
+--
+
+LOCK TABLES `projects` WRITE;
+/*!40000 ALTER TABLE `projects` DISABLE KEYS */;
+INSERT INTO `projects` VALUES (1,'후원금은 재료비 50%, 제작비 30%, 포장 및 배송비 20%로 사용할 예정입니다.','도예','2026-09-11 18:17:31.760862','지역에서 활동하는 도예 창작자가 직접 제작한 찻잔을 후원자에게 선보이는 프로젝트입니다.','2026-11-06','10월 펀딩을 시작하고 종료 후 재료 구매, 제작, 검수, 포장 순서로 진행합니다.','AON',100000,'2026-09-27','수작업 제작 특성상 제품별 형태와 색상에 미세한 차이가 있을 수 있으며 제작 일정이 지연될 수 있습니다.','2026-10-06','FUNDING','안성 지역의 전통 도예 기법을 활용한 수제 찻잔 프로젝트입니다.','안성 도예가의 전통 찻잔 프로젝트','2026-10-08 00:33:57.355186',1,NULL,'/uploads/projects/1/main/015bde7d-a58f-4c03-8284-ddeb5162528e.png',NULL,NULL,'/uploads/projects/1/thumbnail/b86cdbef-6bd5-4418-8b5c-b15bc2f80149.png',NULL,NULL,NULL,NULL,NULL,NULL,NULL,'/uploads/projects/1/plan/9544f6af-95c1-419b-9ec6-44a7e4ca8449.png',NULL),(2,NULL,NULL,'2026-09-16 09:09:51.974220',NULL,NULL,NULL,'AON',NULL,NULL,'모든 제품은 수작업으로 제작되어 색상과 형태에 미세한 차이가 발생할 수 있습니다. 주문량이나 제작 상황에 따라 제작 및 배송 일정이 지연될 수 있으며, 일정 변경이 발생하는 경우 프로젝트 공지를 통해 안내하겠습니다.',NULL,'FAILED',NULL,NULL,'2026-09-16 15:48:32.316137',1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL);
+/*!40000 ALTER TABLE `projects` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `rewards`
+--
+
+DROP TABLE IF EXISTS `rewards`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `rewards` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `description` varchar(1000) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `estimated_delivery_date` date NOT NULL,
+  `name` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `pledge_amount` bigint NOT NULL,
+  `quantity_limit` int DEFAULT NULL,
+  `project_id` bigint NOT NULL,
+  `components` text COLLATE utf8mb4_unicode_ci,
+  `digital_reward` bit(1) NOT NULL,
+  `recommended` bit(1) NOT NULL,
+  `shipping_fee` bigint NOT NULL,
+  `shipping_included` bit(1) NOT NULL,
+  `updated_at` datetime(6) DEFAULT NULL,
+  `created_at` datetime(6) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `FKrrrtept7abtiqxlnx2ntq23he` (`project_id`),
+  CONSTRAINT `FKrrrtept7abtiqxlnx2ntq23he` FOREIGN KEY (`project_id`) REFERENCES `projects` (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `rewards`
+--
+
+LOCK TABLES `rewards` WRITE;
+/*!40000 ALTER TABLE `rewards` DISABLE KEYS */;
+INSERT INTO `rewards` VALUES (1,'수작업으로 제작한 전통 찻잔 1개를 제공합니다.','2026-12-10','수제 찻잔 1개',20000,100,1,NULL,_binary '\0',_binary '\0',0,_binary '\0',NULL,'2026-09-16 08:58:09.970893'),(2,'수작업 찻잔 2개를 한 세트로 제공합니다.','2026-12-10','수제 찻잔 2개 세트',35000,50,1,NULL,_binary '\0',_binary '\0',0,_binary '\0',NULL,'2026-09-16 08:58:09.970893'),(3,'updatedAt 테스트용 리워드입니다.','2026-11-20','테스트 리워드',30000,100,1,'수제 찻잔 1개',_binary '\0',_binary '\0',3000,_binary '\0',NULL,'2026-09-16 08:58:34.175898');
+/*!40000 ALTER TABLE `rewards` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `users`
+--
+
+DROP TABLE IF EXISTS `users`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `users` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `created_at` datetime(6) NOT NULL,
+  `email` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `password` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `phone` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `role` enum('ADMIN','CREATOR','USER') COLLATE utf8mb4_unicode_ci NOT NULL,
+  `updated_at` datetime(6) DEFAULT NULL,
+  `provider` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `provider_id` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `UK6dotkott2kjsp8vw4d0m25fb7` (`email`),
+  UNIQUE KEY `uk_users_provider_provider_id` (`provider`,`provider_id`)
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `users`
+--
+
+LOCK TABLES `users` WRITE;
+/*!40000 ALTER TABLE `users` DISABLE KEYS */;
+INSERT INTO `users` VALUES (1,'2026-09-06 10:21:03.367425','test@test.com','홍길동','$2a$10$mGXrxciBEhpC0wQQEybVaOo.1q3Ue4LKHKO7CrUKCKQTHt5j4FVEW','01012345678','CREATOR','2026-09-11 17:18:39.353342','LOCAL',NULL),(2,'2026-09-13 22:10:06.126358',NULL,'안세원',NULL,NULL,'USER',NULL,'KAKAO','5087442679'),(3,'2026-09-14 19:35:07.926725','wp567@naver.com','안세원',NULL,NULL,'ADMIN',NULL,'NAVER','vDIh5K_E3UCAtxhJQPiFsJBW_QHbaEbLMPXrBDNkUAc');
+/*!40000 ALTER TABLE `users` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Dumping events for database 'local_funding'
+--
+
+--
+-- Dumping routines for database 'local_funding'
+--
+/*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
+
+/*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
+/*!40014 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS */;
+/*!40014 SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS */;
+/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
+/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
+/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
+/*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
+
+-- Dump completed on 2026-11-01 13:44:03

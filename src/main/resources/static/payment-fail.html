@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>결제 실패</title>
+</head>
+
+<body>
+
+<h1>결제 인증 실패</h1>
+
+<pre id="result"></pre>
+
+<script>
+
+    const params =
+        new URLSearchParams(window.location.search);
+
+    const result = {
+
+        code: params.get("code"),
+
+        message: params.get("message"),
+
+        orderId: params.get("orderId")
+
+    };
+
+    document.getElementById("result")
+        .textContent =
+        JSON.stringify(result, null, 2);
+
+</script>
+
+</body>
+</html>

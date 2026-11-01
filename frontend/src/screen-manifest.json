@@ -1,0 +1,92 @@
+[
+  {
+    "key": "login",
+    "name": "00-01 · login / 로그인",
+    "component": "Component0001Login",
+    "nodeId": "2262:1156"
+  },
+  {
+    "key": "signup",
+    "name": "00-02 · signup / 회원가입",
+    "component": "Component0002Signup",
+    "nodeId": "2262:1185"
+  },
+  {
+    "key": "signup_agreed",
+    "name": "00-03 · signup_agreed / 약관 동의",
+    "component": "Component0003SignupAgreed",
+    "nodeId": "2262:1217"
+  },
+  {
+    "key": "goal",
+    "name": "00-04 · goal / 목표 선택",
+    "component": "Component0004Goal",
+    "nodeId": "2262:1250"
+  },
+  {
+    "key": "goal_selected",
+    "name": "00-05 · goal_selected / 온라인 판매 준비",
+    "component": "Component0005GoalSelected",
+    "nodeId": "2262:1269"
+  },
+  {
+    "key": "channel",
+    "name": "00-06 · channel / 판매 방식 선택",
+    "component": "Component0006Channel",
+    "nodeId": "2262:1293"
+  },
+  {
+    "key": "channel_selected",
+    "name": "00-07 · channel_selected / 판매 방식 확정",
+    "component": "Component0007ChannelSelected",
+    "nodeId": "2262:1314"
+  },
+  {
+    "key": "setup",
+    "name": "00-08 · setup / 준비 상태 입력",
+    "component": "Component0008Setup",
+    "nodeId": "2262:1337"
+  },
+  {
+    "key": "brand_goal",
+    "name": "00-09 · brand_goal / 브랜드 정리 목표",
+    "component": "Component0009BrandGoal",
+    "nodeId": "2262:1371"
+  },
+  {
+    "key": "store_goal",
+    "name": "00-10 · store_goal / 온라인 스토어 목표",
+    "component": "Component0010StoreGoal",
+    "nodeId": "2262:1392"
+  },
+  {
+    "key": "forgot",
+    "name": "00 · forgot / 비밀번호 찾기",
+    "component": "Component00Forgot",
+    "nodeId": "2284:757"
+  },
+  {
+    "key": "reset_sent",
+    "name": "00 · reset_sent / 재설정 안내",
+    "component": "Component00ResetSent",
+    "nodeId": "2284:758"
+  },
+  {
+    "key": "login_error",
+    "name": "00 · login_error / 로그인 오류",
+    "component": "Component00LoginError",
+    "nodeId": "2284:759"
+  },
+  {
+    "key": "signup_error",
+    "name": "00 · signup_error / 회원가입 확인",
+    "component": "Component00SignupError",
+    "nodeId": "2284:760"
+  },
+  {
+    "key": "login_visible",
+    "name": "00 · login_visible / 비밀번호 표시",
+    "component": "Component00LoginVisible",
+    "nodeId": "2284:761"
+  }
+]

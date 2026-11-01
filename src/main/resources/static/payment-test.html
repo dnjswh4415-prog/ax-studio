@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>토스 결제 테스트</title>
+
+    <script src="https://js.tosspayments.com/v2/standard"></script>
+</head>
+
+<body>
+
+<h1>Local Funding 결제 테스트</h1>
+
+<button id="payment-button">
+    결제하기
+</button>
+
+<script>
+
+    // 토스 테스트 Client Key
+    const clientKey = "test_ck_E92LAa5PVbq2QDQozOB937YmpXyJ";
+
+    // prepare 응답값
+    const orderId = "LF_5ea58d276ae14ac09bf7e030301c7a6e";
+    const amount = 33000;
+    const orderName = "테스트 리워드";
+
+    const tossPayments = TossPayments(clientKey);
+
+    const payment = tossPayments.payment({
+        customerKey: "ANONYMOUS"
+    });
+
+    document
+        .getElementById("payment-button")
+        .addEventListener("click", async function () {
+
+            try {
+
+                await payment.requestPayment({
+
+                    method: "CARD",
+
+                    amount: {
+                        currency: "KRW",
+                        value: amount
+                    },
+
+                    orderId: orderId,
+
+                    orderName: orderName,
+
+                    successUrl:
+                        "http://localhost:8080/payment-success.html",
+
+                    failUrl:
+                        "http://localhost:8080/payment-fail.html"
+
+                });
+
+            } catch (error) {
+
+                console.error(error);
+
+                alert(
+                    error.message ??
+                    "결제창을 여는 중 오류가 발생했습니다."
+                );
+
+            }
+
+        });
+
+</script>
+
+</body>
+</html>
