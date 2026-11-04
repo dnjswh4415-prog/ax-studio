@@ -382,225 +382,255 @@ export interface WorkspaceSidebarProps {
   variant?: string;
 }
 
+type SessionUser = {
+  id?: number;
+  email?: string;
+  name?: string;
+  role?: string;
+};
+
+/** 로그인 응답에 저장된 사용자 정보를 화면 표시용으로만 읽는다. */
+function getSessionUser(): SessionUser | null {
+  try {
+    const raw = sessionStorage.getItem('ax_user');
+    if (!raw) return null;
+
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+      return null;
+    }
+    return parsed as SessionUser;
+  } catch {
+    return null;
+  }
+}
+
 export function WorkspaceSidebar({ variant = 'default' }: WorkspaceSidebarProps) {
   const props = appearances[variant] || appearances.default;
+  const user = getSessionUser();
+  const userName = typeof user?.name === 'string' && user.name.trim()
+      ? user.name.trim()
+      : '사용자';
+  const displayName = userName.endsWith('님') ? userName : `${userName}님`;
+  const avatarInitial = userName.charAt(0);
   return (
-    <DesignNode className={props.className} data-name="Sidebar">
-      <DesignNode className={props.className2} data-name="Container">
-        <DesignNode className={props.className3} data-name="Text">
-          <DesignText className={props.className4}>{'AX'}</DesignText>
-        </DesignNode>
-        {props.showcontent ? (
-          <DesignText className="ax-33b077703c">{'AX Studio'}</DesignText>
-        ) : null}
-        {props.showcontent2 ? (
-          <DesignNode className="ax-1bb430c4c3">
-            <DesignText className="ax-c5850b4a6e">{'AX'}</DesignText>
-            <DesignText className="ax-ab0faec111">{'Studio'}</DesignText>
+      <DesignNode className={props.className} data-name="Sidebar">
+        <DesignNode className={props.className2} data-name="Container">
+          <DesignNode className={props.className3} data-name="Text">
+            <DesignText className={props.className4}>{'AX'}</DesignText>
           </DesignNode>
-        ) : null}
+          {props.showcontent ? (
+              <DesignText className="ax-33b077703c">{'AX Studio'}</DesignText>
+          ) : null}
+          {props.showcontent2 ? (
+              <DesignNode className="ax-1bb430c4c3">
+                <DesignText className="ax-c5850b4a6e">{'AX'}</DesignText>
+                <DesignText className="ax-ab0faec111">{'Studio'}</DesignText>
+              </DesignNode>
+          ) : null}
+        </DesignNode>
+        <DesignNode className={props.className5} data-name="Container">
+          <DesignNode className={props.className6} data-name="Container">
+            <DesignText className={props.className7}>{'WORKSPACE'}</DesignText>
+          </DesignNode>
+          <DesignNode className={props.className8} data-name="Heading 4">
+            <DesignText className={props.className9}>{`${displayName}의 작업 공간`}</DesignText>
+          </DesignNode>
+          <DesignNode className={props.className10} data-name="Paragraph">
+            <DesignText className={props.className11}>{'아이디어가 판매가 되는 곳'}</DesignText>
+          </DesignNode>
+        </DesignNode>
+        <DesignNode className={props.className12} data-name="Navigation - 워크스페이스">
+          {props.showcontent3 ? (
+              <DesignLink
+                  className="ax-dba4858de1"
+                  data-name="Button"
+                  interaction={{ type: 'navigate', screen: 'plan' }}
+              >
+                <DesignNode className="ax-051c87ab5d" data-name="Icon">
+                  <DesignNode className="ax-ec9f72df44" data-name="h2d-svg-use-0">
+                    <img alt="" className="ax-511e8f31d4" src={asset0} />
+                  </DesignNode>
+                </DesignNode>
+                <DesignText className="ax-33060fb906">{'프로젝트 개요'}</DesignText>
+              </DesignLink>
+          ) : null}
+          {props.showcontent4 ? (
+              <DesignNode
+                  className={props.className13}
+                  data-name="Button"
+                  interaction={{ type: 'navigate', screen: 'plan' }}
+              >
+                <DesignNode className={props.className14} data-name="Icon">
+                  {props.showcontent5 ? <img alt="" className="ax-511e8f31d4" src={asset1} /> : null}
+                  {props.showcontent6 ? (
+                      <DesignNode className="ax-ec9f72df44" data-name="h2d-svg-use-0">
+                        <img alt="" className="ax-511e8f31d4" src={asset0} />
+                      </DesignNode>
+                  ) : null}
+                </DesignNode>
+                <DesignText className={props.className15}>{'프로젝트 개요'}</DesignText>
+              </DesignNode>
+          ) : null}
+          {props.showcontent7 ? (
+              <DesignNode className={props.className16} data-name="Button">
+                <DesignNode className={props.className17} data-name="Icon">
+                  {props.showcontent8 ? <img alt="" className="ax-511e8f31d4" src={props.src} /> : null}
+                  {props.showcontent9 ? (
+                      <DesignNode className="ax-ec9f72df44" data-name="h2d-svg-use-0">
+                        <img alt="" className="ax-511e8f31d4" src={asset2} />
+                      </DesignNode>
+                  ) : null}
+                </DesignNode>
+                <DesignText className={props.className18}>{props.content}</DesignText>
+                {props.showcontent10 ? (
+                    <DesignNode className={props.className19} data-name="Text:align">
+                      <DesignNode className={props.className20} data-name="Text">
+                        <DesignText className={props.className21}>{'3'}</DesignText>
+                      </DesignNode>
+                    </DesignNode>
+                ) : null}
+              </DesignNode>
+          ) : null}
+          {props.showcontent11 ? (
+              <DesignNode className={props.className22} data-name="Button">
+                <DesignNode className={props.className23} data-name="Icon">
+                  {props.showcontent12 ? (
+                      <img alt="" className="ax-511e8f31d4" src={props.src2} />
+                  ) : null}
+                  {props.showcontent13 ? (
+                      <DesignNode className="ax-ec9f72df44" data-name="h2d-svg-use-0">
+                        <img alt="" className="ax-511e8f31d4" src={props.src3} />
+                      </DesignNode>
+                  ) : null}
+                </DesignNode>
+                <DesignText className={props.className24}>{props.content2}</DesignText>
+                {props.showcontent14 ? (
+                    <DesignNode className="ax-5aa8465489" data-name="Text:align">
+                      <DesignNode className="ax-1368e6d0cf" data-name="Text">
+                        <DesignText className="ax-61b8bdd67f">{'3'}</DesignText>
+                      </DesignNode>
+                    </DesignNode>
+                ) : null}
+              </DesignNode>
+          ) : null}
+          {props.showcontent15 ? (
+              <DesignNode className={props.className25} data-name="Button">
+                <DesignNode className={props.className26} data-name="Icon">
+                  {props.showcontent16 ? (
+                      <img alt="" className="ax-511e8f31d4" src={props.src4} />
+                  ) : null}
+                  {props.showcontent17 ? (
+                      <DesignNode className="ax-ec9f72df44" data-name="h2d-svg-use-0">
+                        <img alt="" className="ax-511e8f31d4" src={props.src5} />
+                      </DesignNode>
+                  ) : null}
+                </DesignNode>
+                <DesignText className={props.className27}>{props.content3}</DesignText>
+                {props.showcontent18 ? (
+                    <DesignNode className="ax-deecf89366" data-name="Text:align">
+                      <DesignNode className="ax-39647a90a4" data-name="Text">
+                        <DesignText className="ax-a095409b99">{'3'}</DesignText>
+                      </DesignNode>
+                    </DesignNode>
+                ) : null}
+              </DesignNode>
+          ) : null}
+          {props.showcontent19 ? (
+              <DesignLink className={props.className28} data-name="Button">
+                <DesignNode className="ax-051c87ab5d" data-name="Icon">
+                  <DesignNode className="ax-ec9f72df44" data-name="h2d-svg-use-0">
+                    <img alt="" className="ax-511e8f31d4" src={props.src6} />
+                  </DesignNode>
+                </DesignNode>
+                <DesignText className={props.className29}>{props.content4}</DesignText>
+                {props.showcontent20 ? (
+                    <DesignNode className="ax-deecf89366" data-name="Text:align">
+                      <DesignNode className="ax-39647a90a4" data-name="Text">
+                        <DesignText className="ax-b57b618c4a">{'3'}</DesignText>
+                      </DesignNode>
+                    </DesignNode>
+                ) : null}
+              </DesignLink>
+          ) : null}
+          {props.showcontent21 ? (
+              <DesignLink className={props.className30} data-name="Button">
+                <DesignNode className="ax-051c87ab5d" data-name="Icon">
+                  <DesignNode className="ax-ec9f72df44" data-name="h2d-svg-use-0">
+                    <img alt="" className="ax-511e8f31d4" src={props.src7} />
+                  </DesignNode>
+                </DesignNode>
+                <DesignText className={props.className31}>{props.content5}</DesignText>
+                {props.showcontent22 ? (
+                    <DesignNode className="ax-deecf89366" data-name="Text:align">
+                      <DesignNode className="ax-39647a90a4" data-name="Text">
+                        <DesignText className="ax-b57b618c4a">{'3'}</DesignText>
+                      </DesignNode>
+                    </DesignNode>
+                ) : null}
+              </DesignLink>
+          ) : null}
+          {props.showcontent23 ? (
+              <DesignNode className={props.className32} data-name="Button">
+                <DesignNode className={props.className33} data-name="Icon">
+                  {props.showcontent24 ? <img alt="" className="ax-511e8f31d4" src={asset3} /> : null}
+                  {props.showcontent25 ? (
+                      <DesignNode className="ax-ec9f72df44" data-name="h2d-svg-use-0">
+                        <img alt="" className="ax-511e8f31d4" src={props.src8} />
+                      </DesignNode>
+                  ) : null}
+                </DesignNode>
+                <DesignText className={props.className34}>{props.content6}</DesignText>
+              </DesignNode>
+          ) : null}
+          {props.showcontent26 ? (
+              <DesignLink
+                  className={props.className35}
+                  data-name="Button"
+                  interaction={{ type: 'navigate', screen: 'document' }}
+              >
+                <DesignNode className="ax-051c87ab5d" data-name="Icon">
+                  <DesignNode className="ax-ec9f72df44" data-name="h2d-svg-use-0">
+                    <img alt="" className="ax-511e8f31d4" src={asset4} />
+                  </DesignNode>
+                </DesignNode>
+                <DesignText className="ax-33060fb906">{'결과물 모음'}</DesignText>
+              </DesignLink>
+          ) : null}
+          {props.showcontent27 ? (
+              <DesignLink
+                  className={props.className36}
+                  data-name="Button"
+                  interaction={{ type: 'navigate', screen: 'analytics' }}
+              >
+                <DesignNode className="ax-051c87ab5d" data-name="Icon">
+                  <DesignNode className="ax-ec9f72df44" data-name="h2d-svg-use-0">
+                    <img alt="" className="ax-511e8f31d4" src={asset5} />
+                  </DesignNode>
+                </DesignNode>
+                <DesignText className="ax-33060fb906">{'성과 확인'}</DesignText>
+              </DesignLink>
+          ) : null}
+        </DesignNode>
+        <DesignNode className={props.className37} data-name="Container:align">
+          <DesignNode className={props.className38} data-name="Container">
+            <DesignNode className={props.className39} data-name="Text">
+              <DesignText className={props.className40}>{avatarInitial}</DesignText>
+            </DesignNode>
+            <DesignNode className={props.className41} data-name="Container">
+              <DesignText className={props.className42}>{displayName}</DesignText>
+              <DesignNode className={props.className43} data-name="Small">
+                <DesignText className={props.className44}>{'개인 워크스페이스'}</DesignText>
+              </DesignNode>
+            </DesignNode>
+            <DesignNode className={props.className45} data-name="Text:align">
+              <DesignNode className={props.className46} data-name="Text">
+                {props.showtext ? <DesignText className={props.className47}>{'⌄'}</DesignText> : null}
+              </DesignNode>
+            </DesignNode>
+          </DesignNode>
+        </DesignNode>
       </DesignNode>
-      <DesignNode className={props.className5} data-name="Container">
-        <DesignNode className={props.className6} data-name="Container">
-          <DesignText className={props.className7}>{'WORKSPACE'}</DesignText>
-        </DesignNode>
-        <DesignNode className={props.className8} data-name="Heading 4">
-          <DesignText className={props.className9}>{'남주님의 작업 공간'}</DesignText>
-        </DesignNode>
-        <DesignNode className={props.className10} data-name="Paragraph">
-          <DesignText className={props.className11}>{'아이디어가 판매가 되는 곳'}</DesignText>
-        </DesignNode>
-      </DesignNode>
-      <DesignNode className={props.className12} data-name="Navigation - 워크스페이스">
-        {props.showcontent3 ? (
-          <DesignLink
-            className="ax-dba4858de1"
-            data-name="Button"
-            interaction={{ type: 'navigate', screen: 'plan' }}
-          >
-            <DesignNode className="ax-051c87ab5d" data-name="Icon">
-              <DesignNode className="ax-ec9f72df44" data-name="h2d-svg-use-0">
-                <img alt="" className="ax-511e8f31d4" src={asset0} />
-              </DesignNode>
-            </DesignNode>
-            <DesignText className="ax-33060fb906">{'프로젝트 개요'}</DesignText>
-          </DesignLink>
-        ) : null}
-        {props.showcontent4 ? (
-          <DesignNode
-            className={props.className13}
-            data-name="Button"
-            interaction={{ type: 'navigate', screen: 'plan' }}
-          >
-            <DesignNode className={props.className14} data-name="Icon">
-              {props.showcontent5 ? <img alt="" className="ax-511e8f31d4" src={asset1} /> : null}
-              {props.showcontent6 ? (
-                <DesignNode className="ax-ec9f72df44" data-name="h2d-svg-use-0">
-                  <img alt="" className="ax-511e8f31d4" src={asset0} />
-                </DesignNode>
-              ) : null}
-            </DesignNode>
-            <DesignText className={props.className15}>{'프로젝트 개요'}</DesignText>
-          </DesignNode>
-        ) : null}
-        {props.showcontent7 ? (
-          <DesignNode className={props.className16} data-name="Button">
-            <DesignNode className={props.className17} data-name="Icon">
-              {props.showcontent8 ? <img alt="" className="ax-511e8f31d4" src={props.src} /> : null}
-              {props.showcontent9 ? (
-                <DesignNode className="ax-ec9f72df44" data-name="h2d-svg-use-0">
-                  <img alt="" className="ax-511e8f31d4" src={asset2} />
-                </DesignNode>
-              ) : null}
-            </DesignNode>
-            <DesignText className={props.className18}>{props.content}</DesignText>
-            {props.showcontent10 ? (
-              <DesignNode className={props.className19} data-name="Text:align">
-                <DesignNode className={props.className20} data-name="Text">
-                  <DesignText className={props.className21}>{'3'}</DesignText>
-                </DesignNode>
-              </DesignNode>
-            ) : null}
-          </DesignNode>
-        ) : null}
-        {props.showcontent11 ? (
-          <DesignNode className={props.className22} data-name="Button">
-            <DesignNode className={props.className23} data-name="Icon">
-              {props.showcontent12 ? (
-                <img alt="" className="ax-511e8f31d4" src={props.src2} />
-              ) : null}
-              {props.showcontent13 ? (
-                <DesignNode className="ax-ec9f72df44" data-name="h2d-svg-use-0">
-                  <img alt="" className="ax-511e8f31d4" src={props.src3} />
-                </DesignNode>
-              ) : null}
-            </DesignNode>
-            <DesignText className={props.className24}>{props.content2}</DesignText>
-            {props.showcontent14 ? (
-              <DesignNode className="ax-5aa8465489" data-name="Text:align">
-                <DesignNode className="ax-1368e6d0cf" data-name="Text">
-                  <DesignText className="ax-61b8bdd67f">{'3'}</DesignText>
-                </DesignNode>
-              </DesignNode>
-            ) : null}
-          </DesignNode>
-        ) : null}
-        {props.showcontent15 ? (
-          <DesignNode className={props.className25} data-name="Button">
-            <DesignNode className={props.className26} data-name="Icon">
-              {props.showcontent16 ? (
-                <img alt="" className="ax-511e8f31d4" src={props.src4} />
-              ) : null}
-              {props.showcontent17 ? (
-                <DesignNode className="ax-ec9f72df44" data-name="h2d-svg-use-0">
-                  <img alt="" className="ax-511e8f31d4" src={props.src5} />
-                </DesignNode>
-              ) : null}
-            </DesignNode>
-            <DesignText className={props.className27}>{props.content3}</DesignText>
-            {props.showcontent18 ? (
-              <DesignNode className="ax-deecf89366" data-name="Text:align">
-                <DesignNode className="ax-39647a90a4" data-name="Text">
-                  <DesignText className="ax-a095409b99">{'3'}</DesignText>
-                </DesignNode>
-              </DesignNode>
-            ) : null}
-          </DesignNode>
-        ) : null}
-        {props.showcontent19 ? (
-          <DesignLink className={props.className28} data-name="Button">
-            <DesignNode className="ax-051c87ab5d" data-name="Icon">
-              <DesignNode className="ax-ec9f72df44" data-name="h2d-svg-use-0">
-                <img alt="" className="ax-511e8f31d4" src={props.src6} />
-              </DesignNode>
-            </DesignNode>
-            <DesignText className={props.className29}>{props.content4}</DesignText>
-            {props.showcontent20 ? (
-              <DesignNode className="ax-deecf89366" data-name="Text:align">
-                <DesignNode className="ax-39647a90a4" data-name="Text">
-                  <DesignText className="ax-b57b618c4a">{'3'}</DesignText>
-                </DesignNode>
-              </DesignNode>
-            ) : null}
-          </DesignLink>
-        ) : null}
-        {props.showcontent21 ? (
-          <DesignLink className={props.className30} data-name="Button">
-            <DesignNode className="ax-051c87ab5d" data-name="Icon">
-              <DesignNode className="ax-ec9f72df44" data-name="h2d-svg-use-0">
-                <img alt="" className="ax-511e8f31d4" src={props.src7} />
-              </DesignNode>
-            </DesignNode>
-            <DesignText className={props.className31}>{props.content5}</DesignText>
-            {props.showcontent22 ? (
-              <DesignNode className="ax-deecf89366" data-name="Text:align">
-                <DesignNode className="ax-39647a90a4" data-name="Text">
-                  <DesignText className="ax-b57b618c4a">{'3'}</DesignText>
-                </DesignNode>
-              </DesignNode>
-            ) : null}
-          </DesignLink>
-        ) : null}
-        {props.showcontent23 ? (
-          <DesignNode className={props.className32} data-name="Button">
-            <DesignNode className={props.className33} data-name="Icon">
-              {props.showcontent24 ? <img alt="" className="ax-511e8f31d4" src={asset3} /> : null}
-              {props.showcontent25 ? (
-                <DesignNode className="ax-ec9f72df44" data-name="h2d-svg-use-0">
-                  <img alt="" className="ax-511e8f31d4" src={props.src8} />
-                </DesignNode>
-              ) : null}
-            </DesignNode>
-            <DesignText className={props.className34}>{props.content6}</DesignText>
-          </DesignNode>
-        ) : null}
-        {props.showcontent26 ? (
-          <DesignLink
-            className={props.className35}
-            data-name="Button"
-            interaction={{ type: 'navigate', screen: 'document' }}
-          >
-            <DesignNode className="ax-051c87ab5d" data-name="Icon">
-              <DesignNode className="ax-ec9f72df44" data-name="h2d-svg-use-0">
-                <img alt="" className="ax-511e8f31d4" src={asset4} />
-              </DesignNode>
-            </DesignNode>
-            <DesignText className="ax-33060fb906">{'결과물 모음'}</DesignText>
-          </DesignLink>
-        ) : null}
-        {props.showcontent27 ? (
-          <DesignLink
-            className={props.className36}
-            data-name="Button"
-            interaction={{ type: 'navigate', screen: 'analytics' }}
-          >
-            <DesignNode className="ax-051c87ab5d" data-name="Icon">
-              <DesignNode className="ax-ec9f72df44" data-name="h2d-svg-use-0">
-                <img alt="" className="ax-511e8f31d4" src={asset5} />
-              </DesignNode>
-            </DesignNode>
-            <DesignText className="ax-33060fb906">{'성과 확인'}</DesignText>
-          </DesignLink>
-        ) : null}
-      </DesignNode>
-      <DesignNode className={props.className37} data-name="Container:align">
-        <DesignNode className={props.className38} data-name="Container">
-          <DesignNode className={props.className39} data-name="Text">
-            <DesignText className={props.className40}>{'남'}</DesignText>
-          </DesignNode>
-          <DesignNode className={props.className41} data-name="Container">
-            <DesignText className={props.className42}>{'남주님'}</DesignText>
-            <DesignNode className={props.className43} data-name="Small">
-              <DesignText className={props.className44}>{'개인 워크스페이스'}</DesignText>
-            </DesignNode>
-          </DesignNode>
-          <DesignNode className={props.className45} data-name="Text:align">
-            <DesignNode className={props.className46} data-name="Text">
-              {props.showtext ? <DesignText className={props.className47}>{'⌄'}</DesignText> : null}
-            </DesignNode>
-          </DesignNode>
-        </DesignNode>
-      </DesignNode>
-    </DesignNode>
   );
 }
+
