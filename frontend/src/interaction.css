@@ -1,0 +1,75 @@
+.ax-entry-root button {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  text-align: inherit;
+  padding: 0;
+}
+.ax-entry-root .ax-number-input {
+  display: block;
+  outline: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  min-width: 0;
+  height: 32px;
+}
+.ax-entry-root .ax-native-input {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  outline: none;
+}
+.ax-entry-root [data-ax-selected='true'] {
+  border-color: #a6533b;
+  background-color: #fbf5f1;
+}
+.ax-entry-root [data-ax-selected='false'] {
+  border-color: #e8e1db;
+  background-color: white;
+}
+.ax-overlay-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(48, 45, 42, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 500;
+}
+.ax-overlay-dialog {
+  border-radius: 16px;
+  box-shadow: 0 16px 60px #302d2a30;
+}
+.ax-dynamic-chart {
+  width: 100%;
+  padding: 16px 20px;
+  min-height: 180px;
+  background: white;
+  border-radius: 12px;
+  font-size: 14px;
+}
+.ax-chart-row {
+  display: grid;
+  grid-template-columns: 140px 1fr 140px;
+  gap: 14px;
+  align-items: center;
+  margin-top: 18px;
+}
+.ax-chart-row > div {
+  height: 18px;
+  background: #f8f5f2;
+  border-radius: 9px;
+  overflow: hidden;
+}
+.ax-chart-row i {
+  display: block;
+  height: 100%;
+  border-radius: 9px;
+}
+.ax-chart-row b {
+  text-align: right;
+}

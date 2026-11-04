@@ -1,0 +1,124 @@
+{
+  "login": {},
+  "signup": {},
+  "signup_agreed": {},
+  "goal": {},
+  "goal_selected": {},
+  "channel": {},
+  "channel_selected": {},
+  "setup": {
+    "프로젝트 이름 · 필수": "Text / 아로마 패브릭 첫 펀딩",
+    "작품 소개 · 필수": "Text / 향을 담아 일상 공간에 사용하는 패브릭 소품",
+    "판매 경험 / 준비한 자료": "Text / 첫 판매 · 샘플 제작 완료 · 상품 사진 준비 중",
+    "희망 일정 / 제약 조건 · 선택": "Text / 11월 공개 희망 · 혼자 제작하며 하루 최대 5개 제작 가능"
+  },
+  "brand_goal": {},
+  "store_goal": {},
+  "reset_sent": {},
+  "login_error": {},
+  "signup_error": {},
+  "login_visible": {
+    "이메일": "example@email.com",
+    "비밀번호": "password123"
+  },
+  "plan": {},
+  "product": {
+    "상품명 · 필수": "Text / 아로마 패브릭 사쉐",
+    "소재 · 필수": "Text / 면 패브릭",
+    "상품 구성": "Text / 패브릭 커버 · 내부 주머니",
+    "크기": "Text / 10 × 12cm",
+    "사용 방법": "Text / 옷장이나 침대 곁에 두고 사용해요.",
+    "작품에 담은 의도": "Text / 일상 속 작은 공간에서 향과 패브릭의 촉감을 함께 경험하도록 만들었어요."
+  },
+  "target": {},
+  "target_applied": {
+    "타깃 고객": "Text / $target",
+    "사용 상황": "Text / $scene",
+    "차별점 · 3/3": "Text / $difference"
+  },
+  "target_proposal": {},
+  "target_edit": {
+    "타깃 고객": "Text / 자신의 공간을 차분하게 꾸미고 싶은 사람",
+    "사용 상황": "Text / 하루를 마친 뒤 침대 곁에 두고 나만의 분위기를 만드는 순간",
+    "차별점 · 3/3": "Text / 패브릭의 질감과 향으로 작은 공간에 취향을 더하는 소품"
+  },
+  "target_revised": {
+    "타깃 고객": "Text / $target",
+    "사용 상황": "Text / $scene",
+    "차별점 · 3/3": "Text / $difference"
+  },
+  "brand": {},
+  "brand_a": {},
+  "brand_b": {},
+  "naming": {},
+  "naming_b": {},
+  "naming_more": {},
+  "naming_manual": {
+    "브랜드명": "Text / $brandName",
+    "슬로건": "Text / $slogan",
+    "말투": "Text / $tone"
+  },
+  "naming_selected": {},
+  "naming_mermun": {},
+  "naming_ongeol": {},
+  "sns_channel": {},
+  "sns_format": {},
+  "sns_settings": {},
+  "sns_preview": {},
+  "sns_format_variant_a": {},
+  "sns_format_variant_b": {},
+  "pricing": {},
+  "shipping": {
+    "제작 방식": "Text / 펀딩 종료 후 수량에 맞춰 제작",
+    "제작 가능 수량": "Text / 하루 최대 5개",
+    "목표 수량 / 제작 기간": "Text / 50개 / 종료 후 1~14일",
+    "검수·포장·출고": "Text / 15~21일 / 순차 출고",
+    "초기 보유 수량": "Text / 촬영용 샘플 3개",
+    "배송비 / 배송 지역": "Text / 3,000원 / 국내"
+  },
+  "story": {},
+  "story_applied": {
+    "제목": "Text / $title",
+    "상품 소개": "Text / $body"
+  },
+  "story_proposal": {},
+  "story_manual": {
+    "제목": "Text / 하루를 마친 공간에",
+    "상품 소개": "Text / 침대 곁, 옷장 한쪽. 손으로 만든 패브릭 소품에 향과 취향을 담았어요. 나의 작은 공간에"
+  },
+  "story_edit": {
+    "제목": "Text / $title",
+    "상품 소개": "Text / $body"
+  },
+  "story_photo": {},
+  "preview": {},
+  "preview_mobile": {},
+  "document": {},
+  "document_preview": {},
+  "document_export": {},
+  "check": {},
+  "check_1": {},
+  "check_2": {},
+  "check_ready": {},
+  "share": {
+    "검토용 공유 링크": "Text / axstudio.example/preview/project"
+  },
+  "external": {
+    "펀딩 참여 URL": "Text / https://funding.example/project/creator"
+  },
+  "external_saved": {},
+  "marketing_schedule": {},
+  "faq": {
+    "언제 배송되나요?": "Text / 펀딩 종료 후 21일 이내 순차 출고해요.",
+    "상품 구성은 무엇인가요?": "Text / 아로마 패브릭 사쉐 1개예요.",
+    "배송비는 얼마인가요?": "Text / 국내 배송비 3,000원이에요."
+  },
+  "analytics": {},
+  "save_dialog": {},
+  "number_keypad": {},
+  "feature_dialog": {},
+  "copied_dialog": {},
+  "forgot": {},
+  "naming_b_2402_4988": {},
+  "sns_channel_variant": {}
+}
