@@ -1,3 +1,4 @@
+
 package com.localfunding.auth.service;
 
 import com.localfunding.auth.dto.LoginResponse;
@@ -7,7 +8,9 @@ import com.localfunding.common.jwt.JwtProvider;
 import com.localfunding.user.entity.AuthProvider;
 import com.localfunding.user.entity.User;
 import com.localfunding.user.repository.UserRepository;
+
 import lombok.RequiredArgsConstructor;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -23,52 +26,53 @@ import org.springframework.web.util.UriComponentsBuilder;
 public class KakaoOAuthService {
 
     private final UserRepository userRepository;
-
     private final JwtProvider jwtProvider;
 
+    // 외부 카카오 API 호출
+    private final RestClient restClient = RestClient.create();
 
-    /*
-     * 외부 카카오 API 호출용
-     */
-    private final RestClient restClient =
-            RestClient.create();
-
+    // =========================================
+    // application.yml 설정값
+    // =========================================
 
     @Value("${oauth.kakao.client-id}")
     private String clientId;
 
-
     @Value("${oauth.kakao.client-secret}")
     private String clientSecret;
-
 
     @Value("${oauth.kakao.redirect-uri}")
     private String redirectUri;
 
-
     @Value("${oauth.kakao.authorization-uri}")
     private String authorizationUri;
 
-
     @Value("${oauth.kakao.token-uri}")
     private String tokenUri;
-
 
     @Value("${oauth.kakao.user-info-uri}")
     private String userInfoUri;
 
 
-    /*
-     * =========================================
-     * 카카오 로그인 페이지 URL 생성
-     * =========================================
-     */
-    public String createAuthorizationUrl() {
+    // =========================================
+    // 1. 카카오 로그인 URL 생성
+    // =========================================
+    // 변경 사항:
+    // CSRF 방어를 위한 state 매개변수 추가
+    //
+    // Controller에서 생성한 state를 전달받는다.
+    // =========================================
+
+    public String createAuthorizationUrl(String state) {
+
+        if (state == null || state.isBlank()) {
+            throw new IllegalArgumentException(
+                    "카카오 OAuth state 값이 필요합니다."
+            );
+        }
 
         return UriComponentsBuilder
-                .fromUriString(
-                        authorizationUri
-                )
+                .fromUriString(authorizationUri)
 
                 .queryParam(
                         "client_id",
@@ -85,13 +89,15 @@ public class KakaoOAuthService {
                         "code"
                 )
 
-                /*
-                 * 현재 이메일 권한이 없으므로
-                 * 닉네임만 요청
-                 */
                 .queryParam(
                         "scope",
                         "profile_nickname"
+                )
+
+                // 새롭게 추가한 부분
+                .queryParam(
+                        "state",
+                        state
                 )
 
                 .build()
@@ -100,118 +106,80 @@ public class KakaoOAuthService {
     }
 
 
-    /*
-     * =========================================
-     * 카카오 로그인 전체 처리
-     * =========================================
-     *
-     * code
-     * ↓
-     * 카카오 Access Token
-     * ↓
-     * 카카오 사용자 정보
-     * ↓
-     * 우리 User 조회 또는 생성
-     * ↓
-     * 우리 JWT 발급
-     */
+    // =========================================
+    // 2. 카카오 로그인 처리
+    // =========================================
+    //
+    // 카카오 인가 코드
+    //     ↓
+    // 카카오 Access Token
+    //     ↓
+    // 카카오 사용자 정보
+    //     ↓
+    // MySQL 회원 조회 또는 생성
+    //     ↓
+    // 우리 서비스 JWT 발급
+    //
+    // =========================================
+
     @Transactional
-    public LoginResponse login(
-            String authorizationCode
-    ) {
+    public LoginResponse login(String authorizationCode) {
 
-        /*
-         * 1.
-         * 인가 코드 → 카카오 Access Token
-         */
+        // 1. 카카오 Access Token 발급
         KakaoTokenResponse tokenResponse =
-                getAccessToken(
-                        authorizationCode
-                );
+                getAccessToken(authorizationCode);
 
 
-        /*
-         * 2.
-         * Access Token → 카카오 사용자 정보
-         */
+        // 2. 카카오 사용자 정보 조회
         KakaoUserResponse kakaoUser =
                 getUserInfo(
                         tokenResponse.accessToken()
                 );
 
 
-        /*
-         * 카카오 사용자 고유번호
-         *
-         * Long → String으로 저장
-         */
+        // 3. 카카오 사용자 고유 ID
         String providerId =
-                String.valueOf(
-                        kakaoUser.id()
-                );
+                String.valueOf(kakaoUser.id());
 
 
-        /*
-         * 닉네임 가져오기
-         */
+        // 4. 카카오 닉네임
         String nickname = null;
 
         if (kakaoUser.properties() != null) {
-
             nickname =
-                    kakaoUser
-                            .properties()
-                            .nickname();
+                    kakaoUser.properties().nickname();
         }
 
-
-        /*
-         * 3.
-         * 우리 DB에서 카카오 회원 조회
-         *
-         * 이미 가입되어 있다면 기존 User 사용
-         *
-         * 없다면 신규 User 생성
-         */
         String finalNickname = nickname;
 
-        User user =
-                userRepository
-                        .findByProviderAndProviderId(
-                                AuthProvider.KAKAO,
-                                providerId
-                        )
 
-                        .orElseGet(() -> {
+        // 5. 기존 소셜 회원 확인
+        // 없으면 자동 회원가입
+        User user = userRepository
+                .findByProviderAndProviderId(
+                        AuthProvider.KAKAO,
+                        providerId
+                )
+                .orElseGet(() -> {
 
-                            User newUser =
-                                    User.createSocialUser(
-                                            null,
-                                            finalNickname,
-                                            AuthProvider.KAKAO,
-                                            providerId
-                                    );
-
-                            return userRepository.save(
-                                    newUser
+                    User newUser =
+                            User.createSocialUser(
+                                    null,
+                                    finalNickname,
+                                    AuthProvider.KAKAO,
+                                    providerId
                             );
-                        });
+
+                    return userRepository.save(newUser);
+                });
 
 
-        /*
-         * 4.
-         * 우리 서비스 JWT 발급
-         */
+        // 6. 우리 서비스 JWT 발급
         String accessToken =
-                jwtProvider.createAccessToken(
-                        user
-                );
+                jwtProvider.createAccessToken(user);
 
 
-        /*
-         * 기존 일반 로그인과 동일한
-         * LoginResponse 사용
-         */
+        // 7. 로그인 결과 반환
         return LoginResponse.from(
                 user,
                 accessToken
@@ -219,18 +187,16 @@ public class KakaoOAuthService {
     }
 
 
-    /*
-     * =========================================
-     * 인가 코드 → 카카오 Access Token
-     * =========================================
-     */
+    // =========================================
+    // 3. 카카오 Access Token 요청
+    // =========================================
+
     private KakaoTokenResponse getAccessToken(
             String authorizationCode
     ) {
 
         MultiValueMap<String, String> formData =
                 new LinkedMultiValueMap<>();
-
 
         formData.add(
                 "grant_type",
@@ -262,23 +228,17 @@ public class KakaoOAuthService {
                 restClient
                         .post()
 
-                        .uri(
-                                tokenUri
-                        )
+                        .uri(tokenUri)
 
                         .contentType(
                                 MediaType.APPLICATION_FORM_URLENCODED
                         )
 
-                        .body(
-                                formData
-                        )
+                        .body(formData)
 
                         .retrieve()
 
-                        .body(
-                                KakaoTokenResponse.class
-                        );
+                        .body(KakaoTokenResponse.class);
 
 
         if (response == null
@@ -289,16 +249,14 @@ public class KakaoOAuthService {
             );
         }
 
-
         return response;
     }
 
 
-    /*
-     * =========================================
-     * Access Token → 카카오 사용자 정보
-     * =========================================
-     */
+    // =========================================
+    // 4. 카카오 사용자 정보 조회
+    // =========================================
+
     private KakaoUserResponse getUserInfo(
             String accessToken
     ) {
@@ -307,9 +265,7 @@ public class KakaoOAuthService {
                 restClient
                         .get()
 
-                        .uri(
-                                userInfoUri
-                        )
+                        .uri(userInfoUri)
 
                         .header(
                                 HttpHeaders.AUTHORIZATION,
@@ -318,9 +274,7 @@ public class KakaoOAuthService {
 
                         .retrieve()
 
-                        .body(
-                                KakaoUserResponse.class
-                        );
+                        .body(KakaoUserResponse.class);
 
 
         if (response == null
@@ -330,7 +284,6 @@ public class KakaoOAuthService {
                     "카카오 사용자 정보 조회에 실패했습니다."
             );
         }
-
 
         return response;
     }
