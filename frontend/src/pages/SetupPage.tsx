@@ -1,89 +1,281 @@
-import type { ReactNode } from 'react';
-import { DesignNode, DesignLink, DesignText, DesignButton } from '../interaction';
-import { ActionButton } from '../components/ActionButton';
+import { useContext, type CSSProperties } from 'react';
+import { DesignNode, DesignText, StudioContext } from '../interaction';
 import { WorkspaceSidebar } from '../components/WorkspaceSidebar';
 import { ProjectHeader } from '../components/ProjectHeader';
 import { AXCoachPanel } from '../components/AXCoachPanel';
-import { FormField } from '../components/FormField';
-
-interface ViewProps {}
-
-const views: Record<string, ViewProps> = {
-  setup: {},
-};
 
 export type SetupPageState = 'setup';
 
-/** One page; exported design snapshots are represented as view states. */
+const salesOptions = ['없음', '온라인 판매 경험', '오프라인 판매 경험', '펀딩 경험'];
+const materialOptions = [
+  '제품 샘플', '제품 사진', '가격표', '브랜드 로고',
+  '소개 글(상세 설명)', '패키지/포장', '기타',
+];
+
+const palette = {
+  ink: '#302d2a',
+  muted: '#756e68',
+  border: '#e5dfd8',
+  accent: '#a6533b',
+  accentBackground: '#fbf5f1',
+  white: '#ffffff',
+};
+
+const field: CSSProperties = {
+  boxSizing: 'border-box',
+  width: '100%',
+  border: `1px solid ${palette.border}`,
+  borderRadius: 10,
+  background: palette.white,
+  padding: '10px 13px',
+  fontSize: 14,
+  lineHeight: 1.5,
+  color: palette.ink,
+};
+
+const title: CSSProperties = {
+  display: 'block',
+  marginBottom: 7,
+  color: palette.ink,
+  fontWeight: 700,
+  fontSize: 13,
+};
+
+const chip: CSSProperties = {
+  border: `1px solid ${palette.border}`,
+  background: palette.white,
+  borderRadius: 9,
+  padding: '9px 10px',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: 6,
+  cursor: 'pointer',
+  fontSize: 12,
+  fontWeight: 500,
+  minHeight: 40,
+  whiteSpace: 'nowrap',
+};
+
+const section: CSSProperties = {
+  width: '100%',
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 0,
+};
+
+/** UI 전용 교체. 입력값은 기존 StudioContext 상태에 보관합니다. */
 export default function SetupPage({ variant = 'setup' }: { variant?: string }) {
-  const props = views[variant] || views['setup'];
+  void variant;
+  const context = useContext(StudioContext);
+  if (!context) return null;
+
+  const { values, setValue, navigate, notice } = context;
+  const projectName = String(values.projectName ?? '');
+  const projectDescription = String(values.projectDescription ?? '');
+  const salesExperience = String(values.salesExperience ?? '없음');
+  const selectedMaterials = String(values.preparedMaterials ?? '')
+      .split('|')
+      .filter(Boolean);
+  const otherMaterial = String(values.otherMaterial ?? '');
+  const startMonth = String(values.startMonth ?? '');
+  const constraints = String(values.setupConstraints ?? values.scheduleConstraints ?? '');
+
+  const setMaterials = (item: string) => {
+    const updated = selectedMaterials.includes(item)
+        ? selectedMaterials.filter((m) => m !== item)
+        : [...selectedMaterials, item];
+    setValue('preparedMaterials', updated.join('|'));
+    // 구버전 화면과의 호환을 위해 기존 필드에도 읽기 쉬운 요약을 저장합니다.
+    setValue('salesPreparation', `${salesExperience} · ${updated.join(', ') || '준비 자료 없음'}`);
+  };
+
+  const start = () => {
+    if (!projectName.trim()) {
+      notice('프로젝트 이름을 입력해주세요.');
+      return;
+    }
+    if (!projectDescription.trim()) {
+      notice('작품(상품) 소개를 입력해주세요.');
+      return;
+    }
+    // 기존과 동일하게 AX 작업 목록(plan)으로 이동합니다.
+    // 서버 저장 / 실제 AI 분석은 별도 API 연동이 필요합니다.
+    navigate('home', {
+      status: selectedMaterials.length
+          ? `준비 자료: ${selectedMaterials.join(', ')}`
+          : '준비 자료 미입력',
+      next: '상품 정보를 정리하고 타깃 고객을 설정해요',
+      salesPreparation: `${salesExperience} · ${selectedMaterials.join(', ') || '준비 자료 없음'}`,
+      scheduleConstraints: [startMonth ? `시작 희망: ${startMonth}` : '', constraints]
+          .filter(Boolean)
+          .join(' · '),
+    });
+  };
+
   return (
-    <DesignNode
-      className="ax-ce8548a1b5"
-      data-name="00-08 · setup / 준비 상태 입력"
-      data-node-id="2262:1337"
-    >
-      <DesignNode className="ax-2d5c769ec5" data-name="Entry layout">
-        <DesignNode className="ax-48cdbe738b" data-name="Page 3 / Main">
-          <DesignNode className="ax-6efbea6089" data-name="Form">
-            <DesignText className="ax-3e9401885e">{'현재 준비 상태를 알려주세요'}</DesignText>
-            <DesignText className="ax-7bfc2923d6">
-              {'목표: 온라인 판매 · 펀딩 · 기타 채널 · 준비된 자료와 제작 여건을 알려주세요.'}
-            </DesignText>
-            <FormField
-              appearance="standard"
-              field="프로젝트 이름 · 필수"
-              value="시그니처 향수 첫 판매"
-            />
-            <FormField
-              appearance="standard"
-              field="작품 소개 · 필수"
-              value="일상에 나만의 분위기를 더하는 시그니처 향수"
-            />
-            <FormField
-              appearance="standard"
-              field="판매 경험 / 준비한 자료"
-              value="첫 판매 · 샘플 제작 완료 · 상품 사진 준비 중"
-            />
-            <FormField
-              appearance="standard"
-              field="희망 일정 / 제약 조건 · 선택"
-              value="11월 공개 희망 · 혼자 제작하며 하루 최대 5개 제작 가능"
-            />
-            <DesignNode className="ax-23b94bcb81" data-name="Demo / AX 준비 상태 요약">
-              <DesignText className="ax-d6f89e33df">{'AX 준비 상태 요약'}</DesignText>
-              <DesignNode className="ax-fedd5e432e">
-                <DesignText className="ax-897a3c8a4f">
-                  {'준비됨: 샘플 제작 / 보완 필요: 타깃·브랜드·소개 자료'}
-                </DesignText>
-                <DesignText className="ax-6a4f4f832e">
-                  {'추천 시작: 상품기획 / 제작 기준: 하루 최대 5개'}
-                </DesignText>
-              </DesignNode>
+      <DesignNode className="ax-ce8548a1b5" data-name="00-08 · setup / 준비 상태 입력" data-node-id="2262:1337">
+        <DesignNode className="ax-2d5c769ec5" data-name="Entry layout">
+          <DesignNode className="ax-48cdbe738b" data-name="Page 3 / Main">
+            <DesignNode className="ax-6efbea6089" data-name="Form">
+              <DesignText className="ax-3e9401885e">현재 준비 상태를 알려주세요</DesignText>
+              <DesignText className="ax-7bfc2923d6">
+                목표에 맞는 준비 과정 안내를 위해 현재 상황을 알려주세요.
+              </DesignText>
+
+              <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <div style={section}>
+                  <label htmlFor="ax-project-name" style={title}>프로젝트 이름 <span style={{ color: palette.accent }}>*</span></label>
+                  <input
+                      id="ax-project-name"
+                      style={{ ...field, height: 43 }}
+                      value={projectName}
+                      onChange={(e) => setValue('projectName', e.target.value)}
+                      placeholder="예: 아로마 패브릭 첫 펀딩"
+                      maxLength={200}
+                  />
+                </div>
+
+                <div style={section}>
+                  <label htmlFor="ax-project-description" style={title}>작품(상품) 소개 <span style={{ color: palette.accent }}>*</span></label>
+                  <div style={{ position: 'relative' }}>
+                  <textarea
+                      id="ax-project-description"
+                      style={{ ...field, height: 73, resize: 'none', paddingBottom: 23, display: 'block' }}
+                      value={projectDescription}
+                      onChange={(e) => setValue('projectDescription', e.target.value)}
+                      placeholder="어떤 작품인지, 특징과 사용 상황을 간단히 적어주세요."
+                      maxLength={300}
+                  />
+                    <span style={{ position: 'absolute', bottom: 6, right: 12, color: palette.muted, fontSize: 11 }}>
+                    {projectDescription.length} / 300
+                  </span>
+                  </div>
+                </div>
+
+                <div style={section}>
+                  <span style={title}>판매 경험 <span style={{ color: palette.accent }}>*</span></span>
+                  <div role="radiogroup" aria-label="판매 경험" style={{ display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: 7 }}>
+                    {salesOptions.map((option) => {
+                      const selected = salesExperience === option;
+                      return (
+                          <button
+                              type="button"
+                              key={option}
+                              role="radio"
+                              aria-checked={selected}
+                              onClick={() => {
+                                setValue('salesExperience', option);
+                                setValue('salesPreparation', `${option} · ${selectedMaterials.join(', ') || '준비 자료 없음'}`);
+                              }}
+                              style={{
+                                ...chip,
+                                borderColor: selected ? palette.accent : palette.border,
+                                background: selected ? palette.accentBackground : palette.white,
+                                color: selected ? palette.accent : palette.ink,
+                              }}
+                          >
+                        <span aria-hidden="true" style={{ width: 14, height: 14, flexShrink: 0, borderRadius: '50%', border: `1.5px solid ${selected ? palette.accent : '#bdb5ae'}`, display: 'grid', placeItems: 'center' }}>
+                          {selected && <span style={{ width: 6, height: 6, borderRadius: '50%', background: palette.accent }} />}
+                        </span>
+                            {option}
+                          </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div style={section}>
+                  <span style={title}>준비한 자료 <span style={{ color: palette.muted, fontWeight: 400 }}>복수 선택</span></span>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: 7 }}>
+                    {materialOptions.map((option) => {
+                      const selected = selectedMaterials.includes(option);
+                      return (
+                          <button
+                              key={option}
+                              type="button"
+                              role="checkbox"
+                              aria-checked={selected}
+                              onClick={() => setMaterials(option)}
+                              style={{
+                                ...chip,
+                                borderColor: selected ? palette.accent : palette.border,
+                                background: selected ? palette.accentBackground : palette.white,
+                                color: selected ? palette.accent : palette.ink,
+                              }}
+                          >
+                        <span aria-hidden="true" style={{ width: 14, height: 14, flexShrink: 0, borderRadius: 3, border: `1.5px solid ${selected ? palette.accent : '#bdb5ae'}`, background: selected ? palette.accent : 'transparent', color: '#fff', fontSize: 11, lineHeight: '11px', textAlign: 'center' }}>
+                          {selected ? '✓' : ''}
+                        </span>
+                            {option}
+                          </button>
+                      );
+                    })}
+                    {selectedMaterials.includes('기타') && (
+                        <input
+                            aria-label="기타 준비 자료"
+                            style={{ ...field, minWidth: 0, height: 40, fontSize: 12 }}
+                            value={otherMaterial}
+                            onChange={(e) => setValue('otherMaterial', e.target.value)}
+                            placeholder="기타 자료 입력"
+                            maxLength={100}
+                        />
+                    )}
+                  </div>
+                </div>
+
+                <div style={section}>
+                  <span style={title}>희망 일정 / 제약 조건 <span style={{ color: palette.muted, fontWeight: 400 }}>선택</span></span>
+                  <div style={{ display: 'flex', gap: 8, marginBottom: 6, alignItems: 'center' }}>
+                    <label htmlFor="ax-start-month" style={{ fontSize: 12, minWidth: 85, color: palette.muted }}>예상 시작 시기</label>
+                    <input
+                        id="ax-start-month"
+                        type="month"
+                        style={{ ...field, height: 39, flex: 1 }}
+                        value={startMonth}
+                        onChange={(e) => setValue('startMonth', e.target.value)}
+                    />
+                  </div>
+                  <div style={{ position: 'relative' }}>
+                  <textarea
+                      aria-label="제약 조건"
+                      style={{ ...field, height: 56, resize: 'none', paddingBottom: 21, display: 'block' }}
+                      value={constraints}
+                      onChange={(e) => setValue('setupConstraints', e.target.value)}
+                      placeholder="예: 혼자 제작하며 하루 최대 5개 제작 가능"
+                      maxLength={200}
+                  />
+                    <span style={{ position: 'absolute', bottom: 6, right: 12, color: palette.muted, fontSize: 11 }}>
+                    {constraints.length} / 200
+                  </span>
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, paddingTop: 2 }}>
+                <button
+                    type="button"
+                    onClick={() => navigate('channel_selected')}
+                    style={{ padding: '11px 18px', border: `1px solid ${palette.border}`, borderRadius: 10, background: palette.white, color: palette.ink, fontSize: 14, fontWeight: 700, cursor: 'pointer' }}
+                >
+                  ← 이전으로
+                </button>
+                <button
+                    type="button"
+                    onClick={start}
+                    style={{ padding: '12px 26px', borderRadius: 10, background: palette.accent, color: '#ffffff', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}
+                >
+                  프로젝트 시작하기 →
+                </button>
+              </div>
             </DesignNode>
-            <ActionButton
-              as="link"
-              className="ax-1b44448bce"
-              data-name="action|{'to':'home','set':{'status':'샘플 준비됨 · 브랜드 미정 · 소개 페이지 미작성','next':'상품 정보를 정리하고 타깃 고객을 설정해요'}}"
-              labelClassName="ax-43043753ae"
-              label="프로젝트 시작하기"
-              interaction={{
-                type: 'navigate',
-                screen: 'home',
-                values: {
-                  status: '샘플 준비됨 · 브랜드 미정 · 소개 페이지 미작성',
-                  next: '상품 정보를 정리하고 타깃 고객을 설정해요',
-                },
-              }}
-            />
+          </DesignNode>
+          <DesignNode className="ax-d252a80e34" data-name="Page 3 / Coach area">
+            <AXCoachPanel variant="setup" />
           </DesignNode>
         </DesignNode>
-        <DesignNode className="ax-d252a80e34" data-name="Page 3 / Coach area">
-          <AXCoachPanel variant="setup" />
-        </DesignNode>
+        <WorkspaceSidebar />
+        <ProjectHeader />
       </DesignNode>
-      <WorkspaceSidebar />
-      <ProjectHeader />
-    </DesignNode>
   );
 }

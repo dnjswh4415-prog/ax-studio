@@ -1,6 +1,6 @@
 -- MySQL dump 10.13  Distrib 8.0.44, for Win64 (x86_64)
 --
--- Host: 127.0.0.1    Database: local_funding
+-- Host: localhost    Database: local_funding
 -- ------------------------------------------------------
 -- Server version	8.0.44
 
@@ -22,6 +22,43 @@
 CREATE DATABASE /*!32312 IF NOT EXISTS*/ `local_funding` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci */ /*!80016 DEFAULT ENCRYPTION='N' */;
 
 USE `local_funding`;
+
+--
+-- Table structure for table `ax_analysis_results`
+--
+
+DROP TABLE IF EXISTS `ax_analysis_results`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `ax_analysis_results` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `ax_project_id` bigint NOT NULL,
+  `status` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'PENDING',
+  `readiness_level` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `readiness_score` int DEFAULT NULL,
+  `strengths` json DEFAULT NULL,
+  `missing_items` json DEFAULT NULL,
+  `recommendations` json DEFAULT NULL,
+  `analysis_summary` text COLLATE utf8mb4_unicode_ci,
+  `model_name` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `input_hash` char(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `completed_at` datetime(6) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_ax_analysis_project` (`ax_project_id`,`created_at`),
+  CONSTRAINT `fk_ax_analysis_project` FOREIGN KEY (`ax_project_id`) REFERENCES `ax_projects` (`id`),
+  CONSTRAINT `chk_ax_readiness_score` CHECK (((`readiness_score` is null) or (`readiness_score` between 0 and 100)))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `ax_analysis_results`
+--
+
+LOCK TABLES `ax_analysis_results` WRITE;
+/*!40000 ALTER TABLE `ax_analysis_results` DISABLE KEYS */;
+/*!40000 ALTER TABLE `ax_analysis_results` ENABLE KEYS */;
+UNLOCK TABLES;
 
 --
 -- Table structure for table `ax_artifacts`
@@ -160,6 +197,40 @@ LOCK TABLES `ax_messages` WRITE;
 UNLOCK TABLES;
 
 --
+-- Table structure for table `ax_product_details`
+--
+
+DROP TABLE IF EXISTS `ax_product_details`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `ax_product_details` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `ax_project_id` bigint NOT NULL,
+  `product_name` varchar(200) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `material` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `product_contents` text COLLATE utf8mb4_unicode_ci,
+  `dimensions` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `usage_instructions` text COLLATE utf8mb4_unicode_ci,
+  `creative_intent` text COLLATE utf8mb4_unicode_ci,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_ax_product_details_project` (`ax_project_id`),
+  CONSTRAINT `fk_ax_product_details_project` FOREIGN KEY (`ax_project_id`) REFERENCES `ax_projects` (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `ax_product_details`
+--
+
+LOCK TABLES `ax_product_details` WRITE;
+/*!40000 ALTER TABLE `ax_product_details` DISABLE KEYS */;
+INSERT INTO `ax_product_details` VALUES (1,4,'Text / 아로마 패브릭 사쉐','Text / 면 패브릭','Text / 패브릭 커버 · 내부 주머니','Text / 10 × 12cm','Text / 옷장이나 침대 곁에 두고 사용해요.','Text / 일상 속 작은 공간에서 향과 패브릭의 촉감을 함께 경험하도록 만들었어요.','2026-11-08 10:19:48.823120','2026-11-08 10:19:48.823120');
+/*!40000 ALTER TABLE `ax_product_details` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
 -- Table structure for table `ax_project_goals`
 --
 
@@ -180,7 +251,7 @@ CREATE TABLE `ax_project_goals` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `ax_project_id` (`ax_project_id`),
   CONSTRAINT `fk_ax_goals_project` FOREIGN KEY (`ax_project_id`) REFERENCES `ax_projects` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -189,7 +260,40 @@ CREATE TABLE `ax_project_goals` (
 
 LOCK TABLES `ax_project_goals` WRITE;
 /*!40000 ALTER TABLE `ax_project_goals` DISABLE KEYS */;
+INSERT INTO `ax_project_goals` VALUES (1,1,'ONLINE_FUNDING',NULL,NULL,NULL,NULL,'온라인 판매와 펀딩 준비','2026-11-08 08:48:23.582464','2026-11-08 08:48:23.582464'),(2,2,'ONLINE_FUNDING',NULL,NULL,NULL,NULL,'온라인 판매와 펀딩 준비','2026-11-08 08:57:31.538318','2026-11-08 08:57:31.538318'),(3,3,'ONLINE_FUNDING',NULL,NULL,NULL,NULL,'온라인 판매와 펀딩 준비','2026-11-08 09:30:35.939697','2026-11-08 09:30:35.939697'),(4,4,'ONLINE_FUNDING',NULL,NULL,NULL,NULL,'온라인 판매와 펀딩 준비','2026-11-08 10:18:18.713923','2026-11-08 10:18:18.713923'),(5,5,'ONLINE_FUNDING',NULL,NULL,NULL,NULL,'온라인 판매와 펀딩 준비','2026-11-08 10:37:09.192606','2026-11-08 10:37:09.192606'),(6,6,'ONLINE_FUNDING',NULL,NULL,NULL,NULL,'온라인 판매와 펀딩 준비','2026-11-08 10:43:51.501908','2026-11-08 10:43:51.501908');
 /*!40000 ALTER TABLE `ax_project_goals` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `ax_project_preparations`
+--
+
+DROP TABLE IF EXISTS `ax_project_preparations`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `ax_project_preparations` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `ax_project_id` bigint NOT NULL,
+  `sales_experience` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `prepared_materials` json DEFAULT NULL,
+  `other_materials` text COLLATE utf8mb4_unicode_ci,
+  `desired_start_month` char(7) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `constraints` text COLLATE utf8mb4_unicode_ci,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_ax_preparations_project` (`ax_project_id`),
+  CONSTRAINT `fk_ax_preparations_project` FOREIGN KEY (`ax_project_id`) REFERENCES `ax_projects` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `ax_project_preparations`
+--
+
+LOCK TABLES `ax_project_preparations` WRITE;
+/*!40000 ALTER TABLE `ax_project_preparations` DISABLE KEYS */;
+/*!40000 ALTER TABLE `ax_project_preparations` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -209,12 +313,20 @@ CREATE TABLE `ax_projects` (
   `status` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'DRAFT',
   `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  `summary` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `short_title` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `sub_category` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `main_image_url` varchar(1000) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `thumbnail_image_url` varchar(1000) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `motivation` text COLLATE utf8mb4_unicode_ci,
+  `project_value` text COLLATE utf8mb4_unicode_ci,
+  `expected_effect` text COLLATE utf8mb4_unicode_ci,
   PRIMARY KEY (`id`),
   KEY `idx_ax_projects_user` (`user_id`),
   KEY `idx_ax_projects_funding` (`funding_project_id`),
   CONSTRAINT `fk_ax_projects_funding` FOREIGN KEY (`funding_project_id`) REFERENCES `projects` (`id`),
   CONSTRAINT `fk_ax_projects_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -223,6 +335,7 @@ CREATE TABLE `ax_projects` (
 
 LOCK TABLES `ax_projects` WRITE;
 /*!40000 ALTER TABLE `ax_projects` DISABLE KEYS */;
+INSERT INTO `ax_projects` VALUES (1,4,NULL,'새 AX Studio 프로젝트',NULL,NULL,'DRAFT','2026-11-08 08:48:23.548323','2026-11-08 08:48:23.548323',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(2,4,NULL,'새 AX Studio 프로젝트',NULL,NULL,'DRAFT','2026-11-08 08:57:31.534310','2026-11-08 08:57:31.534310',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(3,4,NULL,'새 AX Studio 프로젝트',NULL,NULL,'DRAFT','2026-11-08 09:30:35.912406','2026-11-08 09:30:35.912406',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(4,3,NULL,'새 AX Studio 프로젝트',NULL,NULL,'DRAFT','2026-11-08 10:18:18.690904','2026-11-08 10:18:18.690904',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(5,3,NULL,'새 AX Studio 프로젝트',NULL,NULL,'DRAFT','2026-11-08 10:37:09.170672','2026-11-08 10:37:09.170672',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(6,4,NULL,'새 AX Studio 프로젝트',NULL,NULL,'DRAFT','2026-11-08 10:43:51.473665','2026-11-08 10:43:51.473665',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL);
 /*!40000 ALTER TABLE `ax_projects` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -668,7 +781,7 @@ CREATE TABLE `users` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `UK6dotkott2kjsp8vw4d0m25fb7` (`email`),
   UNIQUE KEY `uk_users_provider_provider_id` (`provider`,`provider_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -677,17 +790,9 @@ CREATE TABLE `users` (
 
 LOCK TABLES `users` WRITE;
 /*!40000 ALTER TABLE `users` DISABLE KEYS */;
-INSERT INTO `users` VALUES (1,'2026-09-06 10:21:03.367425','test@test.com','홍길동','$2a$10$mGXrxciBEhpC0wQQEybVaOo.1q3Ue4LKHKO7CrUKCKQTHt5j4FVEW','01012345678','CREATOR','2026-09-11 17:18:39.353342','LOCAL',NULL),(2,'2026-09-13 22:10:06.126358',NULL,'안세원',NULL,NULL,'USER',NULL,'KAKAO','5087442679'),(3,'2026-09-14 19:35:07.926725','wp567@naver.com','안세원',NULL,NULL,'ADMIN',NULL,'NAVER','vDIh5K_E3UCAtxhJQPiFsJBW_QHbaEbLMPXrBDNkUAc');
+INSERT INTO `users` VALUES (1,'2026-09-06 10:21:03.367425','test@test.com','홍길동','$2a$10$mGXrxciBEhpC0wQQEybVaOo.1q3Ue4LKHKO7CrUKCKQTHt5j4FVEW','01012345678','CREATOR','2026-09-11 17:18:39.353342','LOCAL',NULL),(2,'2026-09-13 22:10:06.126358',NULL,'안세원',NULL,NULL,'USER',NULL,'KAKAO','5087442679'),(3,'2026-09-14 19:35:07.926725','wp567@naver.com','안세원',NULL,NULL,'ADMIN',NULL,'NAVER','vDIh5K_E3UCAtxhJQPiFsJBW_QHbaEbLMPXrBDNkUAc'),(4,'2026-11-04 19:49:16.592945','wp4415@naver.com','안세원','$2a$10$bNIMp1MSIlytpECyrYLA.O9VliWOiGLwYBW2cqzZtb3rdz1MNkrTK','01056864026','USER',NULL,'LOCAL',NULL);
 /*!40000 ALTER TABLE `users` ENABLE KEYS */;
 UNLOCK TABLES;
-
---
--- Dumping events for database 'local_funding'
---
-
---
--- Dumping routines for database 'local_funding'
---
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
 /*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
@@ -698,4 +803,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-11-01 13:44:03
+-- Dump completed on 2026-11-08 10:49:39

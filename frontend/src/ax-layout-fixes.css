@@ -1,0 +1,17 @@
+/* 공통 AX 코치 패널: 우측 외곽 여백만 제거. 기존 색상/폰트/크기 유지. */
+.ax-entry-root [data-name="AI panel outer spacing"],
+.ax-entry-root [data-name="Page 3 / Coach area"] {
+  padding-right: 0 !important;
+  align-items: flex-end !important;
+}
+/* 저장 상태가 바뀌어도 상단 레이아웃을 유지 */
+.ax-entry-root .ax-draft-save-button {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  white-space: nowrap;
+}
+.ax-entry-root .ax-draft-save-button:disabled { cursor: default; opacity: 0.65; }

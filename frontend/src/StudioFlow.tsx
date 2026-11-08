@@ -1,5 +1,7 @@
 'use client';
 import { fieldKey, normalizeValues, isSensitiveField, projectValues } from './fields';
+import { saveAxGoal } from './goalApi';
+import { saveProduct } from './productApi';
 import { useState, useRef, useLayoutEffect, useEffect, Suspense } from 'react';
 import { screenRoutes, pageComponents, type StudioScreen } from './routing';
 import manifest from './screen-manifest.json';
@@ -68,6 +70,8 @@ export default function StudioFlow({
   const [overlay, setOverlay] = useState<StudioScreen | null>(null);
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  const goalSelectionPending = useRef(false);
+  const productSavePending = useRef(false);
   const host = useRef<HTMLDivElement>(null),
     files = useRef<HTMLInputElement>(null);
   const [width, setWidth] = useState(1709);
@@ -113,13 +117,67 @@ export default function StudioFlow({
       ...(fieldKey(key) === 'projectName' ? { projectNameEdited: true } : {}),
       ...(key === 'snsCount' ? { snsSlide: 1 } : {}),
     }));
+
   const navigate = (target: string, set?: StudioValues) => {
     target = aliases[target] || target;
     if (!(target in screenRoutes)) {
       setNotice('연결된 화면을 찾을 수 없어요.');
       return;
     }
-    const next = target as StudioScreen;
+
+    // 목표 선택 화면에서만 서버에 저장한다. 저장 중 재클릭은 무시한다.
+    if (screen === 'goal' && (target === 'goal_selected' || target === 'brand_goal')) {
+      if (goalSelectionPending.current) return;
+      goalSelectionPending.current = true;
+      setBusy(true);
+      const goalType = target === 'goal_selected' ? 'ONLINE_FUNDING' : 'BRANDING';
+      void saveAxGoal(goalType)
+        .then(() => {
+          // 저장 성공 후 기존 화면 전환 로직과 동일하게 처리한다.
+          completeNavigation(target as StudioScreen, set);
+        })
+        .catch((error: unknown) => {
+          setNotice(error instanceof Error ? error.message : '목표를 저장하지 못했어요.');
+        })
+        .finally(() => {
+          goalSelectionPending.current = false;
+          setBusy(false);
+        });
+      return;
+    }
+    // 상품기획 기본 정보 완료 -> 타깃 고객 화면: 저장 성공 후 이동.
+    if (screen === 'product' && target === 'target') {
+      if (productSavePending.current) return;
+      const productName = String(values.productName ?? '').trim();
+      const material = String(values.material ?? '').trim();
+      if (!productName || !material) {
+        setNotice('상품명과 소재를 입력해주세요.');
+        return;
+      }
+      productSavePending.current = true;
+      setBusy(true);
+      void saveProduct({
+        productName,
+        material,
+        productContents: String(values.productContents ?? ''),
+        dimensions: String(values.dimensions ?? ''),
+        usageInstructions: String(values.usageInstructions ?? ''),
+        creativeIntent: String(values.creativeIntent ?? ''),
+      }).then(() => {
+        completeNavigation('target', set);
+      }).catch((error: unknown) => {
+        setNotice(error instanceof Error ? error.message : '상품 정보를 저장하지 못했습니다.');
+      }).finally(() => {
+        productSavePending.current = false;
+        setBusy(false);
+      });
+      return;
+    }
+    if (goalSelectionPending.current || productSavePending.current) return;
+    completeNavigation(target as StudioScreen, set);
+  };
+
+  const completeNavigation = (next: StudioScreen, set?: StudioValues) => {
     if (set) setValues((v) => ({ ...v, ...normalizeValues(set) }));
     if (screenMeta[next].overlay) {
       setOverlay(next);
@@ -135,6 +193,7 @@ export default function StudioFlow({
     onScreenChange?.(next);
     window.history.pushState({}, '', `#/${next}`);
   };
+
   const save = () => {
     const draft = projectValues(values);
     try {
