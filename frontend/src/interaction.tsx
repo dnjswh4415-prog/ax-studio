@@ -29,6 +29,7 @@ export type StudioAction =
   | 'uploadImages';
 export interface StudioContextValue {
   screen: string;
+  draftStatus?: 'idle' | 'saving' | 'saved' | 'error';
   values: StudioValues;
   setValue: (key: string, value: string | number | boolean) => void;
   navigate: (screen: string, set?: StudioValues) => void;

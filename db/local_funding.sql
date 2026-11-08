@@ -83,7 +83,7 @@ CREATE TABLE `ax_artifacts` (
   KEY `fk_ax_artifacts_user` (`user_id`),
   CONSTRAINT `fk_ax_artifacts_project` FOREIGN KEY (`ax_project_id`) REFERENCES `ax_projects` (`id`),
   CONSTRAINT `fk_ax_artifacts_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -92,7 +92,43 @@ CREATE TABLE `ax_artifacts` (
 
 LOCK TABLES `ax_artifacts` WRITE;
 /*!40000 ALTER TABLE `ax_artifacts` DISABLE KEYS */;
+INSERT INTO `ax_artifacts` VALUES (1,10,4,'DRAFT_SNAPSHOT','AX 임시저장','{\"values\":{\"targetCustomer\":\"Text / 자신의 공간을 차분하게 꾸미고 싶은 사람\",\"useCase\":\"Text / 하루를 마친 뒤 침대 곁에 두고 나만의 분위기를 만드는 순간\",\"differentiation\":\"Text / 패브릭의 질감과 향으로 작은 공간에 취향을 더하는 소품\",\"productName\":\"123124\",\"material\":\"123123\",\"productContents\":\"123123\",\"dimensions\":\"51351\",\"usageInstructions\":\"사용방법\",\"creativeIntent\":\"작품의 담은 의도\",\"projectName\":\"123\",\"projectDescription\":\"123123\",\"salesExperience\":\"온라인 판매 경험\",\"preparedMaterials\":\"제품 사진|제품 샘플|소개 글(상세 설명)\",\"otherMaterial\":\"\",\"startMonth\":\"2027-01\",\"setupConstraints\":\"Text / 11월 공개 희망 · 혼자 제작하며 하루 최대 5개 제작 가능\",\"target\":\"자신의 공간을 차분하게 꾸미고 싶은 사람\",\"scene\":\"하루를 마친 뒤 침대 곁에 두고 나만의 분위기를 만드는 순간\",\"difference\":\"패브릭의 질감과 향으로 작은 공간에 취향을 더하는 소품\",\"brandingExists\":\"NO\",\"status\":\"상품기획 완료 · 브랜딩 준비 중\",\"next\":\"브랜드 콘셉트와 이름을 정해요\",\"p1\":\"완료\",\"p2\":\"진행 중\",\"snsChannel\":\"인스타그램\"},\"screen\":\"brand\"}',NULL,'SAVED','2026-11-08 14:16:53.664817','2026-11-08 14:17:56.071031'),(2,11,2,'DRAFT_SNAPSHOT','AX 임시저장','{\"values\":{\"targetCustomer\":\"Text / 자신의 공간을 차분하게 꾸미고 싶은 사람\",\"useCase\":\"Text / 하루를 마친 뒤 침대 곁에 두고 나만의 분위기를 만드는 순간\",\"differentiation\":\"Text / 패브릭의 질감과 향으로 작은 공간에 취향을 더하는 소품\",\"productName\":\"ui,yf\",\"material\":\",fiuy\",\"productContents\":\",fiuy\",\"dimensions\":\",ifuy\",\"usageInstructions\":\"abrte\",\"creativeIntent\":\"baert\",\"projectName\":\"yiullg,\",\"projectDescription\":\"fyui,fyui\",\"salesPreparation\":\"온라인 판매 경험 · 제품 사진, 가격표, 소개 글(상세 설명)\",\"scheduleConstraints\":\"시작 희망: 2027-06 · yfui,fyui,\",\"projectNameEdited\":true,\"goal\":\"온라인 판매\",\"salesChannel\":\"펀딩 판매\",\"salesExperience\":\"온라인 판매 경험\",\"preparedMaterials\":\"제품 사진|가격표|소개 글(상세 설명)\",\"startMonth\":\"2027-06\",\"setupConstraints\":\"yfui,fyui,\",\"status\":\"상품기획 완료 · 브랜딩 준비 중\",\"next\":\"브랜드 콘셉트와 이름을 정해요\",\"target\":\"자신의 공간을 차분하게 꾸미고 싶은 사람\",\"scene\":\"하루를 마친 뒤 침대 곁에 두고 나만의 분위기를 만드는 순간\",\"difference\":\"패브릭의 질감과 향으로 작은 공간에 취향을 더하는 소품\",\"brandingExists\":\"NO\",\"p1\":\"완료\",\"p2\":\"진행 중\",\"brand\":\"일상의 작은 쉼\",\"slogan\":\"나의 공간에 머무는 작은 쉼\",\"title\":\"나의 공간에 머무는 작은 쉼\",\"tone\":\"차분하고 담백하게\",\"brandName\":\"결온\"},\"screen\":\"sns_channel\"}',NULL,'SAVED','2026-11-08 14:22:00.383422','2026-11-08 14:22:30.445727');
 /*!40000 ALTER TABLE `ax_artifacts` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `ax_brand_profiles`
+--
+
+DROP TABLE IF EXISTS `ax_brand_profiles`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `ax_brand_profiles` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `ax_project_id` bigint NOT NULL,
+  `concept_code` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `concept_name` varchar(150) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `brand_name` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `slogan` varchar(300) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `tone` varchar(150) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `status` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'CONCEPT_SELECTED',
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_ax_brand_profiles_project` (`ax_project_id`),
+  CONSTRAINT `fk_ax_brand_profiles_project` FOREIGN KEY (`ax_project_id`) REFERENCES `ax_projects` (`id`),
+  CONSTRAINT `chk_ax_brand_profiles_status` CHECK ((`status` in (_utf8mb4'CONCEPT_SELECTED',_utf8mb4'CONFIRMED')))
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `ax_brand_profiles`
+--
+
+LOCK TABLES `ax_brand_profiles` WRITE;
+/*!40000 ALTER TABLE `ax_brand_profiles` DISABLE KEYS */;
+INSERT INTO `ax_brand_profiles` VALUES (1,10,'A','일상의 작은 쉼','결온','나의 공간에 머무는 작은 쉼','차분하고 담백하게','CONFIRMED','2026-11-08 15:01:03.506069','2026-11-08 15:01:07.730040');
+/*!40000 ALTER TABLE `ax_brand_profiles` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -217,7 +253,7 @@ CREATE TABLE `ax_product_details` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_ax_product_details_project` (`ax_project_id`),
   CONSTRAINT `fk_ax_product_details_project` FOREIGN KEY (`ax_project_id`) REFERENCES `ax_projects` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -226,8 +262,39 @@ CREATE TABLE `ax_product_details` (
 
 LOCK TABLES `ax_product_details` WRITE;
 /*!40000 ALTER TABLE `ax_product_details` DISABLE KEYS */;
-INSERT INTO `ax_product_details` VALUES (1,4,'Text / 아로마 패브릭 사쉐','Text / 면 패브릭','Text / 패브릭 커버 · 내부 주머니','Text / 10 × 12cm','Text / 옷장이나 침대 곁에 두고 사용해요.','Text / 일상 속 작은 공간에서 향과 패브릭의 촉감을 함께 경험하도록 만들었어요.','2026-11-08 10:19:48.823120','2026-11-08 10:19:48.823120');
+INSERT INTO `ax_product_details` VALUES (1,4,'Text / 아로마 패브릭 사쉐','Text / 면 패브릭','Text / 패브릭 커버 · 내부 주머니','Text / 10 × 12cm','Text / 옷장이나 침대 곁에 두고 사용해요.','Text / 일상 속 작은 공간에서 향과 패브릭의 촉감을 함께 경험하도록 만들었어요.','2026-11-08 10:19:48.823120','2026-11-08 10:19:48.823120'),(2,9,'상품명:쨔쟌','모르겠음','앍앍','30cm','그냥 쓰세연','예?','2026-11-08 13:41:15.432336','2026-11-08 13:41:15.432336'),(3,10,'123124','123123','123123','51351','사용방법','작품의 담은 의도','2026-11-08 14:06:25.149110','2026-11-08 14:06:25.149110'),(4,11,'ui,yf',',fiuy',',fiuy',',ifuy','abrte','baert','2026-11-08 14:21:48.369180','2026-11-08 14:21:48.369180');
 /*!40000 ALTER TABLE `ax_product_details` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `ax_product_targets`
+--
+
+DROP TABLE IF EXISTS `ax_product_targets`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `ax_product_targets` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `ax_project_id` bigint NOT NULL,
+  `target_customer` text NOT NULL,
+  `use_case` text NOT NULL,
+  `differentiation` text NOT NULL,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `ax_project_id` (`ax_project_id`),
+  CONSTRAINT `fk_ax_product_targets_project` FOREIGN KEY (`ax_project_id`) REFERENCES `ax_projects` (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `ax_product_targets`
+--
+
+LOCK TABLES `ax_product_targets` WRITE;
+/*!40000 ALTER TABLE `ax_product_targets` DISABLE KEYS */;
+INSERT INTO `ax_product_targets` VALUES (1,10,'Text / 자신의 공간을 차분하게 꾸미고 싶은 사람','Text / 하루를 마친 뒤 침대 곁에 두고 나만의 분위기를 만드는 순간','Text / 패브릭의 질감과 향으로 작은 공간에 취향을 더하는 소품','2026-11-08 14:06:33.766472','2026-11-08 14:17:54.816331'),(6,11,'Text / 자신의 공간을 차분하게 꾸미고 싶은 사람','Text / 하루를 마친 뒤 침대 곁에 두고 나만의 분위기를 만드는 순간','Text / 패브릭의 질감과 향으로 작은 공간에 취향을 더하는 소품','2026-11-08 14:21:52.552586','2026-11-08 14:21:56.818346');
+/*!40000 ALTER TABLE `ax_product_targets` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -251,7 +318,7 @@ CREATE TABLE `ax_project_goals` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `ax_project_id` (`ax_project_id`),
   CONSTRAINT `fk_ax_goals_project` FOREIGN KEY (`ax_project_id`) REFERENCES `ax_projects` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -260,7 +327,7 @@ CREATE TABLE `ax_project_goals` (
 
 LOCK TABLES `ax_project_goals` WRITE;
 /*!40000 ALTER TABLE `ax_project_goals` DISABLE KEYS */;
-INSERT INTO `ax_project_goals` VALUES (1,1,'ONLINE_FUNDING',NULL,NULL,NULL,NULL,'온라인 판매와 펀딩 준비','2026-11-08 08:48:23.582464','2026-11-08 08:48:23.582464'),(2,2,'ONLINE_FUNDING',NULL,NULL,NULL,NULL,'온라인 판매와 펀딩 준비','2026-11-08 08:57:31.538318','2026-11-08 08:57:31.538318'),(3,3,'ONLINE_FUNDING',NULL,NULL,NULL,NULL,'온라인 판매와 펀딩 준비','2026-11-08 09:30:35.939697','2026-11-08 09:30:35.939697'),(4,4,'ONLINE_FUNDING',NULL,NULL,NULL,NULL,'온라인 판매와 펀딩 준비','2026-11-08 10:18:18.713923','2026-11-08 10:18:18.713923'),(5,5,'ONLINE_FUNDING',NULL,NULL,NULL,NULL,'온라인 판매와 펀딩 준비','2026-11-08 10:37:09.192606','2026-11-08 10:37:09.192606'),(6,6,'ONLINE_FUNDING',NULL,NULL,NULL,NULL,'온라인 판매와 펀딩 준비','2026-11-08 10:43:51.501908','2026-11-08 10:43:51.501908');
+INSERT INTO `ax_project_goals` VALUES (1,1,'ONLINE_FUNDING',NULL,NULL,NULL,NULL,'온라인 판매와 펀딩 준비','2026-11-08 08:48:23.582464','2026-11-08 08:48:23.582464'),(2,2,'ONLINE_FUNDING',NULL,NULL,NULL,NULL,'온라인 판매와 펀딩 준비','2026-11-08 08:57:31.538318','2026-11-08 08:57:31.538318'),(3,3,'ONLINE_FUNDING',NULL,NULL,NULL,NULL,'온라인 판매와 펀딩 준비','2026-11-08 09:30:35.939697','2026-11-08 09:30:35.939697'),(4,4,'ONLINE_FUNDING',NULL,NULL,NULL,NULL,'온라인 판매와 펀딩 준비','2026-11-08 10:18:18.713923','2026-11-08 10:18:18.713923'),(5,5,'ONLINE_FUNDING',NULL,NULL,NULL,NULL,'온라인 판매와 펀딩 준비','2026-11-08 10:37:09.192606','2026-11-08 10:37:09.192606'),(6,6,'ONLINE_FUNDING',NULL,NULL,NULL,NULL,'온라인 판매와 펀딩 준비','2026-11-08 10:43:51.501908','2026-11-08 10:43:51.501908'),(7,7,'ONLINE_FUNDING',NULL,NULL,NULL,NULL,'온라인 판매와 펀딩 준비','2026-11-08 13:21:56.459430','2026-11-08 13:21:56.459430'),(8,8,'ONLINE_FUNDING',NULL,NULL,NULL,NULL,'온라인 판매와 펀딩 준비','2026-11-08 13:35:05.900605','2026-11-08 13:35:05.900605'),(9,9,'ONLINE_FUNDING',NULL,NULL,NULL,NULL,'온라인 판매와 펀딩 준비','2026-11-08 13:38:41.052145','2026-11-08 13:38:41.052145'),(10,10,'ONLINE_FUNDING',NULL,NULL,NULL,NULL,'온라인 판매와 펀딩 준비','2026-11-08 14:05:32.674981','2026-11-08 14:05:32.674981'),(11,11,'ONLINE_FUNDING',NULL,NULL,NULL,NULL,'온라인 판매와 펀딩 준비','2026-11-08 14:21:15.397363','2026-11-08 14:21:15.397363');
 /*!40000 ALTER TABLE `ax_project_goals` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -284,7 +351,7 @@ CREATE TABLE `ax_project_preparations` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_ax_preparations_project` (`ax_project_id`),
   CONSTRAINT `fk_ax_preparations_project` FOREIGN KEY (`ax_project_id`) REFERENCES `ax_projects` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -293,6 +360,7 @@ CREATE TABLE `ax_project_preparations` (
 
 LOCK TABLES `ax_project_preparations` WRITE;
 /*!40000 ALTER TABLE `ax_project_preparations` DISABLE KEYS */;
+INSERT INTO `ax_project_preparations` VALUES (1,8,'없음','[\"기타\"]','크게없음','2026-12','왉','2026-11-08 13:35:56.052194','2026-11-08 13:35:56.052194'),(2,9,'없음','[\"제품 샘플\", \"소개 글(상세 설명)\", \"패키지/포장\"]','','2027-01','왉','2026-11-08 13:39:18.915580','2026-11-08 13:39:18.915580'),(3,10,'온라인 판매 경험','[\"제품 사진\", \"제품 샘플\", \"소개 글(상세 설명)\"]','','2027-01','Text / 11월 공개 희망 · 혼자 제작하며 하루 최대 5개 제작 가능','2026-11-08 14:05:57.449460','2026-11-08 14:05:57.449460'),(4,11,'온라인 판매 경험','[\"제품 사진\", \"가격표\", \"소개 글(상세 설명)\"]','','2027-06','yfui,fyui,','2026-11-08 14:21:33.015739','2026-11-08 14:21:33.015739');
 /*!40000 ALTER TABLE `ax_project_preparations` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -326,7 +394,7 @@ CREATE TABLE `ax_projects` (
   KEY `idx_ax_projects_funding` (`funding_project_id`),
   CONSTRAINT `fk_ax_projects_funding` FOREIGN KEY (`funding_project_id`) REFERENCES `projects` (`id`),
   CONSTRAINT `fk_ax_projects_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -335,7 +403,7 @@ CREATE TABLE `ax_projects` (
 
 LOCK TABLES `ax_projects` WRITE;
 /*!40000 ALTER TABLE `ax_projects` DISABLE KEYS */;
-INSERT INTO `ax_projects` VALUES (1,4,NULL,'새 AX Studio 프로젝트',NULL,NULL,'DRAFT','2026-11-08 08:48:23.548323','2026-11-08 08:48:23.548323',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(2,4,NULL,'새 AX Studio 프로젝트',NULL,NULL,'DRAFT','2026-11-08 08:57:31.534310','2026-11-08 08:57:31.534310',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(3,4,NULL,'새 AX Studio 프로젝트',NULL,NULL,'DRAFT','2026-11-08 09:30:35.912406','2026-11-08 09:30:35.912406',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(4,3,NULL,'새 AX Studio 프로젝트',NULL,NULL,'DRAFT','2026-11-08 10:18:18.690904','2026-11-08 10:18:18.690904',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(5,3,NULL,'새 AX Studio 프로젝트',NULL,NULL,'DRAFT','2026-11-08 10:37:09.170672','2026-11-08 10:37:09.170672',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(6,4,NULL,'새 AX Studio 프로젝트',NULL,NULL,'DRAFT','2026-11-08 10:43:51.473665','2026-11-08 10:43:51.473665',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL);
+INSERT INTO `ax_projects` VALUES (1,4,NULL,'새 AX Studio 프로젝트',NULL,NULL,'DRAFT','2026-11-08 08:48:23.548323','2026-11-08 08:48:23.548323',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(2,4,NULL,'새 AX Studio 프로젝트',NULL,NULL,'DRAFT','2026-11-08 08:57:31.534310','2026-11-08 08:57:31.534310',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(3,4,NULL,'새 AX Studio 프로젝트',NULL,NULL,'DRAFT','2026-11-08 09:30:35.912406','2026-11-08 09:30:35.912406',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(4,3,NULL,'새 AX Studio 프로젝트',NULL,NULL,'DRAFT','2026-11-08 10:18:18.690904','2026-11-08 10:18:18.690904',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(5,3,NULL,'새 AX Studio 프로젝트',NULL,NULL,'DRAFT','2026-11-08 10:37:09.170672','2026-11-08 10:37:09.170672',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(6,4,NULL,'새 AX Studio 프로젝트',NULL,NULL,'DRAFT','2026-11-08 10:43:51.473665','2026-11-08 10:43:51.473665',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(7,4,NULL,'새 AX Studio 프로젝트',NULL,NULL,'DRAFT','2026-11-08 13:21:56.420196','2026-11-08 13:21:56.420196',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(8,4,NULL,'예?','아니 예?',NULL,'DRAFT','2026-11-08 13:35:05.898605','2026-11-08 13:35:56.062214',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(9,2,NULL,'예 이게 된다고요?','아니 예?',NULL,'DRAFT','2026-11-08 13:38:41.050144','2026-11-08 13:39:18.916584',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(10,4,NULL,'123','123123',NULL,'DRAFT','2026-11-08 14:05:32.650386','2026-11-08 14:05:57.452460',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL),(11,2,NULL,'yiullg,','fyui,fyui',NULL,'DRAFT','2026-11-08 14:21:15.395858','2026-11-08 14:21:33.017243',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL);
 /*!40000 ALTER TABLE `ax_projects` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -803,4 +871,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-11-08 10:49:39
+-- Dump completed on 2026-11-08 15:03:37

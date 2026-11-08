@@ -2,6 +2,12 @@
 import { fieldKey, normalizeValues, isSensitiveField, projectValues } from './fields';
 import { saveAxGoal } from './goalApi';
 import { saveProduct } from './productApi';
+import { saveBranding, loadBranding, type BrandingConcept } from './brandingApi';
+import { saveAxDraft, loadAxDraft } from './draftApi';
+import { activeProjectId, clearActiveProject, selectActiveProject, loadSavedWorkspace, saveProductTarget } from './workspaceApi';
+import { ProjectChooser } from './components/ProjectChooser';
+import { BrandingDecision } from './components/BrandingDecision';
+import { AXHeaderSaveButton, handleAXPageClick, type DraftStatus } from './components/AXPageFixes';
 import { useState, useRef, useLayoutEffect, useEffect, Suspense } from 'react';
 import { screenRoutes, pageComponents, type StudioScreen } from './routing';
 import manifest from './screen-manifest.json';
@@ -9,6 +15,7 @@ import defaults from './input-defaults.json';
 import { StudioContext, type StudioValues, type StudioAction } from './interaction';
 import './design.css';
 import './interaction.css';
+import './ax-layout-fixes.css';
 export type { StudioScreen } from './routing';
 export type { StudioValues, StudioAction } from './interaction';
 export interface StudioActionResult {
@@ -70,13 +77,38 @@ export default function StudioFlow({
   const [overlay, setOverlay] = useState<StudioScreen | null>(null);
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  const [draftStatus, setDraftStatus] = useState<DraftStatus>('idle');
+  const [showProjects, setShowProjects] = useState(false);
+  const [restoring, setRestoring] = useState(false);
+  const [showBrandingDecision, setShowBrandingDecision] = useState(false);
+  const targetSavePending = useRef(false);
+  const brandingSavePending = useRef(false);
+  const draftRevision = useRef(0);
   const goalSelectionPending = useRef(false);
   const productSavePending = useRef(false);
   const host = useRef<HTMLDivElement>(null),
     files = useRef<HTMLInputElement>(null);
   const [width, setWidth] = useState(1709);
+  const [viewport, setViewport] = useState(() => ({
+    width: window.innerWidth,
+    height: window.innerHeight,
+    dpr: window.devicePixelRatio || 1,
+  }));
+  // 브라우저 Ctrl +/- 확대 시 CSS viewport는 작아지고 DPR은 증가합니다.
+  // 초기 DPR을 기준으로 보정해 Figma 화면 자동 맞춤이 브라우저 확대를 상쇄하지 않게 합니다.
+  const initialDpr = useRef(window.devicePixelRatio || 1);
   const meta = screenMeta[screen];
-  const scale = fit ? Math.min(1, width / meta.width) : 1;
+  const zoomRatio = viewport.dpr / initialDpr.current;
+  const usableWidth = Math.min(width, viewport.width);
+  const scale = fit
+    ? Math.max(0.1, Math.min(
+        usableWidth * zoomRatio / meta.width,
+        Math.max(120, viewport.height - 8) * zoomRatio / meta.height,
+      ))
+    : 1;
+  // 기본 확대는 화면 높이 안에서 제한하고, 빈 가로 공간은 작업 영역으로 분배합니다.
+  // 사이드바 폭(200px)은 그대로 두고 AX 코치가 오른쪽 끝에 붙도록 합니다.
+  const extraDesignWidth = fit ? Math.max(0, usableWidth / scale - meta.width) : 0;
   useLayoutEffect(() => {
     if (!host.current) return;
     const el = host.current;
@@ -87,6 +119,15 @@ export default function StudioFlow({
     return () => observer.disconnect();
   }, []);
   useEffect(() => {
+    const onResize = () => setViewport({
+      width: window.innerWidth,
+      height: window.innerHeight,
+      dpr: window.devicePixelRatio || 1,
+    });
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+  useEffect(() => {
     onValuesChange?.(values);
   }, [values, onValuesChange]);
   useEffect(() => {
@@ -94,6 +135,13 @@ export default function StudioFlow({
     const t = setTimeout(() => setNotice(''), 5500);
     return () => clearTimeout(t);
   }, [notice]);
+  // 로그인 세션이 남아 있을 때 기존 프로젝트 선택 화면 제공.
+  useEffect(() => {
+    if (sessionStorage.getItem('ax_access_token')) {
+      setShowProjects(true);
+    }
+  }, [initialScreen]);
+
   useEffect(() => {
     setValues((v) => ({
       ...getDefaults(screen),
@@ -104,19 +152,23 @@ export default function StudioFlow({
   }, [screen]);
   useEffect(() => {
     const back = () => {
-      const key = decodeURIComponent(location.hash.replace(/^#\//, ''));
+      // Browser History API: /goal, /plan 등 일반 경로에서 화면을 복원합니다.
+      const key = decodeURIComponent(window.location.pathname.replace(/^\/+|\/+$/g, ''));
       if (key in screenRoutes) setInternal(key as StudioScreen);
     };
     window.addEventListener('popstate', back);
     return () => window.removeEventListener('popstate', back);
   }, []);
-  const setValue = (key: string, value: string | number | boolean) =>
+  const setValue = (key: string, value: string | number | boolean) => {
+    draftRevision.current += 1;
+    setDraftStatus('idle');
     setValues((v) => ({
       ...v,
       [fieldKey(key)]: value,
       ...(fieldKey(key) === 'projectName' ? { projectNameEdited: true } : {}),
       ...(key === 'snsCount' ? { snsSlide: 1 } : {}),
     }));
+  };
 
   const navigate = (target: string, set?: StudioValues) => {
     target = aliases[target] || target;
@@ -173,12 +225,79 @@ export default function StudioFlow({
       });
       return;
     }
+    // 타깃 확정: 저장 성공 후에만 브랜딩 단계로 이동한다.
+    const finishingTarget = ['target_edit', 'target_revised', 'target_applied', 'target_proposal'].includes(screen)
+      && ['target_revised', 'brand', 'brand_a', 'brand_b'].includes(target);
+    if (finishingTarget) {
+      if (targetSavePending.current) return;
+      const targetCustomer = String(values.targetCustomer ?? '').trim();
+      const useCase = String(values.useCase ?? '').trim();
+      const differentiation = String(values.differentiation ?? '').trim();
+      if (!targetCustomer || !useCase || !differentiation) {
+        setNotice('타깃 고객, 사용 상황, 차별점을 모두 작성해주세요.');
+        return;
+      }
+      targetSavePending.current = true;
+      setBusy(true);
+      void saveProductTarget({ targetCustomer, useCase, differentiation })
+        .then(() => completeNavigation(target as StudioScreen, set))
+        .catch((e: unknown) => setNotice(e instanceof Error ? e.message : '타깃 저장에 실패했어요.'))
+        .finally(() => { targetSavePending.current = false; setBusy(false); });
+      return;
+    }
+    // 2단계 콘셉트 카드 A/B: 선택 즉시 DB 저장 후 화면 전환.
+    if (screen === 'brand' && (target === 'brand_a' || target === 'brand_b')) {
+      if (brandingSavePending.current) return;
+      const conceptCode: BrandingConcept = target === 'brand_a' ? 'A' : 'B';
+      brandingSavePending.current = true;
+      setBusy(true);
+      void saveBranding({ conceptCode, status: 'CONCEPT_SELECTED' })
+        .then(() => {
+          setValues(v => ({ ...v, brandingConcept: conceptCode }));
+          completeNavigation(target as StudioScreen, set);
+        })
+        .catch((e: unknown) => setNotice(e instanceof Error ? e.message : '브랜딩 선택 저장에 실패했습니다.'))
+        .finally(() => { brandingSavePending.current = false; setBusy(false); });
+      return;
+    }
+    // 최종 브랜드 확정: 이름/슬로건을 DB에 저장한 후 3단계로 이동.
+    if (screen.startsWith('naming') && target === 'sns_channel') {
+      if (brandingSavePending.current) return;
+      const brandName = String(set?.brandName ?? values.brandName ?? '').trim();
+      const conceptCode: BrandingConcept = values.brandingConcept === 'B' || screen === 'naming_b' ? 'B' : 'A';
+      const slogan = String(set?.slogan ?? values.slogan ??
+        (conceptCode === 'A' ? '나의 공간에 머무는 작은 쉼' : '나의 취향이 머무는 자리')).trim();
+      const tone = String(set?.tone ?? values.tone ?? (conceptCode === 'A' ? '차분하고 담백하게' : '담백하고 친근하게')).trim();
+      if (!brandName || !slogan) {
+        setNotice('브랜드명과 슬로건을 입력해주세요.');
+        return;
+      }
+      brandingSavePending.current = true;
+      setBusy(true);
+      void saveBranding({ conceptCode, brandName, slogan, tone, status: 'CONFIRMED' })
+        .then(() => completeNavigation('sns_channel', { ...set, brandName, slogan, tone, brandingConcept: conceptCode }))
+        .catch((e: unknown) => setNotice(e instanceof Error ? e.message : '브랜딩 확정 저장에 실패했습니다.'))
+        .finally(() => { brandingSavePending.current = false; setBusy(false); });
+      return;
+    }
+    if (targetSavePending.current || brandingSavePending.current) return;
     if (goalSelectionPending.current || productSavePending.current) return;
     completeNavigation(target as StudioScreen, set);
   };
 
-  const completeNavigation = (next: StudioScreen, set?: StudioValues) => {
+  const completeNavigation = (next: StudioScreen, set?: StudioValues, bypassBrandingQuestion = false) => {
+    // 상품기획을 확정한 뒤 브랜딩 보유 여부에 따라 2단계 또는 3단계로 분기합니다.
+    if (!bypassBrandingQuestion && next === 'brand' &&
+        ['target', 'target_applied', 'target_proposal', 'target_edit', 'target_revised'].includes(screen)) {
+      setShowBrandingDecision(true);
+      return;
+    }
     if (set) setValues((v) => ({ ...v, ...normalizeValues(set) }));
+    // 로그인 직후에는 목표를 바로 새로 만들지 말고 기존 프로젝트 선택.
+    if (next === 'goal' && screen.startsWith('login') && sessionStorage.getItem('ax_access_token')) {
+      setShowProjects(true);
+      return;
+    }
     if (screenMeta[next].overlay) {
       setOverlay(next);
       return;
@@ -191,25 +310,91 @@ export default function StudioFlow({
     setOverlay(null);
     setInternal(next);
     onScreenChange?.(next);
-    window.history.pushState({}, '', `#/${next}`);
+    window.history.pushState({}, '', `/${next}`);
+  };
+
+  const chooseBranding = async (hasBrand: boolean) => {
+    const nextScreen: StudioScreen = hasBrand ? 'sns_channel' : 'brand';
+    const brandingExists = hasBrand ? 'YES' : 'NO';
+    const nextValues: StudioValues = {
+      ...values,
+      brandingExists,
+      status: hasBrand ? '상품기획 완료 · 기존 브랜딩 보유' : '상품기획 완료 · 브랜딩 준비 중',
+      next: hasBrand ? '홍보 채널과 SNS 콘텐츠를 준비해요' : '브랜드 콘셉트와 이름을 정해요',
+      p1: '완료',
+      ...(hasBrand ? { p2: '보유 · 생략' } : { p2: '진행 중' }),
+    };
+    // 결정 내용을 기존 임시저장 DB에 보관하여 이어하기에서도 경로가 복원됩니다.
+    await saveAxDraft(nextScreen, projectValues(nextValues));
+    setValues(nextValues);
+    setDraftStatus('saved');
+    setShowBrandingDecision(false);
+    completeNavigation(nextScreen, undefined, true);
+  };
+
+  const beginNewProject = () => {
+    try { clearActiveProject(); }
+    catch (e) { setNotice(e instanceof Error ? e.message : '로그인 상태를 확인해주세요.'); return; }
+    setShowProjects(false);
+    setShowBrandingDecision(false);
+    setDraftStatus('idle');
+    setValues({ ...getDefaults('goal'), projectNameEdited: false });
+    setInternal('goal');
+    onScreenChange?.('goal');
+    window.history.pushState({}, '', '/goal');
+  };
+
+  const continueProject = async (project: { id: number; lastScreen: string | null; goalType: string | null }) => {
+    if (restoring) return;
+    setRestoring(true);
+    try {
+      selectActiveProject(project.id);
+      const persisted = await loadSavedWorkspace(project.id);
+      // 정식 저장된 브랜딩 정보도 이어하기에서 복원합니다.
+      const brand = await loadBranding();
+      const brandValues: StudioValues = brand ? {
+        brandingConcept: brand.conceptCode,
+        ...(brand.brandName ? { brandName: brand.brandName } : {}),
+        ...(brand.slogan ? { slogan: brand.slogan } : {}),
+        ...(brand.tone ? { tone: brand.tone } : {}),
+      } : {};
+      const snapshot = await loadAxDraft();
+      // 임시저장은 최신 미확정 변경사항이므로 정식 데이터보다 나중에 덮어씌운다.
+      const recovered = { ...persisted, ...(snapshot?.values ?? {}), ...brandValues };
+      const current = snapshot?.screen || project.lastScreen ||
+        (project.goalType === 'BRANDING' ? 'brand_goal' : 'goal_selected');
+      const safeScreen = current in screenRoutes && !screenMeta[current]?.overlay
+        ? current as StudioScreen : 'plan';
+      setValues({ ...getDefaults(safeScreen), ...normalizeValues(recovered) });
+      setDraftStatus('saved');
+      setShowProjects(false);
+      setInternal(safeScreen);
+      onScreenChange?.(safeScreen);
+      window.history.pushState({}, '', `/${safeScreen}`);
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : '프로젝트를 불러오지 못했어요.');
+    } finally { setRestoring(false); }
   };
 
   const save = () => {
+    if (draftStatus === 'saving') return;
     const draft = projectValues(values);
-    try {
-      localStorage.setItem(
-        draftKey,
-        JSON.stringify({ savedAt: new Date().toISOString(), screen, values: draft }),
-      );
-      setOverlay('save_dialog');
-    } catch {
-      setNotice('이 브라우저에 저장할 수 없어요.');
-      return;
-    }
-    if (onAction)
-      void Promise.resolve(onAction('saveProject', draft)).catch(() =>
-        setNotice('브라우저에는 저장했지만 서버 저장은 완료하지 못했어요.'),
-      );
+    const revision = draftRevision.current;
+    setDraftStatus('saving');
+    void saveAxDraft(screen, draft)
+      .then(() => {
+        if (draftRevision.current === revision) setDraftStatus('saved');
+        else setDraftStatus('idle');
+        // 서버 저장 성공 후에만 브라우저에도 복사해 둔다.
+        try {
+          localStorage.setItem(draftKey,
+            JSON.stringify({ savedAt: new Date().toISOString(), screen, values: draft }));
+        } catch { /* DB 저장은 이미 성공했으므로 브라우저 실패를 성공으로 표시하지 않는다. */ }
+      })
+      .catch((error: unknown) => {
+        setDraftStatus('error');
+        setNotice(error instanceof Error ? error.message : '임시저장에 실패했습니다.');
+      });
   };
   const execute = async (
     action: StudioAction,
@@ -301,20 +486,42 @@ export default function StudioFlow({
   };
   return (
     <StudioContext.Provider value={context}>
+      {showBrandingDecision && !showProjects && (
+        <BrandingDecision
+          onExisting={() => chooseBranding(true)}
+          onCreate={() => chooseBranding(false)}
+          onCancel={() => setShowBrandingDecision(false)}
+        />
+      )}
+      {showProjects && <ProjectChooser
+        onContinue={(project) => { void continueProject(project); }}
+        onNew={beginNewProject}
+        onClose={activeProjectId() ? () => setShowProjects(false) : undefined}
+      />}
+      {restoring && <div role="status" style={{ position: 'fixed', zIndex: 1300, bottom: 20, left: 20, background: '#302d2a', color: 'white', padding: 14, borderRadius: 10 }}>프로젝트 복원 중...</div>}
+
       <div
         ref={host}
         style={{ width: '100%', overflow: fit ? 'hidden' : 'auto', height: meta.height * scale }}
       >
         <main
-          className="ax-entry-root"
+          className={`ax-entry-root ${screen.startsWith('sns_') ? 'ax-screen-sns' : ''}`}
+          data-ax-sns-channel={String(values.snsChannel ?? '')}
           aria-busy={busy}
           style={{
-            width: meta.width,
+            width: meta.width + extraDesignWidth,
             height: meta.height,
             overflow: 'hidden',
+            // Workspace 폭은 자동 확장하지만 AX 코치 자체 크기와 기존 색상은 보존합니다.
+            ['--ax-extra-design-width' as string]: `${extraDesignWidth}px`,
             transform: `scale(${scale})`,
             transformOrigin: 'top left',
           }}
+          onClickCapture={(e) => handleAXPageClick(e, {
+            screen,
+            onNavigate: (next) => navigate(next),
+            onSetValue: (key, value) => setValue(key, value),
+          })}
           onKeyDown={(e) => {
             if (
               e.key === 'Enter' &&
@@ -343,8 +550,17 @@ export default function StudioFlow({
           <Suspense fallback={null}>
             <Screen key={route.page} variant={route.variant} />
           </Suspense>
+          <AXHeaderSaveButton screen={screen} draftStatus={draftStatus} onSave={save} />
         </main>
       </div>
+      {!showProjects && sessionStorage.getItem('ax_access_token') &&
+        !['login', 'login_error', 'signup', 'forgot'].includes(screen) && (
+        <button type="button" onClick={() => setShowProjects(true)}
+          style={{ position: 'fixed', zIndex: 900, bottom: 18, right: 18, padding: '10px 16px', borderRadius: 10,
+            border: '1px solid #e5dfd8', background: '#fff', color: '#a6533b', cursor: 'pointer', fontWeight: 700 }}>
+          프로젝트 선택
+        </button>
+      )}
       {Overlay && popup && (
         <div
           className="ax-overlay-backdrop"

@@ -1,0 +1,95 @@
+package com.localfunding.ax.controller;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.List;
+import java.util.Map;
+import java.util.LinkedHashMap;
+
+@RestController
+@RequestMapping("/api/ax/projects")
+public class AxProjectWorkspaceController {
+    private final JdbcTemplate jdbc;
+
+    public AxProjectWorkspaceController(JdbcTemplate jdbc) { this.jdbc = jdbc; }
+
+    private long authenticated(Long userId) {
+        if (userId == null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다.");
+        return userId;
+    }
+
+    // 사용자의 프로젝트만 조회. 새 프로젝트는 기존 목표 저장 API에서 projectId=null로 생성한다.
+    @GetMapping
+    public List<Map<String, Object>> myProjects(@AuthenticationPrincipal Long userId) {
+        long uid = authenticated(userId);
+        return jdbc.query("""
+                SELECT p.id, p.title, p.status, p.updated_at, g.goal_type,
+                       (SELECT JSON_UNQUOTE(JSON_EXTRACT(a.content, '$.screen'))
+                        FROM ax_artifacts a
+                        WHERE a.ax_project_id = p.id AND a.user_id = p.user_id
+                          AND a.artifact_type = 'DRAFT_SNAPSHOT'
+                        ORDER BY a.id DESC LIMIT 1) AS last_screen
+                FROM ax_projects p
+                LEFT JOIN ax_project_goals g ON g.ax_project_id = p.id
+                WHERE p.user_id = ?
+                ORDER BY p.updated_at DESC, p.id DESC
+                """, (rs, rowNum) -> {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("id", rs.getLong("id"));
+            row.put("title", rs.getString("title"));
+            row.put("status", rs.getString("status"));
+            row.put("goalType", rs.getString("goal_type"));
+            row.put("lastScreen", rs.getString("last_screen"));
+            var updated = rs.getTimestamp("updated_at");
+            row.put("updatedAt", updated == null ? null : updated.toLocalDateTime().toString());
+            return row;
+        }, uid);
+    }
+
+    // 정식 저장된 내용을 임시저장이 없는 경우에도 복원한다.
+    @GetMapping("/{projectId}/workspace")
+    public Map<String, Object> workspace(@PathVariable long projectId, @AuthenticationPrincipal Long userId) {
+        long uid = authenticated(userId);
+        var rows = jdbc.queryForList("SELECT id, title, description FROM ax_projects WHERE id = ? AND user_id = ?", projectId, uid);
+        if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "프로젝트에 접근할 수 없습니다.");
+        Map<String, Object> values = new LinkedHashMap<>();
+        var p = rows.get(0);
+        if (p.get("title") != null) values.put("projectName", p.get("title"));
+        if (p.get("description") != null) values.put("projectDescription", p.get("description"));
+
+        // JOIN 대신 선택 조회하여 아직 작성되지 않은 단계도 허용한다.
+        var details = jdbc.queryForList("""
+                SELECT product_name, material, product_contents, dimensions,
+                       usage_instructions, creative_intent
+                FROM ax_product_details WHERE ax_project_id = ? LIMIT 1
+                """, projectId);
+        if (!details.isEmpty()) {
+            var d = details.get(0);
+            copy(d, values, "product_name", "productName");
+            copy(d, values, "material", "material");
+            copy(d, values, "product_contents", "productContents");
+            copy(d, values, "dimensions", "dimensions");
+            copy(d, values, "usage_instructions", "usageInstructions");
+            copy(d, values, "creative_intent", "creativeIntent");
+        }
+        var targets = jdbc.queryForList("""
+                SELECT target_customer, use_case, differentiation FROM ax_product_targets
+                WHERE ax_project_id = ? LIMIT 1
+                """, projectId);
+        if (!targets.isEmpty()) {
+            var d = targets.get(0);
+            copy(d, values, "target_customer", "targetCustomer");
+            copy(d, values, "use_case", "useCase");
+            copy(d, values, "differentiation", "differentiation");
+        }
+        return Map.of("projectId", projectId, "values", values);
+    }
+
+    private static void copy(Map<String, Object> from, Map<String, Object> to, String db, String key) {
+        if (from.get(db) != null) to.put(key, from.get(db));
+    }
+}

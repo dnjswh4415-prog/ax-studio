@@ -1,0 +1,58 @@
+export type BrandingConcept = 'A' | 'B';
+export type BrandingStatus = 'CONCEPT_SELECTED' | 'CONFIRMED';
+
+export interface BrandingPayload {
+  conceptCode: BrandingConcept;
+  brandName?: string;
+  slogan?: string;
+  tone?: string;
+  status: BrandingStatus;
+}
+export interface BrandingRecord extends BrandingPayload {
+  projectId: number;
+  conceptName: string;
+}
+
+function auth(): { projectId: number; token: string } {
+  const token = sessionStorage.getItem('ax_access_token');
+  let id: number | undefined;
+  try {
+    id = (JSON.parse(sessionStorage.getItem('ax_user') || 'null') as { id?: number } | null)?.id;
+  } catch { /* invalid user state */ }
+  const raw = id ? sessionStorage.getItem(`ax_active_project_${id}`) : null;
+  const projectId = raw && /^\d+$/.test(raw) ? Number(raw) : 0;
+  if (!token || !id) throw new Error('다시 로그인해주세요.');
+  if (!Number.isSafeInteger(projectId) || projectId <= 0) {
+    throw new Error('활성 프로젝트가 없습니다. 먼저 프로젝트를 선택해주세요.');
+  }
+  return { projectId, token };
+}
+
+export async function saveBranding(data: BrandingPayload): Promise<BrandingRecord> {
+  const { projectId, token } = auth();
+  let response: Response;
+  try {
+    response = await fetch(`/api/ax/projects/${projectId}/branding`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify(data),
+    });
+  } catch {
+    throw new Error('Spring Boot 서버에 연결하지 못했습니다.');
+  }
+  if (!response.ok) {
+    const detail = await response.text().catch(() => '');
+    throw new Error(`브랜딩 저장 실패 (HTTP ${response.status}) ${detail.slice(0, 100)}`);
+  }
+  return await response.json() as BrandingRecord;
+}
+
+export async function loadBranding(): Promise<BrandingRecord | null> {
+  const { projectId, token } = auth();
+  const response = await fetch(`/api/ax/projects/${projectId}/branding`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`브랜딩 조회 실패 (HTTP ${response.status})`);
+  return await response.json() as BrandingRecord;
+}
