@@ -10,6 +10,7 @@ import { BrandingDecision } from './components/BrandingDecision';
 import { AXHeaderSaveButton, handleAXPageClick, type DraftStatus } from './components/AXPageFixes';
 import { useState, useRef, useLayoutEffect, useEffect, Suspense } from 'react';
 import { screenRoutes, pageComponents, type StudioScreen } from './routing';
+import './ax-layout-fixes.css';
 import manifest from './screen-manifest.json';
 import defaults from './input-defaults.json';
 import { StudioContext, type StudioValues, type StudioAction } from './interaction';

@@ -161,3 +161,87 @@
 .ax-entry-root.ax-screen-sns [data-name="Header"] .ax-8c937d615e {
   transform: none !important;
 }
+
+
+/* ===========================================================
+   SNS 채널 선택(04-01) : Figma 원본 전체 화면 복구
+   이미지 기준: 좌측 200px 사이드바, 84px 헤더, 본문 973px,
+   오른쪽 AX 코치 464px, 상단 1~7 단계 및 SNS 1~4 단계.
+   이전 SNS 패치보다 아래에 두어 마지막 규칙으로 우선 적용.
+   =========================================================== */
+
+/* 다른 단계는 손대지 않습니다. SNS 선택 화면만 원본 1709x901 좌표로. */
+.ax-entry-root.ax-screen-sns:has(> [data-name^="04-01"]) > [data-name^="04-01"],
+.ax-entry-root.ax-screen-sns:has(> [data-name^="04-01"]) .ax-0fbe10d742,
+.ax-entry-root.ax-screen-sns:has(> [data-name^="04-01"]) .ax-2d51a03bb3 {
+  width: 1709px !important;
+  height: 901px !important;
+}
+
+/* 전체 캔버스에서 사이드바만 200px, 상단 헤더는 그 오른쪽 1509px. */
+.ax-entry-root.ax-screen-sns:has(> [data-name^="04-01"]) .ax-a990490460 {
+  left: 200px !important;
+  width: 1509px !important;
+  height: 901px !important;
+}
+.ax-entry-root.ax-screen-sns:has(> [data-name^="04-01"]) .ax-0f9ccdf6f0 {
+  top: 84px !important;
+  width: 1509px !important;
+  height: 817px !important;
+}
+.ax-entry-root.ax-screen-sns:has(> [data-name^="04-01"]) .ax-6fd558e235 {
+  left: 200px !important;
+  width: 1509px !important;
+  height: 84px !important;
+}
+
+/* 1~7단계 바 다시 표시하고 본문을 위로 당기던 패치 되돌리기. */
+.ax-entry-root.ax-screen-sns:has(> [data-name^="04-01"]) [data-name="진행 단계"] {
+  display: flex !important;
+  visibility: visible !important;
+}
+.ax-entry-root.ax-screen-sns:has(> [data-name^="04-01"]) .ax-0c34f9a8ef {
+  display: flex !important;
+  left: 12px !important;
+  top: 12px !important;
+  width: 1005px !important;
+}
+.ax-entry-root.ax-screen-sns:has(> [data-name^="04-01"]) .ax-cdd26ade00 {
+  left: 32px !important;
+  top: 107px !important;
+  width: 973px !important;
+  height: 710px !important;
+}
+.ax-entry-root.ax-screen-sns:has(> [data-name^="04-01"]) .ax-9ffbb4bcef {
+  width: 973px !important;
+}
+
+/* AX 코치는 기존 Figma 좌표의 오른쪽 칼럼으로. 변형 패치의 right 지정 해제. */
+.ax-entry-root.ax-screen-sns:has(> [data-name^="04-01"]) .ax-d019d9998a,
+.ax-entry-root.ax-screen-sns:has(> [data-name^="04-01"]) .ax-01e68526a8 {
+  left: 1033px !important;
+  right: auto !important;
+  top: 12px !important;
+  width: 464px !important;
+  height: 793px !important;
+  transform: none !important;
+}
+
+/* 상단 공유/임시저장 위치는 헤더 오른쪽 기준으로만 정렬. */
+.ax-entry-root.ax-screen-sns:has(> [data-name^="04-01"]) .ax-ecb0501928,
+.ax-entry-root.ax-screen-sns:has(> [data-name^="04-01"]) .ax-eb6f33bb8b {
+  left: auto !important;
+  right: 28px !important;
+}
+/* SNS 1~7단계 진행바의 외부 테두리 제거 */
+.ax-entry-root.ax-screen-sns [data-name="진행 단계"],
+.ax-entry-root.ax-screen-sns .ax-0c34f9a8ef {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* 진행바의 기존 디자인 유지 */
+.ax-entry-root.ax-screen-sns .ax-0c34f9a8ef {
+  background-color: white !important;
+}

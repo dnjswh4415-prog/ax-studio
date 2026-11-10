@@ -1,0 +1,33 @@
+/* SNS 채널 선택: Figma에 고정된 Instagram 선택 강조 제거 */
+.ax-entry-root.ax-screen-sns .ax-652f1ba2c7 {
+  background-color: white !important;
+  border: 1px solid #e8e1db !important;
+}
+.ax-entry-root.ax-screen-sns .ax-652f1ba2c7 .ax-63a9162ff8,
+.ax-entry-root.ax-screen-sns .ax-652f1ba2c7 .ax-5bd753b613 {
+  display: none !important;
+}
+/* 선택된 채널만 강조. StudioFlow의 data-ax-sns-channel 상태와 연결 */
+.ax-entry-root.ax-screen-sns[data-ax-sns-channel="인스타그램"] [data-name="인스타그램 선택"],
+.ax-entry-root.ax-screen-sns[data-ax-sns-channel="유튜브"] [data-name="유튜브 선택"],
+.ax-entry-root.ax-screen-sns[data-ax-sns-channel="네이버 블로그"] [data-name="네이버 블로그 선택"] {
+  background-color: #f5eae4 !important;
+  border: 2px solid #a6533b !important;
+}
+.ax-entry-root.ax-screen-sns[data-ax-sns-channel="인스타그램"] [data-name="인스타그램 선택"] .ax-5bd753b613 {
+  display: block !important;
+}
+.ax-entry-root.ax-screen-sns[data-ax-sns-channel="유튜브"] [data-name="유튜브 선택"] .ax-1175922fbd,
+.ax-entry-root.ax-screen-sns[data-ax-sns-channel="네이버 블로그"] [data-name="네이버 블로그 선택"] .ax-1175922fbd {
+  border-color: #a6533b !important;
+  background-color: #a6533b !important;
+  display: grid !important;
+  place-items: center;
+}
+.ax-entry-root.ax-screen-sns[data-ax-sns-channel="유튜브"] [data-name="유튜브 선택"] .ax-1175922fbd::after,
+.ax-entry-root.ax-screen-sns[data-ax-sns-channel="네이버 블로그"] [data-name="네이버 블로그 선택"] .ax-1175922fbd::after {
+  content: "✓";
+  color: white;
+  font-size: 19px;
+  font-weight: 700;
+}

@@ -1,0 +1,118 @@
+/* SNS 설정 단계: 기존 AX Studio 색감과 구성 유지. 기본 선택은 없음. */
+.ax-entry-root .ax-settings-main { overflow-y: auto !important; box-sizing: border-box; padding-bottom: 28px; scrollbar-width: thin; }
+.ax-settings-main, .ax-settings-main button { font-family: 'Noto Sans KR', sans-serif; }
+.ax-settings-steps { display:flex; align-items:center; gap:8px; min-height:32px; color:#aca6a1; font-size:14px; white-space:nowrap; }
+.ax-settings-steps > span { display:flex; gap:8px; align-items:center; }
+.ax-settings-steps i { height:1px; background:#e8e1db; flex:1; max-width:70px; }
+.ax-settings-steps .dot { border:1px solid #e8e1db; width:25px; height:25px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-style:normal; font-weight:600; color:#a8a09a; }
+.ax-settings-steps .completed { color:#a6533b; font-weight:600; }
+.ax-settings-steps .completed .dot { color:#3ca892; background:#e8f6f2; border:0; }
+.ax-settings-steps .current { color:#a6533b; font-weight:700; }
+.ax-settings-steps .current .dot { color:white; background:#a6533b; border:0; }
+.ax-settings-intro { margin:30px 0 24px; }
+.ax-settings-eyebrow { color:#a6533b; font-size:13px; font-weight:700; margin:0 0 10px; }
+.ax-settings-intro h1 { color:#262321; font-size:29px; font-weight:700; margin:0 0 14px; line-height:1.4; }
+.ax-settings-intro > p:last-child { color:#8b827a; font-size:14px; margin:0; }
+.ax-settings-frame { border:1px solid #e9e2dd; border-radius:18px; padding:28px; background:white; }
+.ax-settings-section + .ax-settings-section { border-top:1px solid #ede8e4; margin-top:28px; padding-top:28px; }
+.ax-settings-section-head { display:flex; align-items:center; justify-content:space-between; }
+.ax-settings-section-head h2 { color:#29231f; font-size:19px; font-weight:700; margin:0; }
+.ax-settings-section-head > span { color:#b0a7a0; font-size:13px; }
+.ax-settings-help { color:#a6533b; font-size:14px; margin:12px 0 26px; }
+.ax-settings-counts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
+.ax-settings-card, .ax-settings-goal { box-sizing:border-box; position:relative; text-align:left; cursor:pointer; border:1px solid #e8e1db; border-radius:12px; background:white; color:#29231f; transition:background-color .15s,border-color .15s; }
+.ax-settings-card:hover, .ax-settings-goal:hover { border-color:#b96d58; }
+.ax-settings-card { display:flex; flex-direction:column; min-height:126px; padding:22px 15px 18px; gap:10px; }
+.ax-settings-card strong { font-size:22px; }
+.ax-settings-card small, .ax-settings-goal small { font-size:14px; color:#a08d81; line-height:1.5; font-weight:400; }
+.ax-settings-radio { position:absolute; right:14px; top:22px; width:16px; height:16px; border:1px solid #e1d9d2; border-radius:50%; box-sizing:border-box; background:white; }
+.ax-settings-card.selected, .ax-settings-goal.selected { border-color:#a6533b; background:#fbf3ef; }
+.ax-settings-card.selected strong, .ax-settings-goal.selected strong { color:#a6533b; }
+.ax-settings-card.selected .ax-settings-radio, .ax-settings-goal.selected .ax-settings-radio { border:5px solid #a6533b; }
+.ax-settings-recommended { position:absolute; top:-13px; left:12px; padding:4px 9px; background:#f4e7df; color:#a6533b; border-radius:7px; font-size:11px; }
+.ax-settings-goals { display:flex; flex-direction:column; gap:12px; }
+.ax-settings-goal { min-height:91px; padding:22px 20px; display:flex; align-items:center; }
+.ax-settings-goal-text { display:flex; flex-direction:column; gap:6px; padding-right:28px; }
+.ax-settings-goal strong { font-size:16px; }
+.ax-settings-goal .ax-settings-radio { right:18px; top:calc(50% - 8px); }
+.ax-settings-hint { color:#867c73; font-size:13px; padding:15px 17px; background:#faf8f6; border-radius:9px; margin:18px 0 0; }
+.ax-settings-preview-body { margin-top:20px; max-width:420px; }
+.ax-settings-preview-image { background:linear-gradient(110deg,#d4d6c9,#f2eee5); color:#4c4a40; border-radius:12px; min-height:200px; padding:24px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:20px; }
+.ax-settings-preview-image span { font-size:11px; letter-spacing:1px; }
+.ax-settings-preview-image strong { font-size:20px; }
+.ax-settings-preview-image small { font-size:11px; }
+.ax-settings-preview-toolbar { display:flex; justify-content:space-between; align-items:center; margin-top:12px; color:#8e8177; font-size:13px; }
+.ax-settings-preview-toolbar button { border:1px solid #e7ded8; background:white; cursor:pointer; border-radius:7px; min-width:30px; min-height:30px; }
+.ax-settings-preview-toolbar button:disabled { opacity:.4; cursor:default; }
+.ax-settings-slide-numbers { display:flex; gap:6px; margin-top:10px; }
+.ax-settings-slide-numbers button { border:1px solid #e7ded8; border-radius:6px; background:white; color:#837970; padding:6px 9px; cursor:pointer; }
+.ax-settings-slide-numbers button.active { background:#a6533b; color:white; }
+.ax-settings-footer { display:flex; justify-content:space-between; align-items:center; padding:22px 0 26px; }
+.ax-settings-footer button { font-size:14px; border-radius:9px; padding:14px 18px; cursor:pointer; }
+.ax-settings-back { background:white; color:#837b74; border:1px solid #e7dfd9; }
+.ax-settings-next { background:#a6533b; border:1px solid #a6533b; color:white; font-weight:700; }
+.ax-settings-next:disabled { opacity:.5; cursor:not-allowed; }
+
+
+/* ──────────────────────────────────────────────────────────────
+   원래 레이아웃: 왼쪽 선택 카드 세로 2개 영역 + 오른쪽 구성 미리보기.
+   화면 전체를 강제로 늘리거나 AX 코치 위치를 변경하지 않음.
+   ────────────────────────────────────────────────────────────── */
+.ax-entry-root .ax-settings-screen .ax-settings-main {
+  width: 973px !important;
+  max-width: 973px !important;
+  left: 32px !important;
+  overflow-x: hidden !important;
+  padding-right: 0 !important;
+}
+.ax-entry-root .ax-settings-screen .ax-settings-frame {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.36fr) minmax(0, 1fr) !important;
+  gap: 16px !important;
+  width: 100% !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  align-items: start !important;
+}
+.ax-entry-root .ax-settings-screen .ax-settings-left,
+.ax-entry-root .ax-settings-screen .ax-settings-preview {
+  box-sizing: border-box;
+  border: 1px solid #e8e1db !important;
+  background: white !important;
+  border-radius: 16px !important;
+  min-width: 0;
+  padding: 22px !important;
+  margin: 0 !important;
+}
+.ax-entry-root .ax-settings-screen .ax-settings-left { display: flex; flex-direction: column; gap: 0; }
+.ax-entry-root .ax-settings-screen .ax-settings-section + .ax-settings-section {
+  border-top: 1px solid #ede8e4;
+  margin-top: 22px;
+  padding-top: 22px;
+}
+.ax-entry-root .ax-settings-screen .ax-settings-left .ax-settings-help { margin: 9px 0 20px; }
+.ax-entry-root .ax-settings-screen .ax-settings-counts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.ax-entry-root .ax-settings-screen .ax-settings-card { min-width: 0; min-height: 115px; padding: 19px 9px 13px; gap: 7px; }
+.ax-entry-root .ax-settings-screen .ax-settings-card strong { font-size: 19px; }
+.ax-entry-root .ax-settings-screen .ax-settings-card small { font-size: 11px; overflow-wrap: anywhere; }
+.ax-entry-root .ax-settings-screen .ax-settings-card .ax-settings-radio { right: 10px; }
+.ax-entry-root .ax-settings-screen .ax-settings-goal { min-height: 76px; padding: 14px 15px; }
+.ax-entry-root .ax-settings-screen .ax-settings-goal small { font-size: 12px; }
+.ax-entry-root .ax-settings-screen .ax-settings-preview { align-self: start; }
+.ax-entry-root .ax-settings-screen .ax-settings-preview-body { max-width: none; width: 100%; margin-top: 14px; }
+.ax-entry-root .ax-settings-screen .ax-settings-preview-image {
+  width: 100%; min-height: 325px; box-sizing: border-box;
+  border-radius: 9px; padding: 16px; text-align: center;
+}
+.ax-entry-root .ax-settings-screen .ax-settings-preview-image strong { font-size: 16px; }
+.ax-entry-root .ax-settings-screen .ax-settings-preview-image span,
+.ax-entry-root .ax-settings-screen .ax-settings-preview-image small { font-size: 10px; }
+.ax-entry-root .ax-settings-screen .ax-settings-preview-toolbar { width: 100%; }
+.ax-entry-root .ax-settings-screen .ax-settings-slide-numbers { flex-wrap: wrap; }
+.ax-entry-root .ax-settings-screen .ax-settings-section-head h2 { font-size: 17px; }
+.ax-entry-root .ax-settings-screen .ax-settings-section-head > span { font-size: 11px; }
+.ax-entry-root .ax-settings-screen .ax-settings-help { font-size: 12px; }
+
+/* 브라우저가 작아도 전체 Figma 화면은 StudioFlow에서 축소되므로
+   내부 카드들만 별도로 겹치거나 아래로 이동시키지 않습니다. */
