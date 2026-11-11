@@ -1,14 +1,13 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import StudioFlow from './StudioFlow';
+import PasswordResetPage from './pages/PasswordResetPage';
+import { AXLogoNavigation } from './components/AXLogoNavigation';
 import { screenRoutes, type StudioScreen } from './routing';
 import { handleStudioAction } from './authApi';
+import './password-reset.css';
+import './ax-logo-navigation.css';
 
-/**
- * Browser History API 기반 일반 URL 라우팅.
- * /#/goal 등 기존 주소도 최초 1회 /goal로 변환합니다.
- * /?screen=goal 방식도 호환합니다.
- */
 function resolveInitialScreen(): StudioScreen {
   const legacyHash = window.location.hash.match(/^#\/([^?#]+)/);
   const pathname = window.location.pathname.replace(/^\/+|\/+$/g, '');
@@ -16,22 +15,27 @@ function resolveInitialScreen(): StudioScreen {
   const requested = legacyHash
     ? decodeURIComponent(legacyHash[1])
     : pathname || queryScreen || 'login';
-
   const selected: StudioScreen = requested in screenRoutes
-    ? (requested as StudioScreen)
-    : 'login';
-
-  // 기존 /#/ 화면, 루트(/), 이전 ?screen= 주소를 새 경로로 정리합니다.
+    ? (requested as StudioScreen) : 'login';
   if (legacyHash || pathname !== selected || queryScreen) {
     window.history.replaceState({}, '', `/${selected}`);
   }
   return selected;
 }
 
-const initialScreen = resolveInitialScreen();
+// 이메일로 받은 재설정 링크는 StudioFlow의 Figma manifest와 분리해 표시.
+const isResetLink = window.location.pathname.replace(/\/+$/, '') === '/reset-password';
+const initialScreen = isResetLink ? 'login' : resolveInitialScreen();
+const root = document.getElementById('root');
+if (!root) throw new Error('#root element is missing');
 
-createRoot(document.getElementById('root')!).render(
+createRoot(root).render(
   <StrictMode>
-    <StudioFlow initialScreen={initialScreen} onAction={handleStudioAction} />
+    {isResetLink ? <PasswordResetPage /> : (
+      <>
+        <AXLogoNavigation />
+        <StudioFlow initialScreen={initialScreen} onAction={handleStudioAction} />
+      </>
+    )}
   </StrictMode>,
 );

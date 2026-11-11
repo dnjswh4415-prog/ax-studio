@@ -1,5 +1,6 @@
 import type { StudioAction, StudioValues } from './interaction';
 import type { StudioActionResult } from './StudioFlow';
+import { requestPasswordReset } from './passwordResetApi';
 
 type ApiError = {
   message?: string;
@@ -85,8 +86,10 @@ export async function handleStudioAction(
         nextScreen: 'goal',
       };
     }
-    case 'resetPassword':
-      throw new Error('비밀번호 재설정 메일 발송 API는 아직 구현되지 않았습니다.');
+    case 'resetPassword': {
+      await requestPasswordReset(email);
+      return { message: '가입된 일반 회원 이메일이라면 재설정 링크를 발송했어요.' };
+    }
     default:
       throw new Error('이 기능은 아직 서버에 연결되지 않았습니다.');
   }
@@ -95,7 +98,6 @@ export async function handleStudioAction(
 export function getAccessToken(): string | null {
   return sessionStorage.getItem('ax_access_token');
 }
-
 
 function saveLogin(result: LoginResponse): void {
   // 현재 개발 단계에서는 탭의 sessionStorage 사용. 운영 환경에선 HttpOnly 쿠키 검토.
