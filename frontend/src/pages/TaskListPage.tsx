@@ -1,29 +1,31 @@
-import type { ReactNode } from 'react';
-import { DesignNode, DesignLink, DesignText, DesignButton } from '../interaction';
+import { useContext } from 'react';
+import { DesignNode, DesignText, StudioContext } from '../interaction';
 import { ActionButton } from '../components/ActionButton';
 import { WorkspaceSidebar } from '../components/WorkspaceSidebar';
 import { ProjectHeader } from '../components/ProjectHeader';
 import { AXCoachPanel } from '../components/AXCoachPanel';
 import { StageProgress } from '../components/StageProgress';
 import { TaskHeading } from '../components/TaskHeading';
+import { workflowStatus } from '../workflowStatus';
+import type { WorkflowStep } from '../workflow';
 
-interface ViewProps {}
+const rows: Array<{ step: WorkflowStep; number: string; name: string; description: string; route: string }> = [
+  { step: 'product', number: '01', name: '상품기획', description: '상품 정보·타깃·사용 장면 정리', route: 'product' },
+  { step: 'brand', number: '02', name: '브랜딩', description: '브랜드 방향·이름·슬로건 정하기', route: 'brand' },
+  { step: 'sns_channel', number: '03', name: '홍보 및 SNS', description: '홍보 문구·SNS 게시물 초안 준비', route: 'sns_channel' },
+  { step: 'pricing', number: '04', name: '판매 계획', description: '원가·제작비·예상 수익 계산', route: 'pricing' },
+  { step: 'shipping', number: '05', name: '제작·배송', description: '제작 가능 수량·출고 일정 정리', route: 'shipping' },
+  { step: 'story', number: '06', name: '소개 페이지', description: '상품 소개·사진·상품 구성', route: 'story' },
+  { step: 'document', number: '07', name: '점검·공개', description: '누락 항목 확인·외부 등록 준비', route: 'document' },
+];
 
-const views: Record<string, ViewProps> = {
-  plan: {},
-};
-
-export type TaskListPageState = 'plan';
-
-/** One page; exported design snapshots are represented as view states. */
-export default function TaskListPage({ variant = 'plan' }: { variant?: string }) {
-  const props = views[variant] || views['plan'];
+/** Figma의 원래 카드 크기와 클래스는 보존하고 상태만 표시한다. */
+export default function TaskListPage({ variant: _variant = 'plan' }: { variant?: string }) {
+  const ctx = useContext(StudioContext);
+  const state = workflowStatus(ctx?.values ?? {});
+  const firstPending = rows.find(row => state[row.step] === 'pending')?.step;
   return (
-    <DesignNode
-      className="ax-c617493620"
-      data-name="01-01 · plan / 지금 필요한 작업"
-      data-node-id="2262:1413"
-    >
+    <DesignNode className="ax-c617493620" data-name="01-01 · plan / 지금 필요한 작업" data-node-id="2262:1413">
       <DesignNode className="ax-6540ca6d95" data-name="Workspace">
         <DesignNode className="ax-ae02c86c7b" data-name="Main workspace">
           <StageProgress />
@@ -31,123 +33,37 @@ export default function TaskListPage({ variant = 'plan' }: { variant?: string })
             <TaskHeading />
             <DesignNode className="ax-73116ec58a" data-name="Task body">
               <DesignText className="ax-0be39f5317">
-                {'원하는 작업부터 시작할 수 있어요. 번호는 추천 순서를 나타내요.'}
+                {'확정한 작업은 완료로 표시돼요. 완료한 단계도 언제든 다시 열어 수정할 수 있어요.'}
               </DesignText>
-              <DesignNode className="ax-a527449903" data-name="Row / 상품기획">
-                <DesignText className="ax-ab582ba5d7">{'01'}</DesignText>
-                <DesignNode className="ax-4c3c5ac993" data-name="Details">
-                  <DesignText className="ax-a9cbb7f272">{'상품기획 · 지금 추천'}</DesignText>
-                  <DesignText className="ax-e7e4e4bd83">
-                    {'상품 정보·타깃·사용 장면 정리'}
-                  </DesignText>
-                </DesignNode>
-                <ActionButton
-                  as="link"
-                  className="ax-2e9f829509"
-                  data-name="action|{'to':'product'}"
-                  labelClassName="ax-6239bf3b4c"
-                  label="시작하기"
-                  interaction={{ type: 'navigate', screen: 'product' }}
-                />
-              </DesignNode>
-              <DesignNode className="ax-a527449903" data-name="Row / 브랜딩">
-                <DesignText className="ax-ab582ba5d7">{'02'}</DesignText>
-                <DesignNode className="ax-4c3c5ac993" data-name="Details">
-                  <DesignText className="ax-a9cbb7f272">{'브랜딩'}</DesignText>
-                  <DesignText className="ax-e7e4e4bd83">
-                    {'브랜드 방향·이름·슬로건 정하기'}
-                  </DesignText>
-                </DesignNode>
-                <ActionButton
-                  as="link"
-                  className="ax-2e9f829509"
-                  data-name="action|{'to':'brand'}"
-                  labelClassName="ax-6239bf3b4c"
-                  label="시작하기"
-                  interaction={{ type: 'navigate', screen: 'brand' }}
-                />
-              </DesignNode>
-              <DesignNode className="ax-a527449903" data-name="Row / 디자인">
-                <DesignText className="ax-ab582ba5d7">{'03'}</DesignText>
-                <DesignNode className="ax-4c3c5ac993" data-name="Details">
-                  <DesignText className="ax-a9cbb7f272">{'홍보 및 SNS'}</DesignText>
-                  <DesignText className="ax-e7e4e4bd83">
-                    {'홍보 문구·SNS 게시물 초안 준비'}
-                  </DesignText>
-                </DesignNode>
-                <ActionButton
-                  as="link"
-                  className="ax-2e9f829509"
-                  data-name="action|{'to':'marketing'}"
-                  labelClassName="ax-6239bf3b4c"
-                  label="시작하기"
-                  interaction={{ type: 'navigate', screen: 'marketing' }}
-                />
-              </DesignNode>
-              <DesignNode className="ax-a527449903" data-name="Row / 펀딩 계획">
-                <DesignText className="ax-ab582ba5d7">{'04'}</DesignText>
-                <DesignNode className="ax-4c3c5ac993" data-name="Details">
-                  <DesignText className="ax-a9cbb7f272">{'판매 계획'}</DesignText>
-                  <DesignText className="ax-e7e4e4bd83">{'원가·제작비·예상 수익 계산'}</DesignText>
-                </DesignNode>
-                <ActionButton
-                  as="link"
-                  className="ax-2e9f829509"
-                  data-name="action|{'to':'pricing'}"
-                  labelClassName="ax-6239bf3b4c"
-                  label="시작하기"
-                  interaction={{ type: 'navigate', screen: 'pricing' }}
-                />
-              </DesignNode>
-              <DesignNode className="ax-a527449903" data-name="Row / 제작·배송">
-                <DesignText className="ax-ab582ba5d7">{'05'}</DesignText>
-                <DesignNode className="ax-4c3c5ac993" data-name="Details">
-                  <DesignText className="ax-a9cbb7f272">{'제작·배송'}</DesignText>
-                  <DesignText className="ax-e7e4e4bd83">
-                    {'제작 가능 수량·출고 일정 정리'}
-                  </DesignText>
-                </DesignNode>
-                <ActionButton
-                  as="link"
-                  className="ax-2e9f829509"
-                  data-name="action|{'to':'shipping'}"
-                  labelClassName="ax-6239bf3b4c"
-                  label="시작하기"
-                  interaction={{ type: 'navigate', screen: 'shipping' }}
-                />
-              </DesignNode>
-              <DesignNode className="ax-a527449903" data-name="Row / 소개 페이지">
-                <DesignText className="ax-ab582ba5d7">{'06'}</DesignText>
-                <DesignNode className="ax-4c3c5ac993" data-name="Details">
-                  <DesignText className="ax-a9cbb7f272">{'소개 페이지'}</DesignText>
-                  <DesignText className="ax-e7e4e4bd83">{'상품 소개·사진·상품 구성'}</DesignText>
-                </DesignNode>
-                <ActionButton
-                  as="link"
-                  className="ax-2e9f829509"
-                  data-name="action|{'to':'story'}"
-                  labelClassName="ax-6239bf3b4c"
-                  label="시작하기"
-                  interaction={{ type: 'navigate', screen: 'story' }}
-                />
-              </DesignNode>
-              <DesignNode className="ax-a527449903" data-name="Row / 점검·공개">
-                <DesignText className="ax-ab582ba5d7">{'07'}</DesignText>
-                <DesignNode className="ax-4c3c5ac993" data-name="Details">
-                  <DesignText className="ax-a9cbb7f272">{'점검·공개'}</DesignText>
-                  <DesignText className="ax-e7e4e4bd83">
-                    {'누락 항목 확인·외부 등록 준비'}
-                  </DesignText>
-                </DesignNode>
-                <ActionButton
-                  as="link"
-                  className="ax-2e9f829509"
-                  data-name="action|{'to':'document'}"
-                  labelClassName="ax-6239bf3b4c"
-                  label="시작하기"
-                  interaction={{ type: 'navigate', screen: 'document' }}
-                />
-              </DesignNode>
+              {rows.map(row => {
+                const done = state[row.step] !== 'pending';
+                const skipped = state[row.step] === 'skipped';
+                return (
+                  <DesignNode
+                    key={row.step}
+                    className={`ax-a527449903 ${done ? 'ax-workflow-task-complete' : ''}`}
+                    data-name={`Row / ${row.name}`}
+                    data-ax-step={row.step}
+                    data-ax-status={state[row.step]}
+                  >
+                    <DesignText className="ax-ab582ba5d7">{done ? '✓' : row.number}</DesignText>
+                    <DesignNode className="ax-4c3c5ac993" data-name="Details">
+                      <DesignText className="ax-a9cbb7f272">
+                        {`${row.name}${done ? skipped ? ' · 기존 브랜드 활용' : ' · 작성 완료' : row.step === firstPending ? ' · 지금 추천' : ''}`}
+                      </DesignText>
+                      <DesignText className="ax-e7e4e4bd83">{row.description}</DesignText>
+                    </DesignNode>
+                    <ActionButton
+                      as="link"
+                      className="ax-2e9f829509"
+                      data-name={`action|{'to':'${row.route}'}`}
+                      labelClassName="ax-6239bf3b4c"
+                      label={done ? '다시 보기' : '시작하기'}
+                      interaction={{ type: 'navigate', screen: row.route }}
+                    />
+                  </DesignNode>
+                );
+              })}
             </DesignNode>
           </DesignNode>
         </DesignNode>

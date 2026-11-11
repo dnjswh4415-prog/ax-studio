@@ -143,6 +143,7 @@ export default function SnsChannelPage({ variant = 'sns_channel' }: { variant?: 
                         <DesignLink className="ax-40c3ffd8cf" data-name="Button" interaction={{type:'previous'}}><DesignNode className="ax-ca1e7a5cd2" data-name="Icon"><DesignNode className="ax-f33bf5d145" data-name="h2d-svg-use-0"><img alt="" className="ax-511e8f31d4" src={asset6}/></DesignNode></DesignNode><DesignText className="ax-20f3dc09d1">이전 단계</DesignText></DesignLink>
                         <DesignLink className="ax-4bf190a396" data-name="SNS 다음 단계" data-sns-disabled={!selected ? 'true' : 'false'} onClick={(e)=>{e.preventDefault(); next();}}><DesignText className="ax-8cc8098c8c">{label}</DesignText><DesignNode className="ax-d2f37d18e4" data-name="Icon"><DesignNode className="ax-28c5111f19" data-name="h2d-svg-use-0"><img alt="" className="ax-511e8f31d4" src={asset7}/></DesignNode></DesignNode></DesignLink>
                       </>
+
                     )}
                   </DesignNode>
                 </DesignNode>

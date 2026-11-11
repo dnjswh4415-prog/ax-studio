@@ -1,0 +1,20 @@
+/* 완료 단계 색상만 보완. 기존 Figma 위치·크기는 변경하지 않습니다. */
+.ax-entry-root [data-ax-status="done"]:is(a,div) .ax-ab582ba5d7,
+.ax-entry-root [data-ax-status="skipped"]:is(a,div) .ax-ab582ba5d7 {
+  color: #188768 !important;
+  font-weight: 700;
+}
+.ax-entry-root .ax-workflow-task-complete {
+  border-color: #d5e9dd !important;
+}
+.ax-entry-root .ax-workflow-step-complete {
+  border-color: #d5e9dd !important;
+  background-color: #f7fcf9 !important;
+}
+.ax-entry-root .ax-workflow-step-complete > :first-child {
+  color: #187b5e !important;
+  font-weight: 700;
+}
+.ax-entry-root .ax-workflow-step-complete > :last-child {
+  color: #298b6a !important;
+}
