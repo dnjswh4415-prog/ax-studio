@@ -46,7 +46,7 @@ export async function loadSavedWorkspace(id: number): Promise<StudioValues> {
   const values = { ...result.values };
   // DB에 정식 저장된 준비 상태도 복원한다 (아직 작성 안 된 프로젝트는 404 무시).
   try {
-    const p = await loadPreparation();
+    const p = await loadPreparation(id);
     values.projectName = p.projectName;
     values.projectDescription = p.projectDescription;
     values.salesExperience = p.salesExperience;

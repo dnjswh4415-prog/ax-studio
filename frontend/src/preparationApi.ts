@@ -12,7 +12,7 @@ export interface PreparationResponse extends PreparationData {
   projectId: number;
 }
 
-function credentials(): { token: string; projectId: number } {
+function credentials(requestedProjectId?: number): { token: string; projectId: number } {
   const token = sessionStorage.getItem('ax_access_token');
   if (!token) throw new Error('로그인 정보가 없습니다. 다시 로그인해주세요.');
 
@@ -20,15 +20,15 @@ function credentials(): { token: string; projectId: number } {
   if (!user?.id) throw new Error('로그인 사용자 정보를 확인할 수 없습니다.');
 
   const raw = sessionStorage.getItem(`ax_active_project_${user.id}`);
-  const projectId = Number(raw);
-  if (!raw || !Number.isSafeInteger(projectId) || projectId <= 0) {
+  const projectId = requestedProjectId ?? Number(raw);
+  if (!Number.isSafeInteger(projectId) || projectId <= 0) {
     throw new Error('선택된 AX 프로젝트가 없습니다. 목표 선택 화면에서 다시 시작해주세요.');
   }
   return { token, projectId };
 }
 
-async function request(method: 'GET' | 'PUT', data?: PreparationData): Promise<PreparationResponse> {
-  const { token, projectId } = credentials();
+async function request(method: 'GET' | 'PUT', data?: PreparationData, project?: number): Promise<PreparationResponse> {
+  const { token, projectId } = credentials(project);
   let response: Response;
   try {
     response = await fetch(`/api/ax/projects/${projectId}/preparation`, {
@@ -53,4 +53,4 @@ async function request(method: 'GET' | 'PUT', data?: PreparationData): Promise<P
 }
 
 export const savePreparation = (data: PreparationData) => request('PUT', data);
-export const loadPreparation = () => request('GET');
+export const loadPreparation = (projectId?: number) => request('GET', undefined, projectId);

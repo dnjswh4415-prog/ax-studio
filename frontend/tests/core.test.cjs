@@ -24,6 +24,19 @@ function load(name) {
 const { normalizeValues, projectValues, isSensitiveField } = load('fields');
 const { calculatePricing } = load('pricing');
 const { runInteraction } = load('actions');
+const { currentCoachWriting } = load('coachWriting');
+const { workflowStepForScreen } = load('workflow');
+
+test('coach workflow follows the current page, including stage variants', () => {
+  const screens = {
+    target_revised: 'product', naming_manual: 'brand', sns_format_variant_b: 'sns_channel',
+    pricing: 'pricing', shipping: 'shipping', preview_mobile: 'story', check_ready: 'document',
+    brand_goal: undefined, plan: undefined,
+  };
+  for (const [screen, step] of Object.entries(screens)) {
+    assert.equal(workflowStepForScreen(screen), step);
+  }
+});
 
 test('legacy fields migrate; canonical values win regardless of insertion order', () => {
   for (const input of [
@@ -43,9 +56,21 @@ test('drafts omit credentials and personal authentication fields after migration
     '이메일': 'private@example.com', password: 'secret', '비밀번호 확인': 'secret',
     apiToken: 'token', refresh_token: 'token', clientSecret: 'secret',
     name: 'Name', phone: '010', rememberMe: true, projectName: 'Public project',
+    coachQuestion: 'Private conversation', coachAnswer: 'Private coaching',
   });
   assert.deepEqual(result, { projectName: 'Public project' });
   assert.equal(isSensitiveField('passwordConfirmation'), true);
+});
+
+test('coaching sends only current page writing, without sample values or credentials', () => {
+  const values = {
+    storyTitle: 'Example', storyBody: '공예품'.repeat(500), material: 'Cotton',
+    unitPrice: 0, password: 'secret', coachQuestion: 'Previous question',
+  };
+  const story = currentCoachWriting('story_edit', values, { storyTitle: 'Example' });
+  assert.deepEqual(story, { storyBody: '공예품'.repeat(300) });
+  assert.deepEqual(currentCoachWriting('pricing', values, {}), { unitPrice: 0 });
+  assert.deepEqual(currentCoachWriting('login', values, {}), {});
 });
 
 test('pricing accepts migrated and legacy values with the same financial result', () => {

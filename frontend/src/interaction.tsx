@@ -13,6 +13,7 @@ import {
   type CSSProperties,
 } from 'react';
 import { calculatePricing, pricingDefaults } from './pricing';
+import type { useCoachChat } from './useCoachChat';
 export type StudioValues = Record<string, string | number | boolean>;
 export type StudioAction =
   | 'login'
@@ -29,9 +30,12 @@ export type StudioAction =
   | 'uploadImages';
 export interface StudioContextValue {
   screen: string;
+  chat?: ReturnType<typeof useCoachChat>;
+  coachProjectName?: string;
   draftStatus?: 'idle' | 'saving' | 'saved' | 'error';
   values: StudioValues;
   setValue: (key: string, value: string | number | boolean) => void;
+  hydratePageValues: (loaded: StudioValues) => void;
   navigate: (screen: string, set?: StudioValues) => void;
   action: (name: StudioAction, payload?: StudioValues) => void;
   notice: (text: string) => void;
@@ -39,7 +43,6 @@ export interface StudioContextValue {
   closeOverlay: () => void;
 }
 export const StudioContext = createContext<StudioContextValue | null>(null);
-const CoachScope = createContext(false);
 export function textOf(node: ReactNode): string {
   return Children.toArray(node)
     .map((n) =>
@@ -127,22 +130,6 @@ function getHandler(name: string, text: string, c: StudioContextValue): (() => v
   if (name === '로그인 링크' || text === '로그인 화면으로 돌아가기')
     return () => c.navigate('login');
   if (text === '이메일 다시 입력') return () => c.navigate('forgot');
-  if (name === 'Button - 코치 답변 복사')
-    return () => {
-      const answer =
-        document.querySelector('.ax-entry-root [data-name="Heading 3"]')?.parentElement
-          ?.textContent || '';
-      if (navigator.clipboard)
-        void navigator.clipboard.writeText(answer).then(
-          () => c.notice('답변을 복사했어요.'),
-          () => c.notice('브라우저에서 복사를 허용해주세요.'),
-        );
-    };
-  if (name === 'Button - 답변이 도움이 돼요')
-    return () => {
-      c.setValue('coachHelpful', !c.values.coachHelpful);
-    };
-  if (name === 'Button - 질문 보내기') return () => c.action('askCoach');
   if (name === 'Button - 이전 장')
     return () => c.setValue('snsSlide', Math.max(1, Number(c.values.snsSlide || 4) - 1));
   if (name === 'Button - 다음 장')
@@ -183,10 +170,6 @@ function getHandler(name: string, text: string, c: StudioContextValue): (() => v
   if (text === '확인' && c.screen.endsWith('dialog')) return c.closeOverlay;
   if (text.includes('문서 다운로드') || text.includes('PDF 다운로드'))
     return () => c.action('exportDocument');
-  if (text === '추천 질문 접기⌃' || text.startsWith('추천 질문 접기'))
-    return () => c.setValue('questionsCollapsed', !c.values.questionsCollapsed);
-  if (text === '추천 이유를 더 알고 싶어요' || text === '무엇을 준비하면 좋을까요?')
-    return () => c.setValue('coachQuestion', text);
   if (text === '적용하기') return () => runInteraction({ type: 'applyRecommendation' }, c);
   if (text === '이전 단계') return () => runInteraction({ type: 'previous' }, c);
   if (
@@ -220,7 +203,6 @@ function replaceLast(children: ReactNode, value: ReactNode): ReactNode {
 }
 export function DesignNode(props: NodeProps) {
   const c = useContext(StudioContext);
-  const inCoach = useContext(CoachScope);
   const name = props['data-name'] || '';
   const raw = textOf(props.children).trim();
   let { children, style, interaction, ...rest } = props;
@@ -283,16 +265,6 @@ export function DesignNode(props: NodeProps) {
       </>
     );
   }
-  if (c && name === 'Text Area - AX 코치에게 질문')
-    children = (
-      <textarea
-        className="ax-native-textarea"
-        aria-label="AX 코치에게 질문"
-        placeholder="AX 코치에게 무엇이든 물어보세요"
-        value={String(c.values.coachQuestion || '')}
-        onChange={(e) => c.setValue('coachQuestion', e.target.value)}
-      />
-    );
   if (c && c.screen === 'pricing') {
     const r = calculatePricing(c.values);
     const results: Record<string, number | null> = {
@@ -329,15 +301,6 @@ export function DesignNode(props: NodeProps) {
         <PricingChart tab={String(c.values.pricingTab)} values={c.values} />,
       );
   }
-  if (c && inCoach && c.values.coachAnswer && name === 'Paragraph') {
-    children = replaceLast(
-      children,
-      <p style={{ margin: 0, lineHeight: '26px', whiteSpace: 'pre-wrap' }}>
-        {String(c.values.coachAnswer)}
-      </p>,
-    );
-    extra.overflowY = 'auto';
-  }
   const isChoice =
     c &&
     (((name === 'Radio Button' || radioCount(props.children) === 1) && raw.length < 200) ||
@@ -350,14 +313,7 @@ export function DesignNode(props: NodeProps) {
     : undefined;
   const choose = option && c ? () => c.setValue(option.key, option.value) : undefined;
   const click = props.onClick ? undefined : choose || handler;
-  if (
-    c &&
-    name === 'Container' &&
-    c.values.questionsCollapsed &&
-    raw === '추천 이유를 더 알고 싶어요무엇을 준비하면 좋을까요?'
-  )
-    return null;
-  const node = (
+  return (
     <div
       {...rest}
       style={{ ...style, ...extra }}
@@ -391,11 +347,6 @@ export function DesignNode(props: NodeProps) {
     >
       {children}
     </div>
-  );
-  return name === 'Sidebar - AX 코치 대화창' ? (
-    <CoachScope.Provider value={true}>{node}</CoachScope.Provider>
-  ) : (
-    node
   );
 }
 export function DesignLink({

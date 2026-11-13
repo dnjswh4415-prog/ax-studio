@@ -67,7 +67,8 @@ export function projectValues(values: Readonly<StudioValues>): StudioValues {
     Object.entries(normalizeValues(values)).filter(
       ([key]) =>
         !isSensitiveField(key) &&
-        !['email', 'name', 'phone', 'rememberMe', 'termsAgreed', 'showPassword'].includes(key),
+        !['email', 'name', 'phone', 'rememberMe', 'termsAgreed', 'showPassword',
+          'coachQuestion', 'coachAnswer', 'coachHelpful'].includes(key),
     ),
   );
 }

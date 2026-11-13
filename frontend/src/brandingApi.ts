@@ -13,14 +13,14 @@ export interface BrandingRecord extends BrandingPayload {
   conceptName: string;
 }
 
-function auth(): { projectId: number; token: string } {
+function auth(requestedProjectId?: number): { projectId: number; token: string } {
   const token = sessionStorage.getItem('ax_access_token');
   let id: number | undefined;
   try {
     id = (JSON.parse(sessionStorage.getItem('ax_user') || 'null') as { id?: number } | null)?.id;
   } catch { /* invalid user state */ }
   const raw = id ? sessionStorage.getItem(`ax_active_project_${id}`) : null;
-  const projectId = raw && /^\d+$/.test(raw) ? Number(raw) : 0;
+  const projectId = requestedProjectId ?? (raw && /^\d+$/.test(raw) ? Number(raw) : 0);
   if (!token || !id) throw new Error('다시 로그인해주세요.');
   if (!Number.isSafeInteger(projectId) || projectId <= 0) {
     throw new Error('활성 프로젝트가 없습니다. 먼저 프로젝트를 선택해주세요.');
@@ -47,8 +47,8 @@ export async function saveBranding(data: BrandingPayload): Promise<BrandingRecor
   return await response.json() as BrandingRecord;
 }
 
-export async function loadBranding(): Promise<BrandingRecord | null> {
-  const { projectId, token } = auth();
+export async function loadBranding(requestedProjectId?: number): Promise<BrandingRecord | null> {
+  const { projectId, token } = auth(requestedProjectId);
   const response = await fetch(`/api/ax/projects/${projectId}/branding`, {
     headers: { Authorization: `Bearer ${token}` },
   });

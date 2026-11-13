@@ -14,12 +14,18 @@ spring:
 
   # JPA (기존 설정 유지)
   jpa:
+    defer-datasource-initialization: true
     hibernate:
       ddl-auto: update
     properties:
       hibernate:
         format_sql: true
     show-sql: true
+
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:db/ax-schema.sql
 
   # 비밀번호 재설정 메일 발송 - SMTP
   # 실제 접속 정보는 .env에 저장하며 Git에 올리지 않음
@@ -74,3 +80,10 @@ app:
 # 토스 결제 - 기존 설정 유지
 toss:
   secret-key: ${TOSS_SECRET_KEY}
+
+ax:
+  coach:
+    openai-api-key: ${OPENAI_API_KEY:}
+    model: ${OPENAI_MODEL:gpt-5.6-sol}
+    responses-url: ${OPENAI_RESPONSES_URL:https://api.openai.com/v1/responses}
+    read-timeout-ms: ${OPENAI_READ_TIMEOUT_MS:20000}

@@ -8,3 +8,13 @@ export const workflowSteps = {
   document: { label: '7. 문서 내보내기', screen: 'document' },
 } as const;
 export type WorkflowStep = keyof typeof workflowSteps;
+
+export function workflowStepForScreen(screen: string): WorkflowStep | undefined {
+  if (/^(product|target)(_|$)/.test(screen)) return 'product';
+  if (/^(brand|naming)(_|$)/.test(screen) && screen !== 'brand_goal') return 'brand';
+  if (screen.startsWith('sns_')) return 'sns_channel';
+  if (screen === 'pricing' || screen === 'shipping') return screen;
+  if (/^(story|preview)(_|$)/.test(screen)) return 'story';
+  if (/^(document|check)(_|$)/.test(screen)) return 'document';
+  return undefined;
+}

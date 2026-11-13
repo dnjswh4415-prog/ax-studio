@@ -4,10 +4,12 @@ import { saveAxGoal } from './goalApi';
 import { saveProduct } from './productApi';
 import { saveBranding, loadBranding, type BrandingConcept } from './brandingApi';
 import { saveAxDraft, loadAxDraft } from './draftApi';
-import { activeProjectId, clearActiveProject, selectActiveProject, loadSavedWorkspace, saveProductTarget } from './workspaceApi';
+import { activeProjectId, clearActiveProject, selectActiveProject, listAxProjects, loadSavedWorkspace, saveProductTarget, type AxProjectSummary } from './workspaceApi';
 import { ProjectChooser } from './components/ProjectChooser';
 import { BrandingDecision } from './components/BrandingDecision';
 import { AXHeaderSaveButton, handleAXPageClick, type DraftStatus } from './components/AXPageFixes';
+import { useCoachChat } from './useCoachChat';
+import { currentCoachWriting } from './coachWriting';
 import { useState, useRef, useLayoutEffect, useEffect, Suspense } from 'react';
 import { screenRoutes, pageComponents, type StudioScreen } from './routing';
 import './ax-layout-fixes.css';
@@ -23,7 +25,6 @@ export interface StudioActionResult {
   message?: string;
   fields?: StudioValues;
   nextScreen?: StudioScreen;
-  coachAnswer?: string;
 }
 export interface StudioFlowProps {
   initialScreen?: StudioScreen;
@@ -54,6 +55,7 @@ const aliases: Record<string, string> = {
 const screenMeta = Object.fromEntries(manifest.map((m) => [m.key, m]));
 const getDefaults = (screen: string): StudioValues =>
   normalizeValues((defaults as Record<string, StudioValues>)[screen] || {});
+const coachSamples = normalizeValues(Object.assign({}, ...Object.values(defaults)));
 export default function StudioFlow({
   initialScreen = 'login',
   screen: controlled,
@@ -81,6 +83,10 @@ export default function StudioFlow({
   const [draftStatus, setDraftStatus] = useState<DraftStatus>('idle');
   const [showProjects, setShowProjects] = useState(false);
   const [restoring, setRestoring] = useState(false);
+  const projectId = activeProjectId();
+  const [coachProject, setCoachProject] = useState<Pick<AxProjectSummary, 'id' | 'title'> | null>(null);
+  const [restoredProjectId, setRestoredProjectId] = useState<number | null>(null);
+  const chat = useCoachChat(restoring ? null : projectId, sessionStorage.getItem('ax_access_token'));
   const [showBrandingDecision, setShowBrandingDecision] = useState(false);
   const targetSavePending = useRef(false);
   const brandingSavePending = useRef(false);
@@ -132,6 +138,14 @@ export default function StudioFlow({
     onValuesChange?.(values);
   }, [values, onValuesChange]);
   useEffect(() => {
+    if (!projectId || coachProject?.id === projectId) return;
+    let active = true;
+    void listAxProjects().then((projects) => {
+      if (active) setCoachProject(projects.find((project) => project.id === projectId) ?? null);
+    }).catch(() => { /* Existing project chooser handles list errors. */ });
+    return () => { active = false; };
+  }, [projectId, coachProject?.id]);
+  useEffect(() => {
     if (!notice) return;
     const t = setTimeout(() => setNotice(''), 5500);
     return () => clearTimeout(t);
@@ -161,8 +175,10 @@ export default function StudioFlow({
     return () => window.removeEventListener('popstate', back);
   }, []);
   const setValue = (key: string, value: string | number | boolean) => {
-    draftRevision.current += 1;
-    setDraftStatus('idle');
+    if (key !== 'coachQuestion') {
+      draftRevision.current += 1;
+      setDraftStatus('idle');
+    }
     setValues((v) => ({
       ...v,
       [fieldKey(key)]: value,
@@ -337,6 +353,7 @@ export default function StudioFlow({
     try { clearActiveProject(); }
     catch (e) { setNotice(e instanceof Error ? e.message : '로그인 상태를 확인해주세요.'); return; }
     setShowProjects(false);
+    setCoachProject(null);
     setShowBrandingDecision(false);
     setDraftStatus('idle');
     setValues({ ...getDefaults('goal'), projectNameEdited: false });
@@ -345,33 +362,36 @@ export default function StudioFlow({
     window.history.pushState({}, '', '/goal');
   };
 
-  const continueProject = async (project: { id: number; lastScreen: string | null; goalType: string | null }) => {
+  const continueProject = async (project: Pick<AxProjectSummary, 'id' | 'title' | 'lastScreen' | 'goalType'>, keepScreen = false) => {
     if (restoring) return;
     setRestoring(true);
     try {
-      selectActiveProject(project.id);
-      const persisted = await loadSavedWorkspace(project.id);
       // 정식 저장된 브랜딩 정보도 이어하기에서 복원합니다.
-      const brand = await loadBranding();
+      const [persisted, brand, snapshot] = await Promise.all([
+        loadSavedWorkspace(project.id), loadBranding(project.id), loadAxDraft(project.id),
+      ]);
       const brandValues: StudioValues = brand ? {
         brandingConcept: brand.conceptCode,
         ...(brand.brandName ? { brandName: brand.brandName } : {}),
         ...(brand.slogan ? { slogan: brand.slogan } : {}),
         ...(brand.tone ? { tone: brand.tone } : {}),
       } : {};
-      const snapshot = await loadAxDraft();
       // 임시저장은 최신 미확정 변경사항이므로 정식 데이터보다 나중에 덮어씌운다.
-      const recovered = { ...persisted, ...(snapshot?.values ?? {}), ...brandValues };
-      const current = snapshot?.screen || project.lastScreen ||
+      const recovered = { ...persisted, ...projectValues(snapshot?.values ?? {}), ...brandValues };
+      const current = keepScreen ? screen : snapshot?.screen || project.lastScreen ||
         (project.goalType === 'BRANDING' ? 'brand_goal' : 'goal_selected');
       const safeScreen = current in screenRoutes && !screenMeta[current]?.overlay
         ? current as StudioScreen : 'plan';
-      setValues({ ...getDefaults(safeScreen), ...normalizeValues(recovered) });
+      selectActiveProject(project.id);
+      setCoachProject(project);
+      setRestoredProjectId(project.id);
+      setValues({ ...getDefaults(safeScreen), ...normalizeValues(recovered),
+        projectNameEdited: Boolean(String(recovered.projectName ?? '').trim()) });
       setDraftStatus('saved');
       setShowProjects(false);
       setInternal(safeScreen);
       onScreenChange?.(safeScreen);
-      window.history.pushState({}, '', `/${safeScreen}`);
+      if (!keepScreen) window.history.pushState({}, '', `/${safeScreen}`);
     } catch (e) {
       setNotice(e instanceof Error ? e.message : '프로젝트를 불러오지 못했어요.');
     } finally { setRestoring(false); }
@@ -402,6 +422,16 @@ export default function StudioFlow({
     payload?: StudioValues,
     upload?: readonly File[],
   ) => {
+    if (action === 'askCoach') {
+      const question = String(payload?.coachQuestion ?? values.coachQuestion ?? '');
+      const page = meta.name.split(' / ').at(-1) ?? meta.name;
+      const writing = currentCoachWriting(screen, values, { ...coachSamples, ...getDefaults(screen) });
+      const sent = await chat.send(question, screen, page, writing);
+      if (sent && chat.projectId === activeProjectId()) {
+        setValues((current) => current.coachQuestion === question ? { ...current, coachQuestion: '' } : current);
+      }
+      return;
+    }
     if (busy) return;
     if (action === 'uploadImages' && !upload) {
       files.current?.click();
@@ -439,10 +469,6 @@ export default function StudioFlow({
       setNotice('이름을 입력해주세요.');
       return;
     }
-    if (action === 'askCoach' && !String(data.coachQuestion || '').trim()) {
-      setNotice('질문을 입력해주세요.');
-      return;
-    }
     if (!onAction) {
       setNotice('현재 이 기능을 사용할 수 없어요. 잠시 후 다시 시도해주세요.');
       return;
@@ -452,7 +478,6 @@ export default function StudioFlow({
       const result = await onAction(action, data, upload);
       const resultFields = result?.fields;
       if (resultFields) setValues((v) => ({ ...v, ...normalizeValues(resultFields) }));
-      if (result?.coachAnswer) setValue('coachAnswer', result.coachAnswer);
       if (result?.message) setNotice(result.message);
       if (result?.nextScreen) navigate(result.nextScreen);
       else if (action === 'login' || action === 'signup') {
@@ -478,7 +503,20 @@ export default function StudioFlow({
   const context = {
     screen,
     values,
+    chat,
+    coachProjectName: chat.projectId
+      ? (values.projectNameEdited ? String(values.projectName ?? '').trim() : '') ||
+        (coachProject?.id === chat.projectId ? coachProject?.title : undefined)
+      : undefined,
     setValue,
+    hydratePageValues: (loaded: StudioValues) => {
+      const examples = getDefaults(screen);
+      setValues((current) => {
+        const missing = Object.entries(loaded).filter(([key]) =>
+          current[key] === undefined || current[key] === examples[key]);
+        return missing.length ? { ...current, ...Object.fromEntries(missing) } : current;
+      });
+    },
     navigate,
     action: (name: StudioAction, payload?: StudioValues) => void execute(name, payload),
     notice: setNotice,
@@ -497,7 +535,16 @@ export default function StudioFlow({
       {showProjects && <ProjectChooser
         onContinue={(project) => { void continueProject(project); }}
         onNew={beginNewProject}
-        onClose={activeProjectId() ? () => setShowProjects(false) : undefined}
+        onClose={projectId ? () => {
+          if (restoredProjectId === projectId || screen.startsWith('login')) {
+            setShowProjects(false);
+          } else {
+            void continueProject({
+              id: projectId, title: coachProject?.id === projectId ? coachProject.title : '',
+              lastScreen: null, goalType: null,
+            }, true);
+          }
+        } : undefined}
       />}
       {restoring && <div role="status" style={{ position: 'fixed', zIndex: 1300, bottom: 20, left: 20, background: '#302d2a', color: 'white', padding: 14, borderRadius: 10 }}>프로젝트 복원 중...</div>}
 
@@ -549,7 +596,7 @@ export default function StudioFlow({
           }}
         >
           <Suspense fallback={null}>
-            <Screen key={route.page} variant={route.variant} />
+            <Screen key={`${route.page}:${projectId ?? ''}`} variant={route.variant} />
           </Suspense>
           <AXHeaderSaveButton screen={screen} draftStatus={draftStatus} onSave={save} />
         </main>

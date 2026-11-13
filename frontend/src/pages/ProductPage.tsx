@@ -21,12 +21,14 @@ export default function ProductPage({ variant = 'product' }: { variant?: string 
     loadProduct()
       .then((saved) => {
         if (!active || !context) return;
-        for (const key of [
-          'productName', 'material', 'productContents',
-          'dimensions', 'usageInstructions', 'creativeIntent',
-        ] as const) {
-          context.setValue(key, saved[key] ?? '');
-        }
+        context.hydratePageValues({
+          productName: saved.productName ?? '',
+          material: saved.material ?? '',
+          productContents: saved.productContents ?? '',
+          dimensions: saved.dimensions ?? '',
+          usageInstructions: saved.usageInstructions ?? '',
+          creativeIntent: saved.creativeIntent ?? '',
+        });
       })
       .catch((error: unknown) => {
         if (!active || !context) return;
