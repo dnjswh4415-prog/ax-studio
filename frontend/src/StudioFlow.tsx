@@ -601,14 +601,6 @@ export default function StudioFlow({
           <AXHeaderSaveButton screen={screen} draftStatus={draftStatus} onSave={save} />
         </main>
       </div>
-      {!showProjects && sessionStorage.getItem('ax_access_token') &&
-        !['login', 'login_error', 'signup', 'forgot'].includes(screen) && (
-        <button type="button" onClick={() => setShowProjects(true)}
-          style={{ position: 'fixed', zIndex: 900, bottom: 18, right: 18, padding: '10px 16px', borderRadius: 10,
-            border: '1px solid #e5dfd8', background: '#fff', color: '#a6533b', cursor: 'pointer', fontWeight: 700 }}>
-          프로젝트 선택
-        </button>
-      )}
       {Overlay && popup && (
         <div
           className="ax-overlay-backdrop"
