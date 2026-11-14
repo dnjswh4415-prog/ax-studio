@@ -81,7 +81,10 @@
 
 /* SNS 카드: 클릭 가능한 상태를 명확히 표시 */
 .ax-entry-root.ax-screen-sns [data-name="Radio Button"],
-.ax-entry-root.ax-screen-sns [data-name$=" 선택"] { cursor: pointer; }
+.ax-entry-root.ax-screen-sns [data-name="인스타그램 선택"],
+.ax-entry-root.ax-screen-sns [data-name="유튜브 선택"],
+.ax-entry-root.ax-screen-sns [data-name="네이버 블로그 선택"],
+.ax-entry-root.ax-screen-sns [data-name="틱톡 선택"] { cursor: pointer; }
 
 /* 선택한 SNS에 현재 사이트의 갈색 선택 스타일 적용 */
 .ax-screen-sns[data-ax-sns-channel="인스타그램"] [data-name="인스타그램 선택"],
