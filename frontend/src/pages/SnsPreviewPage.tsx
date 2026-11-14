@@ -45,7 +45,7 @@ export default function SnsPreviewPage({ variant = 'sns_preview' }: { variant?: 
             </DesignNode>
             <DesignText className="ax-cf74870e13">{'홍보 콘텐츠가 완성됐어요'}</DesignText>
             <DesignText className="ax-eff1dff260">
-              {'선택한 채널과 형식에 맞는 결과를 확인한 뒤 판매 계획으로 이어가세요.'}
+              {'선택한 채널과 형식에 맞는 결과를 확인한 뒤 소개 페이지로 이어가세요.'}
             </DesignText>
             <DesignNode className="ax-41dd1cdde0" data-name="선택한 채널과 형식">
               <DesignText className="ax-5d67d2dfae">{'인스타그램'}</DesignText>
@@ -114,7 +114,7 @@ export default function SnsPreviewPage({ variant = 'sns_preview' }: { variant?: 
                 className="ax-4e1fc571e4"
                 data-name="AX/Primary"
                 labelClassName="ax-43043753ae"
-                label="홍보 콘텐츠 확정 · 판매 계획 →"
+                label="홍보 콘텐츠 확정 · 소개 페이지 →"
                 interaction={{ type: 'next' }}
               />
             </DesignNode>

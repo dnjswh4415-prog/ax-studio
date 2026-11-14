@@ -151,14 +151,14 @@ const appearances: Record<string, InternalViewProps> = {
     content2: '브랜딩 · 선택한 이름·메시지 / 확정 대기',
     showcontent: true,
     name2:
-      "action|{'to':'marketing','set':{'p2':'완료','next':'상품 사진과 촬영 방향을 준비해요','status':'상품기획·브랜딩 완료 · 홍보·SNS 준비 중'}}",
+      "action|{'to':'pricing','set':{'p2':'완료','next':'판매가와 예상 수익을 확인해요','status':'상품기획·브랜딩 완료 · 판매 계획 준비 중'}}",
     name2Interaction: {
       type: 'navigate',
-      screen: 'marketing',
+      screen: 'pricing',
       values: {
         p2: '완료',
-        next: '상품 사진과 촬영 방향을 준비해요',
-        status: '상품기획·브랜딩 완료 · 홍보·SNS 준비 중',
+        next: '판매가와 예상 수익을 확인해요',
+        status: '상품기획·브랜딩 완료 · 판매 계획 준비 중',
       },
     },
     content4: '입력한 이름 저장',
@@ -190,14 +190,14 @@ const appearances: Record<string, InternalViewProps> = {
     content2: '목표 50개 · 하루 최대 5개 기준으로 제작 기간과 출고 일정을 확인해요.',
     showcontent: true,
     name2:
-      "action|{'to':'story','set':{'p5':'완료','next':'확정한 정보로 소개 페이지를 작성해요','status':'펀딩·제작 계획 완료 · 소개 페이지 작성 중'}}",
+      "action|{'to':'sns_channel','set':{'p5':'완료','next':'확정한 판매·배송 조건으로 홍보 콘텐츠를 만들어요','status':'판매·제작 계획 완료 · 홍보·SNS 준비 중'}}",
     name2Interaction: {
       type: 'navigate',
-      screen: 'story',
+      screen: 'sns_channel',
       values: {
         p5: '완료',
-        next: '확정한 정보로 소개 페이지를 작성해요',
-        status: '펀딩·제작 계획 완료 · 소개 페이지 작성 중',
+        next: '확정한 판매·배송 조건으로 홍보 콘텐츠를 만들어요',
+        status: '판매·제작 계획 완료 · 홍보·SNS 준비 중',
       },
     },
     content4: '일정 확정',
