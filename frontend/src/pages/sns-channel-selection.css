@@ -27,7 +27,13 @@
   font-size: 18px;
   font-weight: 700;
 }
-.ax-entry-root.ax-screen-sns [data-name$=" 선택"] { cursor: pointer; }
+.ax-entry-root.ax-screen-sns [data-name="인스타그램 선택"],
+.ax-entry-root.ax-screen-sns [data-name="유튜브 선택"],
+.ax-entry-root.ax-screen-sns [data-name="네이버 블로그 선택"],
+.ax-entry-root.ax-screen-sns [data-name="틱톡 선택"] { cursor: pointer; }
+/* 비클릭 'SNS 선택' 컨테이너는 손가락 커서가 나타나지 않습니다. */
+.ax-entry-root.ax-screen-sns [data-name="SNS 선택"],
+.ax-entry-root.ax-screen-sns [data-name="SNS 선택 · 세로 3개"] { cursor: auto; }
 .ax-entry-root.ax-screen-sns [data-sns-disabled="true"] { opacity: .55; cursor: not-allowed; }
 
 /* Figma에서 남은 빨간 디버깅 테두리 방지 */
