@@ -360,7 +360,7 @@ export default function PricingPage() {
                       </div>
                       <p className={calc.profit>=0?'ax-p4-good':'ax-p4-invalid'}>
                         {calc.breakeven===null?'현재 조건으로는 이익을 내기 어렵습니다.':
-                          calc.profitableAtExpectedSales ?
+                          calc.profit >= 0 ?
                             `예상 ${count(input.expectedSales)} 판매 시 흑자입니다.` :
                             `손익분기까지 ${count(Math.max(0,calc.breakeven-input.expectedSales))} 더 판매해야 해요.`}
                       </p>
