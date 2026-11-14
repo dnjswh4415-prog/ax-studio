@@ -10,6 +10,7 @@ import { BrandingDecision } from './components/BrandingDecision';
 import { AXHeaderSaveButton, handleAXPageClick, type DraftStatus } from './components/AXPageFixes';
 import { useCoachChat } from './useCoachChat';
 import { currentCoachWriting } from './coachWriting';
+import { GlobalStageBar } from './components/StageProgress';
 import { useState, useRef, useLayoutEffect, useEffect, Suspense } from 'react';
 import { screenRoutes, pageComponents, type StudioScreen } from './routing';
 import './ax-layout-fixes.css';
@@ -602,6 +603,7 @@ export default function StudioFlow({
           <Suspense fallback={null}>
             <Screen key={`${route.page}:${projectId ?? ''}`} variant={route.variant} />
           </Suspense>
+          <GlobalStageBar />
           <AXHeaderSaveButton screen={screen} draftStatus={draftStatus} onSave={save} />
         </main>
       </div>

@@ -1,194 +1,445 @@
-import type { ReactNode } from 'react';
-import { DesignNode, DesignLink, DesignText, DesignButton } from '../interaction';
-import { ActionButton } from '../components/ActionButton';
+import { useContext, useEffect, useMemo, useState } from 'react';
+import { DesignNode, StudioContext } from '../interaction';
 import { WorkspaceSidebar } from '../components/WorkspaceSidebar';
 import { ProjectHeader } from '../components/ProjectHeader';
 import { AXCoachPanel } from '../components/AXCoachPanel';
-import { StageProgress } from '../components/StageProgress';
-import { TaskHeading } from '../components/TaskHeading';
+import { activeProjectId } from '../workspaceApi';
+import { saveAxDraft } from '../draftApi';
+import { projectValues } from '../fields';
+import { calculatePricing } from '../pricing';
+import {
+  loadSalesPlan, saveSalesPlanDraft, previewSalesPlan, confirmSalesPlan,
+  salesPlanToStudioValues,
+  type SalesPlanInputs, type SalesPlanCalculation,
+} from '../salesPlanApi';
+import '../pricing-figma.css';
 
-interface ViewProps {}
-
-const views: Record<string, ViewProps> = {
-  pricing: {},
+type PriceField = keyof SalesPlanInputs;
+type Section = 'input' | 'analysis' | 'confirm' | 'done';
+type ShippingOption = '무료배송' | '일부 부담' | '고객 부담';
+const priceFields: PriceField[] = [
+  'unitCost', 'productionQuantity', 'expectedSales', 'unitPrice',
+  'shippingCost', 'shippingCharged', 'fixedCost', 'salesFeePercent',
+];
+const labels: Record<PriceField, string> = {
+  unitCost: '개당 상품 원가', productionQuantity: '제작 수량',
+  expectedSales: '예상 판매 수량', unitPrice: '개당 판매 가격',
+  shippingCost: '건당 실제 배송비', shippingCharged: '고객에게 받는 배송비',
+  fixedCost: '초기 고정비', salesFeePercent: '판매 수수료',
+};
+const maxValues: Record<PriceField, number> = {
+  unitCost: 1_000_000_000, productionQuantity: 1_000_000,
+  expectedSales: 1_000_000, unitPrice: 1_000_000_000,
+  shippingCost: 1_000_000_000, shippingCharged: 1_000_000_000,
+  fixedCost: 1_000_000_000, salesFeePercent: 100,
+};
+const money = (number: number) => Math.round(number).toLocaleString('ko-KR') + '원';
+const count = (number: number) => Math.round(number).toLocaleString('ko-KR') + '개';
+const numeric = (raw: unknown) => Number(String(raw ?? '').replaceAll(',', ''));
+const n = (raw: unknown) => Number.isFinite(numeric(raw)) ? numeric(raw) : 0;
+const min0 = (value: number) => Math.max(0, value);
+const titles: Record<Section, string> = {
+  input: '판매에 필요한 정보를 입력해요',
+  analysis: '예상 손익을 확인해요',
+  confirm: '판매 계획을 확정해요',
+  done: '판매 계획을 확정했어요',
+};
+const descriptions: Record<Section, string> = {
+  input: '입력하는 대로 오른쪽에서 예상 손익이 바로 계산돼요.',
+  analysis: '입력한 조건으로 계산한 결과예요. 수량이 달라지면 손익이 어떻게 바뀌는지 볼 수 있어요.',
+  confirm: '아래 내용으로 다음 단계를 진행해요. 계획을 수정하려면 다시 확인해주세요.',
+  done: '다음은 제작·배송 준비예요. 확정한 수량과 비용을 바탕으로 이어서 진행할 수 있어요.',
 };
 
-export type PricingPageState = 'pricing';
+export default function PricingPage() {
+  const studio = useContext(StudioContext);
+  const projectId = activeProjectId();
+  const [section, setSection] = useState<Section>('input');
+  const [loaded, setLoaded] = useState(false);
+  const [working, setWorking] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [error, setError] = useState('');
+  const [official, setOfficial] = useState<SalesPlanCalculation | null>(null);
+  const [shippingOption, setShippingOption] = useState<ShippingOption>('일부 부담');
+  const [feeNone, setFeeNone] = useState(false);
 
-/** One page; exported design snapshots are represented as view states. */
-export default function PricingPage({ variant = 'pricing' }: { variant?: string }) {
-  const props = views[variant] || views['pricing'];
+  const values = studio?.values || {};
+  const allFilled = priceFields.every(field => {
+    const value = String(values[field] ?? '').trim();
+    return value !== '' && Number.isFinite(numeric(value)) &&
+      numeric(value) >= 0 && numeric(value) <= maxValues[field];
+  });
+  const input = useMemo((): SalesPlanInputs => Object.fromEntries(
+    priceFields.map(field => [field, min0(n(values[field]))]),
+  ) as unknown as SalesPlanInputs, [
+    values.unitCost, values.productionQuantity, values.expectedSales,
+    values.unitPrice, values.shippingCost, values.shippingCharged,
+    values.fixedCost, values.salesFeePercent,
+  ]);
+  const exceedsProduction = allFilled && input.expectedSales > input.productionQuantity;
+  const valid = allFilled && !exceedsProduction && input.productionQuantity > 0 && input.unitPrice > 0 &&
+    Number.isInteger(input.productionQuantity) && Number.isInteger(input.expectedSales) &&
+    Number.isInteger(input.unitCost) && Number.isInteger(input.unitPrice) &&
+    Number.isInteger(input.shippingCost) && Number.isInteger(input.shippingCharged) &&
+    Number.isInteger(input.fixedCost);
+  // 화면에서 즉시 보여주는 값: 백엔드와 동일한 비용 가정.
+  const preview = valid ? calculatePricing(values) : null;
+  const calc = official || preview;
+  const countFilled = priceFields.filter(field => String(values[field] ?? '').trim() !== '').length;
+  const salesRatio = input.productionQuantity > 0
+    ? Math.min(100, Math.round(input.expectedSales / input.productionQuantity * 100)) : 0;
+
+  useEffect(() => {
+    if (!projectId || !studio || loaded) return;
+    let cancelled = false;
+    void loadSalesPlan().then(record => {
+      if (cancelled) return;
+      Object.entries(salesPlanToStudioValues(record.inputs)).forEach(([key, value]) => studio.setValue(key, value));
+      setOfficial(record.calculation);
+      setFeeNone(record.inputs.salesFeePercent === 0);
+      setShippingOption(record.inputs.shippingCharged === 0 ? '무료배송' : record.inputs.shippingCharged >= record.inputs.shippingCost ? '고객 부담' : '일부 부담');
+      if (record.status === 'CONFIRMED') {
+        studio.setValue('p4', '완료');
+        setSection('done');
+      }
+    }).catch(err => {
+      if (cancelled) return;
+      const message = err instanceof Error ? err.message : '';
+      if (!message.includes('아직 저장한 판매 계획이 없습니다.')) setError(message);
+    }).finally(() => { if (!cancelled) setLoaded(true); });
+    return () => { cancelled = true; };
+  }, [projectId, loaded]);
+
+  const setPrice = (key: PriceField, raw: string) => {
+    if (!studio) return;
+    const cleaned = raw.replaceAll(',', '').replace(key === 'salesFeePercent' ? /[^\d.]/g : /\D/g, '');
+    const normalized = key === 'salesFeePercent'
+      ? (cleaned.match(/^\d{0,3}(?:\.\d{0,2})?/)?.[0] ?? '')
+      : cleaned.slice(0, 12);
+    studio.setValue(key, normalized);
+    if (values.p4 === '완료') studio.setValue('p4', '');
+    setOfficial(null);
+    setError('');
+  };
+  const adjust = (key: 'productionQuantity' | 'expectedSales', amount: number) => {
+    setPrice(key, String(Math.max(0, Math.min(1_000_000, min0(n(values[key])) + amount))));
+  };
+  const chooseShipping = (option: ShippingOption) => {
+    setShippingOption(option);
+    if (option === '무료배송') setPrice('shippingCharged', '0');
+    if (option === '고객 부담') setPrice('shippingCharged', String(n(values.shippingCost)));
+    if (option === '일부 부담' && shippingOption === '무료배송') setPrice('shippingCharged', '');
+  };
+  const chooseFee = (none: boolean) => {
+    setFeeNone(none);
+    if (none) setPrice('salesFeePercent', '0');
+    else if (!n(values.salesFeePercent)) setPrice('salesFeePercent', '');
+  };
+  const calculate = async () => {
+    if (!valid || !studio || working) return;
+    setWorking(true); setError('');
+    try {
+      const result = await previewSalesPlan(input);
+      await saveSalesPlanDraft(input);
+      setOfficial(result);
+      setSection('analysis');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '예상 손익을 계산하지 못했습니다.');
+    } finally { setWorking(false); }
+  };
+  const nextConfirm = () => {
+    if (!valid || !calc) return;
+    setSection('confirm');
+    setError('');
+  };
+  const finish = async () => {
+    if (!valid || !studio || working) return;
+    setWorking(true); setError('');
+    try {
+      await saveSalesPlanDraft(input);
+      const result = await confirmSalesPlan();
+      await saveAxDraft('pricing', projectValues({
+        ...studio.values,
+        ...salesPlanToStudioValues(input),
+        p4: '완료',
+      }));
+      studio.setValue('p4', '완료');
+      setOfficial(result.calculation);
+      setSection('done');
+      setConfirmOpen(false);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '판매 계획을 확정하지 못했습니다.');
+      setConfirmOpen(false);
+    } finally { setWorking(false); }
+  };
+  const goShipping = () => {
+    if (!studio) return;
+    studio.navigate('shipping', { p4: '완료' });
+  };
+
+  const field = (key: PriceField) => {
+    const qty = key === 'productionQuantity' || key === 'expectedSales';
+    const fee = key === 'salesFeePercent';
+    return (
+      <label className="ax-p4-field" key={key}>
+        <span className="ax-p4-label">{labels[key]} <span title={qty ? '총 제작 및 예상 판매 개수를 입력합니다.' : '판매 계획의 계산에 사용되는 항목입니다.'} className="ax-p4-hint">ⓘ</span></span>
+        <span className="ax-p4-input-wrap">
+          <input
+            aria-label={labels[key]}
+            inputMode={fee ? 'decimal' : 'numeric'}
+            placeholder={qty ? '예: 100' : fee ? '예: 5' : '예: 12,000'}
+            value={String(values[key] ?? '')}
+            disabled={fee && feeNone}
+            onChange={event => setPrice(key, event.target.value)}
+          />
+          {qty && <span className="ax-p4-stepper">
+            <button type="button" aria-label={labels[key] + ' 감소'} onClick={() => adjust(key, -1)}>−</button>
+            <button type="button" aria-label={labels[key] + ' 증가'} onClick={() => adjust(key, 1)}>+</button>
+          </span>}
+          <span className="ax-p4-unit">{qty ? '개' : fee ? '%' : '원'}</span>
+        </span>
+        {key === 'expectedSales' && exceedsProduction &&
+          <span className="ax-p4-invalid">제작 수량을 초과할 수 없어요.</span>}
+      </label>
+    );
+  };
+
+  const summaryMini = (name: string, val: string, className = '') => (
+    <div className={'ax-p4-metric ' + className}>
+      <span>{name}</span>
+      <strong>{val}</strong>
+    </div>
+  );
+
+  const comparison = (sold: number) => {
+    if (!valid) return 0;
+    return calculatePricing({...values, expectedSales: sold}).profit;
+  };
+
   return (
-    <DesignNode
-      className="ax-c617493620"
-      data-name="05-01 · pricing / 원가·판매가·목표·그래프"
-      data-node-id="2262:4577"
-    >
+    <DesignNode className="ax-c617493620" data-name="05-01 · pricing / 4단계 Figma 리팩터링">
       <DesignNode className="ax-6540ca6d95" data-name="Workspace">
         <DesignNode className="ax-ae02c86c7b" data-name="Main workspace">
-          <StageProgress variant="pricing" />
-          <DesignNode className="ax-9e914984b1" data-name="Task content">
-            <TaskHeading variant="pricing" />
-            <DesignNode className="ax-9fea3899b8" data-name="Task body">
-              <DesignNode className="ax-2b557a3d5b" data-name="입력 항목">
-                <DesignNode className="ax-38ce3c599a" data-name="입력 행">
-                  <DesignButton className="ax-0e1e0f6d77" data-name="개당 상품 원가 (원)">
-                    <DesignText className="ax-9be53d6492">{'개당 상품 원가 (원)'}</DesignText>
-                    <DesignText className="ax-cc83adade2">{'12,000'}</DesignText>
-                  </DesignButton>
-                  <DesignButton className="ax-0e1e0f6d77" data-name="전체 제작 수량 (개)">
-                    <DesignText className="ax-9be53d6492">{'전체 제작 수량 (개)'}</DesignText>
-                    <DesignText className="ax-cc83adade2">{'100'}</DesignText>
-                  </DesignButton>
-                  <DesignButton className="ax-0e1e0f6d77" data-name="예상 판매 수량 (개)">
-                    <DesignText className="ax-9be53d6492">{'예상 판매 수량 (개)'}</DesignText>
-                    <DesignText className="ax-cc83adade2">{'80'}</DesignText>
-                  </DesignButton>
-                  <DesignButton className="ax-0e1e0f6d77" data-name="개당 판매 가격 (원)">
-                    <DesignText className="ax-9be53d6492">{'개당 판매 가격 (원)'}</DesignText>
-                    <DesignText className="ax-cc83adade2">{'24,000'}</DesignText>
-                  </DesignButton>
-                </DesignNode>
-                <DesignNode className="ax-38ce3c599a" data-name="입력 행">
-                  <DesignButton className="ax-0e1e0f6d77" data-name="건당 실제 배송비 (원)">
-                    <DesignText className="ax-9be53d6492">{'건당 실제 배송비 (원)'}</DesignText>
-                    <DesignText className="ax-cc83adade2">{'3,000'}</DesignText>
-                  </DesignButton>
-                  <DesignButton className="ax-0e1e0f6d77" data-name="고객에게 받는 배송비 (원)">
-                    <DesignText className="ax-9be53d6492">{'고객에게 받는 배송비 (원)'}</DesignText>
-                    <DesignText className="ax-cc83adade2">{'3,000'}</DesignText>
-                  </DesignButton>
-                  <DesignButton className="ax-0e1e0f6d77" data-name="초기 고정비 (원)">
-                    <DesignText className="ax-9be53d6492">{'초기 고정비 (원)'}</DesignText>
-                    <DesignText className="ax-cc83adade2">{'200,000'}</DesignText>
-                  </DesignButton>
-                  <DesignButton className="ax-0e1e0f6d77" data-name="판매 수수료 (%)">
-                    <DesignText className="ax-9be53d6492">{'판매 수수료 (%)'}</DesignText>
-                    <DesignText className="ax-cc83adade2">{'5'}</DesignText>
-                  </DesignButton>
-                </DesignNode>
-              </DesignNode>
-              <DesignNode className="ax-f38f08fa50" data-name="계산 작업">
-                <ActionButton
-                  as="button"
-                  className="ax-46db9e1c2a"
-                  data-name="동작 / 예상 손익 계산"
-                  labelClassName="ax-43043753ae"
-                  label="예상 손익 계산"
-                />
-                <ActionButton
-                  as="button"
-                  className="ax-63e15e038a"
-                  data-name="동작 / 예시값 불러오기"
-                  labelClassName="ax-6239bf3b4c"
-                  label="예시값 불러오기"
-                />
-              </DesignNode>
-              <DesignNode className="ax-7faffe39fb" data-name="예상 손익 결과">
-                <DesignNode className="ax-8c0549cdcc" data-name="매출 + 배송비 수입">
-                  <DesignText className="ax-e15f407cda">{'매출 · 배송비 수입 (원)'}</DesignText>
-                  <DesignText className="ax-cc83adade2">{'2,160,000'}</DesignText>
-                </DesignNode>
-                <DesignNode className="ax-8c0549cdcc" data-name="총 지출">
-                  <DesignText className="ax-e15f407cda">{'총 지출 (원)'}</DesignText>
-                  <DesignText className="ax-cc83adade2">{'1,736,000'}</DesignText>
-                </DesignNode>
-                <DesignNode className="ax-8c0549cdcc" data-name="예상 손익">
-                  <DesignText className="ax-e15f407cda">{'예상 손익 (원)'}</DesignText>
-                  <DesignText className="ax-0d7c1d1108">{'424,000'}</DesignText>
-                </DesignNode>
-                <DesignNode className="ax-8c0549cdcc" data-name="손익분기 판매량">
-                  <DesignText className="ax-e15f407cda">{'손익분기 판매량 (개)'}</DesignText>
-                  <DesignText className="ax-334f3f3771">{'62'}</DesignText>
-                </DesignNode>
-              </DesignNode>
-              <DesignNode className="ax-35da867f46" data-name="판매 계획 시각화 대시보드">
-                <DesignNode className="ax-595eb589bb" data-name="그래프 보기 전환">
-                  <DesignNode className="ax-e630f6055d" data-name="그래프 탭 compare">
-                    <ActionButton
-                      as="button"
-                      className="ax-db30c4a0b4"
-                      data-name="AX/Secondary"
-                      labelClassName="ax-6239bf3b4c"
-                      label="매출·비용·손익"
-                    />
-                  </DesignNode>
-                  <DesignNode className="ax-1de4ff8494" data-name="그래프 탭 breakeven">
-                    <ActionButton
-                      as="button"
-                      className="ax-62bcc3c62d"
-                      data-name="AX/Secondary"
-                      labelClassName="ax-6239bf3b4c"
-                      label="손익분기점"
-                    />
-                    <ActionButton
-                      as="button"
-                      className="ax-30472041cb"
-                      data-name="AX/Primary"
-                      labelClassName="ax-43043753ae"
-                      label="✓ 손익분기점"
-                    />
-                  </DesignNode>
-                  <DesignNode className="ax-e630f6055d" data-name="그래프 탭 costs">
-                    <ActionButton
-                      as="button"
-                      className="ax-db30c4a0b4"
-                      data-name="AX/Secondary"
-                      labelClassName="ax-6239bf3b4c"
-                      label="비용 구성"
-                    />
-                  </DesignNode>
-                </DesignNode>
-                <DesignNode className="ax-ea6053645f" data-name="손익분기점 판매량 그래프">
-                  <DesignNode className="ax-c8e3f8b75d" data-name="손익분기점 상태">
-                    <DesignText className="ax-6c89981b43">{'얼마나 팔아야 흑자일까요?'}</DesignText>
-                    <DesignText className="ax-49dcc73151">
-                      {'손익분기점을 넘는 판매 계획이에요.'}
-                    </DesignText>
-                  </DesignNode>
-                  <DesignNode className="ax-7282b1939d" data-name="판매량 수치">
-                    <DesignNode className="ax-f3976cf1a2" data-name="예상 판매량">
-                      <DesignText className="ax-58111a1a46">{'예상 판매량'}</DesignText>
-                      <DesignText className="ax-6bb199994e">{'80'}</DesignText>
-                    </DesignNode>
-                    <DesignNode className="ax-f3976cf1a2" data-name="손익분기 판매량">
-                      <DesignText className="ax-58111a1a46">{'손익분기 판매량'}</DesignText>
-                      <DesignText className="ax-9ac0b72b9c">{'62'}</DesignText>
-                    </DesignNode>
-                    <DesignNode className="ax-69c15de533" data-name="전체 제작 수량">
-                      <DesignText className="ax-9709324938">{'전체 제작 수량'}</DesignText>
-                      <DesignText className="ax-5763800543">{'100'}</DesignText>
-                    </DesignNode>
-                  </DesignNode>
-                  <DesignNode className="ax-71a288b8f3" data-name="전체 제작 수량 대비 판매량">
-                    <DesignNode className="ax-9e76a54890" data-name="판매량 진행 막대">
-                      <DesignNode className="ax-72dfadde04" data-name="예상 판매량 비율" />
-                    </DesignNode>
-                    <DesignNode className="ax-71b65b52d1" data-name="손익분기점 기준선">
-                      <DesignNode className="ax-123cdcde8d" data-name="손익분기점 위치" />
-                      <DesignNode className="ax-738a31118e" data-name="손익분기점 기준 마커" />
-                    </DesignNode>
-                    <DesignNode className="ax-c8a8add5ab" data-name="판매량 눈금">
-                      <DesignText className="ax-5c4a8c13dd">{'0개'}</DesignText>
-                      <DesignText className="ax-aae2a22291">{'100'}</DesignText>
-                    </DesignNode>
-                  </DesignNode>
-                  <DesignText className="ax-0be39f5317">
-                    {'갈색 막대는 예상 판매량, 초록색 기준선은 손익분기점이에요.'}
-                  </DesignText>
-                </DesignNode>
-              </DesignNode>
-              <DesignNode className="ax-376ef376d4">
-                <DesignText className="ax-897a3c8a4f">
-                  {
-                    '손익 = 판매 수입 − 제작비·고정비·배송비·수수료  /  손익분기점은 전체 제작비를 회수하는 최소 판매량'
-                  }
-                </DesignText>
-                <DesignText className="ax-6a4f4f832e">
-                  {'전체 물량 선제작 · 1개당 1배송 · 원 단위 반올림 · 세금·반품 비용 별도'}
-                </DesignText>
-              </DesignNode>
-            </DesignNode>
+          <DesignNode className="ax-b8d0d3aabf" data-name="Task content">
+            <section className="ax-p4-page" aria-label="판매 계획 4단계">
+              <div className="ax-p4-substep">
+                <span className={'ax-p4-dash '+(section==='input'?'active':'')}/>
+                <span className={'ax-p4-dash '+(section==='analysis'?'active':'')}/>
+                <span className={'ax-p4-dash '+(['confirm','done'].includes(section)?'active':'')}/>
+                <b>{section==='done'?'판매 계획 완료':section==='input'?'판매 정보 입력':section==='analysis'?'예상 손익 계산':'판매 계획 확정'}</b>
+              </div>
+              <div className="ax-p4-title">
+                <small>판매 계획</small>
+                <h2>{titles[section]}</h2>
+                <p>{descriptions[section]}</p>
+              </div>
+
+              {section==='input' && (
+                <>
+                  <div className="ax-p4-main-grid">
+                    <div className="ax-p4-field-grid">
+                      <div className="ax-p4-panel">
+                        <h3>♧ 상품</h3>{field('unitCost')}{field('productionQuantity')}
+                      </div>
+                      <div className="ax-p4-panel">
+                        <h3>♧ 판매</h3>{field('unitPrice')}{field('expectedSales')}
+                        {valid && <span className="ax-p4-good">✓ 제작 수량의 {salesRatio}%</span>}
+                      </div>
+                      <div className="ax-p4-panel">
+                        <div className="ax-p4-panel-title">
+                          <h3>♧ 배송</h3>
+                          <div className="ax-p4-options">
+                            {(['무료배송','일부 부담','고객 부담'] as const).map(option =>
+                              <button type="button" key={option}
+                                className={shippingOption===option?'selected':''}
+                                onClick={() => chooseShipping(option)}>{option}</button>)}
+                          </div>
+                        </div>
+                        {field('shippingCost')}{field('shippingCharged')}
+                      </div>
+                      <div className="ax-p4-panel">
+                        <h3>♧ 비용</h3>{field('fixedCost')}
+                        <div className="ax-p4-panel-title">
+                          <span className="ax-p4-label">판매 수수료</span>
+                          <div className="ax-p4-options">
+                            <button type="button" className={!feeNone?'selected':''}
+                              onClick={() => chooseFee(false)}>직접 입력</button>
+                            <button type="button" className={feeNone?'selected':''}
+                              onClick={() => chooseFee(true)}>수수료 없음</button>
+                          </div>
+                        </div>
+                        {field('salesFeePercent')}
+                        <small>모르면 오른쪽 AX 코치에게 물어보세요.</small>
+                      </div>
+                    </div>
+                    <aside className="ax-p4-live">
+                      <h3>▤ 지금 입력하면</h3>
+                      <small>예상 손익</small>
+                      {preview ? (
+                        <>
+                          <strong className={preview.profit>=0?'positive':'negative'}>
+                            {preview.profit>=0?'+':'−'}{money(Math.abs(preview.profit))}
+                          </strong>
+                          <span className="ax-p4-live-info">
+                            {preview.breakeven!==null ?
+                              `손익분기 ${count(preview.breakeven)} · 예상 판매 ${count(input.expectedSales)}` :
+                              '현재 가격으로 손익분기가 어렵습니다'}
+                          </span>
+                          <div className="ax-p4-mini-row"><span>예상 매출</span><b>{money(preview.revenue)}</b></div>
+                          <div className="ax-p4-mini-row"><span>총 지출</span><b>{money(preview.expenses)}</b></div>
+                          <div className="ax-p4-costbar">
+                            {[preview.production,preview.delivery,preview.fixed,preview.commission].map((cost,i)=>
+                              <span key={i} style={{width:(preview.expenses?cost/preview.expenses*100:0)+'%'}} />)}
+                          </div>
+                          {[
+                            ['제작비',preview.production],
+                            ['배송비',preview.delivery],
+                            ['고정비',preview.fixed],
+                            ['수수료',preview.commission],
+                          ].map(([name,val]) => (
+                            <div className="ax-p4-mini-row" key={name}><span>{name}</span><span>{money(Number(val))}</span></div>
+                          ))}
+                        </>
+                      ) : (
+                        <>
+                          <strong className="empty">—</strong>
+                          <span className="ax-p4-live-info">숫자를 모두 입력해 보세요</span>
+                          <hr />
+                          <div className="ax-p4-mini-row"><span>예상 매출</span><b>—</b></div>
+                          <div className="ax-p4-mini-row"><span>총 지출</span><b>—</b></div>
+                          {['제작비','배송비','고정비','수수료'].map(item=>
+                            <div className="ax-p4-mini-row" key={item}><span>{item}</span><span>—</span></div>)}
+                        </>
+                      )}
+                      <p className="ax-p4-tax-info">ⓘ 세금과 반품 비용은 계산에 포함되지 않아요.</p>
+                    </aside>
+                  </div>
+                  <footer className="ax-p4-footer">
+                    <button type="button" className="ax-p4-light" onClick={()=>studio?.navigate('sns_preview')}>이전 단계</button>
+                    <div>
+                      <span className={valid?'complete':exceedsProduction?'invalid':''}>
+                        {countFilled} / 8칸 입력 {exceedsProduction?' · 수량 확인 필요':valid?'완료':''}
+                      </span>
+                      <button type="button" className="ax-p4-primary" disabled={!valid||working}
+                        onClick={()=>void calculate()}>
+                        {working?'계산 중...':'예상 손익 확인하기 →'}
+                      </button>
+                    </div>
+                  </footer>
+                </>
+              )}
+
+              {section==='analysis' && calc && (
+                <>
+                  <div className="ax-p4-results">
+                    {summaryMini('예상 매출',money(calc.revenue))}
+                    {summaryMini('총 지출',money(calc.expenses))}
+                    {summaryMini('예상 손익',(calc.profit>=0?'+':'−')+money(Math.abs(calc.profit)),calc.profit>=0?'green':'orange')}
+                    {summaryMini('손익분기',calc.breakeven===null?'계산 불가':count(calc.breakeven))}
+                  </div>
+                  <div className="ax-p4-charts">
+                    <div className="ax-p4-panel">
+                      <h3>◴ 지출은 이렇게 나가요</h3>
+                      <div className="ax-p4-costbar tall">
+                        {[calc.production,calc.delivery,calc.fixed,calc.commission].map((cost,i)=>
+                          <span key={i} style={{width:(calc.expenses?cost/calc.expenses*100:0)+'%'}} />)}
+                      </div>
+                      {[['제작비',calc.production],['배송비',calc.delivery],['고정비',calc.fixed],['수수료',calc.commission]].map(([label,cost])=>
+                        <div key={label} className="ax-p4-mini-row"><span>{label}</span><b>{money(Number(cost))}</b></div>)}
+                    </div>
+                    <div className="ax-p4-panel">
+                      <h3>◎ 몇 개부터 이익일까요?</h3>
+                      <div className="ax-p4-breakeven">
+                        <span>0개</span>
+                        <strong>{calc.breakeven===null?'기여이익 부족':`손익분기 ${count(calc.breakeven)}`}</strong>
+                        <span>{count(input.productionQuantity)}</span>
+                      </div>
+                      <div className="ax-p4-breakbar">
+                        <span style={{width:Math.min(100,calc.breakeven===null?100:calc.breakeven/input.productionQuantity*100)+'%'}}/>
+                        <i style={{left:Math.min(100,input.expectedSales/input.productionQuantity*100)+'%'}}/>
+                      </div>
+                      <p className={calc.profit>=0?'ax-p4-good':'ax-p4-invalid'}>
+                        {calc.breakeven===null?'현재 조건으로는 이익을 내기 어렵습니다.':
+                          calc.profit >= 0 ?
+                            `예상 ${count(input.expectedSales)} 판매 시 흑자입니다.` :
+                            `손익분기까지 ${count(Math.max(0,calc.breakeven-input.expectedSales))} 더 판매해야 해요.`}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="ax-p4-panel ax-p4-scenarios">
+                    <h3>판매 수량이 달라지면?</h3>
+                    <div className="ax-p4-scenario-grid">
+                      {Array.from(new Set([Math.min(input.productionQuantity,Math.round(input.expectedSales/2)),
+                        input.expectedSales,input.productionQuantity])).sort((a,b)=>a-b).map(sold=>
+                        <div className={sold===input.expectedSales?'selected':''} key={sold}>
+                          <span>{count(sold)} {sold===input.expectedSales?'(예상)':''}</span>
+                          <strong className={comparison(sold)>=0?'positive':'negative'}>
+                            {comparison(sold)>=0?'+':'−'}{money(Math.abs(comparison(sold)))}
+                          </strong>
+                        </div>)}
+                    </div>
+                  </div>
+                  <footer className="ax-p4-footer">
+                    <button type="button" className="ax-p4-light" onClick={()=>setSection('input')}>판매 정보 수정</button>
+                    <button type="button" className="ax-p4-primary" onClick={nextConfirm}>판매 계획 확정하기 →</button>
+                  </footer>
+                </>
+              )}
+
+              {section==='confirm' && calc && (
+                <>
+                  <div className="ax-p4-confirm-grid">
+                    <div className="ax-p4-panel"><h3>상품</h3><div className="ax-p4-mini-row"><span>개당 상품 원가</span><b>{money(input.unitCost)}</b></div><div className="ax-p4-mini-row"><span>제작 수량</span><b>{count(input.productionQuantity)}</b></div></div>
+                    <div className="ax-p4-panel"><h3>판매</h3><div className="ax-p4-mini-row"><span>개당 판매 가격</span><b>{money(input.unitPrice)}</b></div><div className="ax-p4-mini-row"><span>예상 판매 수량</span><b>{count(input.expectedSales)}</b></div></div>
+                    <div className="ax-p4-panel"><h3>배송</h3><div className="ax-p4-mini-row"><span>배송비 방식</span><b>{shippingOption}</b></div><div className="ax-p4-mini-row"><span>건당 실제 배송비</span><b>{money(input.shippingCost)}</b></div><div className="ax-p4-mini-row"><span>고객에게 받는 배송비</span><b>{money(input.shippingCharged)}</b></div></div>
+                    <div className="ax-p4-panel"><h3>비용</h3><div className="ax-p4-mini-row"><span>초기 고정비</span><b>{money(input.fixedCost)}</b></div><div className="ax-p4-mini-row"><span>판매 수수료</span><b>{input.salesFeePercent}%</b></div></div>
+                    <div className="ax-p4-panel ax-p4-final-metric"><h3>예상 결과</h3><small>예상 손익</small><strong className={calc.profit>=0?'positive':'negative'}>{calc.profit>=0?'+':'−'}{money(Math.abs(calc.profit))}</strong><small>예상 매출 {money(calc.revenue)} / 지출 {money(calc.expenses)}</small></div>
+                  </div>
+                  <div className="ax-p4-notice">ⓘ 확정 후에도 수정할 수 있어요. 수정하면 판매 계획을 다시 저장하고 확정해야 해요.</div>
+                  <footer className="ax-p4-footer">
+                    <button type="button" className="ax-p4-light" onClick={()=>setSection('analysis')}>예상 손익 보기</button>
+                    <button type="button" className="ax-p4-primary" disabled={working} onClick={()=>setConfirmOpen(true)}>판매 계획 확정하기 →</button>
+                  </footer>
+                </>
+              )}
+
+              {section==='done' && calc && (
+                <div className="ax-p4-success">
+                  <span className="ax-p4-checkmark">✓</span>
+                  <h2>판매 계획을 확정했어요</h2>
+                  <p>다음은 제작·배송 준비예요. 확정한 수량과 비용을 바탕으로 그대로 이어져요.</p>
+                  <div className="ax-p4-success-metrics">
+                    {summaryMini('제작 수량',count(input.productionQuantity))}
+                    {summaryMini('예상 판매',count(input.expectedSales))}
+                    {summaryMini('예상 손익',(calc.profit>=0?'+':'−')+money(Math.abs(calc.profit)),'green')}
+                  </div>
+                  <footer className="ax-p4-footer">
+                    <button type="button" className="ax-p4-light" onClick={()=>setSection('confirm')}>확정 내용 다시 보기</button>
+                    <button type="button" className="ax-p4-primary" onClick={goShipping}>제작·배송 시작하기 →</button>
+                  </footer>
+                </div>
+              )}
+
+              {error && <p className="ax-p4-error" role="alert">{error}</p>}
+              {confirmOpen && (
+                <div className="ax-p4-modal-cover" role="presentation">
+                  <div className="ax-p4-modal" role="dialog" aria-modal="true" aria-labelledby="ax-confirm-heading">
+                    <div className="ax-p4-modal-icon">▤</div>
+                    <h3 id="ax-confirm-heading">판매 계획을 확정할까요?</h3>
+                    <p>확정하면 다음 단계인 제작·배송에서 이 수치를 그대로 사용해요. 내용은 수정하면 다시 확정해야 해요.</p>
+                    <div className="ax-p4-modal-details">
+                      <div><span>제작 수량</span><strong>{count(input.productionQuantity)}</strong></div>
+                      <div><span>예상 판매 수량</span><strong>{count(input.expectedSales)}</strong></div>
+                      <div><span>예상 손익</span><strong>{calc?(calc.profit>=0?'+':'−')+money(Math.abs(calc.profit)):'—'}</strong></div>
+                    </div>
+                    <div className="ax-p4-modal-actions">
+                      <button type="button" disabled={working} onClick={()=>setConfirmOpen(false)}>다시 확인</button>
+                      <button type="button" disabled={working} onClick={()=>void finish()}>{working?'저장 중...':'확정하기'}</button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </section>
           </DesignNode>
         </DesignNode>
         <DesignNode className="ax-d4f1713e3e" data-name="AI panel outer spacing">
