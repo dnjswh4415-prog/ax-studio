@@ -93,18 +93,12 @@ const appearances: Record<string, InternalViewProps> = {
     className3: 'ax-b9cd3659ce',
     content: '내 문장으로 직접 수정해요',
     className4: 'ax-26a449c16c',
-    content2: '상품기획 · 직접 편집 예시 · 저장 전',
+    content2: '상품기획 · 직접 작성한 내용을 검토해요.',
     showcontent: true,
-    name2:
-      "action|{'to':'target_revised','set':{'target':'자신의 공간을 차분하게 꾸미고 싶은 사람','scene':'하루를 마친 뒤 침대 곁에 두고 나만의 분위기를 만드는 순간','difference':'패브릭의 질감과 향으로 작은 공간에 취향을 더하는 소품'}}",
+    name2: "action|{'to':'target_revised'}",
     name2Interaction: {
       type: 'navigate',
       screen: 'target_revised',
-      values: {
-        target: '자신의 공간을 차분하게 꾸미고 싶은 사람',
-        scene: '하루를 마친 뒤 침대 곁에 두고 나만의 분위기를 만드는 순간',
-        difference: '패브릭의 질감과 향으로 작은 공간에 취향을 더하는 소품',
-      },
     },
     content4: '수정 저장',
   },
@@ -113,7 +107,7 @@ const appearances: Record<string, InternalViewProps> = {
     className3: 'ax-b9cd3659ce',
     content: '수정한 상품 방향을 확인해요',
     className4: 'ax-26a449c16c',
-    content2: 'AI 수정안 반영됨 · 타깃·사용 상황·차별점 3개 항목 검토 후 확정',
+    content2: '타깃·사용 상황·차별점 세 항목을 검토하고 확정하세요.',
     showcontent: true,
     name2:
       "action|{'to':'brand','set':{'p1':'완료','next':'상품 방향에 맞는 브랜드 콘셉트를 선택해요','status':'상품기획 완료 · 브랜딩 준비 중'}}",
