@@ -31,22 +31,10 @@
     "작품에 담은 의도": "Text / 일상 속 작은 공간에서 향과 패브릭의 촉감을 함께 경험하도록 만들었어요."
   },
   "target": {},
-  "target_applied": {
-    "타깃 고객": "Text / $target",
-    "사용 상황": "Text / $scene",
-    "차별점 · 3/3": "Text / $difference"
-  },
+  "target_applied": {},
   "target_proposal": {},
-  "target_edit": {
-    "타깃 고객": "Text / 자신의 공간을 차분하게 꾸미고 싶은 사람",
-    "사용 상황": "Text / 하루를 마친 뒤 침대 곁에 두고 나만의 분위기를 만드는 순간",
-    "차별점 · 3/3": "Text / 패브릭의 질감과 향으로 작은 공간에 취향을 더하는 소품"
-  },
-  "target_revised": {
-    "타깃 고객": "Text / $target",
-    "사용 상황": "Text / $scene",
-    "차별점 · 3/3": "Text / $difference"
-  },
+  "target_edit": {},
+  "target_revised": {},
   "brand": {},
   "brand_a": {},
   "brand_b": {},

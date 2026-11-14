@@ -536,9 +536,7 @@ export function ProjectHeader({ variant = 'default' }: ProjectHeaderProps) {
                 </DesignNode>
               ) : null}
               <DesignNode className={props.className41} data-name={props.name4}>
-                {props.showcontent10 ? (
-                  <DesignText className="ax-f17521871b">{'첫 판매 프로젝트'}</DesignText>
-                ) : null}
+                
                 {props.showcontent11 ? (
                   <DesignNode className={props.className42} data-name="Container">
                     <DesignText className={props.className43}>{'문서 내보내기'}</DesignText>
@@ -673,9 +671,7 @@ export function ProjectHeader({ variant = 'default' }: ProjectHeaderProps) {
             {props.showcontent28 ? (
               <DesignText className="ax-ff9670dd43">{'시그니처 향수'}</DesignText>
             ) : null}
-            {props.showcontent29 ? (
-              <DesignText className="ax-43b8ff8ced">{'첫 판매 프로젝트'}</DesignText>
-            ) : null}
+            
           </DesignNode>
         </DesignNode>
         <DesignNode className={props.className53} data-name={props.name11}>
