@@ -270,7 +270,11 @@ export default function StudioFlow({
       setBusy(true);
       void saveBranding({ conceptCode, status: 'CONCEPT_SELECTED' })
         .then(() => {
-          setValues(v => ({ ...v, brandingConcept: conceptCode }));
+          setValues(v => ({
+            ...v,
+            brandingConcept: conceptCode,
+            brandName: '', slogan: '', tone: '',
+          }));
           completeNavigation(target as StudioScreen, set);
         })
         .catch((e: unknown) => setNotice(e instanceof Error ? e.message : '브랜딩 선택 저장에 실패했습니다.'))
@@ -282,9 +286,9 @@ export default function StudioFlow({
       if (brandingSavePending.current) return;
       const brandName = String(set?.brandName ?? values.brandName ?? '').trim();
       const conceptCode: BrandingConcept = values.brandingConcept === 'B' || screen === 'naming_b' ? 'B' : 'A';
-      const slogan = String(set?.slogan ?? values.slogan ??
-        (conceptCode === 'A' ? '나의 공간에 머무는 작은 쉼' : '나의 취향이 머무는 자리')).trim();
-      const tone = String(set?.tone ?? values.tone ?? (conceptCode === 'A' ? '차분하고 담백하게' : '담백하고 친근하게')).trim();
+      // 하드코딩된 예시 슬로건을 사용하지 않습니다. AI 추천 또는 사용자 입력만 확정합니다.
+      const slogan = String(set?.slogan ?? values.slogan ?? '').trim();
+      const tone = String(set?.tone ?? values.tone ?? '').trim();
       if (!brandName || !slogan) {
         setNotice('브랜드명과 슬로건을 입력해주세요.');
         return;
