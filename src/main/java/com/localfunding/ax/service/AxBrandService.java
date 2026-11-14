@@ -53,7 +53,33 @@ public class AxBrandService {
         if ("CONFIRMED".equals(status) && (name == null || slogan == null)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "브랜드명과 슬로건을 입력해주세요.");
         }
-        String conceptName = "A".equals(code) ? "일상의 작은 쉼" : "취향이 머무는 공간";
+        // 확정 저장에도 실제 AI가 생성한 콘셉트명을 사용합니다.
+        String conceptName = jdbc.query("""
+                SELECT content FROM ax_artifacts
+                WHERE ax_project_id = ? AND user_id = ?
+                  AND artifact_type = 'BRANDING_AI_CONCEPTS'
+                ORDER BY id DESC LIMIT 1
+                """, rs -> {
+                    if (!rs.next()) return null;
+                    try {
+                        var tree = new tools.jackson.databind.json.JsonMapper().readTree(rs.getString("content"));
+                        for (var concept : tree.path("items")) {
+                            if (code.equals(concept.path("code").asText())) {
+                                return concept.path("title").asText(null);
+                            }
+                        }
+                        return null;
+                    } catch (Exception e) { return null; }
+                }, projectId, userId);
+        if (conceptName == null || conceptName.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "AI 브랜딩 콘셉트를 먼저 생성하고 선택해주세요.");
+        }
+        // 콘셉트가 달라지면 이전 콘셉트에서 추천한 이름은 다시 사용할 수 없습니다.
+        var existingConcept = jdbc.queryForList("""
+                SELECT concept_code FROM ax_brand_profiles WHERE ax_project_id = ?
+                """, String.class, projectId);
+        boolean changedConcept = !existingConcept.isEmpty() && !code.equals(existingConcept.getFirst());
         // 기존 프로젝트와 연결된 단일 행을 갱신합니다. 다른 프로젝트의 데이터에는 영향을 주지 않습니다.
         jdbc.update("""
             INSERT INTO ax_brand_profiles
@@ -68,6 +94,12 @@ public class AxBrandService {
                 status = VALUES(status),
                 updated_at = CURRENT_TIMESTAMP(6)
             """, projectId, code, conceptName, name, slogan, tone, status);
+        if (changedConcept) {
+            jdbc.update("""
+                    DELETE FROM ax_artifacts
+                    WHERE ax_project_id = ? AND user_id = ? AND artifact_type = 'BRANDING_AI_NAMES'
+                    """, projectId, userId);
+        }
         return get(projectId, userId);
     }
 
