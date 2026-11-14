@@ -11,7 +11,6 @@ import { AXHeaderSaveButton, handleAXPageClick, type DraftStatus } from './compo
 import { useCoachChat } from './useCoachChat';
 import { currentCoachWriting } from './coachWriting';
 import { GlobalStageBar } from './components/StageProgress';
-import { GlobalStageBar } from './components/StageProgress';
 import { useState, useRef, useLayoutEffect, useEffect, Suspense } from 'react';
 import { screenRoutes, pageComponents, type StudioScreen } from './routing';
 import './ax-layout-fixes.css';
@@ -606,7 +605,6 @@ export default function StudioFlow({
           </Suspense>
           <GlobalStageBar />
           <AXHeaderSaveButton screen={screen} draftStatus={draftStatus} onSave={save} />
-          <GlobalStageBar />
         </main>
       </div>
       {Overlay && popup && (
