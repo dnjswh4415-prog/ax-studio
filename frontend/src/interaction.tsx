@@ -159,7 +159,7 @@ function getHandler(name: string, text: string, c: StudioContextValue): (() => v
       }
       c.setValue('pricingDirty', true);
     };
-  if (text === '프로젝트 홈' || text === '프로젝트 개요' || text === '홈' || text === '작업 목록')
+  if (text === '프로젝트 홈' || text === '홈' || text === '홈' || text === '작업 목록')
     return () => c.navigate('plan');
   if (text === '결과물 모음') return () => c.navigate('document');
   if (text === '성과 확인') return () => c.navigate('analytics');
