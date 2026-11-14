@@ -147,6 +147,13 @@ public class AxBrandAiService {
             Map<String, Object> validated = validate(kind, raw);
             String serialized = mapper.writeValueAsString(validated);
             persist(projectId, userId, type(kind), serialized);
+            if ("concepts".equals(kind)) {
+                // 콘셉트를 재생성했다면 이전 콘셉트 기준 이름 추천을 무효화합니다.
+                jdbc.update("""
+                    DELETE FROM ax_artifacts
+                    WHERE ax_project_id = ? AND user_id = ? AND artifact_type = 'BRANDING_AI_NAMES'
+                    """, projectId, userId);
+            }
             return mapper.readTree(serialized);
         } catch (JacksonException ex) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "AI 결과를 해석하지 못했습니다.");
@@ -183,7 +190,6 @@ public class AxBrandAiService {
                 "model", model, "instructions", INSTRUCTIONS,
                 "input", List.of(Map.of("role", "user", "content", context)),
                 "text", Map.of("format", format),
-                "reasoning", Map.of("effort", "low"),
                 "max_output_tokens", 2400,
                 "store", false);
         try {
