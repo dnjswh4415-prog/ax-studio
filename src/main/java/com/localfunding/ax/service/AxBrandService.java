@@ -1,6 +1,7 @@
 package com.localfunding.ax.service;
 
 import com.localfunding.ax.controller.AxBrandController.BrandRequest;
+import tools.jackson.databind.json.JsonMapper;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -12,9 +13,11 @@ import java.util.Map;
 @Service
 public class AxBrandService {
     private final JdbcTemplate jdbc;
+    private final JsonMapper mapper;
 
-    public AxBrandService(JdbcTemplate jdbc) {
+    public AxBrandService(JdbcTemplate jdbc, JsonMapper mapper) {
         this.jdbc = jdbc;
+        this.mapper = mapper;
     }
 
     private void checkOwner(Long projectId, Long userId) {
@@ -62,7 +65,7 @@ public class AxBrandService {
                 """, rs -> {
                     if (!rs.next()) return null;
                     try {
-                        var tree = new tools.jackson.databind.json.JsonMapper().readTree(rs.getString("content"));
+                        var tree = mapper.readTree(rs.getString("content"));
                         for (var concept : tree.path("items")) {
                             if (code.equals(concept.path("code").asText())) {
                                 return concept.path("title").asText(null);
