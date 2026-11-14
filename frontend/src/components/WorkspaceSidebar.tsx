@@ -145,7 +145,7 @@ const baseAppearance = {
   showcontent13: true,
   src3: asset0,
   className24: 'ax-75e08b1b8a',
-  content2: '프로젝트 개요',
+  content2: '홈',
   showcontent14: false,
   showcontent15: true,
   className25: 'ax-6ce8e870a4',
@@ -161,7 +161,7 @@ const baseAppearance = {
   className28: 'ax-477ef70956',
   src6: asset0,
   className29: 'ax-33060fb906',
-  content4: '프로젝트 개요',
+  content4: '홈',
   showcontent20: false,
   showcontent21: false,
   className30: 'ax-6ce8e870a4',
@@ -339,7 +339,7 @@ const appearances: Record<string, InternalViewProps> = {
     src: asset1,
     showcontent9: false,
     className18: 'ax-9de169ab87',
-    content: '프로젝트 개요',
+    content: '홈',
     showcontent10: false,
     className22: 'ax-ddffdbc257',
     className23: 'ax-7d28cab6b8',
@@ -452,7 +452,7 @@ export function WorkspaceSidebar({ variant = 'default' }: WorkspaceSidebarProps)
                     <img alt="" className="ax-511e8f31d4" src={asset0} />
                   </DesignNode>
                 </DesignNode>
-                <DesignText className="ax-33060fb906">{'프로젝트 개요'}</DesignText>
+                <DesignText className="ax-33060fb906">{'홈'}</DesignText>
               </DesignLink>
           ) : null}
           {props.showcontent4 ? (
@@ -469,7 +469,7 @@ export function WorkspaceSidebar({ variant = 'default' }: WorkspaceSidebarProps)
                       </DesignNode>
                   ) : null}
                 </DesignNode>
-                <DesignText className={props.className15}>{'프로젝트 개요'}</DesignText>
+                <DesignText className={props.className15}>{'홈'}</DesignText>
               </DesignNode>
           ) : null}
           {props.showcontent7 ? (
