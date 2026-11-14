@@ -217,11 +217,11 @@ export default function PricingPage() {
   };
 
   return (
-    <DesignNode className="ax-c617493620" data-name="05-01 · pricing / 4단계 Figma 리팩터링">
+    <DesignNode className="ax-c617493620" data-name="05-01 · pricing / 3단계 판매 계획">
       <DesignNode className="ax-6540ca6d95" data-name="Workspace">
         <DesignNode className="ax-ae02c86c7b" data-name="Main workspace">
           <DesignNode className="ax-b8d0d3aabf" data-name="Task content">
-            <section className="ax-p4-page" aria-label="판매 계획 4단계">
+            <section className="ax-p4-page" aria-label="판매 계획 3단계">
               <div className="ax-p4-substep">
                 <span className={'ax-p4-dash '+(section==='input'?'active':'')}/>
                 <span className={'ax-p4-dash '+(section==='analysis'?'active':'')}/>
@@ -315,7 +315,7 @@ export default function PricingPage() {
                     </aside>
                   </div>
                   <footer className="ax-p4-footer">
-                    <button type="button" className="ax-p4-light" onClick={()=>studio?.navigate('sns_preview')}>이전 단계</button>
+                    <button type="button" className="ax-p4-light" onClick={()=>studio?.navigate(studio?.values.brandingExists === 'YES' ? 'plan' : 'naming')}>이전 단계</button>
                     <div>
                       <span className={valid?'complete':exceedsProduction?'invalid':''}>
                         {countFilled} / 8칸 입력 {exceedsProduction?' · 수량 확인 필요':valid?'완료':''}

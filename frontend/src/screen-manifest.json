@@ -312,7 +312,7 @@
   {
     "key": "sns_channel",
     "name": "04-01 · sns_channel / SNS 선택",
-    "section": "04 · 3단계 홍보 및 SNS",
+    "section": "04 · 5단계 홍보 및 SNS",
     "width": 1709.0,
     "height": 901.0,
     "component": "Component0401SnsChannelSns",
@@ -322,7 +322,7 @@
   {
     "key": "sns_format",
     "name": "04-02 · sns_format / 채널별 홍보 형식",
-    "section": "04 · 3단계 홍보 및 SNS",
+    "section": "04 · 5단계 홍보 및 SNS",
     "width": 1709.0,
     "height": 901.0,
     "component": "Component0402SnsFormat",
@@ -332,7 +332,7 @@
   {
     "key": "sns_settings",
     "name": "04-03 · sns_settings / 구성·분량·홍보 목적",
-    "section": "04 · 3단계 홍보 및 SNS",
+    "section": "04 · 5단계 홍보 및 SNS",
     "width": 1709.0,
     "height": 901.0,
     "component": "Component0403SnsSettings",
@@ -342,7 +342,7 @@
   {
     "key": "sns_preview",
     "name": "04-04 · sns_preview / 결과 확인·확정",
-    "section": "04 · 3단계 홍보 및 SNS",
+    "section": "04 · 5단계 홍보 및 SNS",
     "width": 1709.0,
     "height": 901.0,
     "component": "Component0404SnsPreview",
@@ -352,7 +352,7 @@
   {
     "key": "sns_format_variant_a",
     "name": "Ax Studio - 홍보형식",
-    "section": "04 · 3단계 홍보 및 SNS",
+    "section": "04 · 5단계 홍보 및 SNS",
     "width": 1709.0,
     "height": 901.0,
     "component": "AxStudio",
@@ -362,7 +362,7 @@
   {
     "key": "sns_format_variant_b",
     "name": "Ax Studio - 홍보형식",
-    "section": "04 · 3단계 홍보 및 SNS",
+    "section": "04 · 5단계 홍보 및 SNS",
     "width": 1709.0,
     "height": 901.0,
     "component": "AxStudio",
@@ -372,7 +372,7 @@
   {
     "key": "pricing",
     "name": "05-01 · pricing / 원가·판매가·목표·그래프",
-    "section": "05 · 4단계 판매 계획",
+    "section": "05 · 3단계 판매 계획",
     "width": 1709.0,
     "height": 901.0,
     "component": "Component0501Pricing",
@@ -382,7 +382,7 @@
   {
     "key": "shipping",
     "name": "06-01 · shipping / 수량·제작·배송 일정",
-    "section": "06 · 5단계 제작·배송",
+    "section": "06 · 4단계 제작·배송",
     "width": 1709.0,
     "height": 901.0,
     "component": "Component0601Shipping",

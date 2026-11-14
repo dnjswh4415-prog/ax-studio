@@ -140,8 +140,8 @@ export default function BrandNamingPage({ variant = 'naming' }: { variant?: stri
               <div className="ax-ai-brand-actions ax-ai-brand-actions-bottom">
                 <button type="button" className="ax-ai-btn ax-ai-btn-primary"
                   disabled={!canConfirm}
-                  onClick={() => studio?.navigate('sns_channel')}>
-                  브랜드 확정 · 홍보 및 SNS 이동
+                  onClick={() => studio?.navigate('pricing')}>
+                  브랜드 확정 · 판매 계획 이동
                 </button>
               </div>
               <p className="ax-ai-brand-footnote">AI 이름은 상표 등록 가능성이나 도메인·SNS 계정 중복을 검증한 결과가 아닙니다. 실제 사용 전 검색하세요.</p>

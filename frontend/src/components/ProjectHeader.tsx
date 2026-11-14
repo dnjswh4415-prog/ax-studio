@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
-import { DesignNode, DesignLink, DesignText, DesignButton } from '../interaction';
+import { useContext, type ReactNode } from 'react';
+import { DesignNode, DesignLink, DesignText, DesignButton, StudioContext } from '../interaction';
+import { workflowStatus } from '../workflowStatus';
 import { ActionButton } from './ActionButton';
 
 import asset0 from '../assets/e52bed94-60ce-470e-b8a1-3655ac0fb16c.svg';
@@ -305,9 +306,9 @@ const appearances: Record<string, InternalViewProps> = {
     className20: 'ax-0d62de7c2c',
     className21: 'ax-4d0bbe70cd',
     className22: 'ax-4d0bbe70cd',
-    className23: 'ax-b7dcbb5f3b',
+    className23: 'ax-32bc1f9731',
     className24: 'ax-0e9053ef22',
-    className25: 'ax-1f5a2684ca',
+    className25: 'ax-0d62de7c2c',
     className26: 'ax-4d0bbe70cd',
     className27: 'ax-4d0bbe70cd',
     className28: 'ax-32bc1f9731',
@@ -315,9 +316,9 @@ const appearances: Record<string, InternalViewProps> = {
     className30: 'ax-0d62de7c2c',
     className31: 'ax-4d0bbe70cd',
     className32: 'ax-4d0bbe70cd',
-    className33: 'ax-32bc1f9731',
+    className33: 'ax-b7dcbb5f3b',
     className34: 'ax-52510d0b06',
-    className35: 'ax-0d62de7c2c',
+    className35: 'ax-1f5a2684ca',
     className36: 'ax-4d0bbe70cd',
     className37: 'ax-4d0bbe70cd',
     className38: 'ax-32bc1f9731',
@@ -455,6 +456,8 @@ export interface ProjectHeaderProps {
 
 export function ProjectHeader({ variant = 'default' }: ProjectHeaderProps) {
   const props = appearances[variant] || appearances.default;
+  const ctx = useContext(StudioContext);
+  const completedSteps = Object.values(workflowStatus(ctx?.values ?? {})).filter(status => status !== 'pending').length;
   return (
     <DesignNode className={props.className} data-name="Header">
       {props.showcontent ? (
@@ -498,7 +501,7 @@ export function ProjectHeader({ variant = 'default' }: ProjectHeaderProps) {
               {props.showcontent6 ? (
                 <DesignNode className={props.className21} data-name="List Item">
                   <DesignNode className={props.className22} data-name="Container">
-                    <DesignText className={props.className23}>{'홍보 및 SNS · 진행 중'}</DesignText>
+                    <DesignText className={props.className23}>{'판매 계획 ✓'}</DesignText>
                   </DesignNode>
                   <DesignNode className={props.className24} data-name="Text">
                     <DesignText className={props.className25}>{'3.'}</DesignText>
@@ -508,7 +511,7 @@ export function ProjectHeader({ variant = 'default' }: ProjectHeaderProps) {
               {props.showcontent7 ? (
                 <DesignNode className={props.className26} data-name="List Item">
                   <DesignNode className={props.className27} data-name="Container">
-                    <DesignText className={props.className28}>{'판매 계획'}</DesignText>
+                    <DesignText className={props.className28}>{'제작·배송 ✓'}</DesignText>
                   </DesignNode>
                   <DesignNode className={props.className29} data-name="Text">
                     <DesignText className={props.className30}>{'4.'}</DesignText>
@@ -518,7 +521,7 @@ export function ProjectHeader({ variant = 'default' }: ProjectHeaderProps) {
               {props.showcontent8 ? (
                 <DesignNode className={props.className31} data-name="List Item">
                   <DesignNode className={props.className32} data-name="Container">
-                    <DesignText className={props.className33}>{'제작·배송'}</DesignText>
+                    <DesignText className={props.className33}>{'홍보 및 SNS · 진행 중'}</DesignText>
                   </DesignNode>
                   <DesignNode className={props.className34} data-name="Text">
                     <DesignText className={props.className35}>{'5.'}</DesignText>
@@ -557,7 +560,7 @@ export function ProjectHeader({ variant = 'default' }: ProjectHeaderProps) {
                   <DesignText className="ax-f869d4b39e">{'판매 준비'}</DesignText>
                 </DesignNode>
                 <DesignText className="ax-973a6d475b">
-                  <span className="ax-0b07d1af2b">{'2 '}</span>
+                  <span className="ax-0b07d1af2b">{String(completedSteps) + ' '}</span>
                   <span className="ax-6b8d44b51e">{'/ 7단계 완료'}</span>
                 </DesignText>
               </DesignNode>
@@ -621,17 +624,17 @@ export function ProjectHeader({ variant = 'default' }: ProjectHeaderProps) {
             {props.showcontent23 ? (
               <DesignNode className="ax-4d0bbe70cd" data-name="List Item">
                 <DesignNode className="ax-4d0bbe70cd" data-name="Container">
-                  <DesignText className="ax-b7dcbb5f3b">{'홍보 및 SNS · 진행 중'}</DesignText>
+                  <DesignText className="ax-32bc1f9731">{'판매 계획 ✓'}</DesignText>
                 </DesignNode>
                 <DesignNode className="ax-0e9053ef22" data-name="Text">
-                  <DesignText className="ax-1f5a2684ca">{'3.'}</DesignText>
+                  <DesignText className="ax-0d62de7c2c">{'3.'}</DesignText>
                 </DesignNode>
               </DesignNode>
             ) : null}
             {props.showcontent24 ? (
               <DesignNode className="ax-4d0bbe70cd" data-name="List Item">
                 <DesignNode className="ax-4d0bbe70cd" data-name="Container">
-                  <DesignText className="ax-32bc1f9731">{'판매 계획'}</DesignText>
+                  <DesignText className="ax-32bc1f9731">{'제작·배송 ✓'}</DesignText>
                 </DesignNode>
                 <DesignNode className="ax-52510d0b06" data-name="Text">
                   <DesignText className="ax-0d62de7c2c">{'4.'}</DesignText>
@@ -641,10 +644,10 @@ export function ProjectHeader({ variant = 'default' }: ProjectHeaderProps) {
             {props.showcontent25 ? (
               <DesignNode className="ax-4d0bbe70cd" data-name="List Item">
                 <DesignNode className="ax-4d0bbe70cd" data-name="Container">
-                  <DesignText className="ax-32bc1f9731">{'제작·배송'}</DesignText>
+                  <DesignText className="ax-b7dcbb5f3b">{'홍보 및 SNS · 진행 중'}</DesignText>
                 </DesignNode>
                 <DesignNode className="ax-52510d0b06" data-name="Text">
-                  <DesignText className="ax-0d62de7c2c">{'5.'}</DesignText>
+                  <DesignText className="ax-1f5a2684ca">{'5.'}</DesignText>
                 </DesignNode>
               </DesignNode>
             ) : null}
@@ -681,7 +684,7 @@ export function ProjectHeader({ variant = 'default' }: ProjectHeaderProps) {
               <DesignText className="ax-c669a19535">{props.content2}</DesignText>
             ) : null}
             {props.showcontent32 ? (
-              <DesignText className="ax-6316b2c488">{props.content3}</DesignText>
+              <DesignText className="ax-6316b2c488">{`${completedSteps} / 7단계 완료`}</DesignText>
             ) : null}
           </DesignNode>
           {props.showcontent33 ? <DesignText className="ax-a949e41c85">{'공유'}</DesignText> : null}

@@ -282,8 +282,8 @@ export default function StudioFlow({
         .finally(() => { brandingSavePending.current = false; setBusy(false); });
       return;
     }
-    // 최종 브랜드 확정: 이름/슬로건을 DB에 저장한 후 3단계로 이동.
-    if (screen.startsWith('naming') && target === 'sns_channel') {
+    // 최종 브랜드 확정: 이름/슬로건을 DB에 저장한 후 3단계 판매 계획으로 이동.
+    if (screen.startsWith('naming') && target === 'pricing') {
       if (brandingSavePending.current) return;
       const brandName = String(set?.brandName ?? values.brandName ?? '').trim();
       const conceptCode: BrandingConcept = values.brandingConcept === 'B' || screen === 'naming_b' ? 'B' : 'A';
@@ -297,7 +297,7 @@ export default function StudioFlow({
       brandingSavePending.current = true;
       setBusy(true);
       void saveBranding({ conceptCode, brandName, slogan, tone, status: 'CONFIRMED' })
-        .then(() => completeNavigation('sns_channel', { ...set, brandName, slogan, tone, brandingConcept: conceptCode }))
+        .then(() => completeNavigation('pricing', { ...set, brandName, slogan, tone, brandingConcept: conceptCode }))
         .catch((e: unknown) => setNotice(e instanceof Error ? e.message : '브랜딩 확정 저장에 실패했습니다.'))
         .finally(() => { brandingSavePending.current = false; setBusy(false); });
       return;
@@ -308,7 +308,7 @@ export default function StudioFlow({
   };
 
   const completeNavigation = (next: StudioScreen, set?: StudioValues, bypassBrandingQuestion = false) => {
-    // 상품기획을 확정한 뒤 브랜딩 보유 여부에 따라 2단계 또는 3단계로 분기합니다.
+    // 상품기획 확정 후 기존 브랜딩 보유 시 3단계 판매 계획으로, 미보유 시 2단계 브랜딩으로 이동.
     if (!bypassBrandingQuestion && next === 'brand' &&
         ['target', 'target_applied', 'target_proposal', 'target_edit', 'target_revised'].includes(screen)) {
       setShowBrandingDecision(true);
@@ -336,13 +336,13 @@ export default function StudioFlow({
   };
 
   const chooseBranding = async (hasBrand: boolean) => {
-    const nextScreen: StudioScreen = hasBrand ? 'sns_channel' : 'brand';
+    const nextScreen: StudioScreen = hasBrand ? 'pricing' : 'brand';
     const brandingExists = hasBrand ? 'YES' : 'NO';
     const nextValues: StudioValues = {
       ...values,
       brandingExists,
       status: hasBrand ? '상품기획 완료 · 기존 브랜딩 보유' : '상품기획 완료 · 브랜딩 준비 중',
-      next: hasBrand ? '홍보 채널과 SNS 콘텐츠를 준비해요' : '브랜드 콘셉트와 이름을 정해요',
+      next: hasBrand ? '판매 가격과 예상 수익을 계획해요' : '브랜드 콘셉트와 이름을 정해요',
       p1: '완료',
       ...(hasBrand ? { p2: '보유 · 생략' } : { p2: '진행 중' }),
     };

@@ -116,7 +116,7 @@ function getHandler(name: string, text: string, c: StudioContextValue): (() => v
       /* Handle only well-formed exported action data. */
     }
   }
-  if (name === '3단계 / 홍보 및 SNS') return () => c.navigate('sns_channel');
+  if (name === '3단계 / 홍보 및 SNS' || name === '5단계 / 홍보 및 SNS') return () => c.navigate('sns_channel');
   if (name.includes('비밀번호 보기'))
     return () => c.setValue('showPassword', !c.values.showPassword);
   if (name.includes('카카오') && name !== '소셜 로그인') return () => c.action('kakao');
