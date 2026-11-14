@@ -177,7 +177,7 @@ export default function PricingPage() {
     studio.navigate('shipping', { p4: '완료' });
   };
 
-  const field = (key: PriceField, icon: string) => {
+  const field = (key: PriceField) => {
     const qty = key === 'productionQuantity' || key === 'expectedSales';
     const fee = key === 'salesFeePercent';
     return (
@@ -239,10 +239,10 @@ export default function PricingPage() {
                   <div className="ax-p4-main-grid">
                     <div className="ax-p4-field-grid">
                       <div className="ax-p4-panel">
-                        <h3>♧ 상품</h3>{field('unitCost','box')}{field('productionQuantity','box')}
+                        <h3>♧ 상품</h3>{field('unitCost')}{field('productionQuantity')}
                       </div>
                       <div className="ax-p4-panel">
-                        <h3>♧ 판매</h3>{field('unitPrice','tag')}{field('expectedSales','tag')}
+                        <h3>♧ 판매</h3>{field('unitPrice')}{field('expectedSales')}
                         {valid && <span className="ax-p4-good">✓ 제작 수량의 {salesRatio}%</span>}
                       </div>
                       <div className="ax-p4-panel">
@@ -255,10 +255,10 @@ export default function PricingPage() {
                                 onClick={() => chooseShipping(option)}>{option}</button>)}
                           </div>
                         </div>
-                        {field('shippingCost','truck')}{field('shippingCharged','truck')}
+                        {field('shippingCost')}{field('shippingCharged')}
                       </div>
                       <div className="ax-p4-panel">
-                        <h3>♧ 비용</h3>{field('fixedCost','wallet')}
+                        <h3>♧ 비용</h3>{field('fixedCost')}
                         <div className="ax-p4-panel-title">
                           <span className="ax-p4-label">판매 수수료</span>
                           <div className="ax-p4-options">
@@ -268,7 +268,7 @@ export default function PricingPage() {
                               onClick={() => chooseFee(true)}>수수료 없음</button>
                           </div>
                         </div>
-                        {field('salesFeePercent','percent')}
+                        {field('salesFeePercent')}
                         <small>모르면 오른쪽 AX 코치에게 물어보세요.</small>
                       </div>
                     </div>
