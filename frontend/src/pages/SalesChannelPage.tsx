@@ -45,7 +45,7 @@ const baseView = {
   name3: "action|{'to':'setup'}",
   name3Interaction: { type: 'navigate', screen: 'setup' },
   label: '선택하고 계속하기',
-  label2: '목표 다시 선택',
+  label2: '홈으로 돌아가기',
 } satisfies Partial<ViewProps>;
 
 const views: Record<string, ViewProps> = {
@@ -54,8 +54,8 @@ const views: Record<string, ViewProps> = {
     name: '00-06 · channel / 판매 방식 선택',
 
     nodeId: '2262:1293',
-    content: '판매 방식을 선택해주세요',
-    content2: '작품을 판매할 방법에 따라 준비 항목이 달라져요.',
+    content: '온라인 판매 방식을 선택해주세요',
+    content2: '온라인 판매는 기본으로 설정돼 있어요. 펀딩 판매 또는 온라인 스토어를 선택해주세요.',
     className: 'ax-cf347a8bb9',
     showcontent4: true,
     showcontent7: false,
@@ -79,7 +79,7 @@ const views: Record<string, ViewProps> = {
 
     nodeId: '2262:1392',
     content: '온라인 스토어가 목표군요',
-    content2: '이번 LF 시연은 첫 펀딩 준비 경로를 중심으로 구성했어요.',
+    content2: '선택한 판매 방식: 온라인 스토어',
     className: 'ax-72fd8f357a',
     name2: 'Panel / 선택한 목표',
 
@@ -89,8 +89,8 @@ const views: Record<string, ViewProps> = {
     showcontent6: true,
     name3: "action|{'to':'channel_selected'}",
     name3Interaction: { type: 'navigate', screen: 'channel_selected' },
-    label: '펀딩 시나리오 살펴보기',
-    label2: '다시 선택',
+    label: '온라인 스토어로 계속하기',
+    label2: '홈으로 돌아가기',
     coachVariant: 'store_goal',
   },
 };
@@ -127,7 +127,7 @@ export default function SalesChannelPage({ variant = 'channel' }: { variant?: st
                     </DesignNode>
                   </DesignNode>
                   <DesignText className="ax-515cc84d13">
-                    {'목표금액·리워드·소개 페이지를 준비해요.'}
+                    {'펀딩을 위한 목표와 보상 구성을 준비해요.'}
                   </DesignText>
                 </DesignNode>
               ) : null}
@@ -169,7 +169,7 @@ export default function SalesChannelPage({ variant = 'channel' }: { variant?: st
             {props.showcontent6 ? (
               <DesignText className="ax-7bfc2923d6">
                 {
-                  '다른 목표의 상세 흐름은 이번 LF 범위에서 생략했어요. 펀딩 시나리오로 화면 구성을 살펴볼 수 있어요.'
+                  '선택한 판매 방식으로 프로젝트 준비를 시작해요.'
                 }
               </DesignText>
             ) : null}
@@ -189,7 +189,7 @@ export default function SalesChannelPage({ variant = 'channel' }: { variant?: st
               data-name="action|{'to':'goal'}"
               labelClassName="ax-7de5b3d4f7"
               label={props.label2}
-              interaction={{ type: 'navigate', screen: 'goal' }}
+              interaction={{ type: 'navigate', screen: 'home' }}
             />
           </DesignNode>
         </DesignNode>
