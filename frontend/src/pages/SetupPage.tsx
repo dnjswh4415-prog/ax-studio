@@ -1,6 +1,7 @@
 import { useContext, useEffect, useState, type CSSProperties } from 'react';
 import { savePreparation, loadPreparation } from '../preparationApi';
 import { DesignNode, DesignText, StudioContext } from '../interaction';
+import { InlineDateCalendar } from '../components/InlineDateCalendar';
 import { WorkspaceSidebar } from '../components/WorkspaceSidebar';
 import { ProjectHeader } from '../components/ProjectHeader';
 import { AXCoachPanel } from '../components/AXCoachPanel';
@@ -267,12 +268,10 @@ export default function SetupPage({ variant = 'setup' }: { variant?: string }) {
                 <span style={title}>희망 일정 / 제약 조건 <span style={{ color: palette.muted, fontWeight: 400 }}>선택</span></span>
                 <div style={{ display: 'flex', gap: 8, marginBottom: 6, alignItems: 'center' }}>
                   <label htmlFor="ax-start-month" style={{ fontSize: 12, minWidth: 85, color: palette.muted }}>예상 시작 시기</label>
-                  <input
+                  <InlineDateCalendar
                     id="ax-start-month"
-                    type="month"
-                    style={{ ...field, height: 39, flex: 1 }}
                     value={startMonth}
-                    onChange={(e) => setValue('startMonth', e.target.value)}
+                    onChange={(date) => setValue('startMonth', date)}
                   />
                 </div>
                 <div style={{ position: 'relative' }}>
