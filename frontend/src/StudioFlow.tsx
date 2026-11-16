@@ -43,6 +43,9 @@ export interface StudioFlowProps {
   draftKey?: string;
 }
 const aliases: Record<string, string> = {
+  goal: 'channel',
+  goal_selected: 'channel',
+  brand_goal: 'channel',
   results: 'document',
   marketing: 'sns_channel',
   export_done: 'document_export',
