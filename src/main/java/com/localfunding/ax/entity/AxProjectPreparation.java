@@ -33,7 +33,7 @@ public class AxProjectPreparation {
     @Column(name = "other_materials", columnDefinition = "TEXT")
     private String otherMaterials;
 
-    @Column(name = "desired_start_month", length = 7)
+    @Column(name = "desired_start_month", length = 10)
     private String desiredStartMonth;
 
     @Column(name = "constraints", columnDefinition = "TEXT")
