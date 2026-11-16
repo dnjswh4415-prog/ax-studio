@@ -37,12 +37,23 @@ async function request(method: 'GET' | 'POST'): Promise<TargetAiResult> {
   }
   return response.json() as Promise<TargetAiResult>;
 }
-export async function getOrGenerateTargetSuggestions(): Promise<TargetAiResult> {
-  try { return await request('GET'); }
-  catch (e) {
-    if (e instanceof TargetAiCacheMiss) return request('POST');
-    throw e;
-  }
+// React StrictMode와 빠른 화면 이동으로 동일한 추천이 중복 생성되지 않도록 요청을 공유합니다.
+const targetPending = new Map<number, Promise<TargetAiResult>>();
+export function getOrGenerateTargetSuggestions(): Promise<TargetAiResult> {
+  const projectId = activeProjectId();
+  if (!projectId) return Promise.reject(new Error('현재 프로젝트가 없습니다.'));
+  const current = targetPending.get(projectId);
+  if (current) return current;
+  const task = (async () => {
+    try { return await request('GET'); }
+    catch (e) {
+      if (e instanceof TargetAiCacheMiss) return request('POST');
+      throw e;
+    }
+  })();
+  targetPending.set(projectId, task);
+  void task.finally(() => { if (targetPending.get(projectId) === task) targetPending.delete(projectId); }).catch(() => {});
+  return task;
 }
 export async function regenerateTargetSuggestions(): Promise<TargetAiResult> {
   return request('POST');
