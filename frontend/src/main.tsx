@@ -16,7 +16,9 @@ function resolveInitialScreen(): StudioScreen {
     ? decodeURIComponent(legacyHash[1])
     : pathname || queryScreen || 'login';
   const hasSession = Boolean(sessionStorage.getItem('ax_access_token'));
-  const candidate = hasSession && requested === 'login' ? 'home' : requested;
+  const candidate = hasSession && requested === 'login' ? 'home'
+    : hasSession && ['goal', 'goal_selected', 'brand_goal'].includes(requested)
+      ? 'channel' : requested;
   const guarded = !hasSession && candidate === 'home' ? 'login' : candidate;
   const selected: StudioScreen = guarded in screenRoutes
     ? (guarded as StudioScreen) : 'login';
