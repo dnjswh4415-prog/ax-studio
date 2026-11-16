@@ -1,5 +1,6 @@
 import { useContext, useEffect, useState } from 'react';
 import { StudioContext, DesignNode } from '../interaction';
+import { AiAnalysisOverlay } from '../components/AiAnalysisOverlay';
 import { WorkspaceSidebar } from '../components/WorkspaceSidebar';
 import { ProjectHeader } from '../components/ProjectHeader';
 import { AXCoachPanel } from '../components/AXCoachPanel';
@@ -161,6 +162,7 @@ export default function TargetPage({ variant = 'target' }: { variant?: string })
           <AXCoachPanel variant={variant === 'target' ? 'product' : variant}/>
         </DesignNode>
       </DesignNode>
+      <AiAnalysisOverlay open={loading} title="상품 정보를 분석하고 있어요" detail="타깃 고객과 사용 상황, 차별점을 살펴보고 있어요." />
       <WorkspaceSidebar/>
       <ProjectHeader variant="product"/>
     </DesignNode>
