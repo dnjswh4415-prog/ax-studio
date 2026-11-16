@@ -48,23 +48,43 @@ async function request<T>(kind: 'concepts' | 'names', method: 'GET' | 'POST'): P
   }
   return response.json() as Promise<BrandSuggestionResult<T>>;
 }
-export async function getOrGenerateConcepts() {
-  try { return await request<BrandConceptSuggestion>('concepts', 'GET'); }
-  catch (e) {
-    if (e instanceof BrandAiNotFound) return request<BrandConceptSuggestion>('concepts', 'POST');
-    throw e;
-  }
+// StrictMode 재마운트/화면 이동에서 같은 프로젝트에 AI POST를 중복 호출하지 않도록 합니다.
+const pendingConcepts = new Map<number, Promise<BrandSuggestionResult<BrandConceptSuggestion>>>();
+const pendingNames = new Map<number, Promise<BrandSuggestionResult<BrandNameSuggestion>>>();
+function singleFlight<T>(
+  pending: Map<number, Promise<BrandSuggestionResult<T>>>,
+  job: () => Promise<BrandSuggestionResult<T>>,
+): Promise<BrandSuggestionResult<T>> {
+  const id = activeProjectId();
+  if (!id) return Promise.reject(new Error('현재 프로젝트가 없습니다.'));
+  const found = pending.get(id);
+  if (found) return found;
+  const promise = job();
+  pending.set(id, promise);
+  void promise.finally(() => { if (pending.get(id) === promise) pending.delete(id); }).catch(() => {});
+  return promise;
 }
-export async function regenerateConcepts() {
+export function getOrGenerateConcepts() {
+  return singleFlight(pendingConcepts, async () => {
+    try { return await request<BrandConceptSuggestion>('concepts', 'GET'); }
+    catch (e) {
+      if (e instanceof BrandAiNotFound) return request<BrandConceptSuggestion>('concepts', 'POST');
+      throw e;
+    }
+  });
+}
+export function regenerateConcepts() {
   return request<BrandConceptSuggestion>('concepts', 'POST');
 }
-export async function getOrGenerateNames() {
-  try { return await request<BrandNameSuggestion>('names', 'GET'); }
-  catch (e) {
-    if (e instanceof BrandAiNotFound) return request<BrandNameSuggestion>('names', 'POST');
-    throw e;
-  }
+export function getOrGenerateNames() {
+  return singleFlight(pendingNames, async () => {
+    try { return await request<BrandNameSuggestion>('names', 'GET'); }
+    catch (e) {
+      if (e instanceof BrandAiNotFound) return request<BrandNameSuggestion>('names', 'POST');
+      throw e;
+    }
+  });
 }
-export async function regenerateNames() {
+export function regenerateNames() {
   return request<BrandNameSuggestion>('names', 'POST');
 }
