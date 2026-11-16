@@ -1,5 +1,6 @@
 import { useContext, useEffect, useState } from 'react';
 import { DesignNode, StudioContext } from '../interaction';
+import { AiAnalysisOverlay } from '../components/AiAnalysisOverlay';
 import { WorkspaceSidebar } from '../components/WorkspaceSidebar';
 import { ProjectHeader } from '../components/ProjectHeader';
 import { AXCoachPanel } from '../components/AXCoachPanel';
@@ -153,6 +154,7 @@ export default function BrandNamingPage({ variant = 'naming' }: { variant?: stri
           <AXCoachPanel variant="naming"/>
         </DesignNode>
       </DesignNode>
+      <AiAnalysisOverlay open={loading} title="브랜드 이름을 만들고 있어요" detail="선택한 브랜드 방향에 어울리는 이름과 슬로건을 추천하고 있어요." />
       <WorkspaceSidebar/>
       <ProjectHeader variant="naming"/>
     </DesignNode>
