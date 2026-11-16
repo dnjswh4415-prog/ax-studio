@@ -14,6 +14,7 @@ import {
 } from 'react';
 import { calculatePricing, pricingDefaults } from './pricing';
 import type { useCoachChat } from './useCoachChat';
+import type { AxProjectSummary } from './workspaceApi';
 export type StudioValues = Record<string, string | number | boolean>;
 export type StudioAction =
   | 'login'
@@ -37,6 +38,8 @@ export interface StudioContextValue {
   setValue: (key: string, value: string | number | boolean) => void;
   hydratePageValues: (loaded: StudioValues) => void;
   navigate: (screen: string, set?: StudioValues) => void;
+  newProject?: () => void;
+  openProject?: (project: AxProjectSummary, target?: string) => void;
   action: (name: StudioAction, payload?: StudioValues) => void;
   notice: (text: string) => void;
   save: () => void;
