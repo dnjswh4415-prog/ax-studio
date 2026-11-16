@@ -572,8 +572,8 @@ export default function StudioFlow({
           <Suspense fallback={null}>
             <Screen key={`${route.page}:${projectId ?? ''}`} variant={route.variant} />
           </Suspense>
-          <GlobalStageBar />
-          <AXHeaderSaveButton screen={screen} draftStatus={draftStatus} onSave={save} />
+          {screen !== 'home' && <GlobalStageBar />}
+          {screen !== 'home' && <AXHeaderSaveButton screen={screen} draftStatus={draftStatus} onSave={save} />}
         </main>
       </div>
       {Overlay && popup && (
