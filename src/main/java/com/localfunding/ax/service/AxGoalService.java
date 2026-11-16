@@ -41,6 +41,9 @@ public class AxGoalService {
         AxProjectGoal goal = goalRepository.findByAxProjectId(project.getId())
                 .orElseGet(() -> new AxProjectGoal(project));
         goal.setGoal(request.goalType().name());
+        if (request.salesChannel() != null) {
+            goal.setSalesChannel(request.salesChannel());
+        }
         goalRepository.save(goal);
         return new AxGoalResponse(project.getId(), goal.getGoalType(), project.getStatus());
     }
