@@ -2,6 +2,7 @@ import { useContext, useEffect, useMemo, useState } from 'react';
 import { StudioContext } from '../interaction';
 import { activeProjectId, listAxProjects, type AxProjectSummary } from '../workspaceApi';
 import './home-page.css';
+import heroPhoto from '../assets/ax-home-hero-photo.png';
 
 const TOTAL_STAGES = 7; // 현재 작업 목록 기준. 5/6단계 최종 확정 시 이 값과 workflow.ts를 함께 수정.
 const stageNames = ['상품기획', '브랜딩', '판매 계획', '제작·배송', '홍보 및 SNS', '소개 페이지', '점검·공개'] as const;
@@ -100,7 +101,7 @@ export default function HomePage({ variant: _variant = 'home' }: { variant?: str
         <div className="ax-home-scroll">
           <div className="ax-home-inner">
             <section className="ax-home-hero" aria-label={hasProjects ? '이어하기' : '첫 프로젝트'}>
-              <div className="ax-home-hero-art" aria-hidden="true"/>
+              <div className="ax-home-hero-art" aria-hidden="true" style={{ backgroundImage: `linear-gradient(90deg, #3a2620 0%, rgba(58,38,32,.2) 45%, rgba(58,38,32,.08) 100%), url(${heroPhoto})` }}/>
               <div className="ax-home-hero-copy">
                 <span className="ax-home-hero-pill">● {hasProjects ? `${current?.title || '내 프로젝트'} · ${currentStage || 1} / ${TOTAL_STAGES}단계 진행` : 'AX Studio에 오신 걸 환영해요'}</span>
                 <h1>{name}님,<br/>{hasProjects ? (complete(current!) ? '다음 아이디어도 준비해 볼까요?' : `${stageNames[Math.max(0, currentStage - 1)] || '판매 준비'}부터 이어서 해 볼까요?`) : '첫 판매를 준비해 볼까요?'}</h1>
