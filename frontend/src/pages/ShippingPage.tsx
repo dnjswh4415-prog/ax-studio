@@ -75,9 +75,14 @@ export default function ShippingPage() {
   const available = Math.max(0, quantity - samples - defects);
   const endDate = validDate(startDate) && capacity > 0 ? addDays(startDate, prodDays) : '';
   const shipDate = endDate ? addDays(endDate, packingDays) : '';
+  const inputKeys: QtyKey[] = ['shippingDailyCapacity', 'shippingBufferDays',
+    'shippingPackingDays', 'shippingSampleCount', 'shippingDefectCount'];
+  const filledNumbers = inputKeys.filter(key => String(values[key] ?? '').trim() !== '').length;
+  const completedCount = Number(hasSales && quantity > 0) + filledNumbers + Number(validDate(startDate))
+    + Number(hasSales);
   const allIntegers = [quantity, capacity, bufferDays, packingDays, samples, defects].every(Number.isInteger);
   const valid = quantity > 0 && capacity > 0 && validDate(startDate) && allIntegers &&
-    available >= expected && samples + defects <= quantity && hasSales;
+    filledNumbers === inputKeys.length && available >= expected && samples + defects <= quantity && hasSales;
 
   const reason = quantity <= 0 || !hasSales ? '판매 계획에서 제작 수량과 배송비를 먼저 확정해 주세요.'
     : capacity <= 0 ? '하루 제작 수량은 1개 이상이어야 해요.'
@@ -225,7 +230,7 @@ export default function ShippingPage() {
                 {reason && <p className="ax-ship-warning">{reason}</p>}
                 <footer className="ax-ship-actions">
                   <button type="button" className="ax-ship-plain" onClick={() => studio?.navigate('pricing')}>판매 계획 보기</button>
-                  <div><span className={valid ? 'ax-ship-good' : 'ax-ship-message'}>{valid ? '8 / 8칸 입력 완료' : '입력 사항을 확인해 주세요'}</span>
+                  <div><span className={valid ? 'ax-ship-good' : 'ax-ship-message'}>{valid ? '8 / 8칸 입력 완료' : String(completedCount) + ' / 8칸 입력 · 확인 필요'}</span>
                     <button type="button" className="ax-ship-primary" disabled={!valid || salesLoading}
                       onClick={() => setPhase('review')}>일정 확인하기 →</button></div>
                 </footer>
