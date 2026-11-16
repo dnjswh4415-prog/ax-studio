@@ -445,7 +445,7 @@ export function WorkspaceSidebar({ variant = 'default' }: WorkspaceSidebarProps)
               <DesignLink
                   className="ax-dba4858de1"
                   data-name="Button"
-                  interaction={{ type: 'navigate', screen: 'plan' }}
+                  interaction={{ type: 'navigate', screen: 'home' }}
               >
                 <DesignNode className="ax-051c87ab5d" data-name="Icon">
                   <DesignNode className="ax-ec9f72df44" data-name="h2d-svg-use-0">
@@ -459,7 +459,7 @@ export function WorkspaceSidebar({ variant = 'default' }: WorkspaceSidebarProps)
               <DesignNode
                   className={props.className13}
                   data-name="Button"
-                  interaction={{ type: 'navigate', screen: 'plan' }}
+                  interaction={{ type: 'navigate', screen: 'home' }}
               >
                 <DesignNode className={props.className14} data-name="Icon">
                   {props.showcontent5 ? <img alt="" className="ax-511e8f31d4" src={asset1} /> : null}
@@ -473,7 +473,7 @@ export function WorkspaceSidebar({ variant = 'default' }: WorkspaceSidebarProps)
               </DesignNode>
           ) : null}
           {props.showcontent7 ? (
-              <DesignNode className={props.className16} data-name="Button">
+              <DesignNode className={props.className16} data-name="Button" interaction={{ type: 'navigate', screen: props.content === '홈' ? 'home' : props.content === '작업 목록' ? 'plan' : 'document' }}>
                 <DesignNode className={props.className17} data-name="Icon">
                   {props.showcontent8 ? <img alt="" className="ax-511e8f31d4" src={props.src} /> : null}
                   {props.showcontent9 ? (
@@ -493,7 +493,7 @@ export function WorkspaceSidebar({ variant = 'default' }: WorkspaceSidebarProps)
               </DesignNode>
           ) : null}
           {props.showcontent11 ? (
-              <DesignNode className={props.className22} data-name="Button">
+              <DesignNode className={props.className22} data-name="Button" interaction={{ type: 'navigate', screen: props.content2 === '홈' ? 'home' : props.content2 === '작업 목록' ? 'plan' : 'document' }}>
                 <DesignNode className={props.className23} data-name="Icon">
                   {props.showcontent12 ? (
                       <img alt="" className="ax-511e8f31d4" src={props.src2} />
@@ -515,7 +515,7 @@ export function WorkspaceSidebar({ variant = 'default' }: WorkspaceSidebarProps)
               </DesignNode>
           ) : null}
           {props.showcontent15 ? (
-              <DesignNode className={props.className25} data-name="Button">
+              <DesignNode className={props.className25} data-name="Button" interaction={{ type: 'navigate', screen: props.content3 === '홈' ? 'home' : props.content3 === '작업 목록' ? 'plan' : props.content3 === '성과 확인' ? 'analytics' : 'document' }}>
                 <DesignNode className={props.className26} data-name="Icon">
                   {props.showcontent16 ? (
                       <img alt="" className="ax-511e8f31d4" src={props.src4} />
@@ -537,7 +537,7 @@ export function WorkspaceSidebar({ variant = 'default' }: WorkspaceSidebarProps)
               </DesignNode>
           ) : null}
           {props.showcontent19 ? (
-              <DesignLink className={props.className28} data-name="Button">
+              <DesignLink className={props.className28} data-name="Button" interaction={{ type: 'navigate', screen: props.content4 === '홈' ? 'home' : props.content4 === '작업 목록' ? 'plan' : 'document' }}>
                 <DesignNode className="ax-051c87ab5d" data-name="Icon">
                   <DesignNode className="ax-ec9f72df44" data-name="h2d-svg-use-0">
                     <img alt="" className="ax-511e8f31d4" src={props.src6} />
@@ -554,7 +554,7 @@ export function WorkspaceSidebar({ variant = 'default' }: WorkspaceSidebarProps)
               </DesignLink>
           ) : null}
           {props.showcontent21 ? (
-              <DesignLink className={props.className30} data-name="Button">
+              <DesignLink className={props.className30} data-name="Button" interaction={{ type: 'navigate', screen: props.content5 === '홈' ? 'home' : props.content5 === '작업 목록' ? 'plan' : 'document' }}>
                 <DesignNode className="ax-051c87ab5d" data-name="Icon">
                   <DesignNode className="ax-ec9f72df44" data-name="h2d-svg-use-0">
                     <img alt="" className="ax-511e8f31d4" src={props.src7} />
@@ -571,7 +571,7 @@ export function WorkspaceSidebar({ variant = 'default' }: WorkspaceSidebarProps)
               </DesignLink>
           ) : null}
           {props.showcontent23 ? (
-              <DesignNode className={props.className32} data-name="Button">
+              <DesignNode className={props.className32} data-name="Button" interaction={{ type: 'navigate', screen: props.content6 === '홈' ? 'home' : props.content6 === '성과 확인' ? 'analytics' : 'document' }}>
                 <DesignNode className={props.className33} data-name="Icon">
                   {props.showcontent24 ? <img alt="" className="ax-511e8f31d4" src={asset3} /> : null}
                   {props.showcontent25 ? (
