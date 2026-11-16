@@ -5,7 +5,6 @@ import { saveProduct } from './productApi';
 import { saveBranding, loadBranding, type BrandingConcept } from './brandingApi';
 import { saveAxDraft, loadAxDraft } from './draftApi';
 import { activeProjectId, clearActiveProject, selectActiveProject, listAxProjects, loadSavedWorkspace, saveProductTarget, type AxProjectSummary } from './workspaceApi';
-import { ProjectChooser } from './components/ProjectChooser';
 import { BrandingDecision } from './components/BrandingDecision';
 import { AXHeaderSaveButton, handleAXPageClick, type DraftStatus } from './components/AXPageFixes';
 import { useCoachChat } from './useCoachChat';
@@ -44,7 +43,6 @@ export interface StudioFlowProps {
   draftKey?: string;
 }
 const aliases: Record<string, string> = {
-  home: 'plan',
   results: 'document',
   marketing: 'sns_channel',
   export_done: 'document_export',
@@ -82,11 +80,9 @@ export default function StudioFlow({
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [draftStatus, setDraftStatus] = useState<DraftStatus>('idle');
-  const [showProjects, setShowProjects] = useState(false);
   const [restoring, setRestoring] = useState(false);
   const projectId = activeProjectId();
   const [coachProject, setCoachProject] = useState<Pick<AxProjectSummary, 'id' | 'title'> | null>(null);
-  const [restoredProjectId, setRestoredProjectId] = useState<number | null>(null);
   const chat = useCoachChat(restoring ? null : projectId, sessionStorage.getItem('ax_access_token'));
   const [showBrandingDecision, setShowBrandingDecision] = useState(false);
   const targetSavePending = useRef(false);
@@ -151,13 +147,6 @@ export default function StudioFlow({
     const t = setTimeout(() => setNotice(''), 5500);
     return () => clearTimeout(t);
   }, [notice]);
-  // 로그인 세션이 남아 있을 때 기존 프로젝트 선택 화면 제공.
-  useEffect(() => {
-    if (sessionStorage.getItem('ax_access_token')) {
-      setShowProjects(true);
-    }
-  }, [initialScreen]);
-
   useEffect(() => {
     setValues((v) => ({
       ...getDefaults(screen),
@@ -315,11 +304,6 @@ export default function StudioFlow({
       return;
     }
     if (set) setValues((v) => ({ ...v, ...normalizeValues(set) }));
-    // 로그인 직후에는 목표를 바로 새로 만들지 말고 기존 프로젝트 선택.
-    if (next === 'goal' && screen.startsWith('login') && sessionStorage.getItem('ax_access_token')) {
-      setShowProjects(true);
-      return;
-    }
     if (screenMeta[next].overlay) {
       setOverlay(next);
       return;
@@ -357,7 +341,6 @@ export default function StudioFlow({
   const beginNewProject = () => {
     try { clearActiveProject(); }
     catch (e) { setNotice(e instanceof Error ? e.message : '로그인 상태를 확인해주세요.'); return; }
-    setShowProjects(false);
     setCoachProject(null);
     setShowBrandingDecision(false);
     setDraftStatus('idle');
@@ -367,7 +350,7 @@ export default function StudioFlow({
     window.history.pushState({}, '', '/goal');
   };
 
-  const continueProject = async (project: Pick<AxProjectSummary, 'id' | 'title' | 'lastScreen' | 'goalType'>, keepScreen = false) => {
+  const continueProject = async (project: Pick<AxProjectSummary, 'id' | 'title' | 'lastScreen' | 'goalType'>, target?: string) => {
     if (restoring) return;
     setRestoring(true);
     try {
@@ -383,20 +366,18 @@ export default function StudioFlow({
       } : {};
       // 임시저장은 최신 미확정 변경사항이므로 정식 데이터보다 나중에 덮어씌운다.
       const recovered = { ...persisted, ...projectValues(snapshot?.values ?? {}), ...brandValues };
-      const current = keepScreen ? screen : snapshot?.screen || project.lastScreen ||
+      const current = target || snapshot?.screen || project.lastScreen ||
         (project.goalType === 'BRANDING' ? 'brand_goal' : 'goal_selected');
       const safeScreen = current in screenRoutes && !screenMeta[current]?.overlay
         ? current as StudioScreen : 'plan';
       selectActiveProject(project.id);
       setCoachProject(project);
-      setRestoredProjectId(project.id);
       setValues({ ...getDefaults(safeScreen), ...normalizeValues(recovered),
         projectNameEdited: Boolean(String(recovered.projectName ?? '').trim()) });
       setDraftStatus('saved');
-      setShowProjects(false);
       setInternal(safeScreen);
       onScreenChange?.(safeScreen);
-      if (!keepScreen) window.history.pushState({}, '', `/${safeScreen}`);
+      window.history.pushState({}, '', `/${safeScreen}`);
     } catch (e) {
       setNotice(e instanceof Error ? e.message : '프로젝트를 불러오지 못했어요.');
     } finally { setRestoring(false); }
@@ -523,6 +504,8 @@ export default function StudioFlow({
       });
     },
     navigate,
+    newProject: beginNewProject,
+    openProject: (project: AxProjectSummary, target?: string) => { void continueProject(project, target); },
     action: (name: StudioAction, payload?: StudioValues) => void execute(name, payload),
     notice: setNotice,
     save,
@@ -530,27 +513,13 @@ export default function StudioFlow({
   };
   return (
     <StudioContext.Provider value={context}>
-      {showBrandingDecision && !showProjects && (
+      {showBrandingDecision && (
         <BrandingDecision
           onExisting={() => chooseBranding(true)}
           onCreate={() => chooseBranding(false)}
           onCancel={() => setShowBrandingDecision(false)}
         />
       )}
-      {showProjects && <ProjectChooser
-        onContinue={(project) => { void continueProject(project); }}
-        onNew={beginNewProject}
-        onClose={projectId ? () => {
-          if (restoredProjectId === projectId || screen.startsWith('login')) {
-            setShowProjects(false);
-          } else {
-            void continueProject({
-              id: projectId, title: coachProject?.id === projectId ? coachProject.title : '',
-              lastScreen: null, goalType: null,
-            }, true);
-          }
-        } : undefined}
-      />}
       {restoring && <div role="status" style={{ position: 'fixed', zIndex: 1300, bottom: 20, left: 20, background: '#302d2a', color: 'white', padding: 14, borderRadius: 10 }}>프로젝트 복원 중...</div>}
 
       <div
