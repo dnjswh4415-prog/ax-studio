@@ -15,8 +15,11 @@ function resolveInitialScreen(): StudioScreen {
   const requested = legacyHash
     ? decodeURIComponent(legacyHash[1])
     : pathname || queryScreen || 'login';
-  const selected: StudioScreen = requested in screenRoutes
-    ? (requested as StudioScreen) : 'login';
+  const hasSession = Boolean(sessionStorage.getItem('ax_access_token'));
+  const candidate = hasSession && requested === 'login' ? 'home' : requested;
+  const guarded = !hasSession && candidate === 'home' ? 'login' : candidate;
+  const selected: StudioScreen = guarded in screenRoutes
+    ? (guarded as StudioScreen) : 'login';
   if (legacyHash || pathname !== selected || queryScreen) {
     window.history.replaceState({}, '', `/${selected}`);
   }
