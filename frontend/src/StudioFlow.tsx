@@ -373,10 +373,10 @@ export default function StudioFlow({
       } : {};
       // 임시저장은 최신 미확정 변경사항이므로 정식 데이터보다 나중에 덮어씌운다.
       const recovered = { ...persisted, ...projectValues(snapshot?.values ?? {}), ...brandValues };
-      const current = target || snapshot?.screen || project.lastScreen ||
-        (project.goalType === 'BRANDING' ? 'brand_goal' : 'goal_selected');
-      const safeScreen = current in screenRoutes && !screenMeta[current]?.overlay
-        ? current as StudioScreen : 'plan';
+      const current = target || snapshot?.screen || project.lastScreen || 'setup';
+      const normalizedScreen = aliases[current] || current;
+      const safeScreen = normalizedScreen in screenRoutes && !screenMeta[normalizedScreen]?.overlay
+        ? normalizedScreen as StudioScreen : 'plan';
       selectActiveProject(project.id);
       setCoachProject(project);
       setValues({ ...getDefaults(safeScreen), ...normalizeValues(recovered),
