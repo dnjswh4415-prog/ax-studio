@@ -6,7 +6,7 @@ type GoalResult = {
   status: string;
 };
 
-export async function saveAxGoal(goalType: GoalType): Promise<GoalResult> {
+export async function saveAxGoal(goalType: GoalType, salesChannel?: 'FUNDING' | 'ONLINE_STORE'): Promise<GoalResult> {
   const token = sessionStorage.getItem('ax_access_token');
   if (!token) throw new Error('로그인 정보가 없습니다. 다시 로그인해주세요.');
 
@@ -29,7 +29,7 @@ export async function saveAxGoal(goalType: GoalType): Promise<GoalResult> {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify({ projectId, goalType }),
+      body: JSON.stringify({ projectId, goalType, salesChannel }),
     });
   } catch {
     throw new Error('Spring 서버에 연결할 수 없습니다.');
