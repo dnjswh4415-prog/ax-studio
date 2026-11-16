@@ -54,6 +54,10 @@ public class AxProjectGoal {
         };
     }
 
+    public void setSalesChannel(String salesChannel) {
+        this.salesChannel = salesChannel;
+    }
+
     @PrePersist
     void onCreate() {
         createdAt = LocalDateTime.now();
