@@ -53,7 +53,7 @@ export async function handleStudioAction(
         body: JSON.stringify({ email, password }),
       });
       saveLogin(result);
-      return { message: `${result.name}님, 로그인되었습니다.`, nextScreen: 'goal' };
+      return { message: `${result.name}님, 로그인되었습니다.`, nextScreen: 'home' };
     }
     case 'signup': {
       if (password.length < 8) throw new Error('비밀번호는 8자 이상이어야 합니다.');
@@ -83,7 +83,7 @@ export async function handleStudioAction(
       saveLogin(result);
       return {
         message: `${result.name || '사용자'}님, ${action === 'kakao' ? '카카오' : '네이버'} 로그인되었습니다.`,
-        nextScreen: 'goal',
+        nextScreen: 'home',
       };
     }
     case 'resetPassword': {
