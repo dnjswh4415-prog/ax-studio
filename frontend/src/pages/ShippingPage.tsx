@@ -47,6 +47,7 @@ export default function ShippingPage() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [working, setWorking] = useState(false);
   const [sales, setSales] = useState<SalesPlanInputs | null>(null);
+  const [salesConfirmed, setSalesConfirmed] = useState(false);
   const [salesLoading, setSalesLoading] = useState(true);
   const [salesError, setSalesError] = useState('');
   const [error, setError] = useState('');
@@ -60,6 +61,7 @@ export default function ShippingPage() {
       if (!active) return;
       if (salesResult.status === 'fulfilled') {
         setSales(salesResult.value.inputs);
+        setSalesConfirmed(salesResult.value.status === 'CONFIRMED');
       } else {
         setSalesError(salesResult.reason instanceof Error ? salesResult.reason.message : '판매 계획 조회 실패');
       }
@@ -116,6 +118,7 @@ export default function ShippingPage() {
   const allIntegers = [quantity, capacity, bufferDays, packingDays, samples, defects].every(Number.isInteger);
   const valid = quantity > 0 && capacity > 0 && validDate(startDate) && allIntegers &&
     filledNumbers === inputKeys.length && available >= expected && samples + defects <= quantity && hasSales;
+  const canReview = valid && salesConfirmed;
 
   const reason = quantity <= 0 || !hasSales ? '판매 계획에서 제작 수량과 배송비를 먼저 확정해 주세요.'
     : capacity <= 0 ? '하루 제작 수량은 1개 이상이어야 해요.'
@@ -158,7 +161,7 @@ export default function ShippingPage() {
   });
 
   const review = async () => {
-    if (!valid || working) return;
+    if (!canReview || working) return;
     setWorking(true);
     setError('');
     try {
@@ -295,11 +298,12 @@ export default function ShippingPage() {
                 {salesLoading && <p className="ax-ship-message">판매 계획을 불러오는 중...</p>}
                 {salesError && !hasSales && <p className="ax-ship-message">{salesError}</p>}
                 {savedNotice && <p className="ax-ship-warning" role="status">{savedNotice}</p>}
+                {hasSales && !salesConfirmed && !salesLoading && <p className="ax-ship-warning">판매 계획을 먼저 확정해주세요.</p>}
                 {reason && <p className="ax-ship-warning">{reason}</p>}
                 <footer className="ax-ship-actions">
                   <button type="button" className="ax-ship-plain" onClick={() => studio?.navigate('pricing')}>판매 계획 보기</button>
                   <div><span className={valid ? 'ax-ship-good' : 'ax-ship-message'}>{valid ? '8 / 8칸 입력 완료' : String(completedCount) + ' / 8칸 입력 · 확인 필요'}</span>
-                    <button type="button" className="ax-ship-primary" disabled={!valid || salesLoading || working}
+                    <button type="button" className="ax-ship-primary" disabled={!canReview || salesLoading || working}
                       onClick={() => { void review(); }}>{working ? '저장 중...' : '일정 확인하기 →'}</button></div>
                 </footer>
               </>}
