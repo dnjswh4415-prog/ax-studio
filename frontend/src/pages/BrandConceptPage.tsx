@@ -1,6 +1,7 @@
 import { useContext, useEffect, useState } from 'react';
 import { DesignNode } from '../interaction';
 import { StudioContext } from '../interaction';
+import { AiAnalysisOverlay } from '../components/AiAnalysisOverlay';
 import { WorkspaceSidebar } from '../components/WorkspaceSidebar';
 import { ProjectHeader } from '../components/ProjectHeader';
 import { AXCoachPanel } from '../components/AXCoachPanel';
@@ -122,6 +123,7 @@ export default function BrandConceptPage({ variant = 'brand' }: { variant?: stri
           <AXCoachPanel variant={selectedCode ? selectedCode === 'A' ? 'brand_a' : 'brand_b' : 'brand'}/>
         </DesignNode>
       </DesignNode>
+      <AiAnalysisOverlay open={loading} title="브랜드 방향을 분석하고 있어요" detail="상품과 고객 정보를 바탕으로 브랜드 콘셉트를 만들고 있어요." />
       <WorkspaceSidebar/>
       <ProjectHeader variant="brand"/>
     </DesignNode>
