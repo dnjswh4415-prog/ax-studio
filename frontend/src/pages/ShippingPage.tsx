@@ -7,6 +7,8 @@ import { AXCoachPanel } from '../components/AXCoachPanel';
 import { InlineDateCalendar } from '../components/InlineDateCalendar';
 import { activeProjectId } from '../workspaceApi';
 import { loadSalesPlan, type SalesPlanInputs } from '../salesPlanApi';
+import { confirmShippingPlan, loadShippingPlan, saveShippingPlanDraft, ShippingPlanNotFoundError,
+  shippingPlanToStudioValues, type ShippingPlanCalculation, type ShippingPlanInputs } from '../shippingPlanApi';
 import { saveAxDraft } from '../draftApi';
 import { projectValues } from '../fields';
 import '../shipping-figma.css';
@@ -48,13 +50,41 @@ export default function ShippingPage() {
   const [salesLoading, setSalesLoading] = useState(true);
   const [salesError, setSalesError] = useState('');
   const [error, setError] = useState('');
+  const [savedNotice, setSavedNotice] = useState('');
+  const [serverCalc, setServerCalc] = useState<ShippingPlanCalculation | null>(null);
 
   useEffect(() => {
     if (!projectId) { setSalesLoading(false); return; }
     let active = true;
-    void loadSalesPlan().then(record => { if (active) setSales(record.inputs); })
-      .catch(e => { if (active) setSalesError(e instanceof Error ? e.message : '판매 계획 조회 실패'); })
-      .finally(() => { if (active) setSalesLoading(false); });
+    void Promise.allSettled([loadSalesPlan(), loadShippingPlan()]).then(([salesResult, planResult]) => {
+      if (!active) return;
+      if (salesResult.status === 'fulfilled') {
+        setSales(salesResult.value.inputs);
+      } else {
+        setSalesError(salesResult.reason instanceof Error ? salesResult.reason.message : '판매 계획 조회 실패');
+      }
+      if (planResult.status === 'fulfilled') {
+        const saved = planResult.value;
+        const restored = shippingPlanToStudioValues(saved.inputs);
+        for (const [key, value] of Object.entries(restored)) studio?.setValue(key, value);
+        setServerCalc(saved.calculation);
+        if (saved.salesPlanChanged || !saved.salesPlanConfirmed) {
+          setPhase('edit');
+          studio?.setValue('p5', '');
+          setSavedNotice('판매 계획이 변경됐거나 확정되지 않았어요. 제작·배송 일정을 다시 확인해주세요.');
+        } else if (saved.status === 'CONFIRMED') {
+          setPhase('done');
+          studio?.setValue('p5', '완료');
+        } else {
+          setPhase('edit');
+        }
+      } else if (planResult.reason instanceof ShippingPlanNotFoundError) {
+        setPhase('edit');
+        studio?.setValue('p5', '');
+      } else {
+        setSavedNotice(planResult.reason instanceof Error ? planResult.reason.message : '제작·배송 계획을 불러오지 못했어요.');
+      }
+    }).finally(() => { if (active) setSalesLoading(false); });
     return () => { active = false; };
   }, [projectId]);
 
@@ -74,7 +104,10 @@ export default function ShippingPage() {
   const prodDays = days + bufferDays;
   const available = Math.max(0, quantity - samples - defects);
   const endDate = validDate(startDate) && capacity > 0 ? addDays(startDate, prodDays) : '';
+  // 저장 후 확인 화면에는 Java 백엔드 계산 결과를 우선 적용합니다.
+  const authoritativeEndDate = serverCalc?.productionEndDate || endDate;
   const shipDate = endDate ? addDays(endDate, packingDays) : '';
+  const authoritativeShipDate = serverCalc?.estimatedShippingDate || shipDate;
   const inputKeys: QtyKey[] = ['shippingDailyCapacity', 'shippingBufferDays',
     'shippingPackingDays', 'shippingSampleCount', 'shippingDefectCount'];
   const filledNumbers = inputKeys.filter(key => String(values[key] ?? '').trim() !== '').length;
@@ -95,6 +128,9 @@ export default function ShippingPage() {
     studio?.setValue(key, value);
     if (values.p5 === '완료') studio?.setValue('p5', '');
     setError('');
+    setSavedNotice('');
+    setServerCalc(null);
+    if (phase !== 'edit') setPhase('edit');
   };
   const changeQty = (key: QtyKey, value: string) => set(key, value.replace(/\D/g, '').slice(0, 7));
   const qtyInput = (key: QtyKey, unit: string) => (
@@ -111,24 +147,55 @@ export default function ShippingPage() {
   const stat = (title: string, value: string) => (
     <div className="ax-ship-stat" key={title}><span>{title}</span><strong>{value}</strong></div>
   );
+  const payload = (): ShippingPlanInputs => ({
+    productionMethod: method === '제작 업체' ? '제작 업체' : '직접 제작',
+    productionStartDate: startDate,
+    dailyCapacity: capacity,
+    bufferDays,
+    packingDays,
+    sampleQuantity: samples,
+    defectQuantity: defects,
+  });
+
+  const review = async () => {
+    if (!valid || working) return;
+    setWorking(true);
+    setError('');
+    try {
+      const saved = await saveShippingPlanDraft(payload());
+      setServerCalc(saved.calculation);
+      setPhase('review');
+      studio?.setValue('p5', '');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '제작·배송 정보를 저장하지 못했습니다.');
+    } finally { setWorking(false); }
+  };
+
   const commit = async () => {
     if (!valid || !studio || working) return;
     setWorking(true);
     setError('');
     try {
+      const confirmed = await confirmShippingPlan();
+      setServerCalc(confirmed.calculation);
       const newValues = {
         ...studio.values, shippingStartDate: startDate,
         shippingDailyCapacity: String(capacity), shippingBufferDays: String(bufferDays),
         shippingPackingDays: String(packingDays), shippingSampleCount: String(samples),
         shippingDefectCount: String(defects), productionMethod: method,
         productionCapacity: String(capacity),
-        productionSchedule: '제작 ' + quantity + '개, 작업 ' + days + '일, 여유 ' + bufferDays + '일',
-        fulfillmentSchedule: showDate(endDate) + ' 제작 완료, ' + showDate(shipDate) + ' 출고',
-        initialInventory: String(available),
-        shippingPolicy: '건당 배송비 ' + countText(shippingCost) + '원',
-        shippingEstimatedDate: shipDate, p5: '완료',
+        productionSchedule: '제작 ' + confirmed.calculation.productionQuantity + '개, 작업 ' + confirmed.calculation.workingDays + '일, 여유 ' + bufferDays + '일',
+        fulfillmentSchedule: showDate(confirmed.calculation.productionEndDate) + ' 제작 완료, ' + showDate(confirmed.calculation.estimatedShippingDate) + ' 출고',
+        initialInventory: String(confirmed.calculation.availableQuantity),
+        shippingPolicy: '건당 배송비 ' + countText(confirmed.calculation.shippingCost) + '원',
+        shippingEstimatedDate: confirmed.calculation.estimatedShippingDate, p5: '완료',
       };
-      await saveAxDraft('shipping', projectValues(newValues));
+      // 전용 제작·배송 테이블 확정을 기준으로 삼고 공통 스냅샷은 화면 복원용으로 갱신합니다.
+      try {
+        await saveAxDraft('shipping', projectValues(newValues));
+      } catch {
+        setSavedNotice('제작·배송 전용 DB 확정은 완료됐지만 작업 화면 임시저장에 실패했습니다.');
+      }
       for (const key of ['productionCapacity', 'productionSchedule', 'fulfillmentSchedule',
         'initialInventory', 'shippingPolicy', 'shippingEstimatedDate']) {
         studio.setValue(key, String(newValues[key as keyof typeof newValues]));
@@ -227,19 +294,20 @@ export default function ShippingPage() {
                 </div>
                 {salesLoading && <p className="ax-ship-message">판매 계획을 불러오는 중...</p>}
                 {salesError && !hasSales && <p className="ax-ship-message">{salesError}</p>}
+                {savedNotice && <p className="ax-ship-warning" role="status">{savedNotice}</p>}
                 {reason && <p className="ax-ship-warning">{reason}</p>}
                 <footer className="ax-ship-actions">
                   <button type="button" className="ax-ship-plain" onClick={() => studio?.navigate('pricing')}>판매 계획 보기</button>
                   <div><span className={valid ? 'ax-ship-good' : 'ax-ship-message'}>{valid ? '8 / 8칸 입력 완료' : String(completedCount) + ' / 8칸 입력 · 확인 필요'}</span>
-                    <button type="button" className="ax-ship-primary" disabled={!valid || salesLoading}
-                      onClick={() => setPhase('review')}>일정 확인하기 →</button></div>
+                    <button type="button" className="ax-ship-primary" disabled={!valid || salesLoading || working}
+                      onClick={() => { void review(); }}>{working ? '저장 중...' : '일정 확인하기 →'}</button></div>
                 </footer>
               </>}
 
               {phase === 'review' && <>
                 <div className="ax-ship-review">
                   <h2>▣ 예상 출고 일정</h2>
-                  <div className="ax-ship-review-date"><strong>{showDate(shipDate)}</strong><span>출고 예정</span></div>
+                  <div className="ax-ship-review-date"><strong>{showDate(authoritativeShipDate)}</strong><span>출고 예정</span></div>
                   <div className="ax-ship-timeline-legend">
                     <span>작업 {days}일</span><span>여유 {bufferDays}일</span><span>출고 준비 {packingDays}일</span>
                   </div>
@@ -249,8 +317,8 @@ export default function ShippingPage() {
                   </div>
                   <div className="ax-ship-date-row">
                     <span>{showDate(startDate)}<small>제작 시작</small></span>
-                    <span>{showDate(endDate)}<small>제작 완료</small></span>
-                    <span>{showDate(shipDate)}<small>출고</small></span>
+                    <span>{showDate(authoritativeEndDate)}<small>제작 완료</small></span>
+                    <span>{showDate(authoritativeShipDate)}<small>출고</small></span>
                   </div>
                   <div className="ax-ship-review-grid">
                     <section><h3>♧ 제작</h3>{stat('제작 수량', countText(quantity) + '개')}{stat('하루 제작', countText(capacity) + '개')}</section>
@@ -273,7 +341,7 @@ export default function ShippingPage() {
                   <h2>제작·배송 계획을 확정했어요</h2>
                   <p>판매 계획과 제작·배송 계획을 모두 정했어요. 언제든 다시 열어 수정할 수 있어요.</p>
                   <div className="ax-ship-done-stats">
-                    <div><span>출고 예정</span><strong>{showDate(shipDate || String(values.shippingEstimatedDate ?? ''))}</strong></div>
+                    <div><span>출고 예정</span><strong>{showDate(authoritativeShipDate || String(values.shippingEstimatedDate ?? ''))}</strong></div>
                     <div><span>판매 가능</span><strong>{countText(available)}개</strong></div>
                     <div><span>건당 배송비</span><strong>{countText(shippingCost)}원</strong></div>
                   </div>
@@ -303,7 +371,7 @@ export default function ShippingPage() {
             <p>확정하면 이 일정과 수량으로 제작·배송을 준비해요. 나중에 수정하면 출고일이 달라질 수 있어요.</p>
             <div className="ax-ship-modal-stats">
               {stat('제작 시작', showDate(startDate))}
-              {stat('출고 예정', showDate(shipDate))}
+              {stat('출고 예정', showDate(authoritativeShipDate))}
               {stat('판매 가능 수량', countText(available) + '개')}
             </div>
             <div className="ax-ship-modal-actions">
