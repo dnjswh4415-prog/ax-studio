@@ -135,7 +135,7 @@ export default function SetupPage({ variant = 'setup' }: { variant?: string }) {
         constraints: constraints.trim(),
       });
       notice('준비 상태가 DB에 저장되었습니다.');
-      navigate('home', {
+      navigate('product', {
       status: selectedMaterials.length
         ? `준비 자료: ${selectedMaterials.join(', ')}`
         : '준비 자료 미입력',
@@ -294,7 +294,7 @@ export default function SetupPage({ variant = 'setup' }: { variant?: string }) {
             <div style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, paddingTop: 2 }}>
               <button
                 type="button"
-                onClick={() => navigate('channel_selected')}
+                onClick={() => navigate('channel')}
                 style={{ padding: '11px 18px', border: `1px solid ${palette.border}`, borderRadius: 10, background: palette.white, color: palette.ink, fontSize: 14, fontWeight: 700, cursor: 'pointer' }}
               >
                 ← 이전으로
