@@ -185,15 +185,19 @@ export default function StudioFlow({
     }
 
     // 목표 선택 화면에서만 서버에 저장한다. 저장 중 재클릭은 무시한다.
-    if (screen === 'goal' && (target === 'goal_selected' || target === 'brand_goal')) {
+    if ((screen === 'channel' && (target === 'channel_selected' || target === 'store_goal')) ||
+        (screen === 'goal' && (target === 'goal_selected' || target === 'brand_goal'))) {
       if (goalSelectionPending.current) return;
       goalSelectionPending.current = true;
       setBusy(true);
-      const goalType = target === 'goal_selected' ? 'ONLINE_FUNDING' : 'BRANDING';
-      void saveAxGoal(goalType)
+      const goalType = target === 'brand_goal' ? 'BRANDING' : 'ONLINE_FUNDING';
+      const salesChannel = target === 'store_goal' ? 'ONLINE_STORE' :
+        target === 'channel_selected' ? 'FUNDING' : undefined;
+      void saveAxGoal(goalType, salesChannel)
         .then(() => {
-          // 저장 성공 후 기존 화면 전환 로직과 동일하게 처리한다.
-          completeNavigation(target as StudioScreen, set);
+          // 판매 방법을 저장하고 바로 준비 정보 입력 단계로 진입한다.
+          completeNavigation(salesChannel ? 'setup' : target as StudioScreen,
+            { ...set, ...(salesChannel ? { salesChannel: salesChannel === 'FUNDING' ? '펀딩 판매' : '온라인 스토어', goal: '온라인 판매' } : {}) });
         })
         .catch((error: unknown) => {
           setNotice(error instanceof Error ? error.message : '목표를 저장하지 못했어요.');
@@ -344,10 +348,10 @@ export default function StudioFlow({
     setCoachProject(null);
     setShowBrandingDecision(false);
     setDraftStatus('idle');
-    setValues({ ...getDefaults('goal'), projectNameEdited: false });
-    setInternal('goal');
-    onScreenChange?.('goal');
-    window.history.pushState({}, '', '/goal');
+    setValues({ ...getDefaults('channel'), goal: '온라인 판매', projectNameEdited: false });
+    setInternal('channel');
+    onScreenChange?.('channel');
+    window.history.pushState({}, '', '/channel');
   };
 
   const continueProject = async (project: Pick<AxProjectSummary, 'id' | 'title' | 'lastScreen' | 'goalType'>, target?: string) => {
@@ -468,7 +472,7 @@ export default function StudioFlow({
       if (result?.nextScreen) navigate(result.nextScreen);
       else if (action === 'login' || action === 'signup') {
         setValues((v) => ({ ...v, password: '', passwordConfirmation: '' }));
-        navigate('goal');
+        navigate('home');
       } else if (action === 'resetPassword') navigate('reset_sent');
       else if (action === 'checkEmail') setNotice('이메일 확인이 완료되었어요.');
       else if (action === 'generateContent') navigate('sns_preview');
