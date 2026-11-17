@@ -15,8 +15,6 @@ const rows: Array<{ step: WorkflowStep; number: string; name: string; descriptio
   { step: 'pricing', number: '03', name: '판매 계획', description: '원가·제작비·예상 수익 계산', route: 'pricing' },
   { step: 'shipping', number: '04', name: '제작·배송', description: '제작 가능 수량·출고 일정 정리', route: 'shipping' },
   { step: 'sns_channel', number: '05', name: '홍보 및 SNS', description: '확정된 판매가·배송 일정에 맞춘 SNS 홍보 준비', route: 'sns_channel' },
-  { step: 'story', number: '06', name: '소개 페이지', description: '상품 소개·사진·상품 구성', route: 'story' },
-  { step: 'document', number: '07', name: '점검·공개', description: '누락 항목 확인·외부 등록 준비', route: 'document' },
 ];
 
 /** Figma의 원래 카드 크기와 클래스는 보존하고 상태만 표시한다. */
