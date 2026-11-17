@@ -22,6 +22,11 @@ spring:
         format_sql: true
     show-sql: true
 
+  servlet:
+    multipart:
+      max-file-size: 2GB
+      max-request-size: 2050MB
+
   sql:
     init:
       mode: always
@@ -96,5 +101,3 @@ youtube:
     redirect-uri: ${YOUTUBE_REDIRECT_URI:http://localhost:8080/api/ax/youtube/callback}
   token-encryption-key: ${YOUTUBE_TOKEN_ENCRYPTION_KEY:}
 
-spring.servlet.multipart.max-file-size: 2GB
-spring.servlet.multipart.max-request-size: 2050MB
