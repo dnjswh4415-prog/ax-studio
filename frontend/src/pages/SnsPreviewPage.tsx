@@ -1,4 +1,7 @@
-import type { ReactNode } from 'react';
+import { useContext, useState } from 'react';
+import { StudioContext } from '../interaction';
+import { saveAxDraft } from '../draftApi';
+import { projectValues } from '../fields';
 import { DesignNode, DesignLink, DesignText, DesignButton } from '../interaction';
 import { ActionButton } from '../components/ActionButton';
 import { WorkspaceSidebar } from '../components/WorkspaceSidebar';
@@ -19,6 +22,25 @@ export type SnsPreviewPageState = 'sns_preview';
 /** One page; exported design snapshots are represented as view states. */
 export default function SnsPreviewPage({ variant = 'sns_preview' }: { variant?: string }) {
   const props = views[variant] || views['sns_preview'];
+  const studio = useContext(StudioContext);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const finish = async () => {
+    if (!studio || saving) return;
+    setSaving(true);
+    setSaveError('');
+    try {
+      const values = projectValues({ ...studio.values, p3: '완료' });
+      await saveAxDraft('sns_preview', values);
+      studio.setValue('p3', '완료');
+      studio.notice('홍보 콘텐츠를 저장했어요. 5단계 판매 준비를 완료했습니다.');
+      studio.navigate('home');
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : '콘텐츠를 저장하지 못했습니다.');
+    } finally {
+      setSaving(false);
+    }
+  };
   return (
     <DesignNode
       className="ax-c617493620"
@@ -45,7 +67,7 @@ export default function SnsPreviewPage({ variant = 'sns_preview' }: { variant?: 
             </DesignNode>
             <DesignText className="ax-cf74870e13">{'홍보 콘텐츠가 완성됐어요'}</DesignText>
             <DesignText className="ax-eff1dff260">
-              {'선택한 채널과 형식에 맞는 결과를 확인한 뒤 소개 페이지로 이어가세요.'}
+              {'선택한 채널과 형식에 맞는 콘텐츠를 확인하고 저장하면 5단계가 완료됩니다.'}
             </DesignText>
             <DesignNode className="ax-41dd1cdde0" data-name="선택한 채널과 형식">
               <DesignText className="ax-5d67d2dfae">{'인스타그램'}</DesignText>
@@ -114,10 +136,11 @@ export default function SnsPreviewPage({ variant = 'sns_preview' }: { variant?: 
                 className="ax-4e1fc571e4"
                 data-name="AX/Primary"
                 labelClassName="ax-43043753ae"
-                label="홍보 콘텐츠 확정 · 소개 페이지 →"
-                interaction={{ type: 'next' }}
+                label={saving ? '저장 중...' : '홍보 콘텐츠 확정 · 프로젝트 홈 →'}
+                onClick={() => { void finish(); }}
               />
             </DesignNode>
+            {saveError && <p role="alert" style={{ color: '#c65e4e', fontSize: 12 }}>{saveError}</p>}
             <TaskGuidance variant="sns_preview" />
           </DesignNode>
         </DesignNode>

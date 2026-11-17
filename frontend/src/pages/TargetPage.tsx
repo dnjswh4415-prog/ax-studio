@@ -132,8 +132,24 @@ export default function TargetPage({ variant = 'target' }: { variant?: string })
                   <p>AI 제안이나 직접 작성한 문장을 수정할 수 있어요. 세 항목을 모두 작성한 뒤 확정해주세요.</p>
                   <FormField appearance="standard3" field="타깃 고객" value="" />
                   <FormField appearance="standard3" field="사용 상황" value="" />
-                  <FormField appearance="withHint" field="차별점 · 3/3" value=""
-                    hint="고객과 사용 순간에 실제로 연결되는 특징을 적어주세요." />
+                  <label className="ax-target-difference" htmlFor="ax-target-differentiation">
+                    <span className="ax-target-difference-head">
+                      <strong>상품 차별점</strong>
+                      <small>{differentiation.length} / 500자</small>
+                    </span>
+                    <textarea
+                      id="ax-target-differentiation"
+                      aria-label="상품 차별점"
+                      value={differentiation}
+                      maxLength={500}
+                      rows={4}
+                      onChange={(event) => studio?.setValue('differentiation', event.target.value)}
+                      placeholder="다른 상품과 무엇이 다른가요? 소재, 제작 방식, 사용 경험, 디자인 특징 등을 자유롭게 설명해주세요."
+                    />
+                    <span className="ax-target-difference-help">
+                      한 문장이나 여러 문장으로 작성할 수 있어요. AI는 이 설명을 상품 정보와 함께 분석합니다.
+                    </span>
+                  </label>
                   <div className="ax-target-actions">
                     <button type="button" className="ax-target-btn" onClick={() => studio?.navigate('target_applied')}>
                       AI 추천 다시 보기

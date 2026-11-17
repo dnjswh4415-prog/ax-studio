@@ -138,7 +138,7 @@ export default function ShippingPage() {
   const changeQty = (key: QtyKey, value: string) => set(key, value.replace(/\D/g, '').slice(0, 7));
   const qtyInput = (key: QtyKey, unit: string) => (
     <div className="ax-ship-input-wrap">
-      <input inputMode="numeric" type="text" placeholder="0" value={String(values[key] ?? '')}
+      <input inputMode="numeric" type="text" placeholder="0" value={String(values[key] ?? '').replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
         onChange={event => changeQty(key, event.target.value)} />
       <div className="ax-ship-stepper">
         <button type="button" onClick={() => changeQty(key, String(Math.max(0, amount(values[key]) - 1)))} aria-label="1 감소">−</button>
