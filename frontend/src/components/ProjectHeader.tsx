@@ -363,14 +363,14 @@ const appearances: Record<string, InternalViewProps> = {
     name9: '프로젝트 아이콘',
 
     content2: '문서 내보내기 진행 중',
-    content3: '6 / 5단계 완료',
+    content3: '5 / 5단계 완료',
   },
   check: {
     ...baseAppearance,
     name9: '프로젝트 아이콘',
 
     content2: '운영·후속 작업 진행 중',
-    content3: '7 / 5단계 완료',
+    content3: '5 / 5단계 완료',
   },
   sns_channel_variant: {
     ...baseAppearance,
@@ -528,7 +528,7 @@ export function ProjectHeader({ variant = 'default' }: ProjectHeaderProps) {
                   </DesignNode>
                 </DesignNode>
               ) : null}
-              {props.showcontent9 ? (
+              {false && props.showcontent9 ? (
                 <DesignNode className={props.className36} data-name="List Item">
                   <DesignNode className={props.className37} data-name="Container">
                     <DesignText className={props.className38}>{'소개 페이지'}</DesignText>
@@ -651,7 +651,7 @@ export function ProjectHeader({ variant = 'default' }: ProjectHeaderProps) {
                 </DesignNode>
               </DesignNode>
             ) : null}
-            {props.showcontent26 ? (
+            {false && props.showcontent26 ? (
               <DesignNode className="ax-4d0bbe70cd" data-name="List Item">
                 <DesignNode className="ax-4d0bbe70cd" data-name="Container">
                   <DesignText className="ax-32bc1f9731">{'소개 페이지'}</DesignText>
@@ -661,7 +661,7 @@ export function ProjectHeader({ variant = 'default' }: ProjectHeaderProps) {
                 </DesignNode>
               </DesignNode>
             ) : null}
-            {props.showcontent27 ? (
+            {false && props.showcontent27 ? (
               <DesignNode className="ax-4d0bbe70cd" data-name="List Item">
                 <DesignNode className="ax-4d0bbe70cd" data-name="Container">
                   <DesignText className="ax-32bc1f9731">{'문서 내보내기'}</DesignText>
