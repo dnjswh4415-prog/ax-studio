@@ -25,3 +25,12 @@
 .ax-entry-root .ax-target-error { background:#fff0ec; padding:12px 15px; border:1px solid #edcfc2; color:#9a3b29; border-radius:9px; font-size:13px; }
 .ax-entry-root .ax-target-edit { display:flex; flex-direction:column; gap:10px; }
 .ax-entry-root .ax-target-edit .ax-target-actions { margin-top:16px; }
+
+/* 상품 차별점은 개수 제한이 아닌 500자 자유 서술형 */
+.ax-entry-root .ax-target-difference{display:flex;flex-direction:column;gap:8px;font-family:'Noto Sans KR',sans-serif}
+.ax-entry-root .ax-target-difference-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ax-entry-root .ax-target-difference-head strong{font-size:13px;font-weight:650;color:#302d2a}
+.ax-entry-root .ax-target-difference-head small{font-size:11px;color:#756e68}
+.ax-entry-root .ax-target-difference textarea{box-sizing:border-box;resize:vertical;min-height:110px;width:100%;padding:12px 14px;border:1px solid #e8e1db;border-radius:9px;font:13px/1.7 'Noto Sans KR',sans-serif;color:#302d2a;background:#fff}
+.ax-entry-root .ax-target-difference textarea:focus-visible{outline:2px solid #a6533b;outline-offset:1px}
+.ax-entry-root .ax-target-difference-help{font-size:11px;line-height:1.5;color:#756e68}
