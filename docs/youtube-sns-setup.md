@@ -23,7 +23,9 @@ APP_FRONTEND_ORIGIN=http://127.0.0.1:5173
 
 AES-256 키를 PowerShell에서 생성하는 명령:
 - $bytes = New-Object byte[] 32
-- [System.Security.Cryptography.RandomNumberGenerator]::Fill($bytes)
+- $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+- $rng.GetBytes($bytes)
+- $rng.Dispose()
 - [Convert]::ToBase64String($bytes)
 
 참고: 암호화 키를 변경하면 기존에 DB에 암호화한 YouTube refresh token을 읽을 수 없으니 변경하지 마세요.
