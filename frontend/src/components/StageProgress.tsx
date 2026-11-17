@@ -31,10 +31,10 @@ export function GlobalStageBar() {
     ? pending
     : ctx.screen === 'pricing' && status.pricing !== 'pending'
       ? (pending || 'shipping')
-      : current || 'document';
+      : current || pending || 'sns_channel';
 
   return (
-    <DesignNode className="ax-global-stage-bar" data-name="AX 통합 7단계 진행바">
+    <DesignNode className="ax-global-stage-bar" data-name="AX 통합 5단계 진행바">
       {stages.map((step, index) => {
         const info = workflowSteps[step];
         const completed = status[step] !== 'pending';
