@@ -183,7 +183,16 @@ export default function HomePage({ variant: _variant = 'home' }: { variant?: str
                     {filtered.map((project, index) => {
                       const step = stageFor(project.lastScreen);
                       return <button type="button" key={project.id} className="ax-home-project-card" onClick={() => open(project)}>
-                        <div className="ax-home-project-title"><span className={`ax-home-project-icon icon-${index % 4}`}>{initials(project.title)}</span><span><strong>{project.title || '새 프로젝트'}</strong><small className={complete(project) ? 'done' : ''}>{complete(project) ? '준비 완료' : `${stageNames[Math.max(0, step - 1)] || '시작 전'} 진행 중`}</small></span></div>
+                        <div className="ax-home-project-title">
+                          <span className={`ax-home-project-icon icon-${index % 4}`}>{initials(project.title)}</span>
+                          <span>
+                            <strong title={project.title || '새 프로젝트'}>{project.title || '새 프로젝트'}</strong>
+                            <small className={complete(project) ? 'done' : ''}
+                              title={complete(project) ? '준비 완료' : `${stageNames[Math.max(0, step - 1)] || '시작 전'} 진행 중`}>
+                              {complete(project) ? '준비 완료' : `${stageNames[Math.max(0, step - 1)] || '시작 전'} 진행 중`}
+                            </small>
+                          </span>
+                        </div>
                         <div className="ax-home-project-progress" aria-label={`현재 ${step}단계`}>{Array.from({ length: TOTAL_STAGES }, (_, i) => <span key={i} className={i < step ? (complete(project) ? 'done' : 'filled') : ''} />)}</div>
                         <div className="ax-home-project-meta"><span>{complete(project) ? '프로젝트 완료' : `${step} / ${TOTAL_STAGES}단계 진행`}</span><small title={dateLabel(project.updatedAt)} aria-label={dateLabel(project.updatedAt)}>{projectDateLabel(project.updatedAt)}</small></div>
                       </button>;
