@@ -10,7 +10,6 @@ const recommendations: Record<string, string> = {
   goal: '온라인 판매',
   channel: '펀딩 판매',
   sns_channel: '유튜브',
-  sns_youtube: '유튜브 영상 구성안',
   sns_format: '카드뉴스',
   sns_settings: '5장 · 저장 유도',
 };
