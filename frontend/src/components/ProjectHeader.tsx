@@ -166,7 +166,7 @@ const baseAppearance = {
   className33: 'ax-3ff0237196',
   className34: 'ax-e92a908cbc',
   className35: 'ax-bcec54e401',
-  showcontent9: true,
+  showcontent9: false,
   className36: 'ax-916b01efde',
   className37: 'ax-1261b0fcf7',
   className38: 'ax-3ff0237196',
@@ -227,7 +227,7 @@ const baseAppearance = {
   showcontent31: true,
   content2: '홍보 및 SNS 진행 중',
   showcontent32: true,
-  content3: '0 / 7단계 완료',
+  content3: '0 / 5단계 완료',
   showcontent33: false,
   showcontent34: true,
   showcontent35: true,
@@ -260,27 +260,27 @@ const appearances: Record<string, InternalViewProps> = {
     name9: '프로젝트 아이콘',
 
     content2: '브랜딩 진행 중',
-    content3: '1 / 7단계 완료',
+    content3: '1 / 5단계 완료',
   },
   sns_channel: {
     ...baseAppearance,
     name9: '프로젝트 아이콘',
 
-    content3: '2 / 7단계 완료',
+    content3: '2 / 5단계 완료',
   },
   sns_format: {
     ...baseAppearance,
     className: 'ax-561c6a2714',
     name9: '프로젝트 아이콘',
 
-    content3: '2 / 7단계 완료',
+    content3: '2 / 5단계 완료',
   },
   sns_preview: {
     ...baseAppearance,
     showcontent: false,
     name9: '프로젝트 아이콘',
 
-    content3: '2 / 7단계 완료',
+    content3: '2 / 5단계 완료',
   },
   sns_format_variant_a: {
     ...baseAppearance,
@@ -335,42 +335,42 @@ const appearances: Record<string, InternalViewProps> = {
     className48: 'ax-a949e41c85',
     name9: '프로젝트 아이콘',
 
-    content3: '2 / 7단계 완료',
+    content3: '2 / 5단계 완료',
   },
   pricing: {
     ...baseAppearance,
     name9: '프로젝트 아이콘',
 
     content2: '판매 계획 진행 중',
-    content3: '3 / 7단계 완료',
+    content3: '3 / 5단계 완료',
   },
   shipping: {
     ...baseAppearance,
     name9: '프로젝트 아이콘',
 
     content2: '제작·배송 진행 중',
-    content3: '4 / 7단계 완료',
+    content3: '4 / 5단계 완료',
   },
   story: {
     ...baseAppearance,
     name9: '프로젝트 아이콘',
 
     content2: '소개 페이지 진행 중',
-    content3: '5 / 7단계 완료',
+    content3: '5 / 5단계 완료',
   },
   document: {
     ...baseAppearance,
     name9: '프로젝트 아이콘',
 
     content2: '문서 내보내기 진행 중',
-    content3: '6 / 7단계 완료',
+    content3: '6 / 5단계 완료',
   },
   check: {
     ...baseAppearance,
     name9: '프로젝트 아이콘',
 
     content2: '운영·후속 작업 진행 중',
-    content3: '7 / 7단계 완료',
+    content3: '7 / 5단계 완료',
   },
   sns_channel_variant: {
     ...baseAppearance,
@@ -430,8 +430,8 @@ const appearances: Record<string, InternalViewProps> = {
     showcontent23: true,
     showcontent24: true,
     showcontent25: true,
-    showcontent26: true,
-    showcontent27: true,
+    showcontent26: false,
+    showcontent27: false,
     showcontent28: false,
     showcontent29: false,
     className53: 'ax-8eb2538a47',
@@ -538,7 +538,7 @@ export function ProjectHeader({ variant = 'default' }: ProjectHeaderProps) {
                   </DesignNode>
                 </DesignNode>
               ) : null}
-              <DesignNode className={props.className41} data-name={props.name4}>
+              {false && <DesignNode className={props.className41} data-name={props.name4}>
                 
                 {props.showcontent11 ? (
                   <DesignNode className={props.className42} data-name="Container">
@@ -550,7 +550,7 @@ export function ProjectHeader({ variant = 'default' }: ProjectHeaderProps) {
                     <DesignText className={props.className45}>{'7.'}</DesignText>
                   </DesignNode>
                 ) : null}
-              </DesignNode>
+              </DesignNode>}
             </DesignNode>
           </DesignNode>
           <DesignNode className={props.className46} data-name={props.name5}>
@@ -561,7 +561,7 @@ export function ProjectHeader({ variant = 'default' }: ProjectHeaderProps) {
                 </DesignNode>
                 <DesignText className="ax-973a6d475b">
                   <span className="ax-0b07d1af2b">{String(completedSteps) + ' '}</span>
-                  <span className="ax-6b8d44b51e">{'/ 7단계 완료'}</span>
+                  <span className="ax-6b8d44b51e">{'/ 5단계 완료'}</span>
                 </DesignText>
               </DesignNode>
             ) : null}
@@ -684,12 +684,12 @@ export function ProjectHeader({ variant = 'default' }: ProjectHeaderProps) {
               <DesignText className="ax-c669a19535">{props.content2}</DesignText>
             ) : null}
             {props.showcontent32 ? (
-              <DesignText className="ax-6316b2c488">{`${completedSteps} / 7단계 완료`}</DesignText>
+              <DesignText className="ax-6316b2c488">{`${completedSteps} / 5단계 완료`}</DesignText>
             ) : null}
           </DesignNode>
           {props.showcontent33 ? <DesignText className="ax-a949e41c85">{'공유'}</DesignText> : null}
           {props.showcontent34 ? (
-            <DesignNode className="ax-faf02ddf58" data-name="7단계 진행률">
+            <DesignNode className="ax-faf02ddf58" data-name="5단계 진행률">
               {props.showcontent35 ? (
                 <DesignNode className="ax-75cd6dfce3" data-name="완료 비율" />
               ) : null}
