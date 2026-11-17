@@ -57,6 +57,12 @@ const appearances: Record<string, InternalViewProps> = {
     className4: 'ax-26a449c16c',
     content2: '상품기획 · 1/3 상품 정보 → 2/3 타깃·사용 상황 → 3/3 차별점',
     showcontent: true,
+    content3: 'AI 제안 확인',
+    name: "action|{'to':'target'}",
+    nameInteraction: { type: 'navigate', screen: 'target' },
+    content4: '저장',
+    name2: "action|{'to':'save'}",
+    name2Interaction: { type: 'save' },
   },
   target: {
     ...baseAppearance,
