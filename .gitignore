@@ -15,6 +15,7 @@ target/
 
 # 예제 파일은 GitHub에 올릴 수 있음
 !.env.example
+!.env.sample
 
 
 ### STS ###
