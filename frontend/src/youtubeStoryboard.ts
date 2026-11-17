@@ -13,7 +13,7 @@ export function makeStoryScenes(product: string, brand: string, topic: string, g
     { title:'오프닝',time:t[0],direction: topic + '을 보여주는 첫 장면. 한 문장 자막으로 관심 끌기' },
     { title:'브랜드 이야기',time:t[1],direction: brand + ' 브랜드를 시작한 이유와 제작자의 이야기' },
     { title:'제품 소개',time:t[2],direction: product + '의 특징, 소재, 실제 모습을 가까이 보여주기' },
-    { title:'사용 장면',time:t[3],direction: 고객이 ' + product + '을 사용하는 모습과 차별점 보여주기' },
+    { title:'사용 장면',time:t[3],direction: '고객이 ' + product + '을 사용하는 모습과 차별점 보여주기' },
     { title:'마무리',time:t[4],direction: goal + '을 자연스럽게 안내하고 브랜드 이름 남기기' },
   ];
 }
