@@ -39,11 +39,26 @@ function dateLabel(date: string | null): string {
   return `마지막 수정 · ${new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric' }).format(parsed)}`;
 }
 
-/** Keep the lower-right project date short enough to fit even in narrow cards. */
+/** Compact recency text as in the project-card design; exact date remains in the tooltip. */
 function projectDateLabel(date: string | null): string {
-  if (!date) return '날짜 없음';
+  if (!date) return '기록 없음';
   const parsed = new Date(date);
-  if (Number.isNaN(parsed.getTime())) return '날짜 없음';
+  if (Number.isNaN(parsed.getTime())) return '기록 없음';
+
+  const now = new Date();
+  const elapsed = Math.max(0, now.getTime() - parsed.getTime());
+  const calendarDayDiff = Math.round((
+    new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() -
+    new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate()).getTime()
+  ) / 86_400_000);
+
+  if (elapsed < 60_000) return '방금 전';
+  if (calendarDayDiff === 0 && elapsed < 3_600_000) return Math.floor(elapsed / 60_000) + '분 전';
+  if (calendarDayDiff === 0) return Math.floor(elapsed / 3_600_000) + '시간 전';
+  if (calendarDayDiff === 1) return '어제';
+  if (calendarDayDiff < 7) return calendarDayDiff + '일 전';
+  if (calendarDayDiff < 14) return '지난주';
+  if (calendarDayDiff < 30) return Math.floor(calendarDayDiff / 7) + '주 전';
   return [parsed.getFullYear(), String(parsed.getMonth() + 1).padStart(2, '0'),
     String(parsed.getDate()).padStart(2, '0')].join('.');
 }
