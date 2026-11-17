@@ -39,6 +39,30 @@ function dateLabel(date: string | null): string {
   return `마지막 수정 · ${new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric' }).format(parsed)}`;
 }
 
+/** Compact recency text as in the project-card design; exact date remains in the tooltip. */
+function projectDateLabel(date: string | null): string {
+  if (!date) return '기록 없음';
+  const parsed = new Date(date);
+  if (Number.isNaN(parsed.getTime())) return '기록 없음';
+
+  const now = new Date();
+  const elapsed = Math.max(0, now.getTime() - parsed.getTime());
+  const calendarDayDiff = Math.round((
+    new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() -
+    new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate()).getTime()
+  ) / 86_400_000);
+
+  if (elapsed < 60_000) return '방금 전';
+  if (calendarDayDiff === 0 && elapsed < 3_600_000) return Math.floor(elapsed / 60_000) + '분 전';
+  if (calendarDayDiff === 0) return Math.floor(elapsed / 3_600_000) + '시간 전';
+  if (calendarDayDiff === 1) return '어제';
+  if (calendarDayDiff < 7) return calendarDayDiff + '일 전';
+  if (calendarDayDiff < 14) return '지난주';
+  if (calendarDayDiff < 30) return Math.floor(calendarDayDiff / 7) + '주 전';
+  return [parsed.getFullYear(), String(parsed.getMonth() + 1).padStart(2, '0'),
+    String(parsed.getDate()).padStart(2, '0')].join('.');
+}
+
 function initials(title: string): string {
   return title.replace(/[^\p{L}\p{N}]/gu, '').slice(0, 2) || 'AX';
 }
@@ -137,11 +161,6 @@ export default function HomePage({ variant: _variant = 'home' }: { variant?: str
             ) : hasProjects ? (
               <>
                 <div className="ax-home-two-columns">
-                  <section className="ax-home-coach-card">
-                    <div className="ax-home-coach-head"><span className="ax-home-coach-dot"/> <span><strong>AX 코치</strong><small>다음 할 일 추천</small></span></div>
-                    <p>판매 준비를 어디서 이어갈지 고민된다면, 진행 중인 프로젝트를 다시 확인해 보세요.</p>
-                    <div className="ax-home-chips"><button type="button" onClick={() => current && open(current,'pricing')}>판매 가격 확인</button><button type="button" onClick={() => current && open(current,'sns_channel')}>SNS 홍보 준비</button></div>
-                  </section>
                   <section className="ax-home-recent-card">
                     <div className="ax-home-section-heading"><strong>최근 작업</strong><button type="button" onClick={() => current && open(current,'plan')}>작업 목록 보기 →</button></div>
                     <div className="ax-home-recent-grid">
@@ -164,9 +183,18 @@ export default function HomePage({ variant: _variant = 'home' }: { variant?: str
                     {filtered.map((project, index) => {
                       const step = stageFor(project.lastScreen);
                       return <button type="button" key={project.id} className="ax-home-project-card" onClick={() => open(project)}>
-                        <div className="ax-home-project-title"><span className={`ax-home-project-icon icon-${index % 4}`}>{initials(project.title)}</span><span><strong>{project.title || '새 프로젝트'}</strong><small className={complete(project) ? 'done' : ''}>{complete(project) ? '준비 완료' : `${stageNames[Math.max(0, step - 1)] || '시작 전'} 진행 중`}</small></span></div>
+                        <div className="ax-home-project-title">
+                          <span className={`ax-home-project-icon icon-${index % 4}`}>{initials(project.title)}</span>
+                          <span>
+                            <strong title={project.title || '새 프로젝트'}>{project.title || '새 프로젝트'}</strong>
+                            <small className={complete(project) ? 'done' : ''}
+                              title={complete(project) ? '준비 완료' : `${stageNames[Math.max(0, step - 1)] || '시작 전'} 진행 중`}>
+                              {complete(project) ? '준비 완료' : `${stageNames[Math.max(0, step - 1)] || '시작 전'} 진행 중`}
+                            </small>
+                          </span>
+                        </div>
                         <div className="ax-home-project-progress" aria-label={`현재 ${step}단계`}>{Array.from({ length: TOTAL_STAGES }, (_, i) => <span key={i} className={i < step ? (complete(project) ? 'done' : 'filled') : ''} />)}</div>
-                        <div className="ax-home-project-meta"><span>{complete(project) ? '프로젝트 완료' : `${step} / ${TOTAL_STAGES}단계 진행`}</span><small>{dateLabel(project.updatedAt)}</small></div>
+                        <div className="ax-home-project-meta"><span>{complete(project) ? '프로젝트 완료' : `${step} / ${TOTAL_STAGES}단계 진행`}</span><small title={dateLabel(project.updatedAt)} aria-label={dateLabel(project.updatedAt)}>{projectDateLabel(project.updatedAt)}</small></div>
                       </button>;
                     })}
                     <button type="button" className="ax-home-project-add" onClick={start}><span>+</span>새 프로젝트 만들기</button>
@@ -178,7 +206,6 @@ export default function HomePage({ variant: _variant = 'home' }: { variant?: str
               <div className="ax-home-first-grid">
                 <section className="ax-home-first-card"><span className="ax-home-first-plus">+</span><h2>어떤 작품을 팔아 볼까요?</h2><p>작품 이름과 사진 한 장으로 시작할 수 있어요. 나머지는 하나씩 같이 채워요.</p><div className="ax-home-chips">{['향수','도자기','일러스트 굿즈','가죽 소품','직접 입력'].map(item => <button type="button" key={item} onClick={start}>{item}</button>)}</div><button type="button" className="ax-home-start-button" onClick={start}>시작하기 →</button></section>
                 <div className="ax-home-first-side">
-                  <section className="ax-home-coach-card"><div className="ax-home-coach-head"><span className="ax-home-coach-dot"/><strong>AX 코치</strong></div><p>무엇부터 할지 모르겠다면 저에게 물어보세요. 지금 상황을 듣고 첫 단계를 골라 드려요.</p><div className="ax-home-chips"><button type="button" onClick={start}>처음인데 뭐부터 해요?</button><button type="button" onClick={start}>준비물이 있나요?</button></div></section>
                   <button type="button" className="ax-home-example-card" onClick={() => setExampleOpen(true)}><span className="ax-home-example-picture" /><span><small>예시</small><strong>첫 프로젝트 예시</strong><small>판매 준비가 어떻게 진행되는지 살펴보세요.</small><b>둘러보기 →</b></span></button>
                 </div>
               </div>

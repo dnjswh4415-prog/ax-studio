@@ -92,3 +92,42 @@ CREATE TABLE IF NOT EXISTS ax_sales_plans (
   PRIMARY KEY (ax_project_id),
   CONSTRAINT fk_ax_sales_plans_project FOREIGN KEY (ax_project_id) REFERENCES ax_projects (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- AX Studio 5단계 유튜브 OAuth 연결 및 게시 기록
+-- Google refresh token은 AES-GCM 암호문만 저장합니다.
+CREATE TABLE IF NOT EXISTS ax_youtube_oauth_states (
+  state_hash CHAR(64) NOT NULL PRIMARY KEY,
+  ax_project_id BIGINT NOT NULL,
+  user_id BIGINT NOT NULL,
+  expires_at DATETIME(6) NOT NULL,
+  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  INDEX idx_ax_youtube_oauth_expires (expires_at),
+  CONSTRAINT fk_ax_youtube_oauth_project FOREIGN KEY (ax_project_id) REFERENCES ax_projects(id),
+  CONSTRAINT fk_ax_youtube_oauth_user FOREIGN KEY (user_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS ax_youtube_connections (
+  ax_project_id BIGINT NOT NULL PRIMARY KEY,
+  user_id BIGINT NOT NULL,
+  channel_id VARCHAR(100) NOT NULL,
+  channel_title VARCHAR(200) NOT NULL,
+  channel_handle VARCHAR(200) NULL,
+  refresh_token_encrypted TEXT NOT NULL,
+  connected_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  CONSTRAINT fk_ax_youtube_connection_project FOREIGN KEY (ax_project_id) REFERENCES ax_projects(id),
+  CONSTRAINT fk_ax_youtube_connection_user FOREIGN KEY (user_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS ax_youtube_uploads (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  ax_project_id BIGINT NOT NULL,
+  user_id BIGINT NOT NULL,
+  youtube_video_id VARCHAR(100) NOT NULL UNIQUE,
+  title VARCHAR(200) NOT NULL,
+  privacy_status VARCHAR(20) NOT NULL,
+  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  INDEX idx_ax_youtube_uploads_project (ax_project_id),
+  CONSTRAINT fk_ax_youtube_upload_project FOREIGN KEY (ax_project_id) REFERENCES ax_projects(id),
+  CONSTRAINT fk_ax_youtube_upload_user FOREIGN KEY (user_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

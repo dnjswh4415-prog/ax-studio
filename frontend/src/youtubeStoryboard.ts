@@ -1,0 +1,64 @@
+export type YouTubeScene = { title: string; time: string; direction: string };
+export type VideoFrame = { url: string; file: File; seconds: number };
+
+export function makeStoryScenes(product: string, brand: string, topic: string, goal: string,
+                               duration: string): YouTubeScene[] {
+  const times: Record<string, string[]> = {
+    '1분 이내': ['0:00–0:06','0:06–0:15','0:15–0:29','0:29–0:40','0:40–0:45'],
+    '1~3분': ['0:00–0:15','0:15–0:45','0:45–1:20','1:20–1:45','1:45–2:00'],
+    '3~5분': ['0:00–0:30','0:30–1:30','1:30–2:40','2:40–3:30','3:30–4:00'],
+  };
+  const t = times[duration] || ['시작','초반','중반','후반','마무리'];
+  return [
+    { title:'오프닝',time:t[0],direction: topic + '을 보여주는 첫 장면. 한 문장 자막으로 관심 끌기' },
+    { title:'브랜드 이야기',time:t[1],direction: brand + ' 브랜드를 시작한 이유와 제작자의 이야기' },
+    { title:'제품 소개',time:t[2],direction: product + '의 특징, 소재, 실제 모습을 가까이 보여주기' },
+    { title:'사용 장면',time:t[3],direction: '고객이 ' + product + '을 사용하는 모습과 차별점 보여주기' },
+    { title:'마무리',time:t[4],direction: goal + '을 자연스럽게 안내하고 브랜드 이름 남기기' },
+  ];
+}
+
+export function showVideoTime(seconds: number): string {
+  return Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2,'0');
+}
+
+/** 영상 로컬 파일의 3개 시점에서 JPEG 프레임 추출. AI 이미지 분석이라고 표시하지 않습니다. */
+export async function extractFrames(file: File): Promise<VideoFrame[]> {
+  const local = URL.createObjectURL(file);
+  const video = document.createElement('video');
+  video.src = local;
+  video.preload = 'auto';
+  video.muted = true;
+  const output: VideoFrame[] = [];
+  try {
+    await new Promise<void>((resolve,reject) => {
+      video.onloadedmetadata = () => resolve();
+      video.onerror = () => reject(new Error('지원하지 않는 동영상 코덱입니다.'));
+    });
+    if (!Number.isFinite(video.duration) || video.duration <= 0) return [];
+    for (const fraction of [.15,.45,.75]) {
+      const seconds = Math.min(video.duration * fraction,video.duration - .01);
+      await new Promise<void>((resolve,reject) => {
+        video.onseeked = () => resolve();
+        video.onerror = () => reject(new Error('영상 장면을 읽을 수 없습니다.'));
+        video.currentTime = seconds;
+      });
+      const canvas = document.createElement('canvas');
+      const scale = Math.min(1,640 / Math.max(1,video.videoWidth));
+      canvas.width = Math.max(1,Math.floor(video.videoWidth * scale));
+      canvas.height = Math.max(1,Math.floor(video.videoHeight * scale));
+      canvas.getContext('2d')?.drawImage(video,0,0,canvas.width,canvas.height);
+      const blob = await new Promise<Blob|null>(resolve => canvas.toBlob(resolve,'image/jpeg',.85));
+      if (blob) output.push({
+        seconds, url: URL.createObjectURL(blob),
+        file: new File([blob],'youtube-scene-' + (output.length+1) + '.jpg',{type:'image/jpeg'}),
+      });
+    }
+    return output;
+  } catch (e) {
+    output.forEach(x => URL.revokeObjectURL(x.url));
+    throw e;
+  } finally {
+    video.pause(); video.src = ''; URL.revokeObjectURL(local);
+  }
+}

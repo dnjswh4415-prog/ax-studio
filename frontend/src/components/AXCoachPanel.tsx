@@ -9,7 +9,7 @@ import './ax-coach.css';
 const recommendations: Record<string, string> = {
   goal: '온라인 판매',
   channel: '펀딩 판매',
-  sns_channel: '인스타그램',
+  sns_channel: '유튜브',
   sns_format: '카드뉴스',
   sns_settings: '5장 · 저장 유도',
 };
@@ -17,11 +17,9 @@ const recommendations: Record<string, string> = {
 const stageQuestions: Record<WorkflowStep, string> = {
   product: '상품 설명과 타깃 고객에서 보완할 점이 있나요?',
   brand: '브랜드 콘셉트와 이름이 잘 어울리나요?',
-  sns_channel: '이 프로젝트에 맞는 홍보 채널과 콘텐츠 형식을 추천해 주세요.',
+  sns_channel: '유튜브에서 이 상품을 소개할 영상 주제와 구성을 추천해 주세요.',
   pricing: '현재 판매 가격과 예상 판매 수량에서 확인할 점이 있나요?',
   shipping: '제작과 배송 계획에 빠진 부분이 있나요?',
-  story: '소개 페이지에서 고객에게 더 명확히 전달할 부분이 있나요?',
-  document: '문서를 내보내기 전에 무엇을 확인하면 좋을까요?',
 };
 
 export function AXCoachPanel({ variant = 'default' }: { variant?: string }) {

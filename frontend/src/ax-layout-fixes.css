@@ -198,16 +198,12 @@
   height: 84px !important;
 }
 
-/* 1~7단계 바 다시 표시하고 본문을 위로 당기던 패치 되돌리기. */
-.ax-entry-root.ax-screen-sns:has(> [data-name^="04-01"]) [data-name="진행 단계"] {
-  display: flex !important;
-  visibility: visible !important;
-}
+/* Legacy 04-01 used to reactivate an obsolete 7-step progress row.
+   Keep it hidden: GlobalStageBar is the only navigation for all five steps. */
+.ax-entry-root.ax-screen-sns:has(> [data-name^="04-01"]) [data-name="진행 단계"],
 .ax-entry-root.ax-screen-sns:has(> [data-name^="04-01"]) .ax-0c34f9a8ef {
-  display: flex !important;
-  left: 12px !important;
-  top: 12px !important;
-  width: 1005px !important;
+  display: none !important;
+  visibility: hidden !important;
 }
 .ax-entry-root.ax-screen-sns:has(> [data-name^="04-01"]) .ax-cdd26ade00 {
   left: 32px !important;
@@ -247,4 +243,18 @@
 /* 진행바의 기존 디자인 유지 */
 .ax-entry-root.ax-screen-sns .ax-0c34f9a8ef {
   background-color: white !important;
+}
+/* Keep the new stage bar from covering screens rendered after this stylesheet.
+   Applied uniformly to product, brand, pricing, shipping, and all SNS variants. */
+.ax-entry-root:has(> .ax-global-stage-bar) [data-name="Task content"] {
+  margin-top: 64px !important;
+  height: calc(724px - 64px) !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+}
+.ax-entry-root.ax-screen-sns:has(> .ax-global-stage-bar) .ax-yt-screen {
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  overflow-y: auto !important;
 }

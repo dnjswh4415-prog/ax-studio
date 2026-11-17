@@ -330,6 +330,16 @@
     "overlay": false
   },
   {
+    "key": "sns_youtube",
+    "name": "5단계 · 홍보 및 SNS / YouTube 채널 연결·영상 제작·게시",
+    "section": "04 · 5단계 홍보 및 SNS",
+    "width": 1709,
+    "height": 901,
+    "component": "SnsYoutubePage",
+    "nodeId": "2797:1387",
+    "overlay": false
+  },
+  {
     "key": "sns_format",
     "name": "04-02 · sns_format / 채널별 홍보 형식",
     "section": "04 · 5단계 홍보 및 SNS",

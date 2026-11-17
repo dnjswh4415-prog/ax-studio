@@ -17,7 +17,7 @@ const next: Record<string, string> = {
   target_revised: 'brand', brand: 'brand_a', brand_a: 'naming', brand_b: 'naming_b',
   naming: 'naming_selected', naming_b: 'naming_selected', naming_manual: 'naming_selected',
   naming_selected: 'pricing', naming_mermun: 'pricing', naming_ongeol: 'pricing',
-  sns_channel: 'sns_format', sns_channel_variant: 'sns_format', sns_format: 'sns_settings',
+  sns_channel: 'sns_youtube', sns_channel_variant: 'sns_youtube', sns_youtube: 'home', sns_format: 'sns_settings',
   sns_format_variant_a: 'sns_settings', sns_format_variant_b: 'sns_settings',
   sns_settings: 'sns_preview', sns_preview: 'story', pricing: 'shipping',
   shipping: 'sns_channel', story: 'story_applied', story_applied: 'preview',
@@ -28,7 +28,7 @@ const next: Record<string, string> = {
   external: 'external_saved',
 };
 const previous: Record<string, string> = {
-  sns_channel: 'shipping', sns_channel_variant: 'shipping',
+  sns_channel: 'shipping', sns_channel_variant: 'shipping', sns_youtube: 'sns_channel',
   sns_format: 'sns_channel', sns_format_variant_a: 'sns_channel',
   sns_format_variant_b: 'sns_channel', sns_settings: 'sns_format',
   sns_preview: 'sns_settings',
@@ -96,7 +96,7 @@ export function runInteraction(interaction: StudioInteraction, c: StudioContextV
       c.navigate(previous[c.screen] || 'plan');
       return;
     case 'applyRecommendation':
-      if (c.screen === 'sns_channel') c.setValue('snsChannel', '인스타그램');
+      if (c.screen === 'sns_channel') c.setValue('snsChannel', '유튜브');
       else if (c.screen === 'sns_format') c.setValue('snsFormat', '카드뉴스');
       else if (c.screen === 'sns_settings') {
         c.setValue('snsCount', '5장');
