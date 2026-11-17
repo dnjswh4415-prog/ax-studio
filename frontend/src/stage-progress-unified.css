@@ -1,14 +1,15 @@
-/* 모든 AX Studio 화면에 하나의 Figma형 필(Chip) 7단계 내비게이션 적용 */
+/* AX Studio 1~5단계 균등 너비 진행바 */
 .ax-entry-root .ax-global-stage-bar {
   position: absolute !important;
   z-index: 12;
   top: 103px;
   left: 232px;
-  width: min(1005px, calc(100% - 725px));
-  min-width: 880px;
+  width: calc(100% - 232px - 480px);
+  max-width: 1005px;
+  min-width: 720px;
   height: 35px;
   display: grid !important;
-  grid-template-columns: 1.12fr .94fr 1.05fr 1.02fr 1.18fr 1.04fr 1.17fr;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 7px;
   background: transparent !important;
   border: 0 !important;
@@ -64,7 +65,7 @@
   margin-top: 56px !important;
   height: calc(724px - 56px) !important;
 }
-/* SNS 화면은 1~4단계 자체 스텝퍼를 유지하고, 전역 7단계만 공통으로 노출 */
+/* SNS 화면에서도 전역 5단계 진행바만 표시 */
 .ax-entry-root.ax-screen-sns .ax-global-stage-bar {
   left: 232px;
   top: 96px;

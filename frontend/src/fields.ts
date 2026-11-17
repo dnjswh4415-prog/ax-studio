@@ -19,7 +19,8 @@ export const fieldKeys = {
   '작품에 담은 의도': 'creativeIntent',
   '타깃 고객': 'targetCustomer',
   '사용 상황': 'useCase',
-  '차별점 · 3/3': 'differentiation',
+  '차별점 · 3/3': 'differentiation', // 이전 저장 데이터 호환
+  '상품 차별점': 'differentiation',
   브랜드명: 'brandName',
   슬로건: 'slogan',
   말투: 'brandTone',
