@@ -4,8 +4,8 @@ import { activeProjectId, listAxProjects, type AxProjectSummary } from '../works
 import './home-page.css';
 import heroPhoto from '../assets/ax-home-hero-photo.png';
 
-const TOTAL_STAGES = 7; // 현재 작업 목록 기준. 5/6단계 최종 확정 시 이 값과 workflow.ts를 함께 수정.
-const stageNames = ['상품기획', '브랜딩', '판매 계획', '제작·배송', '홍보 및 SNS', '소개 페이지', '점검·공개'] as const;
+const TOTAL_STAGES = 5;
+const stageNames = ['상품기획', '브랜딩', '판매 계획', '제작·배송', '홍보 및 SNS'] as const;
 
 function userName(): string {
   try {
@@ -19,8 +19,7 @@ function userName(): string {
 
 function stageFor(screen: string | null): number {
   if (!screen) return 0;
-  if (/^(document|check|share|external|faq|marketing_schedule)/.test(screen)) return 7;
-  if (/^(story|preview)/.test(screen)) return 6;
+  if (/^(document|check|share|external|faq|marketing_schedule|story|preview)/.test(screen)) return 5;
   if (/^sns_/.test(screen)) return 5;
   if (/^shipping/.test(screen)) return 4;
   if (/^pricing/.test(screen)) return 3;
