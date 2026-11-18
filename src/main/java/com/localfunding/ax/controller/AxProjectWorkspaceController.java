@@ -77,9 +77,12 @@ public class AxProjectWorkspaceController {
                     // Older malformed snapshots must not make the project appear complete.
                 }
             }
-            boolean complete = completedSteps == 5
-                    || List.of("COMPLETED", "COMPLETE", "DONE")
+            // A newer draft with invalidated flags takes precedence over a legacy status.
+            // Never show a green 5/5 card just because status stayed COMPLETED after editing.
+            boolean legacyComplete = (draft == null || draft.isBlank())
+                    && List.of("COMPLETED", "COMPLETE", "DONE")
                         .contains(rs.getString("status").toUpperCase(java.util.Locale.ROOT));
+            boolean complete = completedSteps == 5 || legacyComplete;
             row.put("lastScreen", lastScreen);
             row.put("completedSteps", complete ? 5 : completedSteps);
             row.put("fullyCompleted", complete);
