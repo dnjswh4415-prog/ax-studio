@@ -7,6 +7,11 @@ export const workflowSteps = {
 } as const;
 export type WorkflowStep = keyof typeof workflowSteps;
 
+/** The single canonical sequence for navigation, progress and dependency checks. */
+export const workflowOrder: readonly WorkflowStep[] = [
+  'product', 'brand', 'pricing', 'shipping', 'sns_channel',
+];
+
 export function workflowStepForScreen(screen: string): WorkflowStep | undefined {
   if (/^(product|target)(_|$)/.test(screen)) return 'product';
   if (/^(brand|naming)(_|$)/.test(screen) && screen !== 'brand_goal') return 'brand';
