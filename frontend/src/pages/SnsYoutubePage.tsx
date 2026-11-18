@@ -235,7 +235,8 @@ export default function SnsYoutubePage() {
       try {
         await saveAxDraft('sns_youtube',projectValues({...studio?.values,youtubeView:'success',
           youtubeVideoUrl:record.videoUrl,youtubeTitle:title,youtubeDescription:description,
-          youtubeTags:tagText,youtubePrivacy:privacy,p3:'완료'}));
+          youtubeTags:tagText,youtubePrivacy:scheduled?'private':privacy,
+          youtubePublishAt:scheduled?new Date(scheduleAt).toISOString():'',p3:'완료'}));
         set('youtubeVideoUrl',record.videoUrl);set('youtubeView','success');set('p3','완료');
       } catch {
         setError('유튜브 게시에는 성공했지만 AX Studio 완료 기록 저장에 실패했어요. 영상 주소를 보관해주세요.');
@@ -319,12 +320,15 @@ export default function SnsYoutubePage() {
                       <img src={frame.url} alt={'영상 '+showVideoTime(frame.seconds)+' 장면'}/>
                       <small>{showVideoTime(frame.seconds)}</small>
                     </button>)}</div>
-                  {customThumbnailSrc&&<img className="ax-yt-custom-thumb" src={customThumbnailSrc} alt="직접 등록한 썸네일"/>}
+                  {thumbnail && <div className="ax-yt-selected-thumbnail">
+                    <strong>썸네일 미리보기</strong>
+                    <img className="ax-yt-custom-thumb" src={thumbnail} alt="선택한 영상 썸네일" />
+                  </div>}
                   {!frames.length&&!customThumbnail&&<p className="ax-yt-muted">영상을 선택하면 장면 후보가 표시돼요.</p>}
                   <button type="button" className="ax-yt-secondary" onClick={()=>thumbnailPicker.current?.click()}>
                     썸네일 직접 올리기
                   </button>
-                  <p className="ax-yt-muted">프레임 후보는 AI 분석이 아닌 영상 장면 자동 추출입니다. JPG·PNG, 2MB 이하.</p>
+                  <p className="ax-yt-muted">프레임 후보는 AI 분석이 아닌 영상 장면 자동 추출입니다. JPG·PNG, 2MB 이하. 권장 비율 16:9 (1280×720).</p>
                 </div>
               </div>
               {nextButton('제목·설명 정하기 →',()=>{void transition('publish');},!video)}
