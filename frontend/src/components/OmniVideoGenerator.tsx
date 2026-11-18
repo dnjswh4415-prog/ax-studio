@@ -205,6 +205,7 @@ export default function OmniVideoGenerator({ brief, scenes, video, onVideoReady 
       {job && <div className="ax-omni-job-status">
         <p><strong>내 작업 번호 #{job.id}</strong> · {job.resolution} / {job.durationSeconds}초</p>
         {job.model && <p>학교 모델: <code>{job.model}</code></p>}
+        {job.operationId && <p>Gateway 작업 ID: <code>{job.operationId}</code></p>}
         {job.providerStatus && <p>Gateway 응답 상태: <strong>{job.providerStatus}</strong></p>}
         {job.lastCheckedAt && <p>마지막 상태 확인: {job.lastCheckedAt}</p>}
         <p>작업 결과: <strong>{job.status === 'processing' ? '영상 생성 중'
