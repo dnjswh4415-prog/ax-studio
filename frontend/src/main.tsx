@@ -4,6 +4,7 @@ import StudioFlow from './StudioFlow';
 import PasswordResetPage from './pages/PasswordResetPage';
 import { AXLogoNavigation } from './components/AXLogoNavigation';
 import { screenRoutes, type StudioScreen } from './routing';
+import { workflowStepForScreen } from './workflow';
 import { handleStudioAction } from './authApi';
 import { checkSession, installSessionGuard } from './sessionGuard';
 import './password-reset.css';
@@ -25,7 +26,9 @@ function resolveInitialScreen(): StudioScreen {
     : hasSession && ['goal', 'goal_selected', 'brand_goal'].includes(requested)
       ? 'channel' : requested;
   // All workspace routes require a session, not only /home.
-  const guarded = !hasSession && !publicScreens.has(candidate) ? 'login' : candidate;
+  // A direct URL has no verified, hydrated project state; open Home to restore it safely.
+  const guarded = !hasSession && !publicScreens.has(candidate) ? 'login'
+    : hasSession && workflowStepForScreen(candidate) ? 'home' : candidate;
   const selected: StudioScreen = guarded in screenRoutes
     ? (guarded as StudioScreen) : 'login';
   if (legacyHash || pathname !== selected || queryScreen) {
