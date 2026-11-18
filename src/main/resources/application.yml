@@ -101,3 +101,10 @@ youtube:
     redirect-uri: ${YOUTUBE_REDIRECT_URI:http://localhost:8080/api/ax/youtube/callback}
   token-encryption-key: ${YOUTUBE_TOKEN_ENCRYPTION_KEY:}
 
+# School Multi AI / FactChat API Gateway (secrets only in local .env, never Git)
+school-ai:
+  api-key: ${SCHOOL_AI_API_KEY:}
+  gateway-base-url: ${SCHOOL_AI_GATEWAY_BASE_URL:}
+  video-model: ${SCHOOL_AI_VIDEO_MODEL:}
+  public-origin: ${SCHOOL_AI_PUBLIC_ORIGIN:}
+  private-upload-dir: ${SCHOOL_AI_PRIVATE_UPLOAD_DIR:./private-ai-images}
