@@ -156,3 +156,43 @@
 .ax-entry-root .ax-omni-result .ax-yt-secondary,
 .ax-entry-root .ax-omni-result .ax-yt-primary{align-self:flex-start}
 .ax-entry-root .ax-omni-result .ax-yt-inline-buttons>a{display:inline-flex;align-items:center;justify-content:center}
+
+
+/* Figma 06 / YouTube sequence: storyboard → AX video → title/description → publish */
+.ax-entry-root .ax-yt-screen{max-height:none;min-height:640px;overflow-y:auto;overflow-x:hidden;padding:14px 12px 16px 0;gap:16px}
+.ax-entry-root .ax-yt-heading{margin:8px 0 3px}
+.ax-entry-root .ax-yt-heading>span{display:inline-flex;align-items:center;gap:7px;font-size:12px}
+.ax-entry-root .ax-yt-heading h1{font-size:28px;letter-spacing:-.7px}
+.ax-entry-root .ax-yt-heading p{font-size:14px}
+.ax-entry-root .ax-yt-card{border-radius:13px;border-color:#e9e2dd;box-shadow:0 2px 9px #33251e05}
+.ax-entry-root .ax-yt-length-options{display:flex;flex-wrap:wrap;gap:8px}
+.ax-entry-root .ax-yt-length-options button{border:1px solid #e7dfd9;border-radius:8px;background:#fff;padding:10px 13px;color:#635c57;font:600 12px/1.4 'Noto Sans KR',sans-serif;cursor:pointer}
+.ax-entry-root .ax-yt-length-options button.selected{border-color:#ad563b;color:#ad563b;background:#fbf0ea}
+.ax-entry-root .ax-yt-length-note{color:#8b7f76;font-size:11px;line-height:1.6}
+.ax-entry-root .ax-yt-brand-fill{align-self:start;border:0;background:transparent;padding:2px 0;color:#ad563b;font-size:12px;cursor:pointer}
+.ax-entry-root .ax-yt-coach-layout{display:grid;grid-template-columns:minmax(0,.93fr) minmax(0,1.07fr);gap:16px;align-items:start}
+.ax-entry-root .ax-yt-coach-main,.ax-entry-root .ax-yt-coach-side{min-width:0;display:flex;flex-direction:column;gap:14px}
+.ax-entry-root .ax-yt-transferred-scenes{gap:9px}
+.ax-entry-root .ax-yt-transferred-scenes h2,.ax-entry-root .ax-yt-progress-card h2{font-size:15px}
+.ax-entry-root .ax-yt-format-pills{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:5px}
+.ax-entry-root .ax-yt-format-pills span{border:1px solid #eadfd8;background:#fbf7f3;color:#9a5a43;border-radius:99px;padding:6px 9px;font-size:11px}
+.ax-entry-root .ax-yt-transferred-scenes .ax-yt-scene-summary{gap:9px;padding:11px 0}
+.ax-entry-root .ax-yt-scene-summary>div{min-width:0;flex:1}
+.ax-entry-root .ax-yt-scene-summary p{font-size:11px;color:#82766f;line-height:1.5;margin:5px 0 0;overflow-wrap:anywhere}
+.ax-entry-root .ax-yt-scene-summary small{white-space:nowrap}
+.ax-entry-root .ax-yt-progress-step{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #f1ece8}
+.ax-entry-root .ax-yt-progress-step:last-of-type{border:0}
+.ax-entry-root .ax-yt-progress-step>span{display:grid;place-items:center;width:24px;height:24px;flex:none;border-radius:50%;background:#f0edeb;color:#968b84;font-size:11px;font-weight:750}
+.ax-entry-root .ax-yt-progress-step>span.done{background:#ebf5ef;color:#368463}
+.ax-entry-root .ax-yt-progress-step>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ax-entry-root .ax-yt-progress-step strong{font-size:12px}
+.ax-entry-root .ax-yt-progress-step small{color:#837a75;font-size:11px}
+.ax-entry-root .ax-yt-coach-side .ax-omni-wrap{gap:10px}
+.ax-entry-root .ax-yt-coach-side .ax-omni-wrap .ax-yt-card{padding:16px}
+.ax-entry-root .ax-yt-coach-side .ax-omni-photos{grid-template-columns:repeat(5,minmax(0,1fr))}
+.ax-entry-root .ax-yt-schedule{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.ax-entry-root .ax-yt-schedule label{display:flex;align-items:center;gap:7px;font-size:11px;color:#655b53;font-weight:700}
+.ax-entry-root .ax-yt-schedule input{width:184px;border:1px solid #e1d9d3;border-radius:7px;padding:8px;font:inherit}
+.ax-entry-root .ax-yt-screen button:focus-visible,.ax-entry-root .ax-yt-screen input:focus-visible,.ax-entry-root .ax-yt-screen textarea:focus-visible{outline:2px solid #ad563b;outline-offset:2px}
+@media(max-width:1320px){.ax-entry-root .ax-yt-coach-layout{grid-template-columns:1fr}}
+@media(max-width:700px){.ax-entry-root .ax-yt-screen{padding:8px 2px}.ax-entry-root .ax-yt-heading h1{font-size:23px}.ax-entry-root .ax-yt-actions{flex-wrap:wrap}.ax-entry-root .ax-yt-schedule input{width:100%}}
