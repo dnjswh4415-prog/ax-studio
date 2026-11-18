@@ -75,8 +75,8 @@ export default function ShippingPage() {
           studio?.setValue('p5', '');
           setSavedNotice('판매 계획이 변경됐거나 확정되지 않았어요. 제작·배송 일정을 다시 확인해주세요.');
         } else if (saved.status === 'CONFIRMED') {
-          setPhase('edit'); // revisit already confirmed plan as editable
-          studio?.setValue('p5', '완료');
+          setPhase('edit'); // editable revisit, even when this row is confirmed
+          // Respect the snapshot's invalidation state; don't revive an old completion.
         } else {
           setPhase('edit');
         }
