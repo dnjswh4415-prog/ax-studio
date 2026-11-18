@@ -93,7 +93,7 @@ export default function PricingPage() {
     if (!projectId || !studio || loaded) return;
     let cancelled = false;
     void loadSalesPlan().then(record => {
-      if (cancelled) return;
+      if (cancelled || !record) return;
       Object.entries(salesPlanToStudioValues(record.inputs)).forEach(([key, value]) => studio.setValue(key, value));
       setOfficial(record.calculation);
       setFeeNone(record.inputs.salesFeePercent === 0);
