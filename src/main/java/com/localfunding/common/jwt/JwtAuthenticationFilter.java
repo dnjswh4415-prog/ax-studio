@@ -43,10 +43,11 @@ public class JwtAuthenticationFilter
                 resolveToken(request);
 
 
-        System.out.println(
-                "요청 URI = "
-                        + request.getRequestURI()
-        );
+        // 임시 AI 이미지 토큰이 URL에 포함되어 있어 로그에 원문을 기록하면 안 됩니다.
+        String requestUri = request.getRequestURI();
+        System.out.println("요청 URI = " +
+                (requestUri.startsWith("/api/ax/ai-video/reference/")
+                        ? "/api/ax/ai-video/reference/[redacted]" : requestUri));
 
 
         if (token != null) {
