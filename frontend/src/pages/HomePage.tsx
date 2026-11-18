@@ -18,8 +18,8 @@ function userName(): string {
 }
 
 function complete(project: AxProjectSummary): boolean {
-  return project.fullyCompleted === true ||
-    ['COMPLETED', 'COMPLETE', 'DONE'].includes(project.status.toUpperCase());
+  if (typeof project.fullyCompleted === 'boolean') return project.fullyCompleted;
+  return ['COMPLETED', 'COMPLETE', 'DONE'].includes(project.status.toUpperCase());
 }
 function finishedStageCount(project: AxProjectSummary): number {
   if (complete(project)) return TOTAL_STAGES;
