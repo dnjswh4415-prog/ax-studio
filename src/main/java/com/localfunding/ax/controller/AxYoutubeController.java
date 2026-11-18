@@ -67,8 +67,9 @@ public class AxYoutubeController {
             @RequestParam(defaultValue = "") String description,
             @RequestParam(defaultValue = "") String tags,
             @RequestParam(defaultValue = "private") String privacy,
-            @RequestParam(defaultValue = "false") boolean madeForKids) {
+            @RequestParam(defaultValue = "false") boolean madeForKids,
+            @RequestParam(required = false) String publishAt) {
         return uploader.upload(projectId, userId, video, thumbnail, title,
-                description, tags, privacy, madeForKids);
+                description, tags, privacy, madeForKids, publishAt);
     }
 }
