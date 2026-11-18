@@ -373,7 +373,8 @@ public class AxOmniVideoService {
 
     private String safeDetail(String input) {
         if (input == null || input.isBlank()) return "";
-        String safe = input.replaceAll("(?i)(baze_|sk-proj-|sk-)[A-Za-z0-9_./-]+", "[redacted]")
+        String safe = input.replaceAll("(?i)data:image/[a-z0-9.+-]+;base64,[a-z0-9+/=]+", "[image omitted]")
+                .replaceAll("(?i)(baze_|sk-proj-|sk-)[A-Za-z0-9_./-]+", "[redacted]")
                 .replaceAll("https?://[^\\s]+", "[URL]");
         return safe.substring(0, Math.min(safe.length(), 1050));
     }
