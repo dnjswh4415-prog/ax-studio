@@ -447,7 +447,7 @@ export default function StudioFlow({
     window.history.pushState({}, '', '/channel');
   };
 
-  const continueProject = async (project: Pick<AxProjectSummary, 'id' | 'title' | 'lastScreen' | 'goalType'>, target?: string) => {
+  const continueProject = async (project: Pick<AxProjectSummary, 'id' | 'title' | 'lastScreen' | 'goalType' | 'fullyCompleted'>, target?: string) => {
     if (restoring) return;
     setRestoring(true);
     try {
@@ -469,8 +469,9 @@ export default function StudioFlow({
       }
       // Completed projects open at the editable stage list, not a locked result screen.
       const savedStatus = workflowStatus(recovered);
-      const finished = (['product','brand','pricing','shipping','sns_channel'] as WorkflowStep[])
-        .every(step => savedStatus[step] !== 'pending');
+      const finished = project.fullyCompleted === true ||
+        (['product','brand','pricing','shipping','sns_channel'] as WorkflowStep[])
+          .every(step => savedStatus[step] !== 'pending');
       const current = target || (finished ? 'plan' : snapshot?.screen || project.lastScreen || 'setup');
       const normalizedScreen = aliases[current] || current;
       let safeScreen: StudioScreen = normalizedScreen in screenRoutes && !screenMeta[normalizedScreen]?.overlay
