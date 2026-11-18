@@ -397,7 +397,7 @@ export default function SnsYoutubePage() {
                     <p className="ax-yt-muted">실제 Gateway 상태만 표시하며, 추정 완료율이나 남은 시간은 표시하지 않습니다.</p>
                   </div>
                 </div>
-                <div className="ax-yt-coach-side">
+                <div className={'ax-yt-coach-side ax-yt-video-'+view}>
                   <OmniVideoGenerator
                     brief={{brand,product,topic,audience:v(values,'targetCustomer'),
                       differentiation:v(values,'differentiation'),
@@ -415,6 +415,11 @@ export default function SnsYoutubePage() {
                 학교 AI 생성 없이 MP4 파일을 등록해도 유튜브 게시로 이어갈 수 있어요.
                 {videoChooseButton(video?'영상 교체':'직접 만든 MP4 선택')}
               </div>
+              {view==='complete' && <div className="ax-yt-inline-buttons">
+                <button type="button" className="ax-yt-secondary" onClick={()=>{void transition('coach');}}>
+                  다시 만들기 (새 생성 요청 전 확인)
+                </button>
+              </div>}
               {nextButton(view==='complete'?'이 영상으로 업로드하기 →':'영상 완성 후 업로드하기',
                 ()=>{void transition('publish');},!video)}
             </>}
