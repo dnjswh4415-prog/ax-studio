@@ -354,22 +354,59 @@ export default function SnsYoutubePage() {
               </footer>
             </>}
 
-            {view==='coach'&&<>
-              {header('제품 사진으로 15초 홍보 영상을 만들어요',
-                '실제 제품 사진을 등록하고 Gemini Omni 1.2 Flash로 720p 홍보 영상을 준비해요.')}
-              <OmniVideoGenerator
-                brief={{ brand, product, topic,
-                  audience: v(values,'targetCustomer'),
-                  differentiation: v(values,'differentiation'),
-                  style: v(values,'brandConcept',v(values,'brandSlogan',v(values,'slogan'))) }}
-                scenes={scenes} video={video} onVideoReady={setVideo}
-              />
-              <div className="ax-yt-note">
-                <strong>직접 만든 영상도 사용할 수 있어요</strong>
-                학교 AI 생성 없이 기존 MP4 파일을 등록해도 유튜브 업로드를 계속 진행할 수 있어요.
-                {videoChooseButton(video?'영상 파일 교체':'직접 만든 MP4 선택')}
+            {(['coach','making','complete'] as View[]).includes(view)&&<>
+              {header(view==='making'?'영상을 만들고 있어요':
+                view==='complete'?'영상이 완성됐어요':'AX 코치와 영상을 만들어요',
+                view==='making'?'생성 작업은 서버에서 계속 진행되며 다시 방문해도 작업 ID로 확인할 수 있어요.':
+                view==='complete'?'완성 영상을 확인한 뒤 제목과 설명을 작성해 게시할 수 있어요.':
+                '구성안을 AX 코치에게 전달했어요. 오른쪽 코치에서 영상 무드를 정한 뒤 제작을 시작해요.')}
+              <div className="ax-yt-coach-layout">
+                <div className="ax-yt-coach-main">
+                  <div className="ax-yt-card ax-yt-transferred-scenes">
+                    <h2>넘겨 준 구성안</h2>
+                    <div className="ax-yt-format-pills"><span>가로 16:9 · 세로 9:16</span><span>AI 직접 생성 15초</span></div>
+                    {scenes.map((scene,i)=><div className="ax-yt-scene-summary" key={i}>
+                      <b>{i+1}</b><div><strong>{scene.title}</strong><p>{scene.direction}</p></div><small>{scene.time}</small>
+                    </div>)}
+                    <p className="ax-yt-muted">총 {scenes.length}장면 · 구성안 {length}</p>
+                  </div>
+                  {view==='complete' && video && <div className="ax-yt-card"><h2>완성된 영상</h2>
+                    {preview}<p className="ax-yt-muted">서버에서 가져온 실제 MP4를 확인해 주세요.</p></div>}
+                  <div className="ax-yt-card ax-yt-progress-card">
+                    <h2>진행 상황</h2>
+                    {[
+                      ['구성안 전달',scenes.length+'장면 전달됨',true],
+                      ['영상 무드 정하기','AX 코치와 영상 연출 검토',true],
+                      ['영상 만들기',youtubeJobStatus==='processing'?'Gateway 생성 중':
+                        youtubeJobStatus==='completed'?'생성 완료':'생성 준비',Boolean(youtubeJobStatus)],
+                      ['영상 확인',youtubeVideoSaved?'MP4 서버 저장됨':'완료 후 재생 확인',youtubeVideoSaved],
+                    ].map(([name,detail,done],i)=><div key={String(name)} className="ax-yt-progress-step">
+                      <span className={done?'done':''}>{done?'✓':i+1}</span>
+                      <div><strong>{name}</strong><small>{detail}</small></div>
+                    </div>)}
+                    <p className="ax-yt-muted">실제 Gateway 상태만 표시하며, 추정 완료율이나 남은 시간은 표시하지 않습니다.</p>
+                  </div>
+                </div>
+                <div className="ax-yt-coach-side">
+                  <OmniVideoGenerator
+                    brief={{brand,product,topic,audience:v(values,'targetCustomer'),
+                      differentiation:v(values,'differentiation'),
+                      style:v(values,'brandConcept',v(values,'brandSlogan',v(values,'slogan')))}}
+                    scenes={scenes} video={video} onVideoReady={setVideo}
+                    onJobState={(status,saved)=>{
+                      setYoutubeJobStatus(status);setYoutubeVideoSaved(saved);
+                      const next=status==='processing'?'making':status==='completed'&&saved?'complete':null;
+                      if(next && view!==next){setView(next);set('youtubeView',next);}
+                    }}
+                  />
+                </div>
               </div>
-              {nextButton('이 영상으로 유튜브 업로드하기 →',()=>{void transition('publish');},!video)}
+              <div className="ax-yt-note"><strong>직접 만든 영상도 사용할 수 있어요</strong>
+                학교 AI 생성 없이 MP4 파일을 등록해도 유튜브 게시로 이어갈 수 있어요.
+                {videoChooseButton(video?'영상 교체':'직접 만든 MP4 선택')}
+              </div>
+              {nextButton(view==='complete'?'이 영상으로 업로드하기 →':'영상 완성 후 업로드하기',
+                ()=>{void transition('publish');},!video)}
             </>}
 
             {view==='publish'&&<>
