@@ -18,6 +18,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -41,7 +43,7 @@ public class AxYoutubeUploadService {
 
     public Map<String, Object> upload(long projectId, Long userId, MultipartFile video,
              MultipartFile thumbnail, String title, String description, String tags, String privacy,
-             boolean madeForKids) {
+             boolean madeForKids, String publishAt) {
         auth.requireOwner(projectId, userId);
         if (video == null || video.isEmpty() || video.getSize() > 2_000_000_000L ||
             video.getContentType() == null || !video.getContentType().startsWith("video/")) {
@@ -65,11 +67,24 @@ public class AxYoutubeUploadService {
             String tag = raw.trim().replaceFirst("^#", "");
             if (!tag.isBlank() && cleanTags.size() < 15) cleanTags.add(tag);
         }
+        Instant publishTime = null;
+        if (publishAt != null && !publishAt.isBlank()) {
+            try { publishTime = Instant.parse(publishAt); }
+            catch (DateTimeParseException ex) { throw bad("예약 시간은 올바른 ISO-8601 UTC 형식이어야 합니다."); }
+            if (!publishTime.isAfter(Instant.now().plusSeconds(120)))
+                throw bad("예약 게시 시간은 현재 시각보다 최소 2분 뒤여야 합니다.");
+            if (!"private".equals(privacy))
+                throw bad("YouTube 예약 게시에는 비공개 설정이 필요합니다.");
+        }
         String bearer = auth.accessForUpload(projectId, userId);
+        Map<String, Object> statusData = new LinkedHashMap<>();
+        statusData.put("privacyStatus", privacy);
+        statusData.put("selfDeclaredMadeForKids", madeForKids);
+        if (publishTime != null) statusData.put("publishAt", publishTime.toString());
         Map<String, Object> metadata = Map.of(
                 "snippet", Map.of("title", title.trim(), "description", description,
                         "categoryId", "22", "tags", cleanTags),
-                "status", Map.of("privacyStatus", privacy, "selfDeclaredMadeForKids", madeForKids)
+                "status", statusData
         );
 
         Path tempVideo = null;
@@ -135,6 +150,7 @@ public class AxYoutubeUploadService {
             response.put("videoId", videoId);
             response.put("videoUrl", "https://www.youtube.com/watch?v=" + videoId);
             response.put("privacy", privacy);
+            if (publishTime != null) response.put("publishAt", publishTime.toString());
             response.put("warning", warning);
             return response;
         } catch (ResponseStatusException ex) { throw ex; }
