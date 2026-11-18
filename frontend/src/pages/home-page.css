@@ -310,3 +310,20 @@
 .ax-home-delete-actions .danger{background:#b23d30;border-color:#b23d30;color:#fff}
 .ax-home-delete-actions button:disabled{opacity:.55;cursor:wait}
 .ax-home-delete-error{color:#b23d30!important}
+
+/* Verified 5/5 completion: match the compact green Figma project-card state. */
+.ax-entry-root .ax-home-project-card.is-completed .ax-home-project-icon{
+  background:#f4f5f3;color:#6e7771
+}
+.ax-entry-root .ax-home-project-card.is-completed .ax-home-project-title small.done{
+  color:#239979;font-weight:700
+}
+.ax-entry-root .ax-home-project-card.is-completed .ax-home-project-progress>span{
+  background:#1e9878
+}
+.ax-entry-root .ax-home-project-card.is-completed .ax-home-project-meta>span{
+  color:#238568
+}
+.ax-entry-root .ax-home-project-card.is-completed:hover{
+  border-color:#b6d9cc
+}
