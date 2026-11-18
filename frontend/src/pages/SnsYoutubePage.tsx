@@ -501,7 +501,10 @@ export default function SnsYoutubePage() {
                     .catch(e=>setError(e instanceof Error?e.message:'임시저장 실패'));
                 }}>입력 내용 저장</button>
                 <div className="ax-yt-schedule">
-                  <button type="button" className="ax-yt-secondary" onClick={()=>setScheduled(x=>!x)}>
+                  <button type="button" className="ax-yt-secondary" onClick={()=>{
+                    if (!scheduled) set('youtubePrivacy','private');
+                    setScheduled(x=>!x);
+                  }}>
                     {scheduled?'예약 취소':'예약하기'}</button>
                   {scheduled&&<label>예약 시간
                     <input type="datetime-local" value={scheduleAt}
