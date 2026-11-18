@@ -34,6 +34,7 @@ function defaultPrompt(brief: Brief, scenes: YouTubeScene[]): string {
 export default function OmniVideoGenerator({ brief, scenes, video, onVideoReady }: Props) {
   const [photos, setPhotos] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
+  const [videoPreviewUrl, setVideoPreviewUrl] = useState('');
   const [lead, setLead] = useState(0);
   const [aspect, setAspect] = useState<'16:9' | '9:16'>('16:9');
   const [prompt, setPrompt] = useState(() => defaultPrompt(brief, scenes));
@@ -49,6 +50,13 @@ export default function OmniVideoGenerator({ brief, scenes, video, onVideoReady 
     setPreviews(urls);
     return () => urls.forEach(url => URL.revokeObjectURL(url));
   }, [photos]);
+
+  useEffect(() => {
+    if (!video) { setVideoPreviewUrl(''); return; }
+    const url = URL.createObjectURL(video);
+    setVideoPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [video]);
 
   useEffect(() => {
     let alive = true;
@@ -178,8 +186,7 @@ export default function OmniVideoGenerator({ brief, scenes, video, onVideoReady 
         disabled={loadingVideo} onClick={() => { void bringVideo(); }}>
         {loadingVideo ? 'MP4를 받는 중...' : '완성된 MP4 가져오기'}
       </button>}
-      {video && <div><video className="ax-omni-video" src={URL.createObjectURL(video)}
-        controls onLoadedData={event => { URL.revokeObjectURL(event.currentTarget.src); }} />
+      {video && <div><video className="ax-omni-video" src={videoPreviewUrl} controls />
         <p className="ax-yt-muted">영상 파일을 준비했어요. 아래의 ‘이 영상으로 업로드하기’를 누르면 유튜브 게시 화면으로 이동해요.</p>
       </div>}
     </div>}
