@@ -104,7 +104,7 @@ function protectHistoryEntry(): void {
   if (redirecting || sessionStorage.getItem(ACCESS_KEY)) return;
   const route = window.location.pathname.replace(/^\/+|\/+$/g, '');
   const publicScreens = new Set([
-    '', 'login', 'login_error', 'login_visible',
+    '', 'landing', 'login', 'login_error', 'login_visible',
     'signup', 'signup_agreed', 'signup_error',
     'forgot', 'reset_sent', 'reset-password',
   ]);
