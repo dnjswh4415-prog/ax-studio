@@ -121,7 +121,7 @@ function saveLogin(result: LoginResponse): void {
  */
 function beginSocialLogin(provider: 'kakao' | 'naver'): Promise<LoginResponse> {
   return new Promise((resolve, reject) => {
-    const backendOrigin = import.meta.env.VITE_BACKEND_ORIGIN || 'http://localhost:8080';
+    const backendOrigin = import.meta.env.VITE_BACKEND_ORIGIN || (import.meta.env.PROD ? window.location.origin : 'http://localhost:8080');
     const popup = window.open(
       `${backendOrigin}/api/auth/${provider}`,
       `ax-oauth-${provider}`,
