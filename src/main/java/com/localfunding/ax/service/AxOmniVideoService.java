@@ -1,6 +1,8 @@
 package com.localfunding.ax.service;
 
 import org.springframework.core.env.Environment;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -18,6 +20,7 @@ import tools.jackson.databind.json.JsonMapper;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -27,12 +30,14 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.time.Duration;
-import java.time.LocalDateTime;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -136,6 +141,10 @@ public class AxOmniVideoService {
         String path = setting("school-ai.private-upload-dir");
         return Path.of(path.isEmpty() ? "./private-ai-images" : path).toAbsolutePath().normalize();
     }
+    private Path videoDir() {
+        String path = setting("school-ai.video-storage-dir");
+        return Path.of(path.isEmpty() ? "./private-ai-videos" : path).toAbsolutePath().normalize();
+    }
 
     private static String sha256(String text) {
         try {
@@ -199,6 +208,40 @@ public class AxOmniVideoService {
         } catch (IOException ex) { throw new ResponseStatusException(HttpStatus.NOT_FOUND); }
     }
 
+    /**
+     * Check the exact public reference URL before requesting a credit-consuming generation.
+     * Do not use ngrok-skip-browser-warning: the provider won't send that header.
+     */
+    private void verifyPublicImage(String url) {
+        try {
+            HttpRequest probe = HttpRequest.newBuilder(URI.create(url))
+                    .timeout(Duration.ofSeconds(20)).header("User-Agent", "AXStudio-ImageProbe/1.0")
+                    .GET().build();
+            HttpResponse<InputStream> response = http.send(probe, HttpResponse.BodyHandlers.ofInputStream());
+            try (InputStream body = response.body()) {
+                String mime = response.headers().firstValue("Content-Type").orElse("").toLowerCase();
+                if (response.statusCode() != 200 || !mime.startsWith("image/")) {
+                    throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                            "사진 공개 URL 검증 실패: HTTP " + response.statusCode()
+                                    + ", Content-Type=" + mime.substring(0, Math.min(mime.length(), 80))
+                                    + ". ngrok 주소와 경고/로그인 페이지 여부를 확인해주세요. 영상 생성 요청은 전송하지 않았습니다.");
+                }
+                byte[] head = body.readNBytes(16);
+                if (head.length < 4)
+                    throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                            "사진 공개 URL에서 이미지 본문을 받을 수 없습니다. 생성 요청은 보내지 않았어요.");
+            }
+        } catch (ResponseStatusException ex) { throw ex; }
+        catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                    "사진 공개 URL 검사 중 요청이 중단됐습니다. AI 생성 요청은 전송하지 않았어요.", ex);
+        } catch (IOException | IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                    "사진 공개 HTTPS 주소에 연결할 수 없습니다. ngrok과 Spring Boot 실행 상태를 확인해주세요. AI 생성 요청은 전송하지 않았어요.", ex);
+        }
+    }
+
     private HttpResponse<String> request(HttpRequest request) {
         try { return http.send(request, HttpResponse.BodyHandlers.ofString()); }
         catch (InterruptedException ex) {
@@ -239,6 +282,7 @@ public class AxOmniVideoService {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "이미 생성 중인 영상이 있어요. 완료되거나 실패한 다음 다시 요청해주세요.");
         String referenceUrl = saveReference(projectId, userId.longValue(), leadPhoto);
+        verifyPublicImage(referenceUrl); // fail before charging credits if tunnel serves HTML/404
         Map<String, Object> body = Map.of(
                 "model", model(), "prompt", prompt,
                 "parameters", Map.of("duration", SECONDS, "resolution", RESOLUTION,
@@ -279,7 +323,9 @@ public class AxOmniVideoService {
                 "durationSeconds", SECONDS, "resolution", RESOLUTION);
     }
 
+
     private record Job(long id, String operation, String model, String status) {}
+
     private Job job(long projectId, Long userId, long jobId) {
         auth.requireOwner(projectId, userId);
         List<Job> rows = jdbc.query("""
@@ -290,6 +336,7 @@ public class AxOmniVideoService {
         if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "생성 작업이 없습니다.");
         return rows.get(0);
     }
+
     private URI operationUri(Job job, boolean download) {
         String suffix = "/video/generation/" + enc(job.operation())
                 + (download ? "/download/" : "/") + "?model=" + enc(job.model());
@@ -304,12 +351,166 @@ public class AxOmniVideoService {
         return ids.isEmpty() ? Map.of("found", false) : Map.of("found", true, "jobId", ids.get(0));
     }
 
-    public Map<String, Object> status(long projectId, Long userId, long jobId) {
-        Job job = job(projectId, userId, jobId);
-        if (!"processing".equals(job.status()))
-            return Map.of("id", job.id(), "status", job.status(), "resolution", RESOLUTION,
-                    "durationSeconds", SECONDS);
-        HttpResponse<String> response = request(authorized(operationUri(job, false)).GET().build());
+    private Map<String, Object> resultRow(long id) {
+        List<Map<String,Object>> rows = jdbc.queryForList("""
+                SELECT provider_status,error_message,storage_name,content_bytes,checked_at,saved_at
+                FROM ax_ai_video_job_results WHERE job_id=?
+                """, id);
+        return rows.isEmpty() ? Map.of() : rows.get(0);
+    }
+
+    private String safeDetail(String input) {
+        if (input == null || input.isBlank()) return "";
+        String safe = input.replaceAll("(?i)(baze_|sk-proj-|sk-)[A-Za-z0-9_./-]+", "[redacted]")
+                .replaceAll("https?://[^\\s]+", "[URL]");
+        return safe.substring(0, Math.min(safe.length(), 1050));
+    }
+
+    /** Provider error details may be text, nested detail, or an object with a message. */
+    private String failureMessage(JsonNode remote) {
+        for (String field : List.of("error", "failure_reason", "error_message", "detail", "message", "reason")) {
+            JsonNode value = remote.path(field);
+            if (value.isMissingNode() || value.isNull()) continue;
+            String found = value.isObject()
+                    ? value.path("message").asText(value.path("detail").asText(""))
+                    : value.asText("");
+            if (!found.isBlank()) return safeDetail(found);
+        }
+        return "학교 Gateway가 failed 상태를 반환했지만 오류 세부내용은 제공하지 않았습니다. 개발자 페이지에서 해당 작업을 확인해주세요.";
+    }
+
+    private void recordPoll(long id, String provider, String failure) {
+        jdbc.update("""
+                INSERT INTO ax_ai_video_job_results (job_id,provider_status,error_message,checked_at)
+                VALUES (?,?,?,NOW(6))
+                ON DUPLICATE KEY UPDATE provider_status=VALUES(provider_status),
+                  error_message=VALUES(error_message),checked_at=NOW(6)
+                """, id, provider, failure);
+    }
+
+    private void recordStored(long id, String name, long size) {
+        jdbc.update("""
+                INSERT INTO ax_ai_video_job_results
+                  (job_id,provider_status,error_message,storage_name,content_bytes,checked_at,saved_at)
+                VALUES (?,'completed',NULL,?,?,NOW(6),NOW(6))
+                ON DUPLICATE KEY UPDATE provider_status='completed',error_message=NULL,
+                  storage_name=VALUES(storage_name),content_bytes=VALUES(content_bytes),saved_at=NOW(6)
+                """, id, name, size);
+    }
+
+    private void recordSaveError(long id, String error) {
+        jdbc.update("""
+                INSERT INTO ax_ai_video_job_results (job_id,provider_status,error_message,checked_at)
+                VALUES (?,'completed',?,NOW(6))
+                ON DUPLICATE KEY UPDATE error_message=VALUES(error_message),checked_at=NOW(6)
+                """, id, safeDetail(error));
+    }
+
+    private boolean isStored(long id) {
+        Map<String, Object> row = resultRow(id);
+        Object name = row.get("storage_name");
+        if (name == null || String.valueOf(name).isBlank()) return false;
+        Path path = videoDir().resolve(String.valueOf(name)).normalize();
+        return path.startsWith(videoDir()) && Files.isRegularFile(path);
+    }
+
+    private Map<String, Object> jobView(Job job) {
+        Map<String, Object> result = new LinkedHashMap<>();
+        Map<String, Object> details = resultRow(job.id());
+        result.put("id", job.id());
+        result.put("status", job.status());
+        result.put("resolution", RESOLUTION);
+        result.put("durationSeconds", SECONDS);
+        result.put("model", job.model());
+        result.put("saved", isStored(job.id()));
+        if (details.get("provider_status") != null)
+            result.put("providerStatus", String.valueOf(details.get("provider_status")));
+        if (details.get("error_message") != null)
+            result.put("errorMessage", String.valueOf(details.get("error_message")));
+        if (details.get("content_bytes") != null)
+            result.put("fileBytes", ((Number) details.get("content_bytes")).longValue());
+        if (details.get("checked_at") != null)
+            result.put("lastCheckedAt", String.valueOf(details.get("checked_at")));
+        return result;
+    }
+
+    /**
+     * Fetch the MP4 from the Gateway and store it in a private local folder.
+     * A completed API job alone is not proof of a locally saved usable video.
+     */
+    private void storeVideo(Job job) {
+        if (isStored(job.id())) return;
+        Path tmp = null;
+        Path target = null;
+        try {
+            Path dir = videoDir();
+            Files.createDirectories(dir);
+            tmp = dir.resolve(UUID.randomUUID() + ".part");
+            String fileName = UUID.randomUUID() + ".mp4";
+            target = dir.resolve(fileName);
+            HttpRequest request = authorized(operationUri(job, true))
+                    .header("Accept", "video/mp4").GET().build();
+            HttpResponse<InputStream> response = http.send(request, HttpResponse.BodyHandlers.ofInputStream());
+            try (InputStream body = response.body()) {
+                if (response.statusCode() != 200)
+                    throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                            "Gateway MP4 다운로드 실패 (HTTP " + response.statusCode() + ").");
+                String mime = response.headers().firstValue("Content-Type").orElse("").toLowerCase();
+                if (!mime.contains("video/mp4") && !mime.contains("application/octet-stream"))
+                    throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                            "Gateway의 다운로드 응답이 MP4가 아닙니다. (Content-Type: "
+                                    + safeDetail(mime) + ")");
+                long total = 0;
+                try (OutputStream output = Files.newOutputStream(tmp, StandardOpenOption.CREATE_NEW)) {
+                    byte[] buffer = new byte[8192];
+                    int n;
+                    while ((n = body.read(buffer)) != -1) {
+                        total += n;
+                        if (total > MAX_VIDEO_BYTES)
+                            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                                    "영상 파일이 80MB를 초과했습니다.");
+                        output.write(buffer, 0, n);
+                    }
+                }
+                if (total < 12) throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                        "영상 파일 크기가 너무 작습니다.");
+                try (InputStream check = Files.newInputStream(tmp)) {
+                    byte[] header = check.readNBytes(12);
+                    if (header[4] != 'f' || header[5] != 't' || header[6] != 'y' || header[7] != 'p')
+                        throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                                "다운로드 받은 결과가 유효한 MP4 파일이 아닙니다.");
+                }
+                try { Files.move(tmp, target, StandardCopyOption.ATOMIC_MOVE); }
+                catch (AtomicMoveNotSupportedException ex) { Files.move(tmp, target); }
+                recordStored(job.id(), fileName, total);
+            }
+        } catch (ResponseStatusException ex) {
+            recordSaveError(job.id(), "영상 생성은 완료됐으나 서버 저장 실패: " + ex.getReason());
+            throw ex;
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            recordSaveError(job.id(), "영상 다운로드가 중단됐습니다.");
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "영상 다운로드가 중단됐습니다.", ex);
+        } catch (IOException ex) {
+            recordSaveError(job.id(), "MP4 저장 중 파일 또는 네트워크 오류가 발생했습니다.");
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "MP4 저장 중 오류가 발생했습니다.", ex);
+        } finally {
+            if (tmp != null) try { Files.deleteIfExists(tmp); } catch (IOException ignored) { }
+            // Do not delete a successfully persisted final MP4.
+            if (target != null && !isStored(job.id()))
+                try { Files.deleteIfExists(target); } catch (IOException ignored) { }
+        }
+    }
+
+    /**
+     * Force refresh is for diagnostics of already failed jobs (including old PR #17 jobs).
+     * It only GETs provider state: it does NOT generate another video or spend credits.
+     */
+    public Map<String, Object> status(long projectId, Long userId, long jobId, boolean refresh) {
+        Job original = job(projectId, userId, jobId);
+        if (!refresh && !"processing".equals(original.status())) return jobView(original);
+        HttpResponse<String> response = request(authorized(operationUri(original, false))
+                .header("Accept", "application/json").GET().build());
         JsonNode remote = jsonResponse(response, "영상 상태 확인");
         String provider = remote.path("status").asText("processing").toLowerCase();
         String status = switch (provider) {
@@ -317,51 +518,47 @@ public class AxOmniVideoService {
             case "failed", "error", "cancelled" -> "failed";
             default -> "processing";
         };
-        if (!"processing".equals(status)) {
-            jdbc.update("""
-                    UPDATE ax_ai_video_jobs SET status=?,updated_at=NOW(6)
-                    WHERE id=? AND ax_project_id=? AND user_id=?
-                    """, status, jobId, projectId, userId);
+        String message = "failed".equals(status) ? failureMessage(remote) : null;
+        jdbc.update("""
+                UPDATE ax_ai_video_jobs SET status=?,updated_at=NOW(6)
+                WHERE id=? AND ax_project_id=? AND user_id=?
+                """, status, jobId, projectId, userId);
+        recordPoll(jobId, provider, message);
+        Job current = job(projectId, userId, jobId);
+        if ("completed".equals(status) && !isStored(jobId)) {
+            try { storeVideo(current); }
+            catch (ResponseStatusException ignored) { /* expose persisted error to UI, allow manual retry */ }
         }
-        return Map.of("id", jobId, "status", status, "resolution", RESOLUTION,
-                "durationSeconds", SECONDS);
+        return jobView(current);
     }
 
-    public ResponseEntity<byte[]> download(long projectId, Long userId, long jobId) {
+    public Map<String, Object> save(long projectId, Long userId, long jobId) {
         Job job = job(projectId, userId, jobId);
         if (!"completed".equals(job.status()))
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "영상 생성 완료 후 내려받을 수 있어요.");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Gateway가 영상 생성을 완료해야 저장할 수 있습니다.");
+        storeVideo(job);
+        return jobView(job);
+    }
+
+    public ResponseEntity<Resource> download(long projectId, Long userId, long jobId) {
+        Job job = job(projectId, userId, jobId);
+        if (!"completed".equals(job.status()) || !isStored(jobId))
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "아직 AX Studio에 MP4가 저장되지 않았습니다. 먼저 영상 저장 버튼을 눌러주세요.");
+        String filename = String.valueOf(resultRow(job.id()).get("storage_name"));
+        Path file = videoDir().resolve(filename).normalize();
+        if (!file.startsWith(videoDir()))
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         try {
-            HttpRequest request = authorized(operationUri(job, true))
-                    .header("Accept", "video/mp4").GET().build();
-            HttpResponse<InputStream> response = http.send(request, HttpResponse.BodyHandlers.ofInputStream());
-            if (response.statusCode() / 100 != 2) {
-                response.body().close();
-                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
-                        "학교 Gateway 영상 다운로드 실패 (HTTP " + response.statusCode() + ").");
-            }
-            String mime = response.headers().firstValue("Content-Type").orElse("");
-            if (!mime.contains("video/mp4") && !mime.contains("application/octet-stream")) {
-                response.body().close();
-                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
-                        "Gateway가 MP4가 아닌 응답을 반환했습니다. 다운로드 규격을 확인해주세요.");
-            }
-            try (InputStream body = response.body()) {
-                byte[] bytes = body.readNBytes(MAX_VIDEO_BYTES + 1);
-                if (bytes.length > MAX_VIDEO_BYTES)
-                    throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
-                            "생성 영상이 80MB를 초과했습니다. 별도 영상 저장소 연결이 필요합니다.");
-                return ResponseEntity.ok().contentType(MediaType.parseMediaType("video/mp4"))
-                        .header(HttpHeaders.CACHE_CONTROL, "no-store")
-                        .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"ax-studio-ai-video.mp4\"")
-                        .body(bytes);
-            }
-        } catch (ResponseStatusException ex) { throw ex; }
-        catch (InterruptedException ex) {
-            Thread.currentThread().interrupt();
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "영상 다운로드가 중단됐습니다.", ex);
+            return ResponseEntity.ok()
+                    .contentType(MediaType.parseMediaType("video/mp4"))
+                    .contentLength(Files.size(file))
+                    .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"ax-studio-ai-video.mp4\"")
+                    .body(new FileSystemResource(file));
         } catch (IOException ex) {
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "영상 다운로드 연결 오류.", ex);
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
+                    "저장된 MP4 파일을 읽을 수 없습니다.", ex);
         }
     }
 }
