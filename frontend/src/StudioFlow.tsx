@@ -1,12 +1,13 @@
 'use client';
 import { fieldKey, normalizeValues, isSensitiveField, projectValues } from './fields';
 import { saveAxGoal } from './goalApi';
+import { saveSalesPlanDraft, type SalesPlanInputs } from './salesPlanApi';
 import { saveProduct } from './productApi';
 import { saveBranding, loadBranding, type BrandingConcept } from './brandingApi';
 import { saveAxDraft, loadAxDraft } from './draftApi';
 import { activeProjectId, clearActiveProject, selectActiveProject, listAxProjects, loadSavedWorkspace, saveProductTarget, type AxProjectSummary } from './workspaceApi';
 import { BrandingDecision } from './components/BrandingDecision';
-import { AXHeaderSaveButton, handleAXPageClick, type DraftStatus } from './components/AXPageFixes';
+import { handleAXPageClick, type DraftStatus } from './components/AXPageFixes';
 import { useCoachChat } from './useCoachChat';
 import { currentCoachWriting } from './coachWriting';
 import { GlobalStageBar } from './components/StageProgress';
@@ -443,20 +444,56 @@ export default function StudioFlow({
     const draft = projectValues(values);
     const revision = draftRevision.current;
     setDraftStatus('saving');
-    void saveAxDraft(screen, draft)
-      .then(() => {
-        if (draftRevision.current === revision) setDraftStatus('saved');
-        else setDraftStatus('idle');
-        // 서버 저장 성공 후에만 브라우저에도 복사해 둔다.
-        try {
-          localStorage.setItem(draftKey,
-            JSON.stringify({ savedAt: new Date().toISOString(), screen, values: draft }));
-        } catch { /* DB 저장은 이미 성공했으므로 브라우저 실패를 성공으로 표시하지 않는다. */ }
-      })
-      .catch((error: unknown) => {
-        setDraftStatus('error');
-        setNotice(error instanceof Error ? error.message : '임시저장에 실패했습니다.');
-      });
+
+    void (async () => {
+      if (screen === 'product') {
+        const productName = String(draft.productName ?? '').trim();
+        const material = String(draft.material ?? '').trim();
+        if (!productName || !material) {
+          throw new Error('상품명과 소재를 입력한 후 저장해주세요.');
+        }
+        // A product page save must persist its actual table, not only a DRAFT_SNAPSHOT.
+        await saveProduct({
+          productName,
+          material,
+          productContents: String(draft.productContents ?? ''),
+          dimensions: String(draft.dimensions ?? ''),
+          usageInstructions: String(draft.usageInstructions ?? ''),
+          creativeIntent: String(draft.creativeIntent ?? ''),
+        });
+      } else if (screen === 'pricing') {
+        // Partial input is still saved as a resumable snapshot.
+        // Complete valid input is additionally persisted to ax_sales_plans.
+        const keys: Array<keyof SalesPlanInputs> = [
+          'unitCost', 'productionQuantity', 'expectedSales', 'unitPrice',
+          'shippingCost', 'shippingCharged', 'fixedCost', 'salesFeePercent',
+        ];
+        const filled = keys.every(key => String(draft[key] ?? '').trim().length > 0);
+        if (filled) {
+          const numbers = Object.fromEntries(keys.map(key =>
+            [key, Number(String(draft[key]).replaceAll(',', ''))])) as unknown as SalesPlanInputs;
+          if (keys.some(key => !Number.isFinite(numbers[key]) || numbers[key] < 0)) {
+            throw new Error('판매 계획의 금액과 수량을 확인해주세요.');
+          }
+          if (numbers.expectedSales > numbers.productionQuantity) {
+            throw new Error('예상 판매 수량은 전체 제작 수량을 넘을 수 없습니다.');
+          }
+          await saveSalesPlanDraft(numbers);
+        }
+      }
+      await saveAxDraft(screen, draft);
+      if (draftRevision.current === revision) setDraftStatus('saved');
+      else setDraftStatus('idle');
+      try {
+        localStorage.setItem(draftKey,
+          JSON.stringify({ savedAt: new Date().toISOString(), screen, values: draft }));
+      } catch { /* Server is already authoritative. */ }
+      setNotice(screen === 'product' ? '상품 기본 정보와 임시 작업이 저장되었습니다.' :
+        screen === 'pricing' ? '판매 계획 입력 내용이 저장되었습니다.' : '임시 작업이 저장되었습니다.');
+    })().catch((error: unknown) => {
+      setDraftStatus('error');
+      setNotice(error instanceof Error ? error.message : '저장에 실패했습니다.');
+    });
   };
   const execute = async (
     action: StudioAction,
@@ -628,7 +665,6 @@ export default function StudioFlow({
             <Screen key={`${route.page}:${projectId ?? ''}`} variant={route.variant} />
           </Suspense>
           {screen !== 'home' && <GlobalStageBar />}
-          {screen !== 'home' && <AXHeaderSaveButton screen={screen} draftStatus={draftStatus} onSave={save} />}
         </main>
       </div>
       {Overlay && popup && (
