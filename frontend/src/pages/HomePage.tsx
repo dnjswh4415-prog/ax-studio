@@ -29,7 +29,12 @@ function stageFor(screen: string | null): number {
 }
 
 function complete(project: AxProjectSummary): boolean {
-  return ['COMPLETED', 'COMPLETE', 'DONE'].includes(project.status.toUpperCase());
+  return project.fullyCompleted === true ||
+    ['COMPLETED', 'COMPLETE', 'DONE'].includes(project.status.toUpperCase());
+}
+function finishedStageCount(project: AxProjectSummary): number {
+  if (complete(project)) return TOTAL_STAGES;
+  return Math.min(TOTAL_STAGES, Math.max(0, Number(project.completedSteps) || 0));
 }
 
 function dateLabel(date: string | null): string {
@@ -93,7 +98,8 @@ export default function HomePage({ variant: _variant = 'home' }: { variant?: str
 
   const current = projects.find(item => item.id === activeProjectId()) ?? projects[0];
   const hasProjects = projects.length > 0;
-  const currentStage = current ? stageFor(current.lastScreen) : 0;
+  const currentStage = current
+    ? complete(current) ? TOTAL_STAGES : Math.min(TOTAL_STAGES, finishedStageCount(current) + 1) : 0;
   const completedCount = projects.filter(complete).length;
   const inProgressCount = projects.length - completedCount;
   const filtered = useMemo(() => projects.filter(item =>
@@ -200,21 +206,22 @@ export default function HomePage({ variant: _variant = 'home' }: { variant?: str
                   </div></div><button type="button" className="ax-home-new-button" onClick={start}>+ 새 프로젝트</button></div>
                   <div className="ax-home-project-grid">
                     {filtered.map((project, index) => {
-                      const step = stageFor(project.lastScreen);
-                      return <div key={project.id} className="ax-home-project-card">
+                      const step = finishedStageCount(project);
+                      const finished = complete(project);
+                      return <div key={project.id} className={'ax-home-project-card' + (finished ? ' is-completed' : '')}>
                         <button type="button" className="ax-home-project-open" onClick={() => open(project)} aria-label={`${project.title} 프로젝트 열기`}>
                         <div className="ax-home-project-title">
                           <span className={`ax-home-project-icon icon-${index % 4}`}>{initials(project.title)}</span>
                           <span>
                             <strong title={project.title || '새 프로젝트'}>{project.title || '새 프로젝트'}</strong>
-                            <small className={complete(project) ? 'done' : ''}
-                              title={complete(project) ? '준비 완료' : `${stageNames[Math.max(0, step - 1)] || '시작 전'} 진행 중`}>
-                              {complete(project) ? '준비 완료' : `${stageNames[Math.max(0, step - 1)] || '시작 전'} 진행 중`}
+                            <small className={finished ? 'done' : ''}
+                              title={finished ? '첫 판매 준비 완료' : `${stageNames[Math.min(4, step)]} 진행 중`}>
+                              {finished ? '첫 판매 준비 완료' : `${stageNames[Math.min(4, step)]} 진행 중`}
                             </small>
                           </span>
                         </div>
-                        <div className="ax-home-project-progress" aria-label={`현재 ${step}단계`}>{Array.from({ length: TOTAL_STAGES }, (_, i) => <span key={i} className={i < step ? (complete(project) ? 'done' : 'filled') : ''} />)}</div>
-                        <div className="ax-home-project-meta"><span>{complete(project) ? '프로젝트 완료' : `${step} / ${TOTAL_STAGES}단계 진행`}</span><small title={dateLabel(project.updatedAt)} aria-label={dateLabel(project.updatedAt)}>{projectDateLabel(project.updatedAt)}</small></div>
+                        <div className="ax-home-project-progress" aria-label={`${step} / ${TOTAL_STAGES}단계 완료`}>{Array.from({ length: TOTAL_STAGES }, (_, i) => <span key={i} className={i < step ? (finished ? 'done' : 'filled') : ''} />)}</div>
+                        <div className="ax-home-project-meta"><span>{finished ? '✓ 모든 단계 완료' : `${step} / ${TOTAL_STAGES}단계 완료`}</span><small title={dateLabel(project.updatedAt)} aria-label={dateLabel(project.updatedAt)}>{projectDateLabel(project.updatedAt)}</small></div>
                         </button>
                         <button
                           type="button"
