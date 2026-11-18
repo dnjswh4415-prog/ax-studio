@@ -12,15 +12,15 @@ import { makeStoryScenes, extractFrames, showVideoTime, type VideoFrame, type Yo
 import OmniVideoGenerator from '../components/OmniVideoGenerator';
 import '../youtube-sns.css';
 
-type View = 'connect'|'choose'|'video'|'story'|'scenes'|'coach'|'publish'|'success';
-const viewList: View[] = ['connect','choose','video','story','scenes','coach','publish','success'];
+type View = 'connect'|'choose'|'video'|'story'|'scenes'|'coach'|'making'|'complete'|'publish'|'success';
+const viewList: View[] = ['connect','choose','video','story','scenes','coach','making','complete','publish','success'];
 const label: Record<View,string> = {
   connect:'채널 연결',choose:'영상 보유 여부',video:'영상·썸네일 준비',
-  story:'구성안 만들기',scenes:'구성안 결과',coach:'AI 영상 제작 지원',
+  story:'구성안 만들기',scenes:'구성안 결과',coach:'AI 영상 제작',making:'제작 중',complete:'영상 완성',
   publish:'결과 확인·게시',success:'게시 완료',
 };
 const stepIndex: Record<View,number> = {
-  connect:0,choose:1,video:2,story:2,scenes:2,coach:2,publish:3,success:4,
+  connect:0,choose:1,video:2,story:2,scenes:2,coach:2,making:2,complete:2,publish:3,success:4,
 };
 const v = (o: Record<string,string|number|boolean>, key:string, fallback='') => String(o[key] ?? fallback);
 
@@ -36,6 +36,10 @@ export default function SnsYoutubePage() {
   const [video,setVideo] = useState<File|null>(null);
   const [videoSrc,setVideoSrc] = useState('');
   const [videoSeconds,setVideoSeconds] = useState(0);
+  const [scheduled,setScheduled] = useState(false);
+  const [scheduleAt,setScheduleAt] = useState('');
+  const [youtubeJobStatus,setYoutubeJobStatus] = useState<'processing'|'completed'|'failed'|null>(null);
+  const [youtubeVideoSaved,setYoutubeVideoSaved] = useState(false);
   const [frames,setFrames] = useState<VideoFrame[]>([]);
   const [chosenFrame,setChosenFrame] = useState<number|null>(null);
   const [customThumbnail,setCustomThumbnail] = useState<File|null>(null);
@@ -49,7 +53,7 @@ export default function SnsYoutubePage() {
   const brand = v(values,'brandName') || v(values,'projectName','브랜드');
   const product = v(values,'productName','상품');
   const topic = v(values,'youtubeTopic',v(values,'slogan',product + '의 이야기'));
-  const length = '15초';
+  const length = v(values,'youtubePlannedLength','15초');
   const objective = v(values,'youtubeObjective','상품 보기');
   const title = v(values,'youtubeTitle',topic + ' | ' + brand);
   const description = v(values,'youtubeDescription',
@@ -109,8 +113,8 @@ export default function SnsYoutubePage() {
   const previous = () => {
     const back:Record<View,View> = {
       connect:'connect',choose:'connect',video:'choose',story:'choose',
-      scenes:'story',coach:'scenes',
-      publish:v(values,'youtubeHasVideo')==='true' ? 'video':'coach',
+      scenes:'story',coach:'scenes',making:'coach',complete:'coach',
+      publish:v(values,'youtubeHasVideo')==='true' ? 'video':'complete',
       success:'publish',
     };
     if (view === 'connect') studio?.navigate('sns_channel');
@@ -182,6 +186,10 @@ export default function SnsYoutubePage() {
     else setError('코치 답변을 받지 못했어요. 대화 연결 상태를 확인해주세요.');
   };
   const upload = () => {
+    if (scheduled && (!scheduleAt || !Number.isFinite(new Date(scheduleAt).getTime()) ||
+        new Date(scheduleAt).getTime() <= Date.now() + 120_000)) {
+      setError('예약 시간은 현재 시각보다 최소 2분 이후여야 합니다.'); return;
+    }
     if (!channel.connected) {setError('게시하려면 실제 유튜브 채널을 연결해야 해요.');return;}
     if (!video) {setError('업로드할 영상 파일을 선택해주세요.');return;}
     if (!title.trim()||title.length>100||!description.trim()||new TextEncoder().encode(description).length>5000) {
@@ -190,7 +198,9 @@ export default function SnsYoutubePage() {
     const tags=tagText.split(',').map(x=>x.trim()).filter(Boolean);
     if (tags.length>15) {setError('태그는 최대 15개까지 등록할 수 있어요.');return;}
     setUploading(true);setProgress(0);setError('');
-    const current=uploadYouTubeVideo({ video,title,description,tags,privacy,madeForKids,
+    const current=uploadYouTubeVideo({ video,title,description,tags,
+      privacy:scheduled?'private':privacy,madeForKids,
+      publishAt:scheduled?new Date(scheduleAt).toISOString():undefined,
       thumbnail:customThumbnail || (chosenFrame!==null ? frames[chosenFrame]?.file : undefined) },
       pct=>setProgress(pct));
     active.current=current;
@@ -300,15 +310,23 @@ export default function SnsYoutubePage() {
               <div className="ax-yt-two-cols">
                 <div className="ax-yt-card ax-yt-form"><label>영상 주제 <small>{topic.length}/100</small>
                   <input maxLength={100} value={topic} onChange={e=>set('youtubeTopic',e.target.value)}/></label>
+                  <button type="button" className="ax-yt-brand-fill"
+                    onClick={()=>set('youtubeTopic',v(values,'slogan')||v(values,'projectDescription').slice(0,100)||product)}>
+                    ✦ 브랜드 문구로 채우기</button>
                   <label>영상 길이</label>
-                  <div className="ax-yt-note">이번 AI 영상은 15초 · 720p로 생성돼요. 5개 장면은 각 3초를 기준으로 구성합니다.</div>
+                  <div className="ax-yt-length-options">
+                    {['15초','1분 이내','1~3분','3~5분','5~10분','10~20분','20분 이상'].map(option=>
+                      <button type="button" key={option} className={length===option?'selected':''}
+                        onClick={()=>set('youtubePlannedLength',option)}>{option}</button>)}
+                  </div>
+                  <div className="ax-yt-length-note">구성안은 선택한 길이를 기준으로 작성해요. 학교 AI 직접 생성은 현재 15초 고정이고 긴 영상은 직접 만든 파일을 업로드할 수 있어요.</div>
                   <label>마지막 장면의 목표</label>
                   <div className="ax-yt-pills">{['댓글 참여','상품 보기','구독 유도'].map(goal=>
                     <button type="button" key={goal} className={objective===goal?'selected':''}
                       onClick={()=>set('youtubeObjective',goal)}>{goal}</button>)}</div>
                 </div>
                 <div className="ax-yt-card ax-yt-empty">
-                  <h2>구성안 미리보기</h2><span>☷</span>
+                  <h2>▤ 구성안 미리보기</h2><span>☷</span>
                   <p>구성안 만들기를 누르면 장면별 순서와 내용을 확인할 수 있어요.</p>
                 </div>
               </div>
@@ -316,7 +334,7 @@ export default function SnsYoutubePage() {
             </>}
 
             {view==='scenes'&&<>
-              {header('이 구성으로 영상을 만들어 볼까요?','총 5장면의 기본 구성안이에요. 장면 설명을 자유롭게 수정할 수 있어요.')}
+              {header('이 구성으로 영상을 만들어 볼까요?',`총 ${scenes.length}장면 · ${length} 분량이에요. 장면을 눌러 고칠 수 있어요.`)}
               <div className="ax-yt-card ax-yt-scenes">{scenes.map((scene,i)=>
                 <div className="ax-yt-scene" key={i}><b>{i+1}</b><div>
                   <header><strong>{scene.title}</strong><small>{scene.time}</small></header>
@@ -324,14 +342,14 @@ export default function SnsYoutubePage() {
                     onChange={e=>set('youtubeScenes',JSON.stringify(scenes.map((x,j)=>
                       j===i?{...x,direction:e.target.value}:x)))}/>
                 </div></div>)}</div>
-              <div className="ax-yt-note">구성안은 상품 정보를 이용해 만든 기본 초안입니다. 오른쪽 AX 코치에게 대화형 보완을 요청할 수 있어요.</div>
+              <div className="ax-yt-note">“AI 영상 제작 지원”을 누르면 이 구성안을 AX 코치에게 넘겨요. 실제 AI 직접 생성은 15초 고정입니다.</div>
               <footer className="ax-yt-actions">
                 <button type="button" className="ax-yt-ghost" onClick={previous} disabled={busy}>← 이전 단계</button>
                 <div className="ax-yt-inline-buttons">
-                  <button type="button" className="ax-yt-secondary" onClick={()=>{void transition('coach');}}
-                    disabled={!scenes.length||busy}>Gemini Omni 15초 영상 만들기 →</button>
+                  <button type="button" className="ax-yt-secondary" onClick={()=>{void transition('story');}}
+                    disabled={busy}>구성안 다시 만들기</button>
                   <button type="button" className="ax-yt-primary" onClick={()=>{void sendScenes();}}
-                    disabled={!scenes.length||busy}>AX 코치에게 구성안 전달 →</button>
+                    disabled={!scenes.length||busy}>AI 영상 제작 지원 →</button>
                 </div>
               </footer>
             </>}
