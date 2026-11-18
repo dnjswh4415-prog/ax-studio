@@ -7,13 +7,23 @@ const ts = require('typescript');
 
 const read = name => fs.readFileSync(path.join(__dirname, '..', name), 'utf8');
 const java = name => fs.readFileSync(path.join(__dirname, '../../src/main/java/com/localfunding/ax', name), 'utf8');
+const moduleCache = new Map();
 const compile = file => {
-  const source = read(file);
-  const js = ts.transpileModule(source, {
+  const filename = path.posix.normalize(file);
+  if (moduleCache.has(filename)) return moduleCache.get(filename).exports;
+  const module = { exports: {} };
+  moduleCache.set(filename, module);
+  const js = ts.transpileModule(read(filename), {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
   }).outputText;
-  const module = { exports: {} };
-  vm.runInNewContext(js, { module, exports: module.exports, require: () => ({}) });
+  const requireModule = request => {
+    if (request.startsWith('./')) {
+      const relative = path.posix.join(path.posix.dirname(filename), request.slice(2)) + '.ts';
+      return compile(relative);
+    }
+    throw new Error('Unexpected test import: ' + request);
+  };
+  vm.runInNewContext(js, { module, exports: module.exports, require: requireModule });
   return module.exports;
 };
 
