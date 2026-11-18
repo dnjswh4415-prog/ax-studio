@@ -123,18 +123,17 @@ public class AxOmniVideoService {
                     "학교 AI API 키와 실제 영상 모델 ID가 아직 설정되지 않았어요.");
         }
         base();
-        referenceBase();
     }
 
     public Map<String, Object> config(long projectId, Long userId) {
         auth.requireOwner(projectId, userId);
         boolean ready = !key().isBlank() && !model().isBlank()
-                && !setting("school-ai.gateway-base-url").isBlank()
-                && !setting("school-ai.public-origin").isBlank();
+                && !setting("school-ai.gateway-base-url").isBlank();
         return Map.of("enabled", ready, "durationSeconds", SECONDS, "resolution", RESOLUTION,
                 "maxPhotos", 5, "gatewayReferenceImages", 1,
-                "message", ready ? "학교 AI API가 설정됐어요. 생성 시 학교 크레딧이 차감될 수 있어요."
-                        : "API 키·학교 Gateway 주소·영상 모델 ID·공개 HTTPS 주소 설정이 필요해요.");
+                "message", ready
+                        ? "학교 AI API가 설정됐어요. 사진은 표준 JPEG로 변환해 직접 전송합니다. ngrok이 필요하지 않아요."
+                        : "학교 AI API 키·Gateway 주소·영상 모델 ID 설정이 필요해요.");
     }
 
     private Path privateDir() {
@@ -293,13 +292,14 @@ public class AxOmniVideoService {
         if (active != null && active > 0)
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "이미 생성 중인 영상이 있어요. 완료되거나 실패한 다음 다시 요청해주세요.");
-        String referenceUrl = saveReference(projectId, userId.longValue(), leadPhoto);
-        verifyPublicImage(referenceUrl); // fail before charging credits if tunnel serves HTML/404
+        // Inline base64 avoids ngrok warning/interstitial pages being fetched by the provider.
+        // It is NOT sent to the browser or logged. The Gateway accepts data URLs in input_urls.
+        String imageDataUrl = AxOmniImageEncoder.encode(leadPhoto);
         Map<String, Object> body = Map.of(
                 "model", model(), "prompt", prompt,
                 "parameters", Map.of("duration", SECONDS, "resolution", RESOLUTION,
                         "aspect_ratio", aspectRatio),
-                "input_urls", List.of(referenceUrl));
+                "input_urls", List.of(imageDataUrl));
         String data;
         try { data = json.writeValueAsString(body); }
         catch (Exception ex) { throw new IllegalStateException(ex); }
