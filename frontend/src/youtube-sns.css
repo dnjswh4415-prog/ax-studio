@@ -147,3 +147,12 @@
 .ax-entry-root .ax-omni-video{display:block;width:100%;max-height:320px;object-fit:contain;background:#302d2a;border-radius:9px;margin:8px 0}
 @media(max-width:1050px){.ax-entry-root .ax-omni-photos{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:700px){.ax-entry-root .ax-omni-photos{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* AI 영상: 생성/저장/실패 진단을 YouTube 게시와 분리 */
+.ax-entry-root .ax-omni-job-status{display:flex;flex-direction:column;gap:6px;min-width:0}
+.ax-entry-root .ax-omni-job-status p{margin:0;font-size:12px;line-height:1.55;overflow-wrap:anywhere}
+.ax-entry-root .ax-omni-job-status code{font-size:11px;overflow-wrap:anywhere}
+.ax-entry-root .ax-omni-job-status>.ax-yt-error{padding:12px;white-space:pre-wrap}
+.ax-entry-root .ax-omni-result .ax-yt-secondary,
+.ax-entry-root .ax-omni-result .ax-yt-primary{align-self:flex-start}
+.ax-entry-root .ax-omni-result .ax-yt-inline-buttons>a{display:inline-flex;align-items:center;justify-content:center}
