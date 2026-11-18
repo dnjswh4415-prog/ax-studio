@@ -436,6 +436,7 @@ export default function SnsYoutubePage() {
                       <option value="false">아동용 아님</option><option value="true">아동용</option>
                     </select></label>
                   </div>
+                  <label>재생목록<select disabled value=""><option value="">선택 안 함 · 재생목록 연동 준비 중</option></select></label>
                 </div>
                 <div className="ax-yt-card"><h2>영상 미리보기</h2>
                   {preview}<p className="ax-yt-muted">{video?.name||'영상 파일을 선택해야 게시할 수 있어요.'}</p>
@@ -449,7 +450,7 @@ export default function SnsYoutubePage() {
                   </div>
                   <p className="ax-yt-muted">{channel.connected?'연결된 채널: '+channel.channelTitle:
                     '채널이 아직 연결되지 않았어요.'}</p>
-                  <p className="ax-yt-muted">예약 게시와 재생목록 설정은 추후 제공됩니다.</p>
+                  <p className="ax-yt-muted">예약 게시를 선택하면 비공개로 업로드한 뒤 지정한 시간에 공개됩니다. 재생목록 연결은 준비 중입니다.</p>
                 </div>
               </div>
               <footer className="ax-yt-actions"><button type="button" className="ax-yt-ghost" onClick={previous}>
@@ -459,9 +460,16 @@ export default function SnsYoutubePage() {
                     .then(()=>studio?.notice('입력 내용을 저장했어요.'))
                     .catch(e=>setError(e instanceof Error?e.message:'임시저장 실패'));
                 }}>입력 내용 저장</button>
+                <div className="ax-yt-schedule">
+                  <button type="button" className="ax-yt-secondary" onClick={()=>setScheduled(x=>!x)}>
+                    {scheduled?'예약 취소':'예약하기'}</button>
+                  {scheduled&&<label>예약 시간
+                    <input type="datetime-local" value={scheduleAt}
+                      onChange={e=>setScheduleAt(e.target.value)}/></label>}
+                </div>
                 <button type="button" className="ax-yt-primary" disabled={!video||uploading||busy}
                   onClick={channel.connected?upload:()=>{void transition('connect');}}>
-                  {channel.connected?'지금 유튜브에 업로드 →':'채널 연결 후 업로드 →'}</button></div></footer>
+                  {channel.connected?(scheduled?'예약 게시하기 →':'지금 업로드 →'):'채널 연결 후 업로드 →'}</button></div></footer>
             </>}
 
             {view==='success'&&<>
