@@ -16,10 +16,10 @@ function resolveInitialScreen(): StudioScreen {
   const queryScreen = new URLSearchParams(window.location.search).get('screen');
   const requested = legacyHash
     ? decodeURIComponent(legacyHash[1])
-    : pathname || queryScreen || 'login';
+    : pathname || queryScreen || 'landing';
   const hasSession = checkSession();
   const publicScreens = new Set<string>([
-    'login','login_error','login_visible',
+    'landing','login','login_error','login_visible',
     'signup','signup_agreed','signup_error','forgot','reset_sent',
   ]);
   const candidate = hasSession && requested === 'login' ? 'home'
@@ -30,7 +30,7 @@ function resolveInitialScreen(): StudioScreen {
   const guarded = !hasSession && !publicScreens.has(candidate) ? 'login'
     : hasSession && workflowStepForScreen(candidate) ? 'home' : candidate;
   const selected: StudioScreen = guarded in screenRoutes
-    ? (guarded as StudioScreen) : 'login';
+    ? (guarded as StudioScreen) : 'landing';
   if (legacyHash || pathname !== selected || queryScreen) {
     window.history.replaceState({}, '', `/${selected}`);
   }
