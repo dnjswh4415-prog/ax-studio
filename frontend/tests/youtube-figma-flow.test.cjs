@@ -44,7 +44,7 @@ test('Figma video generation is tied to genuine Gateway status, not fake progres
   assert.match(generator, /getOmniConfig\(\)/);
   assert.match(flow, /status==='processing'\?'making'/);
   assert.match(flow, /status==='completed'&&saved\?'complete'/);
-  assert.match(flow, /완성 후 재생 확인/);
+  assert.match(flow, /완료 후 재생 확인/);
 });
 
 test('AI metadata rewrite uses an authenticated owned project endpoint', () => {
