@@ -13,6 +13,7 @@ export interface YouTubeUploaded {
   videoUrl: string;
   privacy: string;
   warning: string;
+  publishAt?: string;
 }
 
 const apiRoot = () => {
@@ -52,6 +53,7 @@ export interface YouTubeUploadOptions {
   tags: string[];
   privacy: 'private' | 'unlisted' | 'public';
   madeForKids: boolean;
+  publishAt?: string;
 }
 export interface ActiveYouTubeUpload {
   promise: Promise<YouTubeUploaded>;
@@ -72,6 +74,7 @@ export function uploadYouTubeVideo(
   form.set('tags', data.tags.join(','));
   form.set('privacy', data.privacy);
   form.set('madeForKids', String(data.madeForKids));
+  if (data.publishAt) form.set('publishAt', data.publishAt);
 
   const promise = new Promise<YouTubeUploaded>((resolve, reject) => {
     xhr.open('POST', path + '/upload');
