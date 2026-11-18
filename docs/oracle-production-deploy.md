@@ -16,7 +16,7 @@
 2. 예시 파일에는 비밀값을 적지 않습니다. Git 과거 이력 정리 여부도 점검합니다. **이력 삭제만으로 노출된 키는 안전해지지 않습니다.**
 3. SSH는 본인 IP만 22/tcp 허용. Oracle 보안 규칙에서 80/443만 공개. 3306/8080/5173은 공개하지 않습니다.
 4. 팀원 로그인, OAuth 및 결제 시연 이전에 도메인 + HTTPS를 적용합니다. 초기 HTTP 공인 IP 테스트는 비인증 화면 표시만 확인합니다.
-5. DB 및 업로드 볼륨을 주기적으로 백업하고, 실제 결제 키 대신 테스트 키를 사용합니다.
+5. DB 및 업로드 볼륨을 주기적으로 백업합니다. 토스 결제는 시연 서버에서 비활성화하며 `TOSS_SECRET_KEY`는 비워둡니다. 결제 API 호출은 HTTP 503을 반환합니다.
 
 ## 서버에 GitHub 저장소를 내려받은 후
 
@@ -33,7 +33,9 @@ nano .env.production
 - `JWT_SECRET`: `openssl rand -base64 48`
 - `YOUTUBE_TOKEN_ENCRYPTION_KEY`: `openssl rand -base64 32`
 - 비밀번호·인증키를 채팅/스크린샷/커밋에 공개하지 않기
-- `SCHOOL_AI_*`: 학교 AI 비디오 Gateway가 준비된 경우에만 실제 승인된 값 설정
+- `SCHOOL_AI_API_KEY`: 폐기·재발급한 Gateway 키만 서버에 저장. 영상 모델과 Gateway URL은 템플릿에 준비되어 있음
+- `SCHOOL_AI_PUBLIC_ORIGIN`: 최신 영상 생성은 이미지를 Base64로 직접 전달하므로 ngrok 주소를 넣지 않고 비워둠
+- OAuth 등록에는 실제 HTTPS 도메인이 필요하며, IP 주소로 먼저 테스트할 때는 로그인이나 개인정보를 처리하지 않음
 
 ## 배포 전 구성 확인
 
