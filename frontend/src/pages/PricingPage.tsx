@@ -98,9 +98,9 @@ export default function PricingPage() {
       setOfficial(record.calculation);
       setFeeNone(record.inputs.salesFeePercent === 0);
       setShippingOption(record.inputs.shippingCharged === 0 ? '무료배송' : record.inputs.shippingCharged >= record.inputs.shippingCost ? '고객 부담' : '일부 부담');
-      if (record.status === 'CONFIRMED') {
-        studio.setValue('p4', '완료');
-        setSection('input'); // revisit confirmed pricing through editable inputs
+      if (record.status === 'CONFIRMED' && values.p4 === '완료') {
+        // A previously invalidated parent stage must not re-approve stale saved pricing.
+        setSection('input'); // editable revisit, never force a results-only screen
       }
     }).catch(err => {
       if (cancelled) return;
