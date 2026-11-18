@@ -46,7 +46,7 @@ import java.util.UUID;
 import javax.imageio.ImageIO;
 
 /**
- * School API Gateway: image-referenced 15-second 720p video.
+ * School API Gateway: image-referenced 15-second 1080p video.
  * Only the configured server-side model/base/key are used; never accept arbitrary URLs from a client.
  * The gateway reference documents ONE input image. AX Studio keeps up to five photos in the
  * browser, with one selected lead photo sent to the gateway until multi-reference support is proven.
@@ -55,7 +55,7 @@ import javax.imageio.ImageIO;
 public class AxOmniVideoService {
     private static final Logger log = LoggerFactory.getLogger(AxOmniVideoService.class);
     private static final int SECONDS = 15;
-    private static final String RESOLUTION = "720p";
+    private static final String RESOLUTION = "1080p";
     private static final long MAX_IMAGE_BYTES = 8_000_000;
     private static final int MAX_VIDEO_BYTES = 80_000_000;
     private final AxYoutubeAuthService auth;
