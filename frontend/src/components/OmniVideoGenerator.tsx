@@ -267,7 +267,7 @@ export default function OmniVideoGenerator({ brief, scenes, video, onVideoReady,
         <video className="ax-omni-video" src={videoPreviewUrl} controls preload="metadata" />
         <div className="ax-yt-inline-buttons">
           {videoPreviewUrl && <a className="ax-yt-secondary" href={videoPreviewUrl}
-            download="AX-Studio-15s-720p.mp4">내 컴퓨터에 MP4 다운로드</a>}
+            download={`AX-Studio-${job?.durationSeconds ?? 15}s-${job?.resolution ?? "video"}.mp4`}>내 컴퓨터에 MP4 다운로드</a>}
           <span className="ax-yt-muted">확인 후 원한다면 아래에서 유튜브 게시 단계로 이동할 수 있어요.</span>
         </div>
       </div>}
