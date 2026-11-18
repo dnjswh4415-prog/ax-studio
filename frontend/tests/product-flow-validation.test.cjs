@@ -70,9 +70,9 @@ test('product actions save current data before moving or requesting AI', () => {
   assert.ok(first >= 0);
   assert.ok(last > first);
   assert.ok(flow.indexOf('validateProductData(values)') < flow.indexOf('await saveProduct(check.data)'));
-  assert.ok(flow.indexOf('await saveProduct(check.data)') < flow.indexOf('await saveAxDraft(to, snapshot)'));
-  assert.ok(flow.indexOf('await saveAxDraft(to, snapshot)') < flow.indexOf('await getOrGenerateTargetSuggestions()'));
-  assert.ok(flow.indexOf('await getOrGenerateTargetSuggestions()') < flow.indexOf('completeNavigation(to, set)'));
+  assert.ok(flow.indexOf('await saveProduct(check.data)') < flow.indexOf('await getOrGenerateTargetSuggestions()'));
+  assert.ok(flow.indexOf('await getOrGenerateTargetSuggestions()') < flow.indexOf('await saveAxDraft(to, snapshot)'));
+  assert.ok(flow.indexOf('await saveAxDraft(to, snapshot)') < flow.indexOf('completeNavigation(to, set)'));
   assert.match(source, /if \(screen === 'product'\) \{\s*navigate\('target'\)/);
 });
 
