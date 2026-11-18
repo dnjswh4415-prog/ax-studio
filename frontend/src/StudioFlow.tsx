@@ -15,6 +15,7 @@ import { workflowStatus } from './workflowStatus';
 import { useState, useRef, useLayoutEffect, useEffect, Suspense } from 'react';
 import { screenRoutes, pageComponents, type StudioScreen } from './routing';
 import './ax-layout-fixes.css';
+import './setup-ui-fixes.css';
 import manifest from './screen-manifest.json';
 import defaults from './input-defaults.json';
 import { StudioContext, type StudioValues, type StudioAction } from './interaction';
