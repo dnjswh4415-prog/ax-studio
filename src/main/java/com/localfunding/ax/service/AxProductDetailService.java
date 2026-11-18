@@ -35,9 +35,9 @@ public class AxProductDetailService {
     @Transactional(readOnly = true)
     public AxProductDetailResponse get(Long userId, Long projectId) {
         ownedProject(userId, projectId);
-        AxProductDetail detail = details.findByProject_Id(projectId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "상품 정보가 저장되지 않았습니다."));
-        return response(detail);
+        // No saved detail yet is a normal form state, not an HTTP error.
+        // The controller returns 204; missing / foreign projects still return 404 / 403.
+        return details.findByProject_Id(projectId).map(this::response).orElse(null);
     }
 
     private AxProject ownedProject(Long userId, Long projectId) {
