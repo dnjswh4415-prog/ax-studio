@@ -22,7 +22,7 @@ export function AXLogoNavigation() {
     };
     const navigate = () => {
       const authenticated = !!sessionStorage.getItem('ax_access_token');
-      const dest = authenticated ? '/home' : '/landing';
+      const dest = authenticated ? '/home' : '/';
       if (window.location.pathname === dest) return;
       window.history.pushState({}, '', dest);
       window.dispatchEvent(new PopStateEvent('popstate'));
