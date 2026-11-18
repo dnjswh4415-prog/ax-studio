@@ -60,8 +60,10 @@ export default function ShippingPage() {
     void Promise.allSettled([loadSalesPlan(), loadShippingPlan()]).then(([salesResult, planResult]) => {
       if (!active) return;
       if (salesResult.status === 'fulfilled') {
-        setSales(salesResult.value.inputs);
-        setSalesConfirmed(salesResult.value.status === 'CONFIRMED');
+        // 204 is a valid response for a new project with no sales plan yet.
+        const record = salesResult.value;
+        setSales(record?.inputs ?? null);
+        setSalesConfirmed(record?.status === 'CONFIRMED');
       } else {
         setSalesError(salesResult.reason instanceof Error ? salesResult.reason.message : '판매 계획 조회 실패');
       }
