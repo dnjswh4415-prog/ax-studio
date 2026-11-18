@@ -41,6 +41,25 @@ async function call<T>(method: string, resource: string): Promise<T> {
   return response.json() as Promise<T>;
 }
 
+export interface YouTubeMetadataSuggestion {
+  title: string;
+  description: string;
+  tags: string[];
+}
+
+/** Actual AI rewrite: never claim to analyze the MP4; it uses owned project DB data and storyboard. */
+export async function suggestYouTubeMetadata(topic: string, scenes: string): Promise<YouTubeMetadataSuggestion> {
+  const { path, token } = apiRoot();
+  const response = await fetch(path + '/metadata/suggest', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ topic, scenes }),
+  });
+  handleProtectedUnauthorized(response.status, token);
+  if (!response.ok) throw new Error(await errorText(response, 'AI 제목·설명 추천 실패'));
+  return response.json() as Promise<YouTubeMetadataSuggestion>;
+}
+
 export const getYouTubeStatus = () => call<YouTubeChannelStatus>('GET', '/status');
 export const startYouTubeOAuth = () => call<{authorizationUrl: string}>('POST', '/authorize');
 export const disconnectYouTube = () => call<{disconnected: boolean}>('DELETE', '/connection');
