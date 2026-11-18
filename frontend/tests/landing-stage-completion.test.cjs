@@ -81,15 +81,32 @@ test('completed stages return to editable screens, not forced result pages', () 
   assert.match(flow, /const confirmingEditedBrand =/);
 });
 
-test('changing earlier product, brand, price or shipping values invalidates future confirmations', () => {
-  const flow = read('src/StudioFlow.tsx');
-  for (const expected of [
-    "p1:'',p2:'',p4:'',p5:'',p3:'',brandingDirty:'YES'",
-    "p2:'',p4:'',p5:'',p3:'',brandingDirty:'YES'",
-    "p4:'',p5:'',p3:''",
-    "p5:'',p3:''",
-  ]) assert.ok(flow.includes(expected), expected);
-  assert.match(flow, /if \(values\[canonical\] === value\) return/);
+test('changing earlier stage inputs uses the shared pure invalidation policy', () => {
+  const edits = compile('src/workflowEdits.ts');
+  const { workflowOrder } = compile('src/workflow.ts');
+  const { firstIncompletePrerequisite, workflowStatus } = compile('src/workflowStatus.ts');
+  assert.equal(workflowOrder.join(','), 'product,brand,pricing,shipping,sns_channel');
+  const original = { p1:'완료', p2:'완료', p4:'완료', p5:'완료', p3:'완료',
+    productName: '시그니처 향수', brandingExists: 'NO', brandName: '향기',
+    slogan:'나의 향기', brandingConcept:'A' };
+  const inputCases = [
+    ['productName','새로운 상품명', ['p1','p2','p4','p5','p3']],
+    ['brandName','새 브랜드', ['p2','p4','p5','p3']],
+    ['unitPrice','26000', ['p4','p5','p3']],
+    ['shippingCost','3500', ['p4','p5','p3']],
+    ['shippingDailyCapacity','6', ['p5','p3']],
+    ['youtubeTitle','새 영상', ['p3']],
+  ];
+  for (const [field, value, cleared] of inputCases) {
+    const result = edits.applyWorkflowEdit(original, field, value);
+    assert.equal(result[field], value, field);
+    for (const flag of cleared) assert.equal(result[flag], '', field + ' -> ' + flag);
+  }
+  assert.equal(edits.applyWorkflowEdit(original, 'productName', '시그니처 향수'), original);
+  const invalid = edits.applyWorkflowEdit(original, 'productName', '새 상품명');
+  assert.equal(workflowStatus(invalid).product,'pending');
+  assert.equal(firstIncompletePrerequisite('shipping', workflowStatus(invalid)), 'product');
+  assert.equal(firstIncompletePrerequisite('product', workflowStatus(invalid)), undefined);
 });
 
 test('home completion presentation uses green state styling', () => {
