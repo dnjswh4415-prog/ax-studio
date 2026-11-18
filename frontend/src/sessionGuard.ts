@@ -99,6 +99,18 @@ export function handleProtectedUnauthorized(status: number, token: string | null
     expireSession(token);
 }
 
+/** Browser Back/Forward must not reopen a private screen after auth was removed. */
+function protectHistoryEntry(): void {
+  if (redirecting || sessionStorage.getItem(ACCESS_KEY)) return;
+  const route = window.location.pathname.replace(/^\/+|\/+$/g, '');
+  const publicScreens = new Set([
+    '', 'login', 'login_error', 'login_visible',
+    'signup', 'signup_agreed', 'signup_error',
+    'forgot', 'reset_sent', 'reset-password',
+  ]);
+  if (!publicScreens.has(route)) window.location.replace('/login');
+}
+
 export function installSessionGuard(): void {
   if (installed) return;
   installed = true;
@@ -110,11 +122,15 @@ export function installSessionGuard(): void {
     return response;
   };
 
-  window.addEventListener('focus', () => { checkSession(); });
-  window.addEventListener('pageshow', () => { checkSession(); });
-  window.addEventListener('popstate', () => { checkSession(); });
+  const checkOnReturn = () => {
+    checkSession();
+    protectHistoryEntry();
+  };
+  window.addEventListener('focus', checkOnReturn);
+  window.addEventListener('pageshow', checkOnReturn);
+  window.addEventListener('popstate', checkOnReturn);
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') checkSession();
+    if (document.visibilityState === 'visible') checkOnReturn();
   });
   checkSession();
 }
