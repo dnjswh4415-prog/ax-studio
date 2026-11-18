@@ -446,24 +446,24 @@ export default function StudioFlow({
     setDraftStatus('saving');
 
     void (async () => {
+      let stageRecordSaved = false;
       if (screen === 'product') {
         const productName = String(draft.productName ?? '').trim();
         const material = String(draft.material ?? '').trim();
-        if (!productName || !material) {
-          throw new Error('상품명과 소재를 입력한 후 저장해주세요.');
+        if (productName && material) {
+          // Full product data and its resumable snapshot both belong to this project.
+          await saveProduct({
+            productName,
+            material,
+            productContents: String(draft.productContents ?? ''),
+            dimensions: String(draft.dimensions ?? ''),
+            usageInstructions: String(draft.usageInstructions ?? ''),
+            creativeIntent: String(draft.creativeIntent ?? ''),
+          });
+          stageRecordSaved = true;
         }
-        // A product page save must persist its actual table, not only a DRAFT_SNAPSHOT.
-        await saveProduct({
-          productName,
-          material,
-          productContents: String(draft.productContents ?? ''),
-          dimensions: String(draft.dimensions ?? ''),
-          usageInstructions: String(draft.usageInstructions ?? ''),
-          creativeIntent: String(draft.creativeIntent ?? ''),
-        });
       } else if (screen === 'pricing') {
-        // Partial input is still saved as a resumable snapshot.
-        // Complete valid input is additionally persisted to ax_sales_plans.
+        // Partial input remains savable; complete valid input also updates ax_sales_plans.
         const keys: Array<keyof SalesPlanInputs> = [
           'unitCost', 'productionQuantity', 'expectedSales', 'unitPrice',
           'shippingCost', 'shippingCharged', 'fixedCost', 'salesFeePercent',
@@ -472,13 +472,11 @@ export default function StudioFlow({
         if (filled) {
           const numbers = Object.fromEntries(keys.map(key =>
             [key, Number(String(draft[key]).replaceAll(',', ''))])) as unknown as SalesPlanInputs;
-          if (keys.some(key => !Number.isFinite(numbers[key]) || numbers[key] < 0)) {
-            throw new Error('판매 계획의 금액과 수량을 확인해주세요.');
+          const validNumbers = keys.every(key => Number.isFinite(numbers[key]) && numbers[key] >= 0);
+          if (validNumbers && numbers.expectedSales <= numbers.productionQuantity) {
+            await saveSalesPlanDraft(numbers);
+            stageRecordSaved = true;
           }
-          if (numbers.expectedSales > numbers.productionQuantity) {
-            throw new Error('예상 판매 수량은 전체 제작 수량을 넘을 수 없습니다.');
-          }
-          await saveSalesPlanDraft(numbers);
         }
       }
       await saveAxDraft(screen, draft);
@@ -488,8 +486,11 @@ export default function StudioFlow({
         localStorage.setItem(draftKey,
           JSON.stringify({ savedAt: new Date().toISOString(), screen, values: draft }));
       } catch { /* Server is already authoritative. */ }
-      setNotice(screen === 'product' ? '상품 기본 정보와 임시 작업이 저장되었습니다.' :
-        screen === 'pricing' ? '판매 계획 입력 내용이 저장되었습니다.' : '임시 작업이 저장되었습니다.');
+      setNotice(screen === 'product'
+        ? stageRecordSaved ? '상품 기본 정보가 DB에 저장되었습니다.' : '입력 중인 상품 정보를 임시저장했습니다. 상품명과 소재를 채우면 정식 저장됩니다.'
+        : screen === 'pricing'
+          ? stageRecordSaved ? '판매 계획이 DB에 저장되었습니다.' : '입력 중인 판매 계획을 임시저장했습니다. 8개 값과 수량 조건을 확인해주세요.'
+          : '임시 작업이 저장되었습니다.');
     })().catch((error: unknown) => {
       setDraftStatus('error');
       setNotice(error instanceof Error ? error.message : '저장에 실패했습니다.');
