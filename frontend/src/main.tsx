@@ -5,6 +5,7 @@ import PasswordResetPage from './pages/PasswordResetPage';
 import { AXLogoNavigation } from './components/AXLogoNavigation';
 import { screenRoutes, type StudioScreen } from './routing';
 import { handleStudioAction } from './authApi';
+import { checkSession, installSessionGuard } from './sessionGuard';
 import './password-reset.css';
 import './ax-logo-navigation.css';
 
@@ -15,11 +16,16 @@ function resolveInitialScreen(): StudioScreen {
   const requested = legacyHash
     ? decodeURIComponent(legacyHash[1])
     : pathname || queryScreen || 'login';
-  const hasSession = Boolean(sessionStorage.getItem('ax_access_token'));
+  const hasSession = checkSession();
+  const publicScreens = new Set<string>([
+    'login','login_error','login_visible',
+    'signup','signup_agreed','signup_error','forgot','reset_sent',
+  ]);
   const candidate = hasSession && requested === 'login' ? 'home'
     : hasSession && ['goal', 'goal_selected', 'brand_goal'].includes(requested)
       ? 'channel' : requested;
-  const guarded = !hasSession && candidate === 'home' ? 'login' : candidate;
+  // All workspace routes require a session, not only /home.
+  const guarded = !hasSession && !publicScreens.has(candidate) ? 'login' : candidate;
   const selected: StudioScreen = guarded in screenRoutes
     ? (guarded as StudioScreen) : 'login';
   if (legacyHash || pathname !== selected || queryScreen) {
@@ -27,6 +33,9 @@ function resolveInitialScreen(): StudioScreen {
   }
   return selected;
 }
+
+// Attach once before the initial route is resolved, so stale JWTs never open work pages.
+installSessionGuard();
 
 // 이메일로 받은 재설정 링크는 StudioFlow의 Figma manifest와 분리해 표시.
 const isResetLink = window.location.pathname.replace(/\/+$/, '') === '/reset-password';
