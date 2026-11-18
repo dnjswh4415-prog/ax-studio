@@ -2,6 +2,7 @@ package com.localfunding.ax.controller;
 
 import com.localfunding.ax.service.AxYoutubeAuthService;
 import com.localfunding.ax.service.AxYoutubeUploadService;
+import com.localfunding.ax.service.AxYoutubeMetadataService;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.core.env.Environment;
 import org.springframework.http.MediaType;
@@ -16,13 +17,16 @@ import java.util.Map;
 public class AxYoutubeController {
     private final AxYoutubeAuthService auth;
     private final AxYoutubeUploadService uploader;
+    private final AxYoutubeMetadataService metadata;
     private final Environment environment;
 
     public AxYoutubeController(AxYoutubeAuthService auth,
                                AxYoutubeUploadService uploader,
+                               AxYoutubeMetadataService metadata,
                                Environment environment) {
         this.auth = auth;
         this.uploader = uploader;
+        this.metadata = metadata;
         this.environment = environment;
     }
 
@@ -55,6 +59,14 @@ public class AxYoutubeController {
         }
         auth.callback(state, code);
         response.sendRedirect(frontend + "/sns_youtube?youtube=connected");
+    }
+
+    /** AI rewrite: generated from owned, persisted project data and the user's storyboard. */
+    @PostMapping("/api/ax/projects/{projectId}/youtube/metadata/suggest")
+    public Map<String, Object> metadataSuggestion(@PathVariable long projectId,
+            @AuthenticationPrincipal Long userId,
+            @RequestBody AxYoutubeMetadataService.Request input) {
+        return metadata.suggest(projectId, userId, input);
     }
 
     @PostMapping(value = "/api/ax/projects/{projectId}/youtube/upload",
