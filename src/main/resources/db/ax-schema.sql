@@ -165,3 +165,17 @@ CREATE TABLE IF NOT EXISTS ax_ai_video_jobs (
   CONSTRAINT fk_ax_ai_video_job_project FOREIGN KEY (ax_project_id) REFERENCES ax_projects(id),
   CONSTRAINT fk_ax_ai_video_job_user FOREIGN KEY (user_id) REFERENCES users(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Gemini Omni 생성 결과/실패 원인. 기존 ax_ai_video_jobs를 ALTER 하지 않아도 적용됩니다.
+-- 완료 MP4는 DB가 아닌 서버 비공개 폴더에 보관하고 파일명만 기록합니다.
+CREATE TABLE IF NOT EXISTS ax_ai_video_job_results (
+  job_id BIGINT NOT NULL PRIMARY KEY,
+  provider_status VARCHAR(50) NULL,
+  error_message VARCHAR(1200) NULL,
+  storage_name VARCHAR(128) NULL,
+  content_bytes BIGINT NULL,
+  checked_at DATETIME(6) NULL,
+  saved_at DATETIME(6) NULL,
+  updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  CONSTRAINT fk_ax_ai_video_job_result FOREIGN KEY (job_id) REFERENCES ax_ai_video_jobs(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
