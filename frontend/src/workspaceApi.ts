@@ -7,6 +7,10 @@ export interface AxProjectSummary {
   status: string;
   goalType: string | null;
   lastScreen: string | null;
+  /** Number of explicitly confirmed workflow stages, not last screen visited. */
+  completedSteps?: number;
+  /** True only when all five stages have been explicitly confirmed. */
+  fullyCompleted?: boolean;
   updatedAt: string | null;
 }
 
