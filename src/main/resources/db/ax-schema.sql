@@ -93,6 +93,29 @@ CREATE TABLE IF NOT EXISTS ax_sales_plans (
   CONSTRAINT fk_ax_sales_plans_project FOREIGN KEY (ax_project_id) REFERENCES ax_projects (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- AX Studio 4단계 제작·배송 계획 (JdbcTemplate 전용이므로 JPA가 자동 생성하지 않음)
+CREATE TABLE IF NOT EXISTS ax_shipping_plans (
+  ax_project_id BIGINT NOT NULL,
+  production_method VARCHAR(40) NOT NULL,
+  production_start_date DATE NOT NULL,
+  daily_capacity INT NOT NULL,
+  buffer_days INT NOT NULL,
+  packing_days INT NOT NULL,
+  sample_quantity INT NOT NULL,
+  defect_quantity INT NOT NULL,
+  sales_quantity_snapshot INT NOT NULL,
+  sales_expected_snapshot INT NOT NULL,
+  sales_shipping_cost_snapshot BIGINT NOT NULL,
+  sales_updated_at_snapshot DATETIME(6) NOT NULL,
+  status VARCHAR(30) NOT NULL DEFAULT 'DRAFT',
+  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  confirmed_at DATETIME(6) NULL,
+  PRIMARY KEY (ax_project_id),
+  CONSTRAINT fk_ax_shipping_plans_project
+    FOREIGN KEY (ax_project_id) REFERENCES ax_projects(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- AX Studio 5단계 유튜브 OAuth 연결 및 게시 기록
 -- Google refresh token은 AES-GCM 암호문만 저장합니다.
 CREATE TABLE IF NOT EXISTS ax_youtube_oauth_states (
