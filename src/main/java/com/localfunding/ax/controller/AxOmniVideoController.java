@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import java.util.Map;
 
-/** One 15-second 720p video per confirmed user request. */
+/** One 15-second 1080p video per confirmed user request. */
 @RestController
 public class AxOmniVideoController {
     private final AxOmniVideoService service;
