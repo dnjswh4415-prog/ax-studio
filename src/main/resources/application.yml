@@ -108,3 +108,4 @@ school-ai:
   video-model: ${SCHOOL_AI_VIDEO_MODEL:}
   public-origin: ${SCHOOL_AI_PUBLIC_ORIGIN:}
   private-upload-dir: ${SCHOOL_AI_PRIVATE_UPLOAD_DIR:./private-ai-images}
+  video-storage-dir: ${SCHOOL_AI_VIDEO_STORAGE_DIR:./private-ai-videos}
