@@ -26,8 +26,8 @@ public class AxProductDetailService {
         }
         AxProductDetail detail = details.findByProject_Id(projectId)
                 .orElseGet(() -> new AxProductDetail(project));
-        detail.update(req.productName().trim(), req.material(), req.productContents(),
-                req.dimensions(), req.usageInstructions(), req.creativeIntent());
+        detail.update(req.productName().trim(), req.material().trim(), req.productContents().trim(),
+                req.dimensions().trim(), req.usageInstructions().trim(), req.creativeIntent().trim());
         details.save(detail);
         return response(detail);
     }
