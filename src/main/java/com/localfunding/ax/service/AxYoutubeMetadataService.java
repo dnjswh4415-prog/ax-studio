@@ -88,15 +88,15 @@ public class AxYoutubeMetadataService {
                 "type", "object", "properties", properties,
                 "required", List.of("title", "description", "tags"),
                 "additionalProperties", false);
-        Map<String, Object> payload = Map.of(
-                "model", model,
-                "instructions", INSTRUCTIONS,
-                "input", List.of(Map.of("role", "user", "content", json.writeValueAsString(context))),
-                "text", Map.of("format", Map.of("type", "json_schema", "name", "ax_youtube_metadata",
-                        "strict", true, "schema", schema)),
-                "max_output_tokens", 1600,
-                "store", false);
         try {
+            Map<String, Object> payload = Map.of(
+                    "model", model,
+                    "instructions", INSTRUCTIONS,
+                    "input", List.of(Map.of("role", "user", "content", json.writeValueAsString(context))),
+                    "text", Map.of("format", Map.of("type", "json_schema", "name", "ax_youtube_metadata",
+                            "strict", true, "schema", schema)),
+                    "max_output_tokens", 1600,
+                    "store", false);
             HttpRequest request = HttpRequest.newBuilder(endpoint)
                     .timeout(Duration.ofSeconds(65))
                     .header("Authorization", "Bearer " + apiKey)
