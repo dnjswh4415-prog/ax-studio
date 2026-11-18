@@ -410,7 +410,7 @@ export default function SnsYoutubePage() {
             </>}
 
             {view==='publish'&&<>
-              {header('제목과 설명을 확인해요','브랜드를 바탕으로 채운 초안을 수정하고 실제 YouTube 채널에 게시할 수 있어요.')}
+              {header('제목과 설명을 확인해요','영상과 구성안을 바탕으로 제목·설명 초안을 작성했어요. 수정 후 유튜브에 게시할 수 있어요.')}
               <div className="ax-yt-two-cols ax-yt-publish-cols">
                 <div className="ax-yt-card ax-yt-form"><h2>영상 정보</h2>
                   <label>제목 <small>{title.length}/100</small><input value={title} maxLength={100}
@@ -421,7 +421,7 @@ export default function SnsYoutubePage() {
                     set('youtubeTitle',topic+' | '+brand);
                     set('youtubeDescription',(v(values,'projectDescription')||product+' 소개 영상입니다.')+
                       '\n\n'+brand+'에서 준비한 새로운 소식입니다.');
-                  }}>브랜드 정보로 초안 다시 작성</button>
+                  }}>AI로 다시 쓰기 (브랜드 정보)</button>
                   <label>태그 <small>{tagText.split(',').filter(Boolean).length}/15</small><input
                     value={tagText} placeholder="브랜드명, 제품명, 상품 특징"
                     onChange={e=>set('youtubeTags',e.target.value)}/></label>
@@ -467,7 +467,9 @@ export default function SnsYoutubePage() {
             {view==='success'&&<>
               {header('유튜브에 업로드했어요','실제 YouTube에서 영상 ID가 발급됐어요. 영상 처리가 완료되면 화질이 높아질 수 있어요.')}
               <div className="ax-yt-card ax-yt-success"><span>✓</span><h2>영상 업로드 완료</h2>
-                <p>{published?.warning||'유튜브에서 영상 처리를 진행하고 있어요.'}</p>
+                <p>{published?.publishAt
+                    ? '예약 게시 완료 · '+new Date(published.publishAt).toLocaleString('ko-KR')+' 공개 예정'
+                    : published?.warning||'유튜브에서 영상 처리를 진행하고 있어요.'}</p>
                 {(published?.videoUrl||channel.lastVideoUrl)&&<a className="ax-yt-primary"
                   href={published?.videoUrl||channel.lastVideoUrl} target="_blank" rel="noreferrer">
                   유튜브에서 영상 보기 ↗</a>}
