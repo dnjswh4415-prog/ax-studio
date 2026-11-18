@@ -66,9 +66,11 @@ public class AxYoutubeMetadataService {
 
         List<Map<String, Object>> projects = jdbc.queryForList("""
                 SELECT p.title AS project_title, p.description AS project_description,
-                       d.product_name,d.material,d.product_contents,d.usage_instructions,d.creative_intent
+                       d.product_name,d.material,d.product_contents,d.usage_instructions,d.creative_intent,
+                       b.brand_name,b.slogan,b.tone
                 FROM ax_projects p
                 LEFT JOIN ax_product_details d ON d.ax_project_id = p.id
+                LEFT JOIN ax_brand_profiles b ON b.ax_project_id = p.id
                 WHERE p.id = ? AND p.user_id = ?
                 LIMIT 1
                 """, projectId, userId);
