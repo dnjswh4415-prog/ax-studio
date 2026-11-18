@@ -374,7 +374,15 @@ export default function StudioFlow({
       brandingSavePending.current = true;
       setBusy(true);
       void saveBranding({ conceptCode, brandName, slogan, tone, status: 'CONFIRMED' })
-        .then(() => completeNavigation('pricing', { ...set, brandName, slogan, tone, brandingConcept: conceptCode, p2: '완료', brandingDirty: 'NO' }))
+        .then(async () => {
+          const confirmedValues = {
+            ...values, ...set, brandName, slogan, tone,
+            brandingConcept: conceptCode, p2: '완료', brandingDirty: 'NO',
+          };
+          // Persist the re-confirmation so a subsequent reload cannot revive a stale dirty flag.
+          await saveAxDraft('pricing', projectValues(confirmedValues));
+          completeNavigation('pricing', confirmedValues);
+        })
         .catch((e: unknown) => setNotice(e instanceof Error ? e.message : '브랜딩 확정 저장에 실패했습니다.'))
         .finally(() => { brandingSavePending.current = false; setBusy(false); });
       return;
