@@ -97,13 +97,13 @@ export default function SetupPage({ variant = 'setup' }: { variant?: string }) {
   const { values, setValue, navigate, notice } = context;
   const projectName = String(values.projectName ?? '');
   const projectDescription = String(values.projectDescription ?? '');
-  const salesExperience = String(values.salesExperience ?? '없음');
+  const salesExperience = String(values.salesExperience ?? '');
   const selectedMaterials = String(values.preparedMaterials ?? '')
     .split('|')
     .filter(Boolean);
   const otherMaterial = String(values.otherMaterial ?? '');
   const startMonth = String(values.startMonth ?? '');
-  const constraints = String(values.setupConstraints ?? values.scheduleConstraints ?? '');
+  const constraints = String(values.setupConstraints ?? '');
 
   const setMaterials = (item: string) => {
     const updated = selectedMaterials.includes(item)
@@ -122,6 +122,10 @@ export default function SetupPage({ variant = 'setup' }: { variant?: string }) {
     }
     if (!projectDescription.trim()) {
       notice('작품(상품) 소개를 입력해주세요.');
+      return;
+    }
+    if (!salesExperience) {
+      notice('판매 경험을 선택해주세요.');
       return;
     }
     setSaving(true);
@@ -154,7 +158,7 @@ export default function SetupPage({ variant = 'setup' }: { variant?: string }) {
   };
 
   return (
-    <DesignNode className="ax-ce8548a1b5" data-name="00-08 · setup / 준비 상태 입력" data-node-id="2262:1337">
+    <DesignNode className="ax-ce8548a1b5 ax-setup-readable" data-name="00-08 · setup / 준비 상태 입력" data-node-id="2262:1337">
       <DesignNode className="ax-2d5c769ec5" data-name="Entry layout">
         <DesignNode className="ax-48cdbe738b" data-name="Page 3 / Main">
           <DesignNode className="ax-6efbea6089" data-name="Form">
@@ -163,7 +167,7 @@ export default function SetupPage({ variant = 'setup' }: { variant?: string }) {
               목표에 맞는 준비 과정 안내를 위해 현재 상황을 알려주세요.
             </DesignText>
 
-            <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div className="ax-setup-form-fields" style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 12 }}>
               <div style={section}>
                 <label htmlFor="ax-project-name" style={title}>프로젝트 이름 <span style={{ color: palette.accent }}>*</span></label>
                 <input
@@ -171,7 +175,7 @@ export default function SetupPage({ variant = 'setup' }: { variant?: string }) {
                   style={{ ...field, height: 43 }}
                   value={projectName}
                   onChange={(e) => setValue('projectName', e.target.value)}
-                  placeholder="예: 아로마 패브릭 첫 펀딩"
+                  placeholder="예: 나만의 첫 작품 판매 프로젝트"
                   maxLength={200}
                 />
               </div>
@@ -181,13 +185,13 @@ export default function SetupPage({ variant = 'setup' }: { variant?: string }) {
                 <div style={{ position: 'relative' }}>
                   <textarea
                     id="ax-project-description"
-                    style={{ ...field, height: 73, resize: 'none', paddingBottom: 23, display: 'block' }}
+                    style={{ ...field, minHeight: 73, resize: 'vertical', paddingBottom: 23, display: 'block' }}
                     value={projectDescription}
                     onChange={(e) => setValue('projectDescription', e.target.value)}
                     placeholder="어떤 작품인지, 특징과 사용 상황을 간단히 적어주세요."
                     maxLength={300}
                   />
-                  <span style={{ position: 'absolute', bottom: 6, right: 12, color: palette.muted, fontSize: 11 }}>
+                  <span style={{ position: 'absolute', bottom: 6, right: 12, color: palette.muted, fontSize: 11, pointerEvents: 'none' }}>
                     {projectDescription.length} / 300
                   </span>
                 </div>
@@ -210,6 +214,7 @@ export default function SetupPage({ variant = 'setup' }: { variant?: string }) {
                         }}
                         style={{
                           ...chip,
+                          flexWrap: 'wrap', whiteSpace: 'normal', textAlign: 'center',
                           borderColor: selected ? palette.accent : palette.border,
                           background: selected ? palette.accentBackground : palette.white,
                           color: selected ? palette.accent : palette.ink,
@@ -239,6 +244,7 @@ export default function SetupPage({ variant = 'setup' }: { variant?: string }) {
                         onClick={() => setMaterials(option)}
                         style={{
                           ...chip,
+                          flexWrap: 'wrap', whiteSpace: 'normal', textAlign: 'center',
                           borderColor: selected ? palette.accent : palette.border,
                           background: selected ? palette.accentBackground : palette.white,
                           color: selected ? palette.accent : palette.ink,
@@ -277,7 +283,7 @@ export default function SetupPage({ variant = 'setup' }: { variant?: string }) {
                 <div style={{ position: 'relative' }}>
                   <textarea
                     aria-label="제약 조건"
-                    style={{ ...field, height: 56, resize: 'none', paddingBottom: 21, display: 'block' }}
+                    style={{ ...field, minHeight: 56, resize: 'vertical', paddingBottom: 21, display: 'block' }}
                     value={constraints}
                     onChange={(e) => setValue('setupConstraints', e.target.value)}
                     placeholder="예: 혼자 제작하며 하루 최대 5개 제작 가능"
