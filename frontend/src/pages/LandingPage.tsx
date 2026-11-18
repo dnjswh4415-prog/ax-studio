@@ -20,7 +20,7 @@ export default function LandingPage() {
   return (
     <div className="ax-landing" data-name="서비스 소개 · 로그인 전 (고도화)" data-node-id="2896:1605">
       <div className="ax-landing-scroll">
-        <section className="ax-landing-hero" aria-label="AX Studio 서비스 소개">
+        <section className="ax-landing-hero" id="ax-landing-top" aria-label="AX Studio 서비스 소개">
           <img className="ax-landing-hero-photo" src={landingHero} alt="창작자의 작품과 작업 공간" />
           <div className="ax-landing-hero-shade" />
           <nav className="ax-landing-nav" aria-label="소개 페이지 메뉴">
@@ -42,7 +42,7 @@ export default function LandingPage() {
               </button>
             </div>
           </nav>
-          <div className="ax-landing-hero-main" id="ax-landing-top">
+          <div className="ax-landing-hero-main">
             <div className="ax-landing-hero-copy">
               <span className="ax-landing-eyebrow"><i /> 1인 창작자를 위한 첫 온라인 판매 준비</span>
               <h1>만들었다면,<span>이제 팔아 볼 차례</span></h1>
