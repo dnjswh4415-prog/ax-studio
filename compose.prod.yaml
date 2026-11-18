@@ -54,6 +54,7 @@ services:
       YOUTUBE_REDIRECT_URI: ${YOUTUBE_REDIRECT_URI:-}
       YOUTUBE_TOKEN_ENCRYPTION_KEY: ${YOUTUBE_TOKEN_ENCRYPTION_KEY:-}
       TOSS_SECRET_KEY: ${TOSS_SECRET_KEY:-}
+      SCHOOL_AI_API_KEY: ${SCHOOL_AI_API_KEY:-}
       SCHOOL_AI_GATEWAY_BASE_URL: ${SCHOOL_AI_GATEWAY_BASE_URL:-}
       SCHOOL_AI_VIDEO_MODEL: ${SCHOOL_AI_VIDEO_MODEL:-}
       SCHOOL_AI_PUBLIC_ORIGIN: ${SCHOOL_AI_PUBLIC_ORIGIN:-}
@@ -62,6 +63,8 @@ services:
         condition: service_healthy
     volumes:
       - uploads-prod-data:/app/uploads
+      - private-ai-images-prod-data:/app/private-ai-images
+      - private-ai-videos-prod-data:/app/private-ai-videos
 
   frontend:
     build:
@@ -79,3 +82,5 @@ services:
 volumes:
   mysql-prod-data:
   uploads-prod-data:
+  private-ai-images-prod-data:
+  private-ai-videos-prod-data:
