@@ -39,14 +39,23 @@ export function GlobalStageBar() {
         const info = workflowSteps[step];
         const completed = status[step] !== 'pending';
         const now = step === active && !completed;
+        const blocked = stages.slice(0, index).some(previous => status[previous] === 'pending');
         return (
           <button
             key={step}
             type="button"
-            className={'ax-global-stage-chip' + (completed ? ' is-complete' : '') + (now ? ' is-current' : '')}
+            className={'ax-global-stage-chip' + (completed ? ' is-complete' : '') + (now ? ' is-current' : '') + (blocked ? ' is-locked' : '')}
             aria-current={now ? 'step' : undefined}
-            title={completed ? '완료한 단계 다시 열기' : info.label}
-            onClick={() => ctx.navigate(info.screen)}
+            aria-disabled={blocked}
+            title={blocked ? '앞 단계를 먼저 완료해주세요' : completed ? '완료한 단계 다시 열기' : info.label}
+            onClick={() => {
+              if (blocked) {
+                const first = stages.find(previous => status[previous] === 'pending');
+                ctx.notice(`${workflowSteps[first!].label} 단계를 먼저 완료해주세요.`);
+                return;
+              }
+              ctx.navigate(info.screen);
+            }}
           >
             <span className="ax-global-stage-marker">
               {completed ? '✓' : index + 1}
