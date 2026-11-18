@@ -68,9 +68,14 @@ public class AxProjectWorkspaceController {
                     lastScreen = snapshot.path("screen").asText("");
                     JsonNode values = snapshot.path("values");
                     if ("완료".equals(values.path("p1").asText())) completedSteps++;
+                    String concept = values.path("brandingConcept").asText();
+                    boolean confirmedBrand = !values.path("brandName").asText().isBlank()
+                            && !values.path("slogan").asText().isBlank()
+                            && ("A".equals(concept) || "B".equals(concept));
                     if (!"YES".equals(values.path("brandingDirty").asText())
                             && ("완료".equals(values.path("p2").asText())
-                              || "YES".equals(values.path("brandingExists").asText()))) completedSteps++;
+                              || "YES".equals(values.path("brandingExists").asText())
+                              || confirmedBrand)) completedSteps++;
                     if ("완료".equals(values.path("p4").asText())) completedSteps++;
                     if ("완료".equals(values.path("p5").asText())) completedSteps++;
                     if ("완료".equals(values.path("p3").asText())) completedSteps++;
