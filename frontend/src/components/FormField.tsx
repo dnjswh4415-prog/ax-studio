@@ -172,17 +172,6 @@ export function FormField({
   };
   const context = useContext(StudioContext);
   const password = field.includes('비밀번호');
-  const isAuth = context
-    ? [
-        'login',
-        'login_error',
-        'login_visible',
-        'signup',
-        'signup_agreed',
-        'signup_error',
-        'forgot',
-      ].includes(context.screen)
-    : ['이메일', '비밀번호', '비밀번호 확인', '이름', '전화번호'].includes(field);
   // Exported Figma text is a hint only; never put an example into the actual input value.
   const initial = '';
   const inputType =
