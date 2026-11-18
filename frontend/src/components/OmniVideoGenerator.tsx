@@ -18,6 +18,7 @@ type Props = {
 function defaultPrompt(brief: Brief, scenes: YouTubeScene[]): string {
   return [
     '15초짜리 실제 제품 사진 기반 홍보 영상.',
+    '구성안이 15초보다 길더라도 각 장면의 핵심만 압축하여 총 15초 이내로 재구성할 것.',
     '제품: ' + brief.product,
     '브랜드: ' + brief.brand,
     '영상 주제: ' + brief.topic,
