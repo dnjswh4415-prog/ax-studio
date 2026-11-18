@@ -13,8 +13,9 @@ import { handleAXPageClick, type DraftStatus } from './components/AXPageFixes';
 import { useCoachChat } from './useCoachChat';
 import { currentCoachWriting } from './coachWriting';
 import { GlobalStageBar } from './components/StageProgress';
-import { workflowSteps, workflowStepForScreen, type WorkflowStep } from './workflow';
-import { workflowStatus } from './workflowStatus';
+import { workflowSteps, workflowStepForScreen, workflowOrder, type WorkflowStep } from './workflow';
+import { workflowStatus, firstIncompletePrerequisite } from './workflowStatus';
+import { applyWorkflowEdit } from './workflowEdits';
 import { useState, useRef, useLayoutEffect, useEffect, Suspense } from 'react';
 import { screenRoutes, pageComponents, type StudioScreen } from './routing';
 import './ax-layout-fixes.css';
@@ -24,7 +25,6 @@ import defaults from './input-defaults.json';
 import { StudioContext, type StudioValues, type StudioAction } from './interaction';
 import './design.css';
 import './interaction.css';
-import './ax-layout-fixes.css';
 export type { StudioScreen } from './routing';
 export type { StudioValues, StudioAction } from './interaction';
 export interface StudioActionResult {
@@ -176,8 +176,7 @@ export default function StudioFlow({
       if (key in screenRoutes) {
         const step = workflowStepForScreen(key);
         const state = workflowStatus(values);
-        const order = Object.keys(workflowSteps) as WorkflowStep[];
-        const blocked = step && order.slice(0, order.indexOf(step)).some(s => state[s] === 'pending');
+        const blocked = step && firstIncompletePrerequisite(step, state) !== undefined;
         if (blocked) {
           setNotice('앞 단계를 먼저 완료해주세요. 이전 단계의 정보를 바탕으로 AI가 작업해요.');
           window.history.replaceState({}, '', '/plan');
@@ -192,35 +191,14 @@ export default function StudioFlow({
   }, [values]);
   const setValue = (key: string, value: string | number | boolean) => {
     const canonical = fieldKey(key);
-    if (values[canonical] === value) return; // hydration of an unchanged saved value is not an edit
+    if (values[canonical] === value) return;
     if (key !== 'coachQuestion') {
       draftRevision.current += 1;
       setDraftStatus('idle');
     }
-    // Editing a confirmed earlier stage invalidates its dependent results.
-    // Users can re-confirm in sequence; stale AI outputs must not count as completion.
-    const productFields = ['productName','material','productContents','dimensions',
-      'usageInstructions','creativeIntent','targetCustomer','useCase','differentiation'];
-    const brandFields = ['brandName','slogan','tone','brandTone','brandingConcept'];
-    const priceFields = ['unitCost','productionQuantity','expectedSales','unitPrice',
-      'shippingCost','shippingCharged','fixedCost','salesFeePercent'];
-    const shippingFields = ['shippingDailyCapacity','shippingBufferDays','shippingPackingDays',
-      'shippingSampleCount','shippingDefectCount','shippingStartDate','productionMethod'];
-    const changed = productFields.includes(canonical)
-      ? { p1:'',p2:'',p4:'',p5:'',p3:'',brandingDirty:'YES' }
-      : brandFields.includes(canonical)
-        ? { p2:'',p4:'',p5:'',p3:'',brandingDirty:'YES' }
-        : priceFields.includes(canonical) ? { p4:'',p5:'',p3:'' }
-        : shippingFields.includes(canonical) ? { p5:'',p3:'' }
-        : ['youtubeTitle','youtubeDescription','youtubeTags','youtubePrivacy',
-            'youtubeTopic','youtubeObjective'].includes(canonical) ? { p3:'' } : {};
-    setValues((v) => ({
-      ...v,
-      ...changed,
-      [canonical]: value,
-      ...(canonical === 'projectName' ? { projectNameEdited: true } : {}),
-      ...(key === 'snsCount' ? { snsSlide: 1 } : {}),
-    }));
+    // A pure workflow policy handles downstream invalidation. Saved DB hydration
+    // intentionally uses hydratePageValues instead of this edit handler.
+    setValues(previous => applyWorkflowEdit(previous, canonical, value));
   };
 
   const navigate = (target: string, set?: StudioValues) => {
@@ -233,10 +211,8 @@ export default function StudioFlow({
     // Do not let a stage jump use placeholder data from an unfinished predecessor.
     const desiredStep = workflowStepForScreen(target);
     if (desiredStep) {
-      const order = Object.keys(workflowSteps) as WorkflowStep[];
       const status = workflowStatus({ ...values, ...normalizeValues(set ?? {}) });
-      const previousIncomplete = order.slice(0, order.indexOf(desiredStep))
-        .find(step => status[step] === 'pending');
+      const previousIncomplete = firstIncompletePrerequisite(desiredStep, status);
       const fromProductTargetToBrand = desiredStep === 'brand' &&
         ['target', 'target_applied', 'target_proposal', 'target_edit', 'target_revised'].includes(screen);
       const confirmingEditedBrand = desiredStep === 'pricing' &&
@@ -479,11 +455,8 @@ export default function StudioFlow({
       const requestedStep = workflowStepForScreen(safeScreen);
       if (requestedStep) {
         const status = workflowStatus(recovered);
-        const order = Object.keys(workflowSteps) as WorkflowStep[];
-        const preceding = order.slice(0, order.indexOf(requestedStep));
-        if (preceding.some(step => status[step] === 'pending')) {
-          safeScreen = workflowSteps[preceding.find(step => status[step] === 'pending')!].screen;
-        }
+        const missing = firstIncompletePrerequisite(requestedStep, status);
+        if (missing) safeScreen = workflowSteps[missing].screen;
       }
       selectActiveProject(project.id);
       setCoachProject(project);
