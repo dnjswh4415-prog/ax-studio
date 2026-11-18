@@ -288,3 +288,25 @@
   .ax-home-project-heading{align-items:flex-start;gap:12px;flex-wrap:wrap}
   .ax-home-project-heading>div{min-width:0;flex-wrap:wrap}
 }
+
+/* Project cards have separate Open and Delete controls, never nested buttons. */
+.ax-entry-root .ax-home-project-card{position:relative;padding:0;overflow:hidden}
+.ax-entry-root .ax-home-project-open{
+  display:grid;grid-template-columns:minmax(0,1fr);
+  grid-template-rows:minmax(38px,auto) minmax(0,1fr) 5px minmax(16px,auto);
+  gap:7px;align-content:stretch;width:100%;min-width:0;min-height:132px;
+  padding:13px 15px 34px;border:0;background:transparent;
+  color:inherit;text-align:left;cursor:pointer;font:inherit
+}
+.ax-entry-root .ax-home-project-delete{
+  position:absolute;left:15px;bottom:9px;z-index:1;
+  border:0;background:transparent;padding:4px 2px;
+  font:600 11px/1.2 'Noto Sans KR',sans-serif;color:#986b61;cursor:pointer
+}
+.ax-entry-root .ax-home-project-delete:hover,.ax-entry-root .ax-home-project-delete:focus-visible{color:#b32f24;text-decoration:underline}
+.ax-home-delete-dialog strong{overflow-wrap:anywhere}
+.ax-home-delete-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:24px}
+.ax-home-delete-actions button{padding:11px 20px;border:1px solid #e5dfd8;border-radius:10px;background:white;font-weight:700;cursor:pointer}
+.ax-home-delete-actions .danger{background:#b23d30;border-color:#b23d30;color:#fff}
+.ax-home-delete-actions button:disabled{opacity:.55;cursor:wait}
+.ax-home-delete-error{color:#b23d30!important}
