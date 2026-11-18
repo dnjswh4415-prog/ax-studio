@@ -14,8 +14,19 @@ import java.util.LinkedHashMap;
 @RequestMapping("/api/ax/projects")
 public class AxProjectWorkspaceController {
     private final JdbcTemplate jdbc;
+    private final com.localfunding.ax.service.AxProjectDeletionService deletionService;
 
-    public AxProjectWorkspaceController(JdbcTemplate jdbc) { this.jdbc = jdbc; }
+    public AxProjectWorkspaceController(JdbcTemplate jdbc,
+            com.localfunding.ax.service.AxProjectDeletionService deletionService) {
+        this.jdbc = jdbc;
+        this.deletionService = deletionService;
+    }
+
+    @DeleteMapping("/{projectId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteProject(@PathVariable long projectId, @AuthenticationPrincipal Long userId) {
+        deletionService.delete(projectId, userId);
+    }
 
     private long authenticated(Long userId) {
         if (userId == null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다.");
