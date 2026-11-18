@@ -3,6 +3,8 @@ import { fieldKey, normalizeValues, isSensitiveField, projectValues } from './fi
 import { saveAxGoal } from './goalApi';
 import { saveSalesPlanDraft, type SalesPlanInputs } from './salesPlanApi';
 import { saveProduct } from './productApi';
+import { validateProductData } from './productValidation';
+import { getOrGenerateTargetSuggestions } from './targetAiApi';
 import { saveBranding, loadBranding, type BrandingConcept } from './brandingApi';
 import { saveAxDraft, loadAxDraft } from './draftApi';
 import { activeProjectId, clearActiveProject, selectActiveProject, listAxProjects, loadSavedWorkspace, saveProductTarget, type AxProjectSummary } from './workspaceApi';
@@ -247,27 +249,47 @@ export default function StudioFlow({
         });
       return;
     }
-    // 상품기획 기본 정보 완료 -> 타깃 고객 화면: 저장 성공 후 이동.
-    if (screen === 'product' && target === 'target') {
+    // The two product actions share strict validation and must persist real DB values.
+    // Save -> target (2/3). AI review -> target_applied with current DB-based suggestions.
+    if (screen === 'product' && (target === 'target' || target === 'target_applied')) {
       if (productSavePending.current) return;
-      const productName = String(values.productName ?? '').trim();
-      const material = String(values.material ?? '').trim();
-      if (!productName || !material) {
-        setNotice('상품명과 소재를 입력해주세요.');
+      const check = validateProductData(values);
+      if (!check.ok) {
+        setNotice(check.message);
+        // Show the first missing field instead of silently moving to another page.
+        const firstInputName: Record<string, string> = {
+          productName: '상품명 · 필수', material: '소재 · 필수',
+          productContents: '상품 구성', dimensions: '크기',
+          usageInstructions: '사용 방법', creativeIntent: '작품에 담은 의도',
+        };
+        const first = firstInputName[check.firstKey];
+        document.querySelectorAll<HTMLInputElement>('input.ax-native-input').forEach(input => {
+          if (input.name === first) input.focus();
+        });
         return;
       }
+      const revision = draftRevision.current;
+      const to = target as StudioScreen;
+      const snapshot = projectValues(values);
       productSavePending.current = true;
       setBusy(true);
-      void saveProduct({
-        productName,
-        material,
-        productContents: String(values.productContents ?? ''),
-        dimensions: String(values.dimensions ?? ''),
-        usageInstructions: String(values.usageInstructions ?? ''),
-        creativeIntent: String(values.creativeIntent ?? ''),
-      }).then(() => {
-        completeNavigation('target', set);
-      }).catch((error: unknown) => {
+      setDraftStatus('saving');
+      void (async () => {
+        await saveProduct(check.data);
+        await saveAxDraft(to, snapshot);
+        if (to === 'target_applied') {
+          // AI reads ax_product_details from MySQL; never the sample text in the UI.
+          await getOrGenerateTargetSuggestions();
+        }
+        if (draftRevision.current !== revision) {
+          setDraftStatus('idle');
+          setNotice('저장 중 내용이 변경되었습니다. 최신 내용으로 다시 저장해주세요.');
+          return;
+        }
+        setDraftStatus('saved');
+        completeNavigation(to, set);
+      })().catch((error: unknown) => {
+        setDraftStatus('error');
         setNotice(error instanceof Error ? error.message : '상품 정보를 저장하지 못했습니다.');
       }).finally(() => {
         productSavePending.current = false;
@@ -440,29 +462,18 @@ export default function StudioFlow({
   };
 
   const save = () => {
-    if (draftStatus === 'saving') return;
+    if (draftStatus === 'saving' || productSavePending.current) return;
+    if (screen === 'product') {
+      navigate('target');
+      return;
+    }
     const draft = projectValues(values);
     const revision = draftRevision.current;
     setDraftStatus('saving');
 
     void (async () => {
       let stageRecordSaved = false;
-      if (screen === 'product') {
-        const productName = String(draft.productName ?? '').trim();
-        const material = String(draft.material ?? '').trim();
-        if (productName && material) {
-          // Full product data and its resumable snapshot both belong to this project.
-          await saveProduct({
-            productName,
-            material,
-            productContents: String(draft.productContents ?? ''),
-            dimensions: String(draft.dimensions ?? ''),
-            usageInstructions: String(draft.usageInstructions ?? ''),
-            creativeIntent: String(draft.creativeIntent ?? ''),
-          });
-          stageRecordSaved = true;
-        }
-      } else if (screen === 'pricing') {
+      if (screen === 'pricing') {
         // Partial input remains savable; complete valid input also updates ax_sales_plans.
         const keys: Array<keyof SalesPlanInputs> = [
           'unitCost', 'productionQuantity', 'expectedSales', 'unitPrice',
@@ -486,11 +497,9 @@ export default function StudioFlow({
         localStorage.setItem(draftKey,
           JSON.stringify({ savedAt: new Date().toISOString(), screen, values: draft }));
       } catch { /* Server is already authoritative. */ }
-      setNotice(screen === 'product'
-        ? stageRecordSaved ? '상품 기본 정보가 DB에 저장되었습니다.' : '입력 중인 상품 정보를 임시저장했습니다. 상품명과 소재를 채우면 정식 저장됩니다.'
-        : screen === 'pricing'
-          ? stageRecordSaved ? '판매 계획이 DB에 저장되었습니다.' : '입력 중인 판매 계획을 임시저장했습니다. 8개 값과 수량 조건을 확인해주세요.'
-          : '임시 작업이 저장되었습니다.');
+      setNotice(screen === 'pricing'
+        ? stageRecordSaved ? '판매 계획이 DB에 저장되었습니다.' : '입력 중인 판매 계획을 임시저장했습니다. 8개 값과 수량 조건을 확인해주세요.'
+        : '임시 작업이 저장되었습니다.');
     })().catch((error: unknown) => {
       setDraftStatus('error');
       setNotice(error instanceof Error ? error.message : '저장에 실패했습니다.');
