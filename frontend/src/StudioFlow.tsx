@@ -70,7 +70,7 @@ const screenMeta = Object.fromEntries(manifest.map((m) => [m.key, m]));
 const getDefaults = (_screen: string): StudioValues => ({});
 const coachSamples = normalizeValues(Object.assign({}, ...Object.values(defaults)));
 export default function StudioFlow({
-  initialScreen = 'login',
+  initialScreen = 'landing',
   screen: controlled,
   initialValues = {},
   onScreenChange,
