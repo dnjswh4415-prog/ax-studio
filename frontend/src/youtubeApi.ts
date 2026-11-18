@@ -1,4 +1,5 @@
 import { activeProjectId } from './workspaceApi';
+import { handleProtectedUnauthorized } from './sessionGuard';
 
 export interface YouTubeChannelStatus {
   connected: boolean;
@@ -82,6 +83,8 @@ export function uploadYouTubeVideo(
     xhr.onerror = () => reject(new Error('영상 전송 중 네트워크 오류가 발생했습니다.'));
     xhr.onabort = () => reject(new Error('업로드가 중단되었습니다. 서버에서 처리 중인 업로드는 완료될 수 있어요.'));
     xhr.onload = () => {
+      // Upload uses XMLHttpRequest for progress; fetch's shared 401 guard cannot see it.
+      handleProtectedUnauthorized(xhr.status, token);
       if (xhr.status < 200 || xhr.status >= 300) {
         let message = 'YouTube 업로드에 실패했어요. (HTTP ' + xhr.status + ')';
         try {
