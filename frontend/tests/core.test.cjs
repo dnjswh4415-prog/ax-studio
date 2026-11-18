@@ -21,7 +21,7 @@ function load(name) {
   );
   return module.exports;
 }
-const { normalizeValues, projectValues, isSensitiveField } = load('fields');
+const { normalizeValues, projectValues, isSensitiveField, hydrateMissingFields } = load('fields');
 const { calculatePricing } = load('pricing');
 const { runInteraction } = load('actions');
 const { currentCoachWriting } = load('coachWriting');
@@ -49,6 +49,18 @@ test('legacy fields migrate; canonical values win regardless of insertion order'
     assert.ok(!Object.hasOwn(result, '이메일'));
     assert.deepEqual(normalizeValues(result), result);
   }
+});
+
+test('DB hydration only fills missing fields and cannot overwrite user edits', () => {
+  const current = { productName: '직접 입력한 작품', material: '유리', p1: '완료' };
+  const saved = { productName: '오래된 저장값', dimensions: '15mL' };
+  const merged = hydrateMissingFields(current, saved);
+  assert.deepEqual(merged, {
+    productName: '직접 입력한 작품', material: '유리', p1: '완료', dimensions: '15mL',
+  });
+  assert.equal(merged.p1, '완료');
+  assert.notEqual(merged, current);
+  assert.equal(hydrateMissingFields(current, { productName: '외부 값' }), current);
 });
 
 test('drafts omit credentials and personal authentication fields after migration', () => {
