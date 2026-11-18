@@ -1,6 +1,8 @@
 package com.localfunding.ax.service;
 
 import org.springframework.core.env.Environment;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
@@ -51,6 +53,7 @@ import javax.imageio.ImageIO;
  */
 @Service
 public class AxOmniVideoService {
+    private static final Logger log = LoggerFactory.getLogger(AxOmniVideoService.class);
     private static final int SECONDS = 15;
     private static final String RESOLUTION = "720p";
     private static final long MAX_IMAGE_BYTES = 8_000_000;
@@ -456,14 +459,20 @@ public class AxOmniVideoService {
         if (isStored(job.id())) return;
         Path tmp = null;
         Path target = null;
+        String phase = "create-directory";
         try {
             Path dir = videoDir();
             Files.createDirectories(dir);
             tmp = dir.resolve(UUID.randomUUID() + ".part");
             String fileName = UUID.randomUUID() + ".mp4";
             target = dir.resolve(fileName);
-            HttpRequest request = authorized(operationUri(job, true))
+            // MP4 downloads are much slower than status polls, particularly for 1080p files.
+            // This is a retrieval of the EXISTING operation and does not start another generation.
+            HttpRequest request = HttpRequest.newBuilder(operationUri(job, true))
+                    .timeout(Duration.ofMinutes(4))
+                    .header("Authorization", "Bearer " + key())
                     .header("Accept", "video/mp4").GET().build();
+            phase = "gateway-connection";
             HttpResponse<InputStream> response = http.send(request, HttpResponse.BodyHandlers.ofInputStream());
             try (InputStream body = response.body()) {
                 if (response.statusCode() != 200)
@@ -475,27 +484,36 @@ public class AxOmniVideoService {
                             "Gateway의 다운로드 응답이 MP4가 아닙니다. (Content-Type: "
                                     + safeDetail(mime) + ")");
                 long total = 0;
+                phase = "temporary-file-open";
                 try (OutputStream output = Files.newOutputStream(tmp, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)) {
                     byte[] buffer = new byte[8192];
                     int n;
-                    while ((n = body.read(buffer)) != -1) {
+                    while (true) {
+                        phase = "gateway-body-read";
+                        n = body.read(buffer);
+                        if (n == -1) break;
                         total += n;
                         if (total > MAX_VIDEO_BYTES)
                             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
                                     "영상 파일이 80MB를 초과했습니다.");
+                        phase = "temporary-file-write";
                         output.write(buffer, 0, n);
                     }
+                    phase = "temporary-file-close";
                 }
                 if (total < 12) throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
                         "영상 파일 크기가 너무 작습니다.");
+                phase = "mp4-header-validation";
                 try (InputStream check = Files.newInputStream(tmp)) {
                     byte[] header = check.readNBytes(12);
                     if (header[4] != 'f' || header[5] != 't' || header[6] != 'y' || header[7] != 'p')
                         throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
                                 "다운로드 받은 결과가 유효한 MP4 파일이 아닙니다.");
                 }
+                phase = "final-file-move";
                 try { Files.move(tmp, target, StandardCopyOption.ATOMIC_MOVE); }
                 catch (AtomicMoveNotSupportedException ex) { Files.move(tmp, target); }
+                phase = "database-record";
                 recordStored(job.id(), fileName, total);
             }
         } catch (ResponseStatusException ex) {
@@ -503,11 +521,22 @@ public class AxOmniVideoService {
             throw ex;
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
+            log.warn("AX video MP4 download interrupted: job={}, phase={}", job.id(), phase, ex);
             recordSaveError(job.id(), "영상 다운로드가 중단됐습니다.");
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "영상 다운로드가 중단됐습니다.", ex);
         } catch (IOException ex) {
-            recordSaveError(job.id(), "MP4 저장 중 파일 또는 네트워크 오류가 발생했습니다.");
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "MP4 저장 중 오류가 발생했습니다.", ex);
+            // Expose a safe stage and error TYPE for diagnosis, not the Gateway URL/API key.
+            String category = switch (phase) {
+                case "create-directory", "temporary-file-open", "temporary-file-write",
+                        "temporary-file-close", "mp4-header-validation", "final-file-move" -> "로컬 파일 저장";
+                default -> "Gateway 네트워크 다운로드";
+            };
+            String detail = category + " 실패 (" + phase + " / "
+                    + ex.getClass().getSimpleName() + "). 기존 영상 저장을 다시 시도할 수 있습니다.";
+            log.warn("AX video MP4 save failed: job={}, phase={}, exception={}",
+                    job.id(), phase, ex.getClass().getSimpleName(), ex);
+            recordSaveError(job.id(), detail);
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, detail, ex);
         } finally {
             if (tmp != null) try { Files.deleteIfExists(tmp); } catch (IOException ignored) { }
             // Do not delete a successfully persisted final MP4.
