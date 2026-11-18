@@ -27,7 +27,7 @@ function credentials(requestedProjectId?: number): { token: string; projectId: n
   return { token, projectId };
 }
 
-async function request(method: 'GET' | 'PUT', data?: PreparationData, project?: number): Promise<PreparationResponse> {
+async function request(method: 'GET' | 'PUT', data?: PreparationData, project?: number): Promise<PreparationResponse | null> {
   const { token, projectId } = credentials(project);
   let response: Response;
   try {
@@ -42,6 +42,7 @@ async function request(method: 'GET' | 'PUT', data?: PreparationData, project?: 
   } catch {
     throw new Error('Spring Boot 서버에 연결하지 못했습니다.');
   }
+  if (method === 'GET' && response.status === 204) return null;
   if (!response.ok) {
     if (response.status === 401) throw new Error('로그인이 만료되었습니다. 다시 로그인해주세요.');
     if (response.status === 403) throw new Error('해당 프로젝트의 수정 권한이 없습니다.');
