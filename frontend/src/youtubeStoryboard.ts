@@ -4,6 +4,7 @@ export type VideoFrame = { url: string; file: File; seconds: number };
 export function makeStoryScenes(product: string, brand: string, topic: string, goal: string,
                                duration: string): YouTubeScene[] {
   const times: Record<string, string[]> = {
+    '15초': ['0:00–0:03','0:03–0:06','0:06–0:09','0:09–0:12','0:12–0:15'],
     '1분 이내': ['0:00–0:06','0:06–0:15','0:15–0:29','0:29–0:40','0:40–0:45'],
     '1~3분': ['0:00–0:15','0:15–0:45','0:45–1:20','1:20–1:45','1:45–2:00'],
     '3~5분': ['0:00–0:30','0:30–1:30','1:30–2:40','2:40–3:30','3:30–4:00'],
