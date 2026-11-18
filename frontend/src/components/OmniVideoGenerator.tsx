@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { YouTubeScene } from '../youtubeStoryboard';
 import { downloadOmniVideo, generateOmniVideo, getOmniConfig, getOmniVideoJob,
-  latestOmniVideo, type OmniVideoConfig, type OmniVideoJob } from '../omniVideoApi';
+  latestOmniVideo, saveOmniVideo, type OmniVideoConfig, type OmniVideoJob } from '../omniVideoApi';
 
 type Brief = {
   brand: string; product: string; topic: string;
@@ -43,6 +43,8 @@ export default function OmniVideoGenerator({ brief, scenes, video, onVideoReady 
   const [job, setJob] = useState<OmniVideoJob | null>(null);
   const [waiting, setWaiting] = useState(false);
   const [loadingVideo, setLoadingVideo] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [savingVideo, setSavingVideo] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -71,17 +73,20 @@ export default function OmniVideoGenerator({ brief, scenes, video, onVideoReady 
   useEffect(() => {
     if (!jobId) return;
     let alive = true;
+    let done = false;
     const poll = async () => {
       try {
         const next = await getOmniVideoJob(jobId);
-        if (alive) setJob(next);
+        if (!alive) return;
+        setJob(next);
+        if (next.status !== 'processing') done = true;
       } catch (e) {
         if (alive) setError(e instanceof Error ? e.message : '영상 생성 상태 조회 실패');
       }
     };
     void poll();
     const interval = window.setInterval(() => {
-      if (!alive) return;
+      if (!alive || done) { window.clearInterval(interval); return; }
       void poll();
     }, 10_000);
     return () => { alive = false; window.clearInterval(interval); };
@@ -115,11 +120,31 @@ export default function OmniVideoGenerator({ brief, scenes, video, onVideoReady 
     } finally { setWaiting(false); }
   };
   const bringVideo = async () => {
-    if (!jobId || job?.status !== 'completed' || loadingVideo) return;
+    if (!jobId || job?.status !== 'completed' || !job.saved || loadingVideo) return;
     setLoadingVideo(true); setError('');
     try { onVideoReady(await downloadOmniVideo(jobId)); }
     catch (e) { setError(e instanceof Error ? e.message : '완성된 영상을 가져오지 못했어요.'); }
     finally { setLoadingVideo(false); }
+  };
+
+  // Re-read a failed operation from the provider without starting another paid generation.
+  const refreshFailure = async () => {
+    if (!jobId || refreshing) return;
+    setRefreshing(true); setError('');
+    try { setJob(await getOmniVideoJob(jobId, true)); }
+    catch (e) { setError(e instanceof Error ? e.message : '기존 작업 상태를 다시 조회할 수 없습니다.'); }
+    finally { setRefreshing(false); }
+  };
+
+  const storeVideo = async () => {
+    if (!jobId || job?.status !== 'completed' || savingVideo) return;
+    setSavingVideo(true); setError('');
+    try {
+      const updated = await saveOmniVideo(jobId);
+      setJob(updated);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'MP4 서버 저장에 실패했습니다.');
+    } finally { setSavingVideo(false); }
   };
 
   return <div className="ax-omni-wrap">
@@ -176,18 +201,51 @@ export default function OmniVideoGenerator({ brief, scenes, video, onVideoReady 
     </div>
 
     {(job || video) && <div className="ax-yt-card ax-omni-result">
-      <h2>3. 생성 결과</h2>
-      {job && <p className="ax-yt-muted">작업 #{job.id} · {job.status === 'processing'
-        ? 'AI가 영상을 생성하고 있어요. 10초마다 상태를 확인해요.'
-        : job.status === 'failed' ? '영상 생성에 실패했어요. 설정을 확인하고 다시 시도할 수 있어요.'
-          : '영상 생성이 완료됐어요. 파일을 가져와 확인해주세요.'}</p>}
-      {job?.status === 'processing' && <p className="ax-omni-working" role="status">영상 생성 중 · 실제 완료율은 제공되지 않습니다.</p>}
-      {job?.status === 'completed' && <button type="button" className="ax-yt-primary"
-        disabled={loadingVideo} onClick={() => { void bringVideo(); }}>
-        {loadingVideo ? 'MP4를 받는 중...' : '완성된 MP4 가져오기'}
-      </button>}
-      {video && <div><video className="ax-omni-video" src={videoPreviewUrl} controls />
-        <p className="ax-yt-muted">영상 파일을 준비했어요. 아래의 ‘이 영상으로 업로드하기’를 누르면 유튜브 게시 화면으로 이동해요.</p>
+      <h2>3. AI 생성 결과 확인 및 파일 받기</h2>
+      {job && <div className="ax-omni-job-status">
+        <p><strong>내 작업 번호 #{job.id}</strong> · {job.resolution} / {job.durationSeconds}초</p>
+        {job.model && <p>학교 모델: <code>{job.model}</code></p>}
+        {job.providerStatus && <p>Gateway 응답 상태: <strong>{job.providerStatus}</strong></p>}
+        {job.lastCheckedAt && <p>마지막 상태 확인: {job.lastCheckedAt}</p>}
+        <p>작업 결과: <strong>{job.status === 'processing' ? '영상 생성 중'
+          : job.status === 'failed' ? '생성 실패'
+            : job.saved ? '생성 완료 · 서버 MP4 저장 완료' : '생성 완료 · 서버 MP4 저장 필요'}</strong></p>
+        {job.errorMessage && <p role="alert" className="ax-yt-error">
+          <strong>Gateway/저장 오류:</strong> {job.errorMessage}</p>}
+      </div>}
+      {job?.status === 'processing' && <p className="ax-omni-working" role="status">
+        학교 AI에서 영상을 처리 중입니다. 10초마다 실제 상태를 조회하며, 확인되지 않은 완료율은 표시하지 않습니다.
+      </p>}
+      {job?.status === 'failed' && <>
+        <p className="ax-yt-muted">새 영상을 생성하지 않고 기존 작업의 실패 원인을 다시 확인할 수 있어요.</p>
+        <button type="button" className="ax-yt-secondary" disabled={refreshing}
+          onClick={() => { void refreshFailure(); }}>
+          {refreshing ? '기존 작업 조회 중...' : '실패 원인 다시 조회 (새 생성 아님)'}
+        </button>
+      </>}
+      {job?.status === 'completed' && !job.saved && <>
+        <p className="ax-yt-muted">학교에서는 영상을 완성했지만 로컬 서버에 아직 저장되지 않았습니다.</p>
+        <button type="button" className="ax-yt-secondary" disabled={savingVideo}
+          onClick={() => { void storeVideo(); }}>
+          {savingVideo ? '서버에 MP4 저장 중...' : '완성 영상 서버에 저장 다시 시도'}
+        </button>
+      </>}
+      {job?.status === 'completed' && job.saved && <>
+        <p className="ax-yt-muted">AX Studio 서버의 비공개 폴더에 MP4가 저장됐어요.
+          {typeof job.fileBytes === 'number' ? ' · ' + (job.fileBytes / 1024 / 1024).toFixed(1) + 'MB' : ''}
+        </p>
+        <button type="button" className="ax-yt-primary" disabled={loadingVideo}
+          onClick={() => { void bringVideo(); }}>
+          {loadingVideo ? '저장된 MP4 불러오는 중...' : '서버에 저장된 MP4 재생하기'}
+        </button>
+      </>}
+      {video && <div>
+        <video className="ax-omni-video" src={videoPreviewUrl} controls preload="metadata" />
+        <div className="ax-yt-inline-buttons">
+          {videoPreviewUrl && <a className="ax-yt-secondary" href={videoPreviewUrl}
+            download="AX-Studio-15s-720p.mp4">내 컴퓨터에 MP4 다운로드</a>}
+          <span className="ax-yt-muted">확인 후 원한다면 아래에서 유튜브 게시 단계로 이동할 수 있어요.</span>
+        </div>
       </div>}
     </div>}
     {error && <p className="ax-yt-error" role="alert">{error}</p>}
