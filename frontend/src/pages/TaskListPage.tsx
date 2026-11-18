@@ -6,7 +6,7 @@ import { ProjectHeader } from '../components/ProjectHeader';
 import { AXCoachPanel } from '../components/AXCoachPanel';
 import { StageProgress } from '../components/StageProgress';
 import { TaskHeading } from '../components/TaskHeading';
-import { workflowStatus } from '../workflowStatus';
+import { workflowStatus, firstIncompletePrerequisite } from '../workflowStatus';
 import type { WorkflowStep } from '../workflow';
 
 const rows: Array<{ step: WorkflowStep; number: string; name: string; description: string; route: string }> = [
@@ -36,8 +36,7 @@ export default function TaskListPage({ variant: _variant = 'plan' }: { variant?:
               {rows.map(row => {
                 const done = state[row.step] !== 'pending';
                 const skipped = state[row.step] === 'skipped';
-                const index = rows.findIndex(item => item.step === row.step);
-                const locked = rows.slice(0, index).some(item => state[item.step] === 'pending');
+                const locked = firstIncompletePrerequisite(row.step, state) !== undefined;
                 return (
                   <DesignNode
                     key={row.step}
