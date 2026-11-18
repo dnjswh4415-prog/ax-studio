@@ -276,11 +276,12 @@ export default function StudioFlow({
       setDraftStatus('saving');
       void (async () => {
         await saveProduct(check.data);
-        await saveAxDraft(to, snapshot);
         if (to === 'target_applied') {
           // AI reads ax_product_details from MySQL; never the sample text in the UI.
           await getOrGenerateTargetSuggestions();
         }
+        // Commit the next screen only after successful AI generation (if requested).
+        await saveAxDraft(to, snapshot);
         if (draftRevision.current !== revision) {
           setDraftStatus('idle');
           setNotice('저장 중 내용이 변경되었습니다. 최신 내용으로 다시 저장해주세요.');
