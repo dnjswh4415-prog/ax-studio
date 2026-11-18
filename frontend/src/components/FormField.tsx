@@ -144,6 +144,8 @@ export interface FormFieldProps {
   onChange?: (value: string) => void;
   type?: HTMLInputTypeAttribute;
   disabled?: boolean;
+  required?: boolean;
+  maxLength?: number;
 }
 
 export function FormField({
@@ -155,6 +157,8 @@ export function FormField({
   onChange,
   type,
   disabled,
+  required = false,
+  maxLength,
 }: FormFieldProps) {
   const style = appearances[appearance] || appearances.default;
   const props = {
@@ -192,6 +196,9 @@ export function FormField({
       aria-label={field}
       type={inputType}
       disabled={disabled}
+      required={required}
+      aria-required={required || undefined}
+      maxLength={maxLength}
       autoComplete={
         password
           ? context?.screen.startsWith('signup')
