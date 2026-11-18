@@ -9,17 +9,22 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 import java.util.Map;
 import java.util.LinkedHashMap;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 @RestController
 @RequestMapping("/api/ax/projects")
 public class AxProjectWorkspaceController {
     private final JdbcTemplate jdbc;
     private final com.localfunding.ax.service.AxProjectDeletionService deletionService;
+    private final JsonMapper json;
 
     public AxProjectWorkspaceController(JdbcTemplate jdbc,
-            com.localfunding.ax.service.AxProjectDeletionService deletionService) {
+            com.localfunding.ax.service.AxProjectDeletionService deletionService,
+            JsonMapper json) {
         this.jdbc = jdbc;
         this.deletionService = deletionService;
+        this.json = json;
     }
 
     @DeleteMapping("/{projectId}")
@@ -39,11 +44,11 @@ public class AxProjectWorkspaceController {
         long uid = authenticated(userId);
         return jdbc.query("""
                 SELECT p.id, p.title, p.status, p.updated_at, g.goal_type,
-                       (SELECT JSON_UNQUOTE(JSON_EXTRACT(a.content, '$.screen'))
+                       (SELECT a.content
                         FROM ax_artifacts a
                         WHERE a.ax_project_id = p.id AND a.user_id = p.user_id
                           AND a.artifact_type = 'DRAFT_SNAPSHOT'
-                        ORDER BY a.id DESC LIMIT 1) AS last_screen
+                        ORDER BY a.id DESC LIMIT 1) AS draft_content
                 FROM ax_projects p
                 LEFT JOIN ax_project_goals g ON g.ax_project_id = p.id
                 WHERE p.user_id = ?
@@ -54,7 +59,30 @@ public class AxProjectWorkspaceController {
             row.put("title", rs.getString("title"));
             row.put("status", rs.getString("status"));
             row.put("goalType", rs.getString("goal_type"));
-            row.put("lastScreen", rs.getString("last_screen"));
+            String draft = rs.getString("draft_content");
+            String lastScreen = null;
+            int completedSteps = 0;
+            if (draft != null && !draft.isBlank()) {
+                try {
+                    JsonNode snapshot = json.readTree(draft);
+                    lastScreen = snapshot.path("screen").asText("");
+                    JsonNode values = snapshot.path("values");
+                    if ("완료".equals(values.path("p1").asText())) completedSteps++;
+                    if ("완료".equals(values.path("p2").asText())
+                            || "YES".equals(values.path("brandingExists").asText())) completedSteps++;
+                    if ("완료".equals(values.path("p4").asText())) completedSteps++;
+                    if ("완료".equals(values.path("p5").asText())) completedSteps++;
+                    if ("완료".equals(values.path("p3").asText())) completedSteps++;
+                } catch (Exception ignored) {
+                    // Older malformed snapshots must not make the project appear complete.
+                }
+            }
+            boolean complete = completedSteps == 5
+                    || List.of("COMPLETED", "COMPLETE", "DONE")
+                        .contains(rs.getString("status").toUpperCase(java.util.Locale.ROOT));
+            row.put("lastScreen", lastScreen);
+            row.put("completedSteps", complete ? 5 : completedSteps);
+            row.put("fullyCompleted", complete);
             var updated = rs.getTimestamp("updated_at");
             row.put("updatedAt", updated == null ? null : updated.toLocalDateTime().toString());
             return row;
