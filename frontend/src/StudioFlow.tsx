@@ -352,6 +352,7 @@ export default function StudioFlow({
             ...v,
             brandingConcept: conceptCode,
             brandName: '', slogan: '', tone: '',
+            brandingDirty: 'YES', p2: '', p4: '', p5: '', p3: '',
           }));
           completeNavigation(target as StudioScreen, set);
         })
