@@ -15,6 +15,7 @@ export interface OmniVideoJob {
   durationSeconds: number;
   resolution: string;
   model?: string;
+  operationId?: string;
   saved?: boolean;
   fileBytes?: number;
   providerStatus?: string;
