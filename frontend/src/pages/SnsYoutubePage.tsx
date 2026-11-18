@@ -6,7 +6,7 @@ import { ProjectHeader } from '../components/ProjectHeader';
 import { AXCoachPanel } from '../components/AXCoachPanel';
 import { saveAxDraft } from '../draftApi';
 import { projectValues } from '../fields';
-import { getYouTubeStatus, startYouTubeOAuth, disconnectYouTube, uploadYouTubeVideo,
+import { getYouTubeStatus, startYouTubeOAuth, disconnectYouTube, uploadYouTubeVideo, suggestYouTubeMetadata,
   type ActiveYouTubeUpload, type YouTubeUploaded, type YouTubeChannelStatus } from '../youtubeApi';
 import { makeStoryScenes, extractFrames, showVideoTime, type VideoFrame, type YouTubeScene } from '../youtubeStoryboard';
 import OmniVideoGenerator from '../components/OmniVideoGenerator';
@@ -45,6 +45,7 @@ export default function SnsYoutubePage() {
   const [customThumbnail,setCustomThumbnail] = useState<File|null>(null);
   const [customThumbnailSrc,setCustomThumbnailSrc] = useState('');
   const [uploading,setUploading] = useState(false);
+  const [rewriting,setRewriting] = useState(false);
   const [progress,setProgress] = useState(0);
   const [published,setPublished] = useState<YouTubeUploaded|null>(null);
   const active = useRef<ActiveYouTubeUpload|null>(null);
@@ -195,6 +196,20 @@ export default function SnsYoutubePage() {
     // Save storyboard and enter video generation regardless of coach-chat availability.
     await transition('coach');
   };
+  const rewriteMetadata = async () => {
+    if (rewriting || !topic.trim()) return;
+    setRewriting(true);setError('');
+    try {
+      const suggestion = await suggestYouTubeMetadata(topic,JSON.stringify(scenes));
+      set('youtubeTitle',suggestion.title);
+      set('youtubeDescription',suggestion.description);
+      set('youtubeTags',suggestion.tags.join(', '));
+      studio?.notice('저장된 프로젝트 정보와 구성안을 바탕으로 제목·설명·태그를 추천했어요. 게시 전에 검토해주세요.');
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'AI 제목·설명 추천에 실패했어요.');
+    } finally {setRewriting(false);}
+  };
+
   const upload = () => {
     if (scheduled && (!scheduleAt || !Number.isFinite(new Date(scheduleAt).getTime()) ||
         new Date(scheduleAt).getTime() <= Date.now() + 120_000)) {
@@ -432,11 +447,9 @@ export default function SnsYoutubePage() {
                     onChange={e=>set('youtubeTitle',e.target.value)}/></label>
                   <label>설명 <small>{new TextEncoder().encode(description).length}/5,000바이트</small>
                     <textarea rows={4} value={description} onChange={e=>set('youtubeDescription',e.target.value)}/></label>
-                  <button type="button" className="ax-yt-link" onClick={()=>{
-                    set('youtubeTitle',topic+' | '+brand);
-                    set('youtubeDescription',(v(values,'projectDescription')||product+' 소개 영상입니다.')+
-                      '\n\n'+brand+'에서 준비한 새로운 소식입니다.');
-                  }}>AI로 다시 쓰기 (브랜드 정보)</button>
+                  <button type="button" className="ax-yt-link" disabled={rewriting}
+                    onClick={()=>{void rewriteMetadata();}}>
+                    {rewriting?'AI가 초안 작성 중...':'AI로 다시 쓰기'}</button>
                   <label>태그 <small>{tagText.split(',').filter(Boolean).length}/15</small><input
                     value={tagText} placeholder="브랜드명, 제품명, 상품 특징"
                     onChange={e=>set('youtubeTags',e.target.value)}/></label>
