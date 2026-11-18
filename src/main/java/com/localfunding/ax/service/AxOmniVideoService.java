@@ -340,6 +340,12 @@ public class AxOmniVideoService {
                 throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
                         "학교 Gateway 영상 다운로드 실패 (HTTP " + response.statusCode() + ").");
             }
+            String mime = response.headers().firstValue("Content-Type").orElse("");
+            if (!mime.contains("video/mp4") && !mime.contains("application/octet-stream")) {
+                response.body().close();
+                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                        "Gateway가 MP4가 아닌 응답을 반환했습니다. 다운로드 규격을 확인해주세요.");
+            }
             try (InputStream body = response.body()) {
                 byte[] bytes = body.readNBytes(MAX_VIDEO_BYTES + 1);
                 if (bytes.length > MAX_VIDEO_BYTES)
