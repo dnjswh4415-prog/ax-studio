@@ -150,7 +150,7 @@ export default function OmniVideoGenerator({ brief, scenes, video, onVideoReady 
   return <div className="ax-omni-wrap">
     <div className="ax-yt-card">
       <h2>1. 실제 제품 사진 등록 <small>({photos.length}/5장)</small></h2>
-      <p className="ax-yt-muted">정면, 측면, 상세 컷, 실제 촬영 사진을 최대 5장 등록할 수 있어요. 생성에는 선택한 대표 사진 1장만 전달합니다.</p>
+      <p className="ax-yt-muted">정면, 측면, 상세 컷, 실제 촬영 사진을 최대 5장 등록할 수 있어요. 생성에는 대표 사진 1장만 사용하고, 서버가 이 사진을 표준 JPEG로 바꿔 학교 AI에 직접 전달합니다.</p>
       <div className="ax-omni-photos">
         {photos.map((photo, index) =>
           <div key={previews[index] || index} className={'ax-omni-photo' + (lead === index ? ' selected' : '')}>
@@ -191,7 +191,7 @@ export default function OmniVideoGenerator({ brief, scenes, video, onVideoReady 
       <button type="button" className="ax-yt-secondary"
         onClick={() => setPrompt(defaultPrompt(brief, scenes))}>1~4단계 정보로 연출 다시 작성</button>
       <div className="ax-yt-note">{config?.message || '학교 AI API 설정을 확인하는 중이에요.'}
-        <p>실제 생성 버튼을 누른 경우에만 학교 Gateway로 요청합니다. 영상 생성은 보통 시간이 걸리며, 크레딧이 차감될 수 있어요.</p>
+        <p>이미지 전달: JPG(Base64 직접 전송) · ngrok 불필요. 실제 생성 버튼을 누른 경우에만 학교 Gateway로 요청합니다. 생성 시 크레딧이 차감될 수 있어요.</p>
       </div>
       <button type="button" className="ax-yt-primary"
         disabled={!config?.enabled || !photos.length || waiting || job?.status === 'processing' || !prompt.trim()}
