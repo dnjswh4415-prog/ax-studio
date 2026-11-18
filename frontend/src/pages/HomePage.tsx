@@ -17,17 +17,6 @@ function userName(): string {
   return '창작자';
 }
 
-function stageFor(screen: string | null): number {
-  if (!screen) return 0;
-  if (/^(document|check|share|external|faq|marketing_schedule|story|preview)/.test(screen)) return 5;
-  if (/^sns_/.test(screen)) return 5;
-  if (/^shipping/.test(screen)) return 4;
-  if (/^pricing/.test(screen)) return 3;
-  if (/^(brand|naming)/.test(screen) && screen !== 'brand_goal') return 2;
-  if (/^(product|target)/.test(screen)) return 1;
-  return 0;
-}
-
 function complete(project: AxProjectSummary): boolean {
   return project.fullyCompleted === true ||
     ['COMPLETED', 'COMPLETE', 'DONE'].includes(project.status.toUpperCase());
