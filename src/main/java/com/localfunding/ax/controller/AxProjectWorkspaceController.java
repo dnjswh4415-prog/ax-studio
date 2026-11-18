@@ -9,8 +9,8 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 import java.util.Map;
 import java.util.LinkedHashMap;
-import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import com.localfunding.ax.service.AxProjectProgress;
 
 @RestController
 @RequestMapping("/api/ax/projects")
@@ -59,39 +59,11 @@ public class AxProjectWorkspaceController {
             row.put("title", rs.getString("title"));
             row.put("status", rs.getString("status"));
             row.put("goalType", rs.getString("goal_type"));
-            String draft = rs.getString("draft_content");
-            String lastScreen = null;
-            int completedSteps = 0;
-            if (draft != null && !draft.isBlank()) {
-                try {
-                    JsonNode snapshot = json.readTree(draft);
-                    lastScreen = snapshot.path("screen").asText("");
-                    JsonNode values = snapshot.path("values");
-                    if ("완료".equals(values.path("p1").asText())) completedSteps++;
-                    String concept = values.path("brandingConcept").asText();
-                    boolean confirmedBrand = !values.path("brandName").asText().isBlank()
-                            && !values.path("slogan").asText().isBlank()
-                            && ("A".equals(concept) || "B".equals(concept));
-                    if (!"YES".equals(values.path("brandingDirty").asText())
-                            && ("완료".equals(values.path("p2").asText())
-                              || "YES".equals(values.path("brandingExists").asText())
-                              || confirmedBrand)) completedSteps++;
-                    if ("완료".equals(values.path("p4").asText())) completedSteps++;
-                    if ("완료".equals(values.path("p5").asText())) completedSteps++;
-                    if ("완료".equals(values.path("p3").asText())) completedSteps++;
-                } catch (Exception ignored) {
-                    // Older malformed snapshots must not make the project appear complete.
-                }
-            }
-            // A newer draft with invalidated flags takes precedence over a legacy status.
-            // Never show a green 5/5 card just because status stayed COMPLETED after editing.
-            boolean legacyComplete = (draft == null || draft.isBlank())
-                    && List.of("COMPLETED", "COMPLETE", "DONE")
-                        .contains(rs.getString("status").toUpperCase(java.util.Locale.ROOT));
-            boolean complete = completedSteps == 5 || legacyComplete;
-            row.put("lastScreen", lastScreen);
-            row.put("completedSteps", complete ? 5 : completedSteps);
-            row.put("fullyCompleted", complete);
+            AxProjectProgress progress = AxProjectProgress.fromSnapshot(
+                    rs.getString("draft_content"), rs.getString("status"), json);
+            row.put("lastScreen", progress.lastScreen());
+            row.put("completedSteps", progress.completedSteps());
+            row.put("fullyCompleted", progress.fullyCompleted());
             var updated = rs.getTimestamp("updated_at");
             row.put("updatedAt", updated == null ? null : updated.toLocalDateTime().toString());
             return row;
