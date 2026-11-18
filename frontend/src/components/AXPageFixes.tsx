@@ -1,3 +1,5 @@
+import type { MouseEvent } from 'react';
+
 export type DraftStatus = 'idle' | 'saving' | 'saved' | 'error';
 
 type Props = {
@@ -11,7 +13,7 @@ type Props = {
  * React의 이벤트 캡처 단계에서 처리하므로 기존 컴포넌트를 수정할 필요가 없다.
  */
 export function handleAXPageClick(
-  event: React.MouseEvent<HTMLElement>,
+  event: MouseEvent<HTMLElement>,
   { screen, onNavigate, onSetValue }: Pick<Props, 'screen' | 'onNavigate' | 'onSetValue'>,
 ): void {
   if (!(event.target instanceof Element)) return;
