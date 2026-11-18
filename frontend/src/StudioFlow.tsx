@@ -191,14 +191,34 @@ export default function StudioFlow({
     return () => window.removeEventListener('popstate', back);
   }, [values]);
   const setValue = (key: string, value: string | number | boolean) => {
+    const canonical = fieldKey(key);
+    if (values[canonical] === value) return; // hydration of an unchanged saved value is not an edit
     if (key !== 'coachQuestion') {
       draftRevision.current += 1;
       setDraftStatus('idle');
     }
+    // Editing a confirmed earlier stage invalidates its dependent results.
+    // Users can re-confirm in sequence; stale AI outputs must not count as completion.
+    const productFields = ['productName','material','productContents','dimensions',
+      'usageInstructions','creativeIntent','targetCustomer','useCase','differentiation'];
+    const brandFields = ['brandName','slogan','tone','brandTone','brandingConcept'];
+    const priceFields = ['unitCost','productionQuantity','expectedSales','unitPrice',
+      'shippingCost','shippingCharged','fixedCost','salesFeePercent'];
+    const shippingFields = ['shippingDailyCapacity','shippingBufferDays','shippingPackingDays',
+      'shippingSampleCount','shippingDefectCount','shippingStartDate','productionMethod'];
+    const changed = productFields.includes(canonical)
+      ? { p1:'',p2:'',p4:'',p5:'',p3:'',brandingDirty:'YES' }
+      : brandFields.includes(canonical)
+        ? { p2:'',p4:'',p5:'',p3:'',brandingDirty:'YES' }
+        : priceFields.includes(canonical) ? { p4:'',p5:'',p3:'' }
+        : shippingFields.includes(canonical) ? { p5:'',p3:'' }
+        : ['youtubeTitle','youtubeDescription','youtubeTags','youtubePrivacy',
+            'youtubeTopic','youtubeObjective'].includes(canonical) ? { p3:'' } : {};
     setValues((v) => ({
       ...v,
-      [fieldKey(key)]: value,
-      ...(fieldKey(key) === 'projectName' ? { projectNameEdited: true } : {}),
+      ...changed,
+      [canonical]: value,
+      ...(canonical === 'projectName' ? { projectNameEdited: true } : {}),
       ...(key === 'snsCount' ? { snsSlide: 1 } : {}),
     }));
   };
@@ -352,7 +372,7 @@ export default function StudioFlow({
       brandingSavePending.current = true;
       setBusy(true);
       void saveBranding({ conceptCode, brandName, slogan, tone, status: 'CONFIRMED' })
-        .then(() => completeNavigation('pricing', { ...set, brandName, slogan, tone, brandingConcept: conceptCode }))
+        .then(() => completeNavigation('pricing', { ...set, brandName, slogan, tone, brandingConcept: conceptCode, p2: '완료', brandingDirty: 'NO' }))
         .catch((e: unknown) => setNotice(e instanceof Error ? e.message : '브랜딩 확정 저장에 실패했습니다.'))
         .finally(() => { brandingSavePending.current = false; setBusy(false); });
       return;
@@ -436,7 +456,11 @@ export default function StudioFlow({
       for (const [sampleKey, sampleValue] of Object.entries(coachSamples)) {
         if (recovered[sampleKey] === sampleValue) delete recovered[sampleKey];
       }
-      const current = target || snapshot?.screen || project.lastScreen || 'setup';
+      // Completed projects open at the editable stage list, not a locked result screen.
+      const savedStatus = workflowStatus(recovered);
+      const finished = (['product','brand','pricing','shipping','sns_channel'] as WorkflowStep[])
+        .every(step => savedStatus[step] !== 'pending');
+      const current = target || (finished ? 'plan' : snapshot?.screen || project.lastScreen || 'setup');
       const normalizedScreen = aliases[current] || current;
       let safeScreen: StudioScreen = normalizedScreen in screenRoutes && !screenMeta[normalizedScreen]?.overlay
         ? normalizedScreen as StudioScreen : 'plan';
