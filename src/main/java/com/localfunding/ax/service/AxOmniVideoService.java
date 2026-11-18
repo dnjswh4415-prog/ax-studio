@@ -256,10 +256,22 @@ public class AxOmniVideoService {
                 .header("Authorization", "Bearer " + key());
     }
     private JsonNode jsonResponse(HttpResponse<String> response, String action) {
-        if (response.statusCode() / 100 != 2)
+        if (response.statusCode() / 100 != 2) {
+            String details = "";
+            try {
+                JsonNode payload = json.readTree(response.body());
+                JsonNode error = payload.path("error");
+                if (error.isObject())
+                    details = error.path("message").asText(error.path("detail").asText(""));
+                else details = error.asText("");
+                if (details.isBlank()) details = payload.path("detail").asText(payload.path("message").asText(""));
+            } catch (Exception ignored) { /* Non-JSON provider response */ }
+            if (details.isBlank()) details = response.body();
+            String safe = safeDetail(details);
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
-                    action + " 실패 (학교 Gateway HTTP " + response.statusCode()
-                            + "). 모델 허용 여부와 요청 형식을 확인해주세요.");
+                    action + " 실패 (학교 Gateway HTTP " + response.statusCode() + ")"
+                            + (safe.isBlank() ? ". 모델/요청 형식을 확인해주세요." : ": " + safe));
+        }
         try { return json.readTree(response.body()); }
         catch (Exception ex) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "학교 Gateway 응답을 해석할 수 없습니다.", ex);
