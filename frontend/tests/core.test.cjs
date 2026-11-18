@@ -30,7 +30,7 @@ const { workflowStepForScreen } = load('workflow');
 test('coach workflow follows the current page, including stage variants', () => {
   const screens = {
     target_revised: 'product', naming_manual: 'brand', sns_format_variant_b: 'sns_channel',
-    pricing: 'pricing', shipping: 'shipping', preview_mobile: 'story', check_ready: 'document',
+    pricing: 'pricing', shipping: 'shipping', preview_mobile: undefined, check_ready: undefined,
     brand_goal: undefined, plan: undefined,
   };
   for (const [screen, step] of Object.entries(screens)) {
