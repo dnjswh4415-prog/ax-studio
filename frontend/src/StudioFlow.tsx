@@ -172,7 +172,7 @@ export default function StudioFlow({
   useEffect(() => {
     const back = () => {
       // Browser History API: /goal, /plan 등 일반 경로에서 화면을 복원합니다.
-      const key = decodeURIComponent(window.location.pathname.replace(/^\/+|\/+$/g, ''));
+      const key = decodeURIComponent(window.location.pathname.replace(/^\/+|\/+$/g, '')) || 'landing';
       if (key in screenRoutes) {
         const step = workflowStepForScreen(key);
         const state = workflowStatus(values);
@@ -239,7 +239,9 @@ export default function StudioFlow({
         .find(step => status[step] === 'pending');
       const fromProductTargetToBrand = desiredStep === 'brand' &&
         ['target', 'target_applied', 'target_proposal', 'target_edit', 'target_revised'].includes(screen);
-      if (previousIncomplete && !fromProductTargetToBrand) {
+      const confirmingEditedBrand = desiredStep === 'pricing' &&
+        screen.startsWith('naming') && target === 'pricing';
+      if (previousIncomplete && !fromProductTargetToBrand && !confirmingEditedBrand) {
         setNotice(`${workflowSteps[previousIncomplete].label} 단계를 먼저 완료해주세요. 이후 단계는 확정된 정보를 활용합니다.`);
         return;
       }
@@ -402,7 +404,7 @@ export default function StudioFlow({
     setOverlay(null);
     setInternal(next);
     onScreenChange?.(next);
-    window.history.pushState({}, '', `/${next}`);
+    window.history.pushState({}, '', next === 'landing' ? '/' : `/${next}`);
   };
 
   const chooseBranding = async (hasBrand: boolean) => {
