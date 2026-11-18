@@ -28,10 +28,7 @@ export function GlobalStageBar() {
   const status = workflowStatus(ctx.values);
   const pending = stages.find(step => status[step] === 'pending');
   const active: WorkflowStep | undefined = ctx.screen === 'plan'
-    ? pending
-    : ctx.screen === 'pricing' && status.pricing !== 'pending'
-      ? (pending || 'shipping')
-      : current || pending || 'sns_channel';
+    ? pending : current || pending || 'sns_channel';
 
   return (
     <DesignNode className="ax-global-stage-bar" data-name="AX 통합 5단계 진행바">
@@ -47,7 +44,7 @@ export function GlobalStageBar() {
             className={'ax-global-stage-chip' + (completed ? ' is-complete' : '') + (now ? ' is-current' : '') + (blocked ? ' is-locked' : '')}
             aria-current={now ? 'step' : undefined}
             aria-disabled={blocked}
-            title={blocked ? '앞 단계를 먼저 완료해주세요' : completed ? '완료한 단계 다시 열기' : info.label}
+            title={blocked ? '앞 단계를 먼저 완료해주세요' : completed ? '완료한 단계 수정하기' : info.label}
             onClick={() => {
               if (blocked) {
                 const first = stages.find(previous => status[previous] === 'pending');
