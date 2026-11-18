@@ -22,7 +22,6 @@ const label: Record<View,string> = {
 const stepIndex: Record<View,number> = {
   connect:0,choose:1,video:2,story:2,scenes:2,coach:2,publish:3,success:4,
 };
-const durations = ['1분 이내','1~3분','3~5분','5~10분','10~20분','직접 입력'];
 const v = (o: Record<string,string|number|boolean>, key:string, fallback='') => String(o[key] ?? fallback);
 
 export default function SnsYoutubePage() {
@@ -50,7 +49,7 @@ export default function SnsYoutubePage() {
   const brand = v(values,'brandName') || v(values,'projectName','브랜드');
   const product = v(values,'productName','상품');
   const topic = v(values,'youtubeTopic',v(values,'slogan',product + '의 이야기'));
-  const length = v(values,'youtubeLength','1~3분');
+  const length = '15초';
   const objective = v(values,'youtubeObjective','상품 보기');
   const title = v(values,'youtubeTitle',topic + ' | ' + brand);
   const description = v(values,'youtubeDescription',
@@ -302,12 +301,7 @@ export default function SnsYoutubePage() {
                 <div className="ax-yt-card ax-yt-form"><label>영상 주제 <small>{topic.length}/100</small>
                   <input maxLength={100} value={topic} onChange={e=>set('youtubeTopic',e.target.value)}/></label>
                   <label>영상 길이</label>
-                  <div className="ax-yt-pills">{durations.map(option=>
-                    <button type="button" key={option} className={length===option?'selected':''}
-                      onClick={()=>set('youtubeLength',option)}>{option}</button>)}</div>
-                  {length==='직접 입력'&&<label>영상 길이 (분)
-                    <input type="number" min={1} max={60} value={v(values,'youtubeMinutes','2')}
-                      onChange={e=>set('youtubeMinutes',e.target.value)}/></label>}
+                  <div className="ax-yt-note">이번 AI 영상은 15초 · 720p로 생성돼요. 5개 장면은 각 3초를 기준으로 구성합니다.</div>
                   <label>마지막 장면의 목표</label>
                   <div className="ax-yt-pills">{['댓글 참여','상품 보기','구독 유도'].map(goal=>
                     <button type="button" key={goal} className={objective===goal?'selected':''}
