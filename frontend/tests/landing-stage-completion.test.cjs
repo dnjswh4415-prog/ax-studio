@@ -33,6 +33,16 @@ test('root / shows the Figma public landing, with login and signup routes availa
   }
 });
 
+test('public index and social login buttons retain guarded routes', () => {
+  const guard = read('src/sessionGuard.ts');
+  const login = read('src/pages/LoginPage.tsx');
+  const api = read('src/authApi.ts');
+  assert.match(guard, /'landing', 'login'/);
+  assert.ok(login.includes("interaction={{ type: 'action', name: 'kakao' }}"));
+  assert.ok(login.includes("interaction={{ type: 'action', name: 'naver' }}"));
+  assert.ok(api.includes("case 'kakao':") && api.includes("case 'naver':"));
+});
+
 test('completed project cards depend on five explicit saved stage flags, not last screen', () => {
   const backend = java('controller/AxProjectWorkspaceController.java');
   const home = read('src/pages/HomePage.tsx');
