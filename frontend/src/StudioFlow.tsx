@@ -1,5 +1,5 @@
 'use client';
-import { fieldKey, normalizeValues, isSensitiveField, projectValues } from './fields';
+import { fieldKey, normalizeValues, isSensitiveField, projectValues, hydrateMissingFields } from './fields';
 import { saveAxGoal } from './goalApi';
 import { saveSalesPlanDraft, type SalesPlanInputs } from './salesPlanApi';
 import { saveProduct } from './productApi';
@@ -66,8 +66,7 @@ const aliases: Record<string, string> = {
   upgrade: 'feature_dialog',
 };
 const screenMeta = Object.fromEntries(manifest.map((m) => [m.key, m]));
-// Figma example copy is display-only. Never hydrate real user data from design samples.
-const getDefaults = (_screen: string): StudioValues => ({});
+// Figma example text is display-only. It must never initialize form values.
 const coachSamples = normalizeValues(Object.assign({}, ...Object.values(defaults)));
 export default function StudioFlow({
   initialScreen = 'landing',
@@ -82,7 +81,6 @@ export default function StudioFlow({
   const [internal, setInternal] = useState<StudioScreen>(initialScreen);
   const screen = controlled ?? internal;
   const [values, setValues] = useState<StudioValues>({
-    ...getDefaults(initialScreen),
     showPassword: initialScreen === 'login_visible',
     termsAgreed: initialScreen === 'signup_agreed',
     ...normalizeValues(initialValues),
@@ -163,7 +161,6 @@ export default function StudioFlow({
   }, [notice]);
   useEffect(() => {
     setValues((v) => ({
-      ...getDefaults(screen),
       ...v,
       showPassword: screen === 'login_visible',
       ...(screen === 'signup_agreed' ? { termsAgreed: true } : {}),
@@ -385,7 +382,6 @@ export default function StudioFlow({
     if (next === 'brand_goal') setValue('goal', '브랜드 정리');
     if (next === 'channel_selected') setValue('salesChannel', '펀딩 판매');
     if (next === 'store_goal') setValue('salesChannel', '온라인 스토어');
-    setValues((v) => ({ ...getDefaults(next), ...v }));
     setOverlay(null);
     setInternal(next);
     onScreenChange?.(next);
@@ -460,7 +456,7 @@ export default function StudioFlow({
       }
       selectActiveProject(project.id);
       setCoachProject(project);
-      setValues({ ...getDefaults(safeScreen), ...normalizeValues(recovered),
+      setValues({ ...normalizeValues(recovered),
         projectNameEdited: Boolean(String(recovered.projectName ?? '').trim()) });
       setDraftStatus('saved');
       setInternal(safeScreen);
@@ -523,7 +519,7 @@ export default function StudioFlow({
     if (action === 'askCoach') {
       const question = String(payload?.coachQuestion ?? values.coachQuestion ?? '');
       const page = meta.name.split(' / ').at(-1) ?? meta.name;
-      const writing = currentCoachWriting(screen, values, { ...coachSamples, ...getDefaults(screen) });
+      const writing = currentCoachWriting(screen, values, coachSamples);
       const sent = await chat.send(question, screen, page, writing);
       if (sent && chat.projectId === activeProjectId()) {
         setValues((current) => current.coachQuestion === question ? { ...current, coachQuestion: '' } : current);
@@ -607,14 +603,8 @@ export default function StudioFlow({
         (coachProject?.id === chat.projectId ? coachProject?.title : undefined)
       : undefined,
     setValue,
-    hydratePageValues: (loaded: StudioValues) => {
-      const examples = getDefaults(screen);
-      setValues((current) => {
-        const missing = Object.entries(loaded).filter(([key]) =>
-          current[key] === undefined || current[key] === examples[key]);
-        return missing.length ? { ...current, ...Object.fromEntries(missing) } : current;
-      });
-    },
+    hydratePageValues: (loaded: StudioValues) =>
+      setValues(current => hydrateMissingFields(current, loaded)),
     navigate,
     newProject: beginNewProject,
     openProject: (project: AxProjectSummary, target?: string) => { void continueProject(project, target); },
