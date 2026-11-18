@@ -79,7 +79,7 @@ export default function SetupPage({ variant = 'setup' }: { variant?: string }) {
     let active = true;
     loadPreparation()
       .then((saved) => {
-        if (!active || !context) return;
+        if (!active || !context || !saved) return;
         context.setValue('projectName', saved.projectName);
         context.setValue('projectDescription', saved.projectDescription);
         context.setValue('salesExperience', saved.salesExperience);
