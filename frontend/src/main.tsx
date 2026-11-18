@@ -31,8 +31,9 @@ function resolveInitialScreen(): StudioScreen {
     : hasSession && workflowStepForScreen(candidate) ? 'home' : candidate;
   const selected: StudioScreen = guarded in screenRoutes
     ? (guarded as StudioScreen) : 'landing';
-  if (legacyHash || pathname !== selected || queryScreen) {
-    window.history.replaceState({}, '', `/${selected}`);
+  const canonicalPath = selected === 'landing' ? '/' : `/${selected}`;
+  if (legacyHash || window.location.pathname !== canonicalPath || queryScreen) {
+    window.history.replaceState({}, '', canonicalPath);
   }
   return selected;
 }
