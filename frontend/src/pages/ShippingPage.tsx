@@ -68,7 +68,8 @@ export default function ShippingPage() {
       if (planResult.status === 'fulfilled') {
         const saved = planResult.value;
         const restored = shippingPlanToStudioValues(saved.inputs);
-        for (const [key, value] of Object.entries(restored)) studio?.setValue(key, value);
+        // Restore only missing values; DB hydration must never look like a fresh user edit.
+        studio?.hydratePageValues(restored);
         setServerCalc(saved.calculation);
         if (saved.salesPlanChanged || !saved.salesPlanConfirmed) {
           setPhase('edit');
