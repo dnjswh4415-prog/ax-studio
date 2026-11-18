@@ -2,6 +2,7 @@ package com.localfunding.ax.controller;
 
 import com.localfunding.ax.service.AxOmniVideoService;
 import org.springframework.http.MediaType;
+import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -37,12 +38,19 @@ public class AxOmniVideoController {
 
     @GetMapping("/api/ax/projects/{projectId}/ai-video/jobs/{jobId}")
     public Map<String, Object> job(@PathVariable long projectId,
+            @PathVariable long jobId, @AuthenticationPrincipal Long userId,
+            @RequestParam(defaultValue = "false") boolean refresh) {
+        return service.status(projectId, userId, jobId, refresh);
+    }
+
+    @PostMapping("/api/ax/projects/{projectId}/ai-video/jobs/{jobId}/save")
+    public Map<String, Object> save(@PathVariable long projectId,
             @PathVariable long jobId, @AuthenticationPrincipal Long userId) {
-        return service.status(projectId, userId, jobId);
+        return service.save(projectId, userId, jobId);
     }
 
     @GetMapping("/api/ax/projects/{projectId}/ai-video/jobs/{jobId}/download")
-    public ResponseEntity<byte[]> download(@PathVariable long projectId,
+    public ResponseEntity<Resource> download(@PathVariable long projectId,
             @PathVariable long jobId, @AuthenticationPrincipal Long userId) {
         return service.download(projectId, userId, jobId);
     }
