@@ -1,6 +1,7 @@
 import type { StudioAction, StudioValues } from './interaction';
 import type { StudioActionResult } from './StudioFlow';
 import { requestPasswordReset } from './passwordResetApi';
+import { checkSession } from './sessionGuard';
 
 type ApiError = {
   message?: string;
@@ -109,6 +110,8 @@ function saveLogin(result: LoginResponse): void {
     name: result.name,
     role: result.role,
   }));
+  // Regular and OAuth logins both start a new expiration timer.
+  checkSession();
 }
 
 /**
