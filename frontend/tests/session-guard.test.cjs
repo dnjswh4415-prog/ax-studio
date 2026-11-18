@@ -120,3 +120,11 @@ test('expired JWT must not interrupt an email password-reset link', () => {
   assert.deepEqual(context.redirects, []);
   assert.equal(context.sessionStorage.getItem('ax_access_token'), null);
 });
+
+test('browser Back cannot reopen workspace after auth has been cleared', () => {
+  const context = setup({ pathname: '/product' });
+  context.guard.installSessionGuard();
+  assert.deepEqual(context.redirects, []);
+  context.listeners.popstate();
+  assert.deepEqual(context.redirects, ['/login']);
+});
