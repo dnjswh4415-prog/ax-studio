@@ -6,6 +6,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.jdbc.support.KeyHolder;
+import java.sql.Statement;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
@@ -85,7 +88,7 @@ public class AxOmniVideoService {
         try {
             URI uri = URI.create(raw);
             if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null
-                    || uri.getPath().length() > 1 || uri.getUserInfo() != null
+                    || (uri.getPath() != null && uri.getPath().length() > 1) || uri.getUserInfo() != null
                     || uri.getQuery() != null || uri.getFragment() != null)
                 throw new IllegalArgumentException();
             return raw;
@@ -207,7 +210,7 @@ public class AxOmniVideoService {
     }
     private HttpRequest.Builder authorized(URI uri) {
         return HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(65))
-                .header("Authorization", "Bearer " + key()).header("Accept", "application/json");
+                .header("Authorization", "Bearer " + key());
     }
     private JsonNode jsonResponse(HttpResponse<String> response, String action) {
         if (response.statusCode() / 100 != 2)
@@ -251,13 +254,28 @@ public class AxOmniVideoService {
         String operation = result.path("operation_id").asText("");
         if (operation.isBlank())
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "학교 Gateway에서 작업 ID를 반환하지 않았습니다.");
-        jdbc.update("""
-                INSERT INTO ax_ai_video_jobs
-                (ax_project_id,user_id,operation_id,model,status,prompt,aspect_ratio,resolution,duration_seconds)
-                VALUES (?,?,?,?,?,?,?,?,?)
-                """, projectId, userId, operation, model(), "processing", prompt, aspectRatio, RESOLUTION, SECONDS);
-        Long id = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
-        return Map.of("id", id == null ? 0L : id, "status", "processing",
+        KeyHolder holder = new GeneratedKeyHolder();
+        jdbc.update(connection -> {
+            var statement = connection.prepareStatement("""
+                    INSERT INTO ax_ai_video_jobs
+                    (ax_project_id,user_id,operation_id,model,status,prompt,aspect_ratio,resolution,duration_seconds)
+                    VALUES (?,?,?,?,?,?,?,?,?)
+                    """, Statement.RETURN_GENERATED_KEYS);
+            statement.setLong(1, projectId);
+            statement.setLong(2, userId);
+            statement.setString(3, operation);
+            statement.setString(4, model());
+            statement.setString(5, "processing");
+            statement.setString(6, prompt);
+            statement.setString(7, aspectRatio);
+            statement.setString(8, RESOLUTION);
+            statement.setInt(9, SECONDS);
+            return statement;
+        }, holder);
+        Number id = holder.getKey();
+        if (id == null) throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
+                "영상 작업 ID를 저장하지 못했습니다.");
+        return Map.of("id", id.longValue(), "status", "processing",
                 "durationSeconds", SECONDS, "resolution", RESOLUTION);
     }
 
