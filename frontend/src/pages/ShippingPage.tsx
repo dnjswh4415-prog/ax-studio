@@ -43,7 +43,7 @@ export default function ShippingPage() {
   const studio = useContext(StudioContext);
   const projectId = activeProjectId();
   const values = studio?.values || {};
-  const [phase, setPhase] = useState<Phase>(values.p5 === '완료' ? 'done' : 'edit');
+  const [phase, setPhase] = useState<Phase>('edit');
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [working, setWorking] = useState(false);
   const [sales, setSales] = useState<SalesPlanInputs | null>(null);
@@ -75,7 +75,7 @@ export default function ShippingPage() {
           studio?.setValue('p5', '');
           setSavedNotice('판매 계획이 변경됐거나 확정되지 않았어요. 제작·배송 일정을 다시 확인해주세요.');
         } else if (saved.status === 'CONFIRMED') {
-          setPhase('done');
+          setPhase('edit'); // revisit already confirmed plan as editable
           studio?.setValue('p5', '완료');
         } else {
           setPhase('edit');
