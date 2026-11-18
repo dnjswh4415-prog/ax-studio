@@ -175,15 +175,25 @@ export default function SnsYoutubePage() {
     void transition('scenes',{youtubeScenes:JSON.stringify(data)});
   };
   const sendScenes = async () => {
-    if (!studio?.chat?.ready || busy) { setError('AX 코치 연결을 확인해주세요.');return; }
+    if (busy) return;
     if (!scenes.length) {setError('구성안이 없습니다.');return;}
-    setBusy(true);setError('');
-    const prompt = '이 유튜브 구성안을 바탕으로 영상 제작에 사용할 장면별 촬영/편집 프롬프트, 자막, 내레이션을 제안해 주세요.\n' +
-      scenes.map((scene,index) => (index+1)+'. '+scene.title+' ('+scene.time+'): '+scene.direction).join('\n');
-    const sent = await studio.chat.send(prompt,'sns_youtube','유튜브 영상 구성안',{ ...values,youtubeScenes:JSON.stringify(scenes) });
-    setBusy(false);
-    if (sent) void transition('coach');
-    else setError('코치 답변을 받지 못했어요. 대화 연결 상태를 확인해주세요.');
+    setError('');
+    if (studio?.chat?.ready) {
+      setBusy(true);
+      try {
+        const prompt = '이 유튜브 구성안을 바탕으로 영상 제작에 사용할 장면별 촬영/편집 프롬프트, 자막, 내레이션을 제안해 주세요.\n' +
+          scenes.map((scene,index)=>(index+1)+'. '+scene.title+' ('+scene.time+'): '+scene.direction).join('\n');
+        await studio.chat.send(prompt,'sns_youtube','유튜브 영상 구성안',
+          { ...values,youtubeScenes:JSON.stringify(scenes) });
+      } catch (cause) {
+        // Never lose the user's storyboard because a separate chat request failed.
+        setError(cause instanceof Error ? cause.message : 'AX 코치 응답을 받지 못했어요. 영상 제작 화면에서 다시 질문할 수 있어요.');
+      } finally { setBusy(false); }
+    } else {
+      studio?.notice('AX 코치가 연결되지 않아 구성안만 전달했어요. 영상 제작 화면에서 다시 연결할 수 있어요.');
+    }
+    // Save storyboard and enter video generation regardless of coach-chat availability.
+    await transition('coach');
   };
   const upload = () => {
     if (scheduled && (!scheduleAt || !Number.isFinite(new Date(scheduleAt).getTime()) ||
