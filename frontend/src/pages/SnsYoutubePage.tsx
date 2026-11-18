@@ -9,7 +9,7 @@ import { projectValues } from '../fields';
 import { getYouTubeStatus, startYouTubeOAuth, disconnectYouTube, uploadYouTubeVideo,
   type ActiveYouTubeUpload, type YouTubeUploaded, type YouTubeChannelStatus } from '../youtubeApi';
 import { makeStoryScenes, extractFrames, showVideoTime, type VideoFrame, type YouTubeScene } from '../youtubeStoryboard';
-import { klingScenePrompt, klingFullPrompt, type KlingAspect, type KlingClipSeconds } from '../klingPrompt';
+import OmniVideoGenerator from '../components/OmniVideoGenerator';
 import '../youtube-sns.css';
 
 type View = 'connect'|'choose'|'video'|'story'|'scenes'|'coach'|'publish'|'success';
@@ -44,7 +44,6 @@ export default function SnsYoutubePage() {
   const [uploading,setUploading] = useState(false);
   const [progress,setProgress] = useState(0);
   const [published,setPublished] = useState<YouTubeUploaded|null>(null);
-  const [klingCopied,setKlingCopied] = useState('');
   const active = useRef<ActiveYouTubeUpload|null>(null);
   const videoPicker = useRef<HTMLInputElement>(null);
   const thumbnailPicker = useRef<HTMLInputElement>(null);
@@ -59,14 +58,6 @@ export default function SnsYoutubePage() {
   const tagText = v(values,'youtubeTags',brand + ', ' + product);
   const privacy = v(values,'youtubePrivacy','private') as 'private'|'unlisted'|'public';
   const madeForKids = values.youtubeMadeForKids === true || values.youtubeMadeForKids === 'true';
-  const klingAspect: KlingAspect = values.youtubeKlingAspect === '9:16' ? '9:16' : '16:9';
-  const klingSeconds: KlingClipSeconds = values.youtubeKlingSeconds === '10' ? 10 : 5;
-  const klingBrief = {
-    brand, product, topic,
-    audience: v(values,'targetCustomer'),
-    differentiation: v(values,'differentiation'),
-    style: v(values,'brandConcept',v(values,'brandSlogan',v(values,'slogan'))),
-  };
   let scenes: YouTubeScene[] = [];
   try { const saved = JSON.parse(v(values,'youtubeScenes','[]')) as unknown;
     if (Array.isArray(saved)) scenes = saved as YouTubeScene[]; } catch { /* 새 구성안 생성 */ }
@@ -191,16 +182,6 @@ export default function SnsYoutubePage() {
     if (sent) void transition('coach');
     else setError('코치 답변을 받지 못했어요. 대화 연결 상태를 확인해주세요.');
   };
-  const copyKling = async (content: string, name: string) => {
-    setError(''); setKlingCopied('');
-    try {
-      await navigator.clipboard.writeText(content);
-      setKlingCopied(name);
-    } catch {
-      setError('클립보드 복사에 실패했어요. 브라우저의 복사 권한을 확인해주세요.');
-    }
-  };
-
   const upload = () => {
     if (!channel.connected) {setError('게시하려면 실제 유튜브 채널을 연결해야 해요.');return;}
     if (!video) {setError('업로드할 영상 파일을 선택해주세요.');return;}
@@ -354,7 +335,7 @@ export default function SnsYoutubePage() {
                 <button type="button" className="ax-yt-ghost" onClick={previous} disabled={busy}>← 이전 단계</button>
                 <div className="ax-yt-inline-buttons">
                   <button type="button" className="ax-yt-secondary" onClick={()=>{void transition('coach');}}
-                    disabled={!scenes.length||busy}>Kling 4.0 프롬프트 준비 →</button>
+                    disabled={!scenes.length||busy}>Gemini Omni 15초 영상 만들기 →</button>
                   <button type="button" className="ax-yt-primary" onClick={()=>{void sendScenes();}}
                     disabled={!scenes.length||busy}>AX 코치에게 구성안 전달 →</button>
                 </div>
@@ -362,62 +343,21 @@ export default function SnsYoutubePage() {
             </>}
 
             {view==='coach'&&<>
-              {header('Kling 4.0으로 홍보 영상을 준비해요',
-                '1~4단계에서 작성한 브랜드·제품 정보를 사용해 장면별 생성 프롬프트를 만들어요. 학교 멀티 AI에서 영상을 제작한 뒤 파일을 가져오세요.')}
-              <div className="ax-yt-two-cols ax-yt-kling-cols">
-                <div className="ax-yt-card">
-                  <h2>프로젝트 영상 구성안</h2>
-                  {scenes.map((scene,i)=>
-                    <div className="ax-yt-scene-summary" key={i}><b>{i+1}</b>
-                      <strong>{scene.title}</strong><small>{scene.time}</small></div>)}
-                  <p className="ax-yt-muted">총 {scenes.length}개 장면입니다. 여러 클립을 하나로 합치는 기능은 아직 제공되지 않습니다.</p>
-                  <div className="ax-yt-note">
-                    <strong>학교 멀티 AI 사용 순서</strong>
-                    ① 학교 서비스에서 Kling 4.0 선택 (표시 모델 ID: <code>kling/v4</code>)<br/>
-                    ② 아래 장면별 프롬프트 복사 후 생성<br/>
-                    ③ 결과 MP4 파일을 내려받아 이 화면에 등록
-                  </div>
-                </div>
-                <div className="ax-yt-card ax-yt-kling-panel">
-                  <h2>Kling 4.0 프롬프트</h2>
-                  <p className="ax-yt-muted">현재는 학교 서비스에 직접 붙여넣는 방식이에요. API 자동 호출은 학교의 발급 키·API 문서 확인 후 연결할 수 있어요.</p>
-                  <div className="ax-yt-form-row">
-                    <label>영상 비율
-                      <select value={klingAspect} onChange={e=>set('youtubeKlingAspect',e.target.value)}>
-                        <option value="16:9">16:9 · 유튜브 가로형</option>
-                        <option value="9:16">9:16 · 쇼츠 세로형</option>
-                      </select>
-                    </label>
-                    <label>클립 길이
-                      <select value={klingSeconds} onChange={e=>set('youtubeKlingSeconds',e.target.value)}>
-                        <option value="5">5초</option><option value="10">10초</option>
-                      </select>
-                    </label>
-                  </div>
-                  <div className="ax-yt-kling-prompts">
-                    {scenes.map((scene,i)=>
-                      <div className="ax-yt-kling-prompt" key={i}>
-                        <div><strong>{i+1}. {scene.title}</strong>
-                          <small>{klingSeconds}초 · {klingAspect}</small></div>
-                        <button type="button" className="ax-yt-secondary"
-                          onClick={()=>{void copyKling(klingScenePrompt(scene,i,scenes.length,klingBrief,klingAspect,klingSeconds),'scene-'+i);}}>
-                          {klingCopied==='scene-'+i?'✓ 복사됨':'프롬프트 복사'}
-                        </button>
-                      </div>)}
-                  </div>
-                  <button type="button" className="ax-yt-secondary" disabled={!scenes.length}
-                    onClick={()=>{void copyKling(klingFullPrompt(scenes,klingBrief,klingAspect,klingSeconds),'all');}}>
-                    {klingCopied==='all'?'✓ 전체 복사됨':'5개 장면 프롬프트 전체 복사'}
-                  </button>
-                  <div className="ax-yt-note">
-                    <strong>완성된 영상 가져오기</strong>
-                    {preview}
-                    {videoChooseButton(video?'영상 파일 교체':'학교에서 생성한 영상 선택')}
-                    <p className="ax-yt-muted">선택한 파일은 기존 YouTube 업로드 절차로 이동할 수 있어요.</p>
-                  </div>
-                </div>
+              {header('제품 사진으로 15초 홍보 영상을 만들어요',
+                '실제 제품 사진을 등록하고 Gemini Omni 1.2 Flash로 720p 홍보 영상을 준비해요.')}
+              <OmniVideoGenerator
+                brief={{ brand, product, topic,
+                  audience: v(values,'targetCustomer'),
+                  differentiation: v(values,'differentiation'),
+                  style: v(values,'brandConcept',v(values,'brandSlogan',v(values,'slogan'))) }}
+                scenes={scenes} video={video} onVideoReady={setVideo}
+              />
+              <div className="ax-yt-note">
+                <strong>직접 만든 영상도 사용할 수 있어요</strong>
+                학교 AI 생성 없이 기존 MP4 파일을 등록해도 유튜브 업로드를 계속 진행할 수 있어요.
+                {videoChooseButton(video?'영상 파일 교체':'직접 만든 MP4 선택')}
               </div>
-              {nextButton('이 영상으로 업로드하기 →',()=>{void transition('publish');},!video)}
+              {nextButton('이 영상으로 유튜브 업로드하기 →',()=>{void transition('publish');},!video)}
             </>}
 
             {view==='publish'&&<>
