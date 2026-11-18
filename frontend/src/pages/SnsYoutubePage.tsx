@@ -457,6 +457,14 @@ export default function SnsYoutubePage() {
                   <label>태그 <small>{tagText.split(',').filter(Boolean).length}/15</small><input
                     value={tagText} placeholder="브랜드명, 제품명, 상품 특징"
                     onChange={e=>set('youtubeTags',e.target.value)}/></label>
+                  <div className="ax-yt-tag-chips" aria-label="선택한 유튜브 태그">
+                    {tagText.split(',').map(x=>x.trim()).filter(Boolean).slice(0,15).map((tag,i)=>
+                      <button type="button" key={tag+'-'+i} title={tag+' 태그 제거'}
+                        onClick={() => set('youtubeTags',tagText.split(',').map(x=>x.trim())
+                          .filter(Boolean).filter((_,j)=>j!==i).join(', '))}>
+                        #{tag.replace(/^#/,'')} <span aria-hidden="true">×</span>
+                      </button>)}
+                  </div>
                   <h2>공개 설정</h2>
                   <div className="ax-yt-form-row">
                     <label>공개 범위<select value={privacy} onChange={e=>set('youtubePrivacy',e.target.value)}>
