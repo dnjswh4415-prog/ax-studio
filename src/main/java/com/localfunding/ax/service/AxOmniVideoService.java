@@ -474,7 +474,7 @@ public class AxOmniVideoService {
                             "Gateway의 다운로드 응답이 MP4가 아닙니다. (Content-Type: "
                                     + safeDetail(mime) + ")");
                 long total = 0;
-                try (OutputStream output = Files.newOutputStream(tmp, StandardOpenOption.CREATE_NEW)) {
+                try (OutputStream output = Files.newOutputStream(tmp, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)) {
                     byte[] buffer = new byte[8192];
                     int n;
                     while ((n = body.read(buffer)) != -1) {
