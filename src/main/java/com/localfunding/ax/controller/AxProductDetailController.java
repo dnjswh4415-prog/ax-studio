@@ -6,6 +6,7 @@ import com.localfunding.ax.service.AxProductDetailService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -24,8 +25,9 @@ public class AxProductDetailController {
     }
 
     @GetMapping
-    public AxProductDetailResponse get(@PathVariable Long projectId, Authentication authentication) {
-        return service.get(currentUserId(authentication), projectId);
+    public ResponseEntity<AxProductDetailResponse> get(@PathVariable Long projectId, Authentication authentication) {
+        AxProductDetailResponse saved = service.get(currentUserId(authentication), projectId);
+        return saved == null ? ResponseEntity.noContent().build() : ResponseEntity.ok(saved);
     }
 
     private Long currentUserId(Authentication authentication) {

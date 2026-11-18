@@ -131,3 +131,51 @@ CREATE TABLE IF NOT EXISTS ax_youtube_uploads (
   CONSTRAINT fk_ax_youtube_upload_project FOREIGN KEY (ax_project_id) REFERENCES ax_projects(id),
   CONSTRAINT fk_ax_youtube_upload_user FOREIGN KEY (user_id) REFERENCES users(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Gemini Omni 1.2 Flash: private reference images and asynchronous video generation jobs
+CREATE TABLE IF NOT EXISTS ax_ai_video_references (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  ax_project_id BIGINT NOT NULL,
+  user_id BIGINT NOT NULL,
+  storage_name VARCHAR(128) NOT NULL,
+  mime_type VARCHAR(40) NOT NULL,
+  token_hash CHAR(64) NOT NULL UNIQUE,
+  expires_at DATETIME(6) NOT NULL,
+  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  INDEX idx_ax_ai_reference_expiry (expires_at),
+  INDEX idx_ax_ai_reference_project (ax_project_id, user_id),
+  CONSTRAINT fk_ax_ai_reference_project FOREIGN KEY (ax_project_id) REFERENCES ax_projects(id),
+  CONSTRAINT fk_ax_ai_reference_user FOREIGN KEY (user_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS ax_ai_video_jobs (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  ax_project_id BIGINT NOT NULL,
+  user_id BIGINT NOT NULL,
+  operation_id VARCHAR(512) NOT NULL,
+  model VARCHAR(150) NOT NULL,
+  status VARCHAR(30) NOT NULL DEFAULT 'processing',
+  prompt TEXT NOT NULL,
+  aspect_ratio VARCHAR(10) NOT NULL,
+  resolution VARCHAR(20) NOT NULL DEFAULT '720p',
+  duration_seconds INT NOT NULL DEFAULT 15,
+  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  INDEX idx_ax_ai_video_jobs_project (ax_project_id, user_id, id),
+  CONSTRAINT fk_ax_ai_video_job_project FOREIGN KEY (ax_project_id) REFERENCES ax_projects(id),
+  CONSTRAINT fk_ax_ai_video_job_user FOREIGN KEY (user_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Gemini Omni 생성 결과/실패 원인. 기존 ax_ai_video_jobs를 ALTER 하지 않아도 적용됩니다.
+-- 완료 MP4는 DB가 아닌 서버 비공개 폴더에 보관하고 파일명만 기록합니다.
+CREATE TABLE IF NOT EXISTS ax_ai_video_job_results (
+  job_id BIGINT NOT NULL PRIMARY KEY,
+  provider_status VARCHAR(50) NULL,
+  error_message VARCHAR(1200) NULL,
+  storage_name VARCHAR(128) NULL,
+  content_bytes BIGINT NULL,
+  checked_at DATETIME(6) NULL,
+  saved_at DATETIME(6) NULL,
+  updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  CONSTRAINT fk_ax_ai_video_job_result FOREIGN KEY (job_id) REFERENCES ax_ai_video_jobs(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

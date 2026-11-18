@@ -5,9 +5,9 @@ import jakarta.validation.constraints.Size;
 
 public record AxProductDetailRequest(
     @NotBlank @Size(max = 200) String productName,
-    @Size(max = 500) String material,
-    String productContents,
-    @Size(max = 200) String dimensions,
-    String usageInstructions,
-    String creativeIntent
+    @NotBlank @Size(max = 500) String material,
+    @NotBlank String productContents,
+    @NotBlank @Size(max = 200) String dimensions,
+    @NotBlank String usageInstructions,
+    @NotBlank String creativeIntent
 ) {}

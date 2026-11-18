@@ -55,6 +55,7 @@ async function salesRequest<T>(method: 'GET' | 'PUT' | 'POST', suffix = '', payl
   } catch {
     throw new Error('Spring Boot 서버에 연결하지 못했습니다.');
   }
+  if (method === 'GET' && response.status === 204) return null as T;
   if (response.status === 401) throw new Error('로그인 세션이 만료되었습니다.');
   if (response.status === 403) throw new Error('이 프로젝트에 접근할 수 없습니다.');
   if (response.status === 404 && method === 'GET') throw new Error('아직 저장한 판매 계획이 없습니다.');
@@ -69,7 +70,7 @@ export function saveSalesPlanDraft(inputs: SalesPlanInputs) {
   return salesRequest<SalesPlanRecord>('PUT', '', inputs);
 }
 export function loadSalesPlan() {
-  return salesRequest<SalesPlanRecord>('GET');
+  return salesRequest<SalesPlanRecord | null>('GET');
 }
 export function previewSalesPlan(inputs: SalesPlanInputs) {
   return salesRequest<SalesPlanCalculation>('POST', '/calculate', inputs);

@@ -6,6 +6,7 @@ import com.localfunding.ax.dto.AxSalesPlanResponse;
 import com.localfunding.ax.service.AxSalesPlanService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -32,10 +33,11 @@ public class AxSalesPlanController {
     }
 
     @GetMapping
-    public AxSalesPlanResponse get(
+    public ResponseEntity<AxSalesPlanResponse> get(
             @PathVariable long projectId,
             Authentication authentication) {
-        return service.get(projectId, userId(authentication));
+        AxSalesPlanResponse saved = service.get(projectId, userId(authentication));
+        return saved == null ? ResponseEntity.noContent().build() : ResponseEntity.ok(saved);
     }
 
     @PostMapping("/calculate")

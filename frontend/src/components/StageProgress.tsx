@@ -1,7 +1,7 @@
 import { useContext } from 'react';
 import { DesignNode, StudioContext } from '../interaction';
-import { workflowSteps, workflowStepForScreen, type WorkflowStep } from '../workflow';
-import { workflowStatus } from '../workflowStatus';
+import { workflowSteps, workflowStepForScreen, workflowOrder, type WorkflowStep } from '../workflow';
+import { workflowStatus, firstIncompletePrerequisite } from '../workflowStatus';
 import '../stage-progress-unified.css';
 
 /**
@@ -12,7 +12,7 @@ export function StageProgress(_props: { variant?: string }) {
   return null;
 }
 
-const stages = Object.keys(workflowSteps) as WorkflowStep[];
+const stages = workflowOrder;
 const auxiliaryScreens = new Set([
   'share', 'external', 'external_saved', 'marketing_schedule', 'faq',
   'analytics', 'document_export', 'document_preview', 'check_ready',
@@ -28,10 +28,7 @@ export function GlobalStageBar() {
   const status = workflowStatus(ctx.values);
   const pending = stages.find(step => status[step] === 'pending');
   const active: WorkflowStep | undefined = ctx.screen === 'plan'
-    ? pending
-    : ctx.screen === 'pricing' && status.pricing !== 'pending'
-      ? (pending || 'shipping')
-      : current || pending || 'sns_channel';
+    ? pending : current || pending || 'sns_channel';
 
   return (
     <DesignNode className="ax-global-stage-bar" data-name="AX 통합 5단계 진행바">
@@ -39,14 +36,23 @@ export function GlobalStageBar() {
         const info = workflowSteps[step];
         const completed = status[step] !== 'pending';
         const now = step === active && !completed;
+        const blocked = firstIncompletePrerequisite(step, status) !== undefined;
         return (
           <button
             key={step}
             type="button"
-            className={'ax-global-stage-chip' + (completed ? ' is-complete' : '') + (now ? ' is-current' : '')}
+            className={'ax-global-stage-chip' + (completed ? ' is-complete' : '') + (now ? ' is-current' : '') + (blocked ? ' is-locked' : '')}
             aria-current={now ? 'step' : undefined}
-            title={completed ? '완료한 단계 다시 열기' : info.label}
-            onClick={() => ctx.navigate(info.screen)}
+            aria-disabled={blocked}
+            title={blocked ? '앞 단계를 먼저 완료해주세요' : completed ? '완료한 단계 수정하기' : info.label}
+            onClick={() => {
+              if (blocked) {
+                const first = firstIncompletePrerequisite(step, status);
+                ctx.notice(`${workflowSteps[first!].label} 단계를 먼저 완료해주세요.`);
+                return;
+              }
+              ctx.navigate(info.screen);
+            }}
           >
             <span className="ax-global-stage-marker">
               {completed ? '✓' : index + 1}

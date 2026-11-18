@@ -1,0 +1,13 @@
+/* Session-expiry message inside the login card, without changing the Figma layout width. */
+.ax-entry-root .ax-session-expired-notice {
+  width: 440px;
+  max-width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #efc8bb;
+  border-radius: 9px;
+  background: #fff5f1;
+  color: #a33d30;
+  padding: 11px 13px;
+  font: 500 12px/1.55 'Noto Sans KR', sans-serif;
+  overflow-wrap: anywhere;
+}

@@ -1,24 +1,30 @@
 'use client';
-import { fieldKey, normalizeValues, isSensitiveField, projectValues } from './fields';
+import { fieldKey, normalizeValues, isSensitiveField, projectValues, hydrateMissingFields } from './fields';
 import { saveAxGoal } from './goalApi';
+import { saveSalesPlanDraft, type SalesPlanInputs } from './salesPlanApi';
 import { saveProduct } from './productApi';
+import { validateProductData } from './productValidation';
+import { getOrGenerateTargetSuggestions } from './targetAiApi';
 import { saveBranding, loadBranding, type BrandingConcept } from './brandingApi';
 import { saveAxDraft, loadAxDraft } from './draftApi';
 import { activeProjectId, clearActiveProject, selectActiveProject, listAxProjects, loadSavedWorkspace, saveProductTarget, type AxProjectSummary } from './workspaceApi';
 import { BrandingDecision } from './components/BrandingDecision';
-import { AXHeaderSaveButton, handleAXPageClick, type DraftStatus } from './components/AXPageFixes';
+import { handleAXPageClick, type DraftStatus } from './components/AXPageFixes';
 import { useCoachChat } from './useCoachChat';
 import { currentCoachWriting } from './coachWriting';
 import { GlobalStageBar } from './components/StageProgress';
+import { workflowSteps, workflowStepForScreen, workflowOrder, type WorkflowStep } from './workflow';
+import { workflowStatus, firstIncompletePrerequisite } from './workflowStatus';
+import { applyWorkflowEdit } from './workflowEdits';
 import { useState, useRef, useLayoutEffect, useEffect, Suspense } from 'react';
 import { screenRoutes, pageComponents, type StudioScreen } from './routing';
 import './ax-layout-fixes.css';
+import './setup-ui-fixes.css';
 import manifest from './screen-manifest.json';
 import defaults from './input-defaults.json';
 import { StudioContext, type StudioValues, type StudioAction } from './interaction';
 import './design.css';
 import './interaction.css';
-import './ax-layout-fixes.css';
 export type { StudioScreen } from './routing';
 export type { StudioValues, StudioAction } from './interaction';
 export interface StudioActionResult {
@@ -60,11 +66,10 @@ const aliases: Record<string, string> = {
   upgrade: 'feature_dialog',
 };
 const screenMeta = Object.fromEntries(manifest.map((m) => [m.key, m]));
-const getDefaults = (screen: string): StudioValues =>
-  normalizeValues((defaults as Record<string, StudioValues>)[screen] || {});
+// Figma example text is display-only. It must never initialize form values.
 const coachSamples = normalizeValues(Object.assign({}, ...Object.values(defaults)));
 export default function StudioFlow({
-  initialScreen = 'login',
+  initialScreen = 'landing',
   screen: controlled,
   initialValues = {},
   onScreenChange,
@@ -76,7 +81,6 @@ export default function StudioFlow({
   const [internal, setInternal] = useState<StudioScreen>(initialScreen);
   const screen = controlled ?? internal;
   const [values, setValues] = useState<StudioValues>({
-    ...getDefaults(initialScreen),
     showPassword: initialScreen === 'login_visible',
     termsAgreed: initialScreen === 'signup_agreed',
     ...normalizeValues(initialValues),
@@ -157,7 +161,6 @@ export default function StudioFlow({
   }, [notice]);
   useEffect(() => {
     setValues((v) => ({
-      ...getDefaults(screen),
       ...v,
       showPassword: screen === 'login_visible',
       ...(screen === 'signup_agreed' ? { termsAgreed: true } : {}),
@@ -166,23 +169,33 @@ export default function StudioFlow({
   useEffect(() => {
     const back = () => {
       // Browser History API: /goal, /plan 등 일반 경로에서 화면을 복원합니다.
-      const key = decodeURIComponent(window.location.pathname.replace(/^\/+|\/+$/g, ''));
-      if (key in screenRoutes) setInternal(key as StudioScreen);
+      const key = decodeURIComponent(window.location.pathname.replace(/^\/+|\/+$/g, '')) || 'landing';
+      if (key in screenRoutes) {
+        const step = workflowStepForScreen(key);
+        const state = workflowStatus(values);
+        const blocked = step && firstIncompletePrerequisite(step, state) !== undefined;
+        if (blocked) {
+          setNotice('앞 단계를 먼저 완료해주세요. 이전 단계의 정보를 바탕으로 AI가 작업해요.');
+          window.history.replaceState({}, '', '/plan');
+          setInternal('plan');
+          return;
+        }
+        setInternal(key as StudioScreen);
+      }
     };
     window.addEventListener('popstate', back);
     return () => window.removeEventListener('popstate', back);
-  }, []);
+  }, [values]);
   const setValue = (key: string, value: string | number | boolean) => {
+    const canonical = fieldKey(key);
+    if (values[canonical] === value) return;
     if (key !== 'coachQuestion') {
       draftRevision.current += 1;
       setDraftStatus('idle');
     }
-    setValues((v) => ({
-      ...v,
-      [fieldKey(key)]: value,
-      ...(fieldKey(key) === 'projectName' ? { projectNameEdited: true } : {}),
-      ...(key === 'snsCount' ? { snsSlide: 1 } : {}),
-    }));
+    // A pure workflow policy handles downstream invalidation. Saved DB hydration
+    // intentionally uses hydratePageValues instead of this edit handler.
+    setValues(previous => applyWorkflowEdit(previous, canonical, value));
   };
 
   const navigate = (target: string, set?: StudioValues) => {
@@ -190,6 +203,21 @@ export default function StudioFlow({
     if (!(target in screenRoutes)) {
       setNotice('연결된 화면을 찾을 수 없어요.');
       return;
+    }
+
+    // Do not let a stage jump use placeholder data from an unfinished predecessor.
+    const desiredStep = workflowStepForScreen(target);
+    if (desiredStep) {
+      const status = workflowStatus({ ...values, ...normalizeValues(set ?? {}) });
+      const previousIncomplete = firstIncompletePrerequisite(desiredStep, status);
+      const fromProductTargetToBrand = desiredStep === 'brand' &&
+        ['target', 'target_applied', 'target_proposal', 'target_edit', 'target_revised'].includes(screen);
+      const confirmingEditedBrand = desiredStep === 'pricing' &&
+        screen.startsWith('naming') && target === 'pricing';
+      if (previousIncomplete && !fromProductTargetToBrand && !confirmingEditedBrand) {
+        setNotice(`${workflowSteps[previousIncomplete].label} 단계를 먼저 완료해주세요. 이후 단계는 확정된 정보를 활용합니다.`);
+        return;
+      }
     }
 
     // 목표 선택 화면에서만 서버에 저장한다. 저장 중 재클릭은 무시한다.
@@ -216,27 +244,48 @@ export default function StudioFlow({
         });
       return;
     }
-    // 상품기획 기본 정보 완료 -> 타깃 고객 화면: 저장 성공 후 이동.
-    if (screen === 'product' && target === 'target') {
+    // The two product actions share strict validation and must persist real DB values.
+    // Save -> target (2/3). AI review -> target_applied with current DB-based suggestions.
+    if (screen === 'product' && (target === 'target' || target === 'target_applied')) {
       if (productSavePending.current) return;
-      const productName = String(values.productName ?? '').trim();
-      const material = String(values.material ?? '').trim();
-      if (!productName || !material) {
-        setNotice('상품명과 소재를 입력해주세요.');
+      const check = validateProductData(values);
+      if (!check.ok) {
+        setNotice(check.message);
+        // Show the first missing field instead of silently moving to another page.
+        const firstInputName: Record<string, string> = {
+          productName: '상품명 · 필수', material: '소재 · 필수',
+          productContents: '상품 구성', dimensions: '크기',
+          usageInstructions: '사용 방법', creativeIntent: '작품에 담은 의도',
+        };
+        const first = firstInputName[check.firstKey];
+        document.querySelectorAll<HTMLInputElement>('input.ax-native-input').forEach(input => {
+          if (input.name === first) input.focus();
+        });
         return;
       }
+      const revision = draftRevision.current;
+      const to = target as StudioScreen;
+      const snapshot = projectValues(values);
       productSavePending.current = true;
       setBusy(true);
-      void saveProduct({
-        productName,
-        material,
-        productContents: String(values.productContents ?? ''),
-        dimensions: String(values.dimensions ?? ''),
-        usageInstructions: String(values.usageInstructions ?? ''),
-        creativeIntent: String(values.creativeIntent ?? ''),
-      }).then(() => {
-        completeNavigation('target', set);
-      }).catch((error: unknown) => {
+      setDraftStatus('saving');
+      void (async () => {
+        await saveProduct(check.data);
+        if (to === 'target_applied') {
+          // AI reads ax_product_details from MySQL; never the sample text in the UI.
+          await getOrGenerateTargetSuggestions();
+        }
+        // Commit the next screen only after successful AI generation (if requested).
+        await saveAxDraft(to, snapshot);
+        if (draftRevision.current !== revision) {
+          setDraftStatus('idle');
+          setNotice('저장 중 내용이 변경되었습니다. 최신 내용으로 다시 저장해주세요.');
+          return;
+        }
+        setDraftStatus('saved');
+        completeNavigation(to, set);
+      })().catch((error: unknown) => {
+        setDraftStatus('error');
         setNotice(error instanceof Error ? error.message : '상품 정보를 저장하지 못했습니다.');
       }).finally(() => {
         productSavePending.current = false;
@@ -276,6 +325,7 @@ export default function StudioFlow({
             ...v,
             brandingConcept: conceptCode,
             brandName: '', slogan: '', tone: '',
+            brandingDirty: 'YES', p2: '', p4: '', p5: '', p3: '',
           }));
           completeNavigation(target as StudioScreen, set);
         })
@@ -298,7 +348,15 @@ export default function StudioFlow({
       brandingSavePending.current = true;
       setBusy(true);
       void saveBranding({ conceptCode, brandName, slogan, tone, status: 'CONFIRMED' })
-        .then(() => completeNavigation('pricing', { ...set, brandName, slogan, tone, brandingConcept: conceptCode }))
+        .then(async () => {
+          const confirmedValues = {
+            ...values, ...set, brandName, slogan, tone,
+            brandingConcept: conceptCode, p2: '완료', brandingDirty: 'NO',
+          };
+          // Persist the re-confirmation so a subsequent reload cannot revive a stale dirty flag.
+          await saveAxDraft('pricing', projectValues(confirmedValues));
+          completeNavigation('pricing', confirmedValues);
+        })
         .catch((e: unknown) => setNotice(e instanceof Error ? e.message : '브랜딩 확정 저장에 실패했습니다.'))
         .finally(() => { brandingSavePending.current = false; setBusy(false); });
       return;
@@ -324,11 +382,10 @@ export default function StudioFlow({
     if (next === 'brand_goal') setValue('goal', '브랜드 정리');
     if (next === 'channel_selected') setValue('salesChannel', '펀딩 판매');
     if (next === 'store_goal') setValue('salesChannel', '온라인 스토어');
-    setValues((v) => ({ ...getDefaults(next), ...v }));
     setOverlay(null);
     setInternal(next);
     onScreenChange?.(next);
-    window.history.pushState({}, '', `/${next}`);
+    window.history.pushState({}, '', next === 'landing' ? '/' : `/${next}`);
   };
 
   const chooseBranding = async (hasBrand: boolean) => {
@@ -356,13 +413,13 @@ export default function StudioFlow({
     setCoachProject(null);
     setShowBrandingDecision(false);
     setDraftStatus('idle');
-    setValues({ ...getDefaults('channel'), goal: '온라인 판매', projectNameEdited: false });
+    setValues({ goal: '온라인 판매', projectNameEdited: false });
     setInternal('channel');
     onScreenChange?.('channel');
     window.history.pushState({}, '', '/channel');
   };
 
-  const continueProject = async (project: Pick<AxProjectSummary, 'id' | 'title' | 'lastScreen' | 'goalType'>, target?: string) => {
+  const continueProject = async (project: Pick<AxProjectSummary, 'id' | 'title' | 'lastScreen' | 'goalType' | 'fullyCompleted'>, target?: string) => {
     if (restoring) return;
     setRestoring(true);
     try {
@@ -378,13 +435,28 @@ export default function StudioFlow({
       } : {};
       // 임시저장은 최신 미확정 변경사항이므로 정식 데이터보다 나중에 덮어씌운다.
       const recovered = { ...persisted, ...projectValues(snapshot?.values ?? {}), ...brandValues };
-      const current = target || snapshot?.screen || project.lastScreen || 'setup';
+      // Legacy drafts may contain exported Figma sample copy. Ignore exact demo values.
+      for (const [sampleKey, sampleValue] of Object.entries(coachSamples)) {
+        if (recovered[sampleKey] === sampleValue) delete recovered[sampleKey];
+      }
+      // Completed projects open at the editable stage list, not a locked result screen.
+      const savedStatus = workflowStatus(recovered);
+      const finished = project.fullyCompleted === true ||
+        (['product','brand','pricing','shipping','sns_channel'] as WorkflowStep[])
+          .every(step => savedStatus[step] !== 'pending');
+      const current = target || (finished ? 'plan' : snapshot?.screen || project.lastScreen || 'setup');
       const normalizedScreen = aliases[current] || current;
-      const safeScreen = normalizedScreen in screenRoutes && !screenMeta[normalizedScreen]?.overlay
+      let safeScreen: StudioScreen = normalizedScreen in screenRoutes && !screenMeta[normalizedScreen]?.overlay
         ? normalizedScreen as StudioScreen : 'plan';
+      const requestedStep = workflowStepForScreen(safeScreen);
+      if (requestedStep) {
+        const status = workflowStatus(recovered);
+        const missing = firstIncompletePrerequisite(requestedStep, status);
+        if (missing) safeScreen = workflowSteps[missing].screen;
+      }
       selectActiveProject(project.id);
       setCoachProject(project);
-      setValues({ ...getDefaults(safeScreen), ...normalizeValues(recovered),
+      setValues({ ...normalizeValues(recovered),
         projectNameEdited: Boolean(String(recovered.projectName ?? '').trim()) });
       setDraftStatus('saved');
       setInternal(safeScreen);
@@ -396,24 +468,48 @@ export default function StudioFlow({
   };
 
   const save = () => {
-    if (draftStatus === 'saving') return;
+    if (draftStatus === 'saving' || productSavePending.current) return;
+    if (screen === 'product') {
+      navigate('target');
+      return;
+    }
     const draft = projectValues(values);
     const revision = draftRevision.current;
     setDraftStatus('saving');
-    void saveAxDraft(screen, draft)
-      .then(() => {
-        if (draftRevision.current === revision) setDraftStatus('saved');
-        else setDraftStatus('idle');
-        // 서버 저장 성공 후에만 브라우저에도 복사해 둔다.
-        try {
-          localStorage.setItem(draftKey,
-            JSON.stringify({ savedAt: new Date().toISOString(), screen, values: draft }));
-        } catch { /* DB 저장은 이미 성공했으므로 브라우저 실패를 성공으로 표시하지 않는다. */ }
-      })
-      .catch((error: unknown) => {
-        setDraftStatus('error');
-        setNotice(error instanceof Error ? error.message : '임시저장에 실패했습니다.');
-      });
+
+    void (async () => {
+      let stageRecordSaved = false;
+      if (screen === 'pricing') {
+        // Partial input remains savable; complete valid input also updates ax_sales_plans.
+        const keys: Array<keyof SalesPlanInputs> = [
+          'unitCost', 'productionQuantity', 'expectedSales', 'unitPrice',
+          'shippingCost', 'shippingCharged', 'fixedCost', 'salesFeePercent',
+        ];
+        const filled = keys.every(key => String(draft[key] ?? '').trim().length > 0);
+        if (filled) {
+          const numbers = Object.fromEntries(keys.map(key =>
+            [key, Number(String(draft[key]).replaceAll(',', ''))])) as unknown as SalesPlanInputs;
+          const validNumbers = keys.every(key => Number.isFinite(numbers[key]) && numbers[key] >= 0);
+          if (validNumbers && numbers.expectedSales <= numbers.productionQuantity) {
+            await saveSalesPlanDraft(numbers);
+            stageRecordSaved = true;
+          }
+        }
+      }
+      await saveAxDraft(screen, draft);
+      if (draftRevision.current === revision) setDraftStatus('saved');
+      else setDraftStatus('idle');
+      try {
+        localStorage.setItem(draftKey,
+          JSON.stringify({ savedAt: new Date().toISOString(), screen, values: draft }));
+      } catch { /* Server is already authoritative. */ }
+      setNotice(screen === 'pricing'
+        ? stageRecordSaved ? '판매 계획이 DB에 저장되었습니다.' : '입력 중인 판매 계획을 임시저장했습니다. 8개 값과 수량 조건을 확인해주세요.'
+        : '임시 작업이 저장되었습니다.');
+    })().catch((error: unknown) => {
+      setDraftStatus('error');
+      setNotice(error instanceof Error ? error.message : '저장에 실패했습니다.');
+    });
   };
   const execute = async (
     action: StudioAction,
@@ -423,7 +519,7 @@ export default function StudioFlow({
     if (action === 'askCoach') {
       const question = String(payload?.coachQuestion ?? values.coachQuestion ?? '');
       const page = meta.name.split(' / ').at(-1) ?? meta.name;
-      const writing = currentCoachWriting(screen, values, { ...coachSamples, ...getDefaults(screen) });
+      const writing = currentCoachWriting(screen, values, coachSamples);
       const sent = await chat.send(question, screen, page, writing);
       if (sent && chat.projectId === activeProjectId()) {
         setValues((current) => current.coachQuestion === question ? { ...current, coachQuestion: '' } : current);
@@ -507,14 +603,8 @@ export default function StudioFlow({
         (coachProject?.id === chat.projectId ? coachProject?.title : undefined)
       : undefined,
     setValue,
-    hydratePageValues: (loaded: StudioValues) => {
-      const examples = getDefaults(screen);
-      setValues((current) => {
-        const missing = Object.entries(loaded).filter(([key]) =>
-          current[key] === undefined || current[key] === examples[key]);
-        return missing.length ? { ...current, ...Object.fromEntries(missing) } : current;
-      });
-    },
+    hydratePageValues: (loaded: StudioValues) =>
+      setValues(current => hydrateMissingFields(current, loaded)),
     navigate,
     newProject: beginNewProject,
     openProject: (project: AxProjectSummary, target?: string) => { void continueProject(project, target); },
@@ -585,7 +675,6 @@ export default function StudioFlow({
             <Screen key={`${route.page}:${projectId ?? ''}`} variant={route.variant} />
           </Suspense>
           {screen !== 'home' && <GlobalStageBar />}
-          {screen !== 'home' && <AXHeaderSaveButton screen={screen} draftStatus={draftStatus} onSave={save} />}
         </main>
       </div>
       {Overlay && popup && (

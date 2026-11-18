@@ -1,5 +1,15 @@
 [
   {
+    "key": "landing",
+    "name": "서비스 소개 · 로그인 전 (고도화)",
+    "section": "06 · 주요화면 다듬기",
+    "width": 1440,
+    "height": 901,
+    "component": "LandingPage",
+    "nodeId": "2896:1605",
+    "overlay": false
+  },
+  {
     "key": "login",
     "name": "00-01 · login / 로그인",
     "section": "00 · 진입·목표 설정",

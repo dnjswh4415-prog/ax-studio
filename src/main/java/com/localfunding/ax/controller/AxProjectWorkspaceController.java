@@ -9,13 +9,29 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 import java.util.Map;
 import java.util.LinkedHashMap;
+import tools.jackson.databind.json.JsonMapper;
+import com.localfunding.ax.service.AxProjectProgress;
 
 @RestController
 @RequestMapping("/api/ax/projects")
 public class AxProjectWorkspaceController {
     private final JdbcTemplate jdbc;
+    private final com.localfunding.ax.service.AxProjectDeletionService deletionService;
+    private final JsonMapper json;
 
-    public AxProjectWorkspaceController(JdbcTemplate jdbc) { this.jdbc = jdbc; }
+    public AxProjectWorkspaceController(JdbcTemplate jdbc,
+            com.localfunding.ax.service.AxProjectDeletionService deletionService,
+            JsonMapper json) {
+        this.jdbc = jdbc;
+        this.deletionService = deletionService;
+        this.json = json;
+    }
+
+    @DeleteMapping("/{projectId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteProject(@PathVariable long projectId, @AuthenticationPrincipal Long userId) {
+        deletionService.delete(projectId, userId);
+    }
 
     private long authenticated(Long userId) {
         if (userId == null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다.");
@@ -28,11 +44,11 @@ public class AxProjectWorkspaceController {
         long uid = authenticated(userId);
         return jdbc.query("""
                 SELECT p.id, p.title, p.status, p.updated_at, g.goal_type,
-                       (SELECT JSON_UNQUOTE(JSON_EXTRACT(a.content, '$.screen'))
+                       (SELECT a.content
                         FROM ax_artifacts a
                         WHERE a.ax_project_id = p.id AND a.user_id = p.user_id
                           AND a.artifact_type = 'DRAFT_SNAPSHOT'
-                        ORDER BY a.id DESC LIMIT 1) AS last_screen
+                        ORDER BY a.id DESC LIMIT 1) AS draft_content
                 FROM ax_projects p
                 LEFT JOIN ax_project_goals g ON g.ax_project_id = p.id
                 WHERE p.user_id = ?
@@ -43,7 +59,11 @@ public class AxProjectWorkspaceController {
             row.put("title", rs.getString("title"));
             row.put("status", rs.getString("status"));
             row.put("goalType", rs.getString("goal_type"));
-            row.put("lastScreen", rs.getString("last_screen"));
+            AxProjectProgress progress = AxProjectProgress.fromSnapshot(
+                    rs.getString("draft_content"), rs.getString("status"), json);
+            row.put("lastScreen", progress.lastScreen());
+            row.put("completedSteps", progress.completedSteps());
+            row.put("fullyCompleted", progress.fullyCompleted());
             var updated = rs.getTimestamp("updated_at");
             row.put("updatedAt", updated == null ? null : updated.toLocalDateTime().toString());
             return row;

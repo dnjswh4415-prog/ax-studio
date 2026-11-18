@@ -59,6 +59,20 @@ export function normalizeValues(values: Readonly<StudioValues>): StudioValues {
   return result;
 }
 
+/**
+ * Merge DB-restored form data without overwriting values the user has already typed.
+ * This is hydration, not a workflow edit; it must not invalidate confirmed steps.
+ */
+export function hydrateMissingFields(
+  current: Readonly<StudioValues>,
+  loaded: Readonly<StudioValues>,
+): StudioValues {
+  const missing = Object.entries(loaded).filter(([key]) => current[key] === undefined);
+  return missing.length
+    ? { ...current, ...Object.fromEntries(missing) }
+    : current as StudioValues;
+}
+
 export function isSensitiveField(key: string): boolean {
   return key.includes('비밀번호') || /password|token|secret/i.test(key);
 }

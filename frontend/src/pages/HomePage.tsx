@@ -1,6 +1,6 @@
 import { useContext, useEffect, useMemo, useState } from 'react';
 import { StudioContext } from '../interaction';
-import { activeProjectId, listAxProjects, type AxProjectSummary } from '../workspaceApi';
+import { activeProjectId, deleteAxProject, listAxProjects, type AxProjectSummary } from '../workspaceApi';
 import './home-page.css';
 import heroPhoto from '../assets/ax-home-hero-photo.png';
 
@@ -17,19 +17,13 @@ function userName(): string {
   return '창작자';
 }
 
-function stageFor(screen: string | null): number {
-  if (!screen) return 0;
-  if (/^(document|check|share|external|faq|marketing_schedule|story|preview)/.test(screen)) return 5;
-  if (/^sns_/.test(screen)) return 5;
-  if (/^shipping/.test(screen)) return 4;
-  if (/^pricing/.test(screen)) return 3;
-  if (/^(brand|naming)/.test(screen) && screen !== 'brand_goal') return 2;
-  if (/^(product|target)/.test(screen)) return 1;
-  return 0;
-}
-
 function complete(project: AxProjectSummary): boolean {
+  if (typeof project.fullyCompleted === 'boolean') return project.fullyCompleted;
   return ['COMPLETED', 'COMPLETE', 'DONE'].includes(project.status.toUpperCase());
+}
+function finishedStageCount(project: AxProjectSummary): number {
+  if (complete(project)) return TOTAL_STAGES;
+  return Math.min(TOTAL_STAGES, Math.max(0, Number(project.completedSteps) || 0));
 }
 
 function dateLabel(date: string | null): string {
@@ -74,6 +68,9 @@ export default function HomePage({ variant: _variant = 'home' }: { variant?: str
   const [error, setError] = useState('');
   const [exampleOpen, setExampleOpen] = useState(false);
   const [filter, setFilter] = useState<'all' | 'progress' | 'done'>('all');
+  const [pendingDeletion, setPendingDeletion] = useState<AxProjectSummary | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
   const name = userName();
 
   useEffect(() => {
@@ -90,13 +87,30 @@ export default function HomePage({ variant: _variant = 'home' }: { variant?: str
 
   const current = projects.find(item => item.id === activeProjectId()) ?? projects[0];
   const hasProjects = projects.length > 0;
-  const currentStage = current ? stageFor(current.lastScreen) : 0;
+  const currentStage = current
+    ? complete(current) ? TOTAL_STAGES : Math.min(TOTAL_STAGES, finishedStageCount(current) + 1) : 0;
   const completedCount = projects.filter(complete).length;
   const inProgressCount = projects.length - completedCount;
   const filtered = useMemo(() => projects.filter(item =>
     filter === 'all' || (filter === 'done' ? complete(item) : !complete(item))
   ), [filter, projects]);
 
+  const confirmDelete = async () => {
+    if (!pendingDeletion || deleting) return;
+    const id = pendingDeletion.id;
+    setDeleting(true);
+    setDeleteError('');
+    try {
+      await deleteAxProject(id);
+      setProjects(items => items.filter(item => item.id !== id));
+      setPendingDeletion(null);
+      studio?.notice('프로젝트가 삭제되었습니다.');
+    } catch (reason) {
+      setDeleteError(reason instanceof Error ? reason.message : '프로젝트를 삭제하지 못했습니다.');
+    } finally {
+      setDeleting(false);
+    }
+  };
   const start = () => studio?.newProject?.();
   const open = (project: AxProjectSummary, target?: string) => studio?.openProject?.(project, target);
   const openMenu = (target: 'plan' | 'document' | 'analytics') => {
@@ -181,21 +195,30 @@ export default function HomePage({ variant: _variant = 'home' }: { variant?: str
                   </div></div><button type="button" className="ax-home-new-button" onClick={start}>+ 새 프로젝트</button></div>
                   <div className="ax-home-project-grid">
                     {filtered.map((project, index) => {
-                      const step = stageFor(project.lastScreen);
-                      return <button type="button" key={project.id} className="ax-home-project-card" onClick={() => open(project)}>
+                      const step = finishedStageCount(project);
+                      const finished = complete(project);
+                      return <div key={project.id} className={'ax-home-project-card' + (finished ? ' is-completed' : '')}>
+                        <button type="button" className="ax-home-project-open" onClick={() => open(project)} aria-label={`${project.title} 프로젝트 열기`}>
                         <div className="ax-home-project-title">
                           <span className={`ax-home-project-icon icon-${index % 4}`}>{initials(project.title)}</span>
                           <span>
                             <strong title={project.title || '새 프로젝트'}>{project.title || '새 프로젝트'}</strong>
-                            <small className={complete(project) ? 'done' : ''}
-                              title={complete(project) ? '준비 완료' : `${stageNames[Math.max(0, step - 1)] || '시작 전'} 진행 중`}>
-                              {complete(project) ? '준비 완료' : `${stageNames[Math.max(0, step - 1)] || '시작 전'} 진행 중`}
+                            <small className={finished ? 'done' : ''}
+                              title={finished ? '첫 판매 준비 완료' : `${stageNames[Math.min(4, step)]} 진행 중`}>
+                              {finished ? '첫 판매 준비 완료' : `${stageNames[Math.min(4, step)]} 진행 중`}
                             </small>
                           </span>
                         </div>
-                        <div className="ax-home-project-progress" aria-label={`현재 ${step}단계`}>{Array.from({ length: TOTAL_STAGES }, (_, i) => <span key={i} className={i < step ? (complete(project) ? 'done' : 'filled') : ''} />)}</div>
-                        <div className="ax-home-project-meta"><span>{complete(project) ? '프로젝트 완료' : `${step} / ${TOTAL_STAGES}단계 진행`}</span><small title={dateLabel(project.updatedAt)} aria-label={dateLabel(project.updatedAt)}>{projectDateLabel(project.updatedAt)}</small></div>
-                      </button>;
+                        <div className="ax-home-project-progress" aria-label={`${step} / ${TOTAL_STAGES}단계 완료`}>{Array.from({ length: TOTAL_STAGES }, (_, i) => <span key={i} className={i < step ? (finished ? 'done' : 'filled') : ''} />)}</div>
+                        <div className="ax-home-project-meta"><span>{finished ? '✓ 모든 단계 완료' : `${step} / ${TOTAL_STAGES}단계 완료`}</span><small title={dateLabel(project.updatedAt)} aria-label={dateLabel(project.updatedAt)}>{projectDateLabel(project.updatedAt)}</small></div>
+                        </button>
+                        <button
+                          type="button"
+                          className="ax-home-project-delete"
+                          aria-label={`${project.title} 프로젝트 삭제`}
+                          onClick={() => { setPendingDeletion(project); setDeleteError(''); }}
+                        >삭제</button>
+                      </div>;
                     })}
                     <button type="button" className="ax-home-project-add" onClick={start}><span>+</span>새 프로젝트 만들기</button>
                   </div>
@@ -213,6 +236,23 @@ export default function HomePage({ variant: _variant = 'home' }: { variant?: str
           </div>
         </div>
       </div>
+      {pendingDeletion && (
+        <div className="ax-home-modal-backdrop" role="presentation" onMouseDown={() => { if (!deleting) setPendingDeletion(null); }}>
+          <section className="ax-home-modal ax-home-delete-dialog" role="alertdialog" aria-modal="true"
+            aria-labelledby="ax-project-delete-title" aria-describedby="ax-project-delete-description"
+            onMouseDown={e => e.stopPropagation()}>
+            <h2 id="ax-project-delete-title">프로젝트를 삭제하시겠습니까?</h2>
+            <p id="ax-project-delete-description"><strong>{pendingDeletion.title}</strong> 프로젝트와 저장된 작업 내용이 삭제됩니다. 삭제 후에는 복구할 수 없습니다.</p>
+            {deleteError && <p role="alert" className="ax-home-delete-error">{deleteError}</p>}
+            <div className="ax-home-delete-actions">
+              <button type="button" disabled={deleting} onClick={() => setPendingDeletion(null)}>취소</button>
+              <button type="button" className="danger" disabled={deleting} onClick={() => void confirmDelete()}>
+                {deleting ? '삭제 중...' : '삭제하기'}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
       {exampleOpen && <div className="ax-home-modal-backdrop" role="presentation" onMouseDown={() => setExampleOpen(false)}>
         <section className="ax-home-modal" role="dialog" aria-modal="true" aria-label="예시 프로젝트" onMouseDown={e => e.stopPropagation()}>
           <button type="button" className="ax-home-modal-close" onClick={() => setExampleOpen(false)} aria-label="닫기">×</button>

@@ -20,7 +20,7 @@ export default function ProductPage({ variant = 'product' }: { variant?: string 
     let active = true;
     loadProduct()
       .then((saved) => {
-        if (!active || !context) return;
+        if (!active || !context || !saved) return;
         context.hydratePageValues({
           productName: saved.productName ?? '',
           material: saved.material ?? '',
@@ -50,16 +50,16 @@ export default function ProductPage({ variant = 'product' }: { variant?: string 
             <TaskHeading variant="product" />
             <DesignNode className="ax-73116ec58a" data-name="Task body">
               <DesignNode className="ax-883f164453" data-name="Field row">
-                <FormField appearance="standard2" field="상품명 · 필수" value="시그니처 향수 50mL" />
-                <FormField appearance="standard2" field="소재 · 필수" value="향수 원액 · 유리 용기 (예시)" />
+                <FormField appearance="standard2" field="상품명 · 필수" value="예: 시그니처 향수 15mL" required maxLength={200} />
+                <FormField appearance="standard2" field="소재 · 필수" value="예: 향수 원액 · 유리 용기" required maxLength={500} />
               </DesignNode>
               <DesignNode className="ax-883f164453" data-name="Field row">
-                <FormField appearance="standard2" field="상품 구성" value="유리병 · 분사 펌프 · 캡" />
-                <FormField appearance="standard2" field="크기" value="50mL" />
+                <FormField appearance="standard2" field="상품 구성" label="상품 구성 · 필수" value="예: 유리병 · 분사 펌프 · 캡" required />
+                <FormField appearance="standard2" field="크기" label="크기 · 필수" value="예: 15mL" required maxLength={200} />
               </DesignNode>
-              <FormField appearance="standard3" field="사용 방법" value="옷장이나 침대 곁에 두고 사용해요." />
-              <FormField appearance="standard3" field="작품에 담은 의도" value="일상 속 작은 공간에서 잔잔하게 머무는 향을 함께 경험하도록 만들었어요." />
-              <DesignText className="ax-d44873f245">{'미정 정보: 향 지속 기간 · 관리 방법 / 확인한 뒤 추가할 수 있어요.'}</DesignText>
+              <FormField appearance="standard3" field="사용 방법" label="사용 방법 · 필수" value="예: 실내 공간에 1~2회 분사해서 사용해요." required />
+              <FormField appearance="standard3" field="작품에 담은 의도" label="작품에 담은 의도 · 필수" value="예: 일상 공간에서도 간편하게 사용할 수 있도록 만들었어요." required />
+              <DesignText className="ax-d44873f245">{'위 6개 항목을 모두 작성해야 저장하거나 AI 제안을 받을 수 있어요. 예시 문장은 저장되지 않습니다.'}</DesignText>
             </DesignNode>
             <TaskGuidance />
           </DesignNode>
