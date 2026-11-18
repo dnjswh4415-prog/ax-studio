@@ -14,6 +14,12 @@ export interface OmniVideoJob {
   status: OmniVideoStatus;
   durationSeconds: number;
   resolution: string;
+  model?: string;
+  saved?: boolean;
+  fileBytes?: number;
+  providerStatus?: string;
+  errorMessage?: string;
+  lastCheckedAt?: string;
 }
 const root = () => {
   const token = sessionStorage.getItem('ax_access_token');
@@ -40,7 +46,10 @@ async function api<T>(resource: string, options: RequestInit = {}): Promise<T> {
 }
 export const getOmniConfig = () => api<OmniVideoConfig>('/config');
 export const latestOmniVideo = () => api<{found:boolean;jobId?:number}>('/latest');
-export const getOmniVideoJob = (id: number) => api<OmniVideoJob>('/jobs/' + id);
+export const getOmniVideoJob = (id: number, refresh = false) =>
+  api<OmniVideoJob>('/jobs/' + id + (refresh ? '?refresh=true' : ''));
+export const saveOmniVideo = (id: number) =>
+  api<OmniVideoJob>('/jobs/' + id + '/save', { method: 'POST' });
 
 export function generateOmniVideo(photo: File, prompt: string, aspectRatio: '16:9'|'9:16') {
   const form = new FormData();
