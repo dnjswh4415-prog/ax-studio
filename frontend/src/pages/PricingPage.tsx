@@ -100,7 +100,7 @@ export default function PricingPage() {
       setShippingOption(record.inputs.shippingCharged === 0 ? '무료배송' : record.inputs.shippingCharged >= record.inputs.shippingCost ? '고객 부담' : '일부 부담');
       if (record.status === 'CONFIRMED') {
         studio.setValue('p4', '완료');
-        setSection('done');
+        setSection('input'); // revisit confirmed pricing through editable inputs
       }
     }).catch(err => {
       if (cancelled) return;
