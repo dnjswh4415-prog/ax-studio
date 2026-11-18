@@ -36,10 +36,12 @@ export default function TaskListPage({ variant: _variant = 'plan' }: { variant?:
               {rows.map(row => {
                 const done = state[row.step] !== 'pending';
                 const skipped = state[row.step] === 'skipped';
+                const index = rows.findIndex(item => item.step === row.step);
+                const locked = rows.slice(0, index).some(item => state[item.step] === 'pending');
                 return (
                   <DesignNode
                     key={row.step}
-                    className={`ax-a527449903 ${done ? 'ax-workflow-task-complete' : ''}`}
+                    className={`ax-a527449903 ${done ? 'ax-workflow-task-complete' : ''} ${locked ? 'ax-workflow-task-locked' : ''}`}
                     data-name={`Row / ${row.name}`}
                     data-ax-step={row.step}
                     data-ax-status={state[row.step]}
@@ -56,8 +58,9 @@ export default function TaskListPage({ variant: _variant = 'plan' }: { variant?:
                       className="ax-2e9f829509"
                       data-name={`action|{'to':'${row.route}'}`}
                       labelClassName="ax-6239bf3b4c"
-                      label={done ? '다시 보기' : '시작하기'}
-                      interaction={{ type: 'navigate', screen: row.route }}
+                      label={locked ? '이전 단계 먼저' : done ? '다시 보기' : '시작하기'}
+                      onClick={locked ? (e) => { e.preventDefault(); ctx?.notice('1단계부터 순서대로 완료해주세요.'); } : undefined}
+                      interaction={locked ? undefined : { type: 'navigate', screen: row.route }}
                     />
                   </DesignNode>
                 );
