@@ -12,11 +12,12 @@ type Props = {
   scenes: YouTubeScene[];
   video: File | null;
   onVideoReady: (file: File) => void;
+  onJobState?: (status: 'processing' | 'completed' | 'failed', saved: boolean) => void;
 };
 
 function defaultPrompt(brief: Brief, scenes: YouTubeScene[]): string {
   return [
-    '15초짜리 실제 제품 사진 기반 홍보 영상. 720p.',
+    '15초짜리 실제 제품 사진 기반 홍보 영상.',
     '제품: ' + brief.product,
     '브랜드: ' + brief.brand,
     '영상 주제: ' + brief.topic,
@@ -31,7 +32,7 @@ function defaultPrompt(brief: Brief, scenes: YouTubeScene[]): string {
   ].filter(Boolean).join('\n').slice(0, 4000);
 }
 
-export default function OmniVideoGenerator({ brief, scenes, video, onVideoReady }: Props) {
+export default function OmniVideoGenerator({ brief, scenes, video, onVideoReady, onJobState }: Props) {
   const [photos, setPhotos] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
   const [videoPreviewUrl, setVideoPreviewUrl] = useState('');
@@ -69,6 +70,26 @@ export default function OmniVideoGenerator({ brief, scenes, video, onVideoReady 
     }).catch(e => { if (alive) setError(e instanceof Error ? e.message : 'AI 영상 API 상태를 확인할 수 없어요.'); });
     return () => { alive = false; };
   }, []);
+
+  useEffect(() => {
+    if (!job) return;
+    onJobState?.(job.status, Boolean(job.saved));
+    // Updates parent when Gateway job state changes, not when callbacks are recreated.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [job?.status, job?.saved]);
+
+  useEffect(() => {
+    if (!job || !jobId || job.status !== 'completed' || !job.saved || video || loadingVideo) return;
+    void bringSavedVideo(jobId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [job?.status, job?.saved, jobId]);
+
+  const bringSavedVideo = async (id: number) => {
+    setLoadingVideo(true); setError('');
+    try { onVideoReady(await downloadOmniVideo(id)); }
+    catch (e) { setError(e instanceof Error ? e.message : '완성된 MP4를 불러오지 못했어요.'); }
+    finally { setLoadingVideo(false); }
+  };
 
   useEffect(() => {
     if (!jobId) return;
@@ -110,7 +131,8 @@ export default function OmniVideoGenerator({ brief, scenes, video, onVideoReady 
     if (!prompt.trim() || prompt.length > 4000) {
       setError('연출 설명은 1~4,000자로 입력해주세요.'); return;
     }
-    if (!window.confirm('720p · 15초 영상을 생성할까요? 학교 계정의 AI 크레딧이 차감될 수 있어요.')) return;
+    if (!window.confirm((config?.resolution || '1080p') + ' · ' + config?.durationSeconds +
+      '초 영상을 생성할까요? 학교 계정의 AI 크레딧이 차감될 수 있어요.')) return;
     setWaiting(true); setError('');
     try {
       const result = await generateOmniVideo(photos[lead], prompt, aspect);
@@ -177,7 +199,7 @@ export default function OmniVideoGenerator({ brief, scenes, video, onVideoReady 
 
     <div className="ax-yt-card ax-yt-form">
       <h2>2. 영상 설정</h2>
-      <div className="ax-omni-specs"><strong>Gemini Omni 1.2 Flash</strong><span>720p</span><span>15초 고정</span></div>
+      <div className="ax-omni-specs"><strong>학교 AI 영상 모델</strong><span>{config?.resolution || '설정 확인 중'}</span><span>{config?.durationSeconds ?? 15}초 고정</span></div>
       <label>영상 비율
         <select value={aspect} onChange={event => setAspect(event.target.value === '9:16' ? '9:16' : '16:9')}>
           <option value="16:9">16:9 · 일반 유튜브</option>
@@ -196,7 +218,7 @@ export default function OmniVideoGenerator({ brief, scenes, video, onVideoReady 
       <button type="button" className="ax-yt-primary"
         disabled={!config?.enabled || !photos.length || waiting || job?.status === 'processing' || !prompt.trim()}
         onClick={() => { void start(); }}>
-        {waiting ? '생성 요청 중...' : 'AI 영상 생성 · 15초 / 720p'}
+        {waiting ? '생성 요청 중...' : `AI 영상 생성 · ${config?.durationSeconds ?? 15}초 / ${config?.resolution || '설정 확인 중'}`}
       </button>
     </div>
 
@@ -215,7 +237,8 @@ export default function OmniVideoGenerator({ brief, scenes, video, onVideoReady 
           <strong>Gateway/저장 오류:</strong> {job.errorMessage}</p>}
       </div>}
       {job?.status === 'processing' && <p className="ax-omni-working" role="status">
-        학교 AI에서 영상을 처리 중입니다. 10초마다 실제 상태를 조회하며, 확인되지 않은 완료율은 표시하지 않습니다.
+        영상을 만들고 있어요. 완료될 때까지 서버의 기존 작업을 10초마다 확인합니다.
+        장면별 완료율이나 남은 시간은 Gateway에서 제공하지 않아 표시하지 않습니다.
       </p>}
       {job?.status === 'failed' && <>
         <p className="ax-yt-muted">새 영상을 생성하지 않고 기존 작업의 실패 원인을 다시 확인할 수 있어요.</p>
