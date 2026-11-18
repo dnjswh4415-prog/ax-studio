@@ -24,8 +24,10 @@ public class TossPaymentClient {
     private final RestClient restClient;
 
     public TossPaymentClient(RestClient.Builder builder, @Value("${toss.secret-key}") String secretKey) {
-        if (secretKey.isBlank()) {
-            throw new IllegalArgumentException("토스 시크릿 키가 설정되지 않았습니다.");
+        // Demo deployments without Toss can start; payment operations remain disabled.
+        if (secretKey == null || secretKey.isBlank()) {
+            this.restClient = null;
+            return;
         }
 
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
@@ -44,6 +46,7 @@ public class TossPaymentClient {
 
     public TossPaymentResult confirm(String paymentKey, String orderId, long amount,
                                      String idempotencyKey) {
+        requireConfigured();
         try {
             Map<?, ?> body = restClient.post()
                     .uri("/v1/payments/confirm")
@@ -70,6 +73,7 @@ public class TossPaymentClient {
             String cancelReason,
             String idempotencyKey
     ) {
+        requireConfigured();
 
         try {
 
@@ -126,6 +130,7 @@ public class TossPaymentClient {
 
 
     public Optional<TossPaymentResult> findByOrderId(String orderId) {
+        requireConfigured();
         try {
             Map<?, ?> body = restClient.get()
                     .uri("/v1/payments/orders/{orderId}", orderId)
@@ -137,6 +142,13 @@ public class TossPaymentClient {
         } catch (RestClientResponseException | ResourceAccessException e) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
                     "토스 결제 조회에 실패했습니다. 잠시 후 다시 시도해 주세요.");
+        }
+    }
+
+    private void requireConfigured() {
+        if (restClient == null) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "이 시연 서버에서는 토스 결제가 비활성화되어 있습니다.");
         }
     }
 
