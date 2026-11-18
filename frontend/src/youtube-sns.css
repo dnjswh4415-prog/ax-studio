@@ -90,3 +90,35 @@
 .ax-yt-modal small{color:#a6533b}.ax-yt-modal .ax-yt-ghost{align-self:flex-end}
 .ax-yt-upload-track{height:8px;background:#e9e3df;border-radius:99px;overflow:hidden}.ax-yt-upload-track span{display:block;height:100%;background:#a6533b}
 @media(max-width:1150px){.ax-entry-root .ax-yt-two-cols{grid-template-columns:1fr}.ax-entry-root .ax-yt-channel-cards{grid-template-columns:1fr}}
+
+/* School Kling 4.0 preparation (manual portal step until school API is verified). */
+.ax-entry-root .ax-yt-kling-cols{align-items:start}
+.ax-entry-root .ax-yt-kling-panel{min-width:0}
+.ax-entry-root .ax-yt-kling-panel label{
+  font-size:11px;font-weight:650;display:flex;flex-direction:column;gap:7px;min-width:0
+}
+.ax-entry-root .ax-yt-kling-panel select{
+  min-width:0;width:100%;font-size:11px;line-height:1.4;
+  border:1px solid #e5dfd8;border-radius:8px;padding:10px 9px;background:white;color:#302d2a
+}
+.ax-entry-root .ax-yt-kling-prompts{
+  display:flex;flex-direction:column;gap:6px;max-height:240px;overflow-y:auto;padding-right:3px
+}
+.ax-entry-root .ax-yt-kling-prompt{
+  min-width:0;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:9px 10px;border:1px solid #e9e3df;border-radius:9px
+}
+.ax-entry-root .ax-yt-kling-prompt>div{
+  min-width:0;display:flex;flex-direction:column;gap:3px;flex:1
+}
+.ax-entry-root .ax-yt-kling-prompt strong{
+  min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px
+}
+.ax-entry-root .ax-yt-kling-prompt small{color:#99918c;font-size:10px;white-space:nowrap}
+.ax-entry-root .ax-yt-kling-prompt>button{flex:none;font-size:11px;padding:8px 10px}
+.ax-entry-root .ax-yt-kling-panel .ax-yt-note .ax-yt-video-frame{height:140px;margin:10px 0}
+.ax-entry-root .ax-yt-kling-panel .ax-yt-note>button{margin-top:9px}
+.ax-entry-root .ax-yt-kling-panel .ax-yt-note code{font-size:11px;overflow-wrap:anywhere}
+@media(max-width:1320px){
+  .ax-entry-root .ax-yt-kling-cols{grid-template-columns:minmax(0,1fr)}
+}
