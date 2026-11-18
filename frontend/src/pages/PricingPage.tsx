@@ -94,7 +94,8 @@ export default function PricingPage() {
     let cancelled = false;
     void loadSalesPlan().then(record => {
       if (cancelled || !record) return;
-      Object.entries(salesPlanToStudioValues(record.inputs)).forEach(([key, value]) => studio.setValue(key, value));
+      // Load persisted inputs without marking them as user edits or invalidating completed stages.
+      studio.hydratePageValues(salesPlanToStudioValues(record.inputs));
       setOfficial(record.calculation);
       setFeeNone(record.inputs.salesFeePercent === 0);
       setShippingOption(record.inputs.shippingCharged === 0 ? '무료배송' : record.inputs.shippingCharged >= record.inputs.shippingCost ? '고객 부담' : '일부 부담');
