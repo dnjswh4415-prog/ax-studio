@@ -19,7 +19,9 @@ export function workflowStatus(values: Readonly<StudioValues>): Record<WorkflowS
 
   return {
     product: completed('p1') ? 'done' : 'pending',
-    brand: existingBrand ? 'skipped' : completed('p2') || confirmedBrand ? 'done' : 'pending',
+    brand: existingBrand ? 'skipped' :
+      values.brandingDirty === 'YES' ? 'pending' :
+      (completed('p2') || confirmedBrand) ? 'done' : 'pending',
     sns_channel: completed('p3') ? 'done' : 'pending',
     pricing: completed('p4') ? 'done' : 'pending',
     shipping: completed('p5') ? 'done' : 'pending',
