@@ -41,6 +41,21 @@ async function get<T>(path: string): Promise<T> {
 export function listAxProjects(): Promise<AxProjectSummary[]> {
   return get<AxProjectSummary[]>('/api/ax/projects');
 }
+
+/** Delete only the signed-in user's AX project. The backend verifies ownership. */
+export async function deleteAxProject(id: number): Promise<void> {
+  if (!Number.isSafeInteger(id) || id <= 0) throw new Error('프로젝트 ID가 잘못되었습니다.');
+  const { token, key } = credentials();
+  const response = await fetch(`/api/ax/projects/${id}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!response.ok) {
+    const error = (await response.json().catch(() => null)) as { message?: string; detail?: string } | null;
+    throw new Error(error?.message || error?.detail || `프로젝트 삭제 실패 (HTTP ${response.status})`);
+  }
+  if (sessionStorage.getItem(key) === String(id)) sessionStorage.removeItem(key);
+}
 export async function loadSavedWorkspace(id: number): Promise<StudioValues> {
   const result = await get<{ projectId: number; values: StudioValues }>(`/api/ax/projects/${id}/workspace`);
   const values = { ...result.values };
