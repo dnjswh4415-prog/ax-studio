@@ -183,7 +183,8 @@ export function FormField({
         'forgot',
       ].includes(context.screen)
     : ['이메일', '비밀번호', '비밀번호 확인', '이름', '전화번호'].includes(field);
-  const initial = !isAuth || (context?.screen === 'login_visible' && password) ? value : '';
+  // Exported Figma text is a hint only; never put an example into the actual input value.
+  const initial = '';
   const inputType =
     type ??
     (password
