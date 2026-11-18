@@ -64,7 +64,7 @@ test('completed stages return to editable screens, not forced result pages', () 
   const shipping = read('src/pages/ShippingPage.tsx');
   const flow = read('src/StudioFlow.tsx');
   assert.match(task, /done \? '수정하기' : '시작하기'/);
-  assert.match(price, /setSection\('input'\); \/\/ revisit confirmed pricing/);
+  assert.match(price, /setSection\\('input'\\); \\/\\/ editable revisit/);
   assert.match(shipping, /useState<Phase>\('edit'\)/);
   assert.match(flow, /brandingDirty: 'NO'/);
   assert.match(flow, /await saveAxDraft\('pricing', projectValues\(confirmedValues\)\)/);
