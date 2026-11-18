@@ -38,6 +38,7 @@ export default function OmniVideoGenerator({ brief, scenes, video, onVideoReady,
   const [videoPreviewUrl, setVideoPreviewUrl] = useState('');
   const [lead, setLead] = useState(0);
   const [aspect, setAspect] = useState<'16:9' | '9:16'>('16:9');
+  const [mood, setMood] = useState('잔잔한 감성');
   const [prompt, setPrompt] = useState(() => defaultPrompt(brief, scenes));
   const [config, setConfig] = useState<OmniVideoConfig | null>(null);
   const [jobId, setJobId] = useState<number | null>(null);
@@ -135,7 +136,8 @@ export default function OmniVideoGenerator({ brief, scenes, video, onVideoReady,
       '초 영상을 생성할까요? 학교 계정의 AI 크레딧이 차감될 수 있어요.')) return;
     setWaiting(true); setError('');
     try {
-      const result = await generateOmniVideo(photos[lead], prompt, aspect);
+      const result = await generateOmniVideo(photos[lead],
+        (prompt.trim() + '\n영상 무드: ' + mood).slice(0,4000), aspect);
       setJob(result); setJobId(result.id);
     } catch (e) {
       setError(e instanceof Error ? e.message : '영상 생성 요청 실패');
@@ -206,6 +208,12 @@ export default function OmniVideoGenerator({ brief, scenes, video, onVideoReady,
           <option value="9:16">9:16 · 쇼츠</option>
         </select>
       </label>
+      <label>영상 무드</label>
+      <div className="ax-yt-pills">
+        {['잔잔한 감성','밝고 경쾌한','미니멀','차분한 프리미엄'].map(option=>
+          <button type="button" key={option} className={mood===option?'selected':''}
+            onClick={()=>setMood(option)}>{option}</button>)}
+      </div>
       <label>원하는 영상 연출 <small>{prompt.length}/4,000자</small>
         <textarea rows={6} value={prompt} maxLength={4000}
           onChange={event => setPrompt(event.target.value)} />
