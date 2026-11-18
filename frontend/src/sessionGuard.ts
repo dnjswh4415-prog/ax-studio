@@ -47,6 +47,9 @@ export function expireSession(expectedToken?: string): void {
   sessionStorage.removeItem('ax_token_type');
   sessionStorage.removeItem('ax_user');
 
+  // Password reset links are public. Never destroy an active reset-password URL.
+  if (window.location.pathname.replace(/\/+$/, '') === '/reset-password') return;
+
   // Full replacement prevents Back from reopening a stale protected React screen.
   window.location.replace(EXPIRED_LOGIN);
 }
