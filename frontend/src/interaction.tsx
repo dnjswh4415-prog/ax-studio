@@ -232,7 +232,9 @@ export function DesignNode(props: NodeProps) {
       'forgot',
     ].includes(c.screen);
     const placeholder = raw;
-    const initial = !isAuth || (c.screen === 'login_visible' && password) ? placeholder : '';
+    // A design example is placeholder text, never the editable field's value.
+    const initial = '';
+    const hint = placeholder.replace(/^Text\s*\/\s*/i, '');
     children = (
       <>
         <input
@@ -262,7 +264,7 @@ export function DesignNode(props: NodeProps) {
                   : 'off'
           }
           value={String(c.values[fieldKey(field)] ?? initial)}
-          placeholder={initial ? undefined : placeholder}
+          placeholder={hint}
           onChange={(e) => c.setValue(field, e.target.value)}
         />
         {Children.toArray(children).slice(1)}
