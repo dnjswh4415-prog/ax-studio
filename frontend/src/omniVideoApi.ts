@@ -1,0 +1,62 @@
+import { activeProjectId } from './workspaceApi';
+
+export type OmniVideoStatus = 'processing' | 'completed' | 'failed';
+export interface OmniVideoConfig {
+  enabled: boolean;
+  message: string;
+  durationSeconds: number;
+  resolution: string;
+  maxPhotos: number;
+  gatewayReferenceImages: number;
+}
+export interface OmniVideoJob {
+  id: number;
+  status: OmniVideoStatus;
+  durationSeconds: number;
+  resolution: string;
+}
+const root = () => {
+  const token = sessionStorage.getItem('ax_access_token');
+  const projectId = activeProjectId();
+  if (!token || !projectId) throw new Error('로그인하고 프로젝트를 선택해주세요.');
+  return { path: '/api/ax/projects/' + projectId + '/ai-video', token };
+};
+async function parseError(response: Response): Promise<string> {
+  try {
+    const text = await response.text();
+    const data = JSON.parse(text) as { message?: string; detail?: string };
+    return data.detail || data.message || 'AI 영상 요청 실패 (HTTP ' + response.status + ')';
+  } catch {
+    return 'AI 영상 요청 실패 (HTTP ' + response.status + ')';
+  }
+}
+async function api<T>(resource: string, options: RequestInit = {}): Promise<T> {
+  const { path, token } = root();
+  const response = await fetch(path + resource, {
+    ...options, headers: { Authorization: 'Bearer ' + token, ...options.headers },
+  });
+  if (!response.ok) throw new Error(await parseError(response));
+  return response.json() as Promise<T>;
+}
+export const getOmniConfig = () => api<OmniVideoConfig>('/config');
+export const latestOmniVideo = () => api<{found:boolean;jobId?:number}>('/latest');
+export const getOmniVideoJob = (id: number) => api<OmniVideoJob>('/jobs/' + id);
+
+export function generateOmniVideo(photo: File, prompt: string, aspectRatio: '16:9'|'9:16') {
+  const form = new FormData();
+  form.set('photo', photo);
+  form.set('prompt', prompt);
+  form.set('aspectRatio', aspectRatio);
+  return api<OmniVideoJob>('/generate', { method: 'POST', body: form });
+}
+export async function downloadOmniVideo(id: number): Promise<File> {
+  const { path, token } = root();
+  const response = await fetch(path + '/jobs/' + id + '/download', {
+    headers: { Authorization: 'Bearer ' + token },
+  });
+  if (!response.ok) throw new Error(await parseError(response));
+  const body = await response.blob();
+  if (!body.size || !response.headers.get('Content-Type')?.includes('video/mp4'))
+    throw new Error('MP4 영상을 받아오지 못했어요. 작업 결과를 확인해주세요.');
+  return new File([body], 'ax-studio-omni-15s.mp4', { type: 'video/mp4' });
+}
