@@ -58,7 +58,7 @@ export default function TaskListPage({ variant: _variant = 'plan' }: { variant?:
                       className="ax-2e9f829509"
                       data-name={`action|{'to':'${row.route}'}`}
                       labelClassName="ax-6239bf3b4c"
-                      label={locked ? '이전 단계 먼저' : done ? '다시 보기' : '시작하기'}
+                      label={locked ? '이전 단계 먼저' : done ? '수정하기' : '시작하기'}
                       onClick={locked ? (e) => { e.preventDefault(); ctx?.notice('1단계부터 순서대로 완료해주세요.'); } : undefined}
                       interaction={locked ? undefined : { type: 'navigate', screen: row.route }}
                     />
