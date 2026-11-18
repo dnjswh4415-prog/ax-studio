@@ -20,7 +20,7 @@ export default function ProductPage({ variant = 'product' }: { variant?: string 
     let active = true;
     loadProduct()
       .then((saved) => {
-        if (!active || !context) return;
+        if (!active || !context || !saved) return;
         context.hydratePageValues({
           productName: saved.productName ?? '',
           material: saved.material ?? '',
