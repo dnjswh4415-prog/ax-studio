@@ -434,6 +434,7 @@ public class AxOmniVideoService {
         result.put("resolution", RESOLUTION);
         result.put("durationSeconds", SECONDS);
         result.put("model", job.model());
+        result.put("operationId", job.operation());
         result.put("saved", isStored(job.id()));
         if (details.get("provider_status") != null)
             result.put("providerStatus", String.valueOf(details.get("provider_status")));
