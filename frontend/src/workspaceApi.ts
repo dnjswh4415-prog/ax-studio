@@ -62,13 +62,15 @@ export async function loadSavedWorkspace(id: number): Promise<StudioValues> {
   // DB에 정식 저장된 준비 상태도 복원한다 (아직 작성 안 된 프로젝트는 404 무시).
   try {
     const p = await loadPreparation(id);
-    values.projectName = p.projectName;
-    values.projectDescription = p.projectDescription;
-    values.salesExperience = p.salesExperience;
-    values.preparedMaterials = p.preparedMaterials.join('|');
-    values.otherMaterial = p.otherMaterials || '';
-    values.startMonth = p.desiredStartMonth || '';
-    values.setupConstraints = p.constraints || '';
+    if (p) {
+      values.projectName = p.projectName;
+      values.projectDescription = p.projectDescription;
+      values.salesExperience = p.salesExperience;
+      values.preparedMaterials = p.preparedMaterials.join('|');
+      values.otherMaterial = p.otherMaterials || '';
+      values.startMonth = p.desiredStartMonth || '';
+      values.setupConstraints = p.constraints || '';
+    }
   } catch { /* 작성 전 단계이거나 저장한 준비 상태가 없음 */ }
   return values;
 }
