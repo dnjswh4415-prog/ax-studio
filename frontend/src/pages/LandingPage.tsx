@@ -2,7 +2,7 @@ import { useContext } from 'react';
 import { StudioContext } from '../interaction';
 import { checkSession } from '../sessionGuard';
 import landingHero from '../assets/ax-home-hero-photo.png';
-import './landing-page.css';
+import '../landing-page.css';
 
 /**
  * Figma '06 · 주요화면 다듬기 / 서비스 소개 · 로그인 전 (고도화)'.
