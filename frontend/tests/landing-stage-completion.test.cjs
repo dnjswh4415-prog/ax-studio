@@ -55,14 +55,17 @@ test('public index and social login buttons retain guarded routes', () => {
 
 test('completed project cards depend on five explicit saved stage flags, not last screen', () => {
   const backend = java('controller/AxProjectWorkspaceController.java');
+  const progress = java('service/AxProjectProgress.java');
   const home = read('src/pages/HomePage.tsx');
   const api = read('src/workspaceApi.ts');
   assert.match(backend, /draft_content/);
+  assert.match(backend, /AxProjectProgress\.fromSnapshot\(/);
   for (const flag of ['p1', 'p2', 'p3', 'p4', 'p5']) {
-    assert.ok(backend.includes('path("' + flag + '")'), flag);
+    assert.ok(progress.includes('values, "' + flag + '"') ||
+      progress.includes('values.path("' + flag + '")'), flag);
   }
-  assert.match(backend, /completedSteps == 5/);
-  assert.match(backend, /row\.put\("fullyCompleted", complete\)/);
+  assert.match(progress, /completed == 5/);
+  assert.match(backend, /row\.put\("fullyCompleted", progress\.fullyCompleted\(\)\)/);
   assert.match(api, /fullyCompleted\?: boolean/);
   assert.match(home, /finishedStageCount\(project\)/);
   assert.match(home, /첫 판매 준비 완료/);
