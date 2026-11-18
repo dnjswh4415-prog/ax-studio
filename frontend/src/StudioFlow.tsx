@@ -10,6 +10,8 @@ import { AXHeaderSaveButton, handleAXPageClick, type DraftStatus } from './compo
 import { useCoachChat } from './useCoachChat';
 import { currentCoachWriting } from './coachWriting';
 import { GlobalStageBar } from './components/StageProgress';
+import { workflowSteps, workflowStepForScreen, type WorkflowStep } from './workflow';
+import { workflowStatus } from './workflowStatus';
 import { useState, useRef, useLayoutEffect, useEffect, Suspense } from 'react';
 import { screenRoutes, pageComponents, type StudioScreen } from './routing';
 import './ax-layout-fixes.css';
@@ -60,8 +62,8 @@ const aliases: Record<string, string> = {
   upgrade: 'feature_dialog',
 };
 const screenMeta = Object.fromEntries(manifest.map((m) => [m.key, m]));
-const getDefaults = (screen: string): StudioValues =>
-  normalizeValues((defaults as Record<string, StudioValues>)[screen] || {});
+// Figma example copy is display-only. Never hydrate real user data from design samples.
+const getDefaults = (_screen: string): StudioValues => ({});
 const coachSamples = normalizeValues(Object.assign({}, ...Object.values(defaults)));
 export default function StudioFlow({
   initialScreen = 'login',
@@ -167,11 +169,23 @@ export default function StudioFlow({
     const back = () => {
       // Browser History API: /goal, /plan 등 일반 경로에서 화면을 복원합니다.
       const key = decodeURIComponent(window.location.pathname.replace(/^\/+|\/+$/g, ''));
-      if (key in screenRoutes) setInternal(key as StudioScreen);
+      if (key in screenRoutes) {
+        const step = workflowStepForScreen(key);
+        const state = workflowStatus(values);
+        const order = Object.keys(workflowSteps) as WorkflowStep[];
+        const blocked = step && order.slice(0, order.indexOf(step)).some(s => state[s] === 'pending');
+        if (blocked) {
+          setNotice('앞 단계를 먼저 완료해주세요. 이전 단계의 정보를 바탕으로 AI가 작업해요.');
+          window.history.replaceState({}, '', '/plan');
+          setInternal('plan');
+          return;
+        }
+        setInternal(key as StudioScreen);
+      }
     };
     window.addEventListener('popstate', back);
     return () => window.removeEventListener('popstate', back);
-  }, []);
+  }, [values]);
   const setValue = (key: string, value: string | number | boolean) => {
     if (key !== 'coachQuestion') {
       draftRevision.current += 1;
@@ -190,6 +204,21 @@ export default function StudioFlow({
     if (!(target in screenRoutes)) {
       setNotice('연결된 화면을 찾을 수 없어요.');
       return;
+    }
+
+    // Do not let a stage jump use placeholder data from an unfinished predecessor.
+    const desiredStep = workflowStepForScreen(target);
+    if (desiredStep) {
+      const order = Object.keys(workflowSteps) as WorkflowStep[];
+      const status = workflowStatus({ ...values, ...normalizeValues(set ?? {}) });
+      const previousIncomplete = order.slice(0, order.indexOf(desiredStep))
+        .find(step => status[step] === 'pending');
+      const fromProductTargetToBrand = desiredStep === 'brand' &&
+        ['target', 'target_applied', 'target_proposal', 'target_edit', 'target_revised'].includes(screen);
+      if (previousIncomplete && !fromProductTargetToBrand) {
+        setNotice(`${workflowSteps[previousIncomplete].label} 단계를 먼저 완료해주세요. 이후 단계는 확정된 정보를 활용합니다.`);
+        return;
+      }
     }
 
     // 목표 선택 화면에서만 서버에 저장한다. 저장 중 재클릭은 무시한다.
@@ -356,7 +385,7 @@ export default function StudioFlow({
     setCoachProject(null);
     setShowBrandingDecision(false);
     setDraftStatus('idle');
-    setValues({ ...getDefaults('channel'), goal: '온라인 판매', projectNameEdited: false });
+    setValues({ goal: '온라인 판매', projectNameEdited: false });
     setInternal('channel');
     onScreenChange?.('channel');
     window.history.pushState({}, '', '/channel');
@@ -378,10 +407,23 @@ export default function StudioFlow({
       } : {};
       // 임시저장은 최신 미확정 변경사항이므로 정식 데이터보다 나중에 덮어씌운다.
       const recovered = { ...persisted, ...projectValues(snapshot?.values ?? {}), ...brandValues };
+      // Legacy drafts may contain exported Figma sample copy. Ignore exact demo values.
+      for (const [sampleKey, sampleValue] of Object.entries(coachSamples)) {
+        if (recovered[sampleKey] === sampleValue) delete recovered[sampleKey];
+      }
       const current = target || snapshot?.screen || project.lastScreen || 'setup';
       const normalizedScreen = aliases[current] || current;
-      const safeScreen = normalizedScreen in screenRoutes && !screenMeta[normalizedScreen]?.overlay
+      let safeScreen: StudioScreen = normalizedScreen in screenRoutes && !screenMeta[normalizedScreen]?.overlay
         ? normalizedScreen as StudioScreen : 'plan';
+      const requestedStep = workflowStepForScreen(safeScreen);
+      if (requestedStep) {
+        const status = workflowStatus(recovered);
+        const order = Object.keys(workflowSteps) as WorkflowStep[];
+        const preceding = order.slice(0, order.indexOf(requestedStep));
+        if (preceding.some(step => status[step] === 'pending')) {
+          safeScreen = workflowSteps[preceding.find(step => status[step] === 'pending')!].screen;
+        }
+      }
       selectActiveProject(project.id);
       setCoachProject(project);
       setValues({ ...getDefaults(safeScreen), ...normalizeValues(recovered),
