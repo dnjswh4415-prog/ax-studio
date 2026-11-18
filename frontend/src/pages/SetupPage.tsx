@@ -56,7 +56,9 @@ const chip: CSSProperties = {
   fontSize: 12,
   fontWeight: 500,
   minHeight: 40,
-  whiteSpace: 'nowrap',
+  whiteSpace: 'normal',
+  textAlign: 'center',
+  overflowWrap: 'anywhere',
 };
 
 const section: CSSProperties = {
