@@ -145,3 +145,15 @@
 @media(max-width:950px){
   .ax-coach-drawer{width:min(360px,calc(100vw - 12px))!important;right:6px!important;}
 }
+
+/* Pricing already exported its own decorative 3-dash row; the new shared fixed
+   progress rail replaces that duplicate while keeping headings readable. */
+.ax-entry-root:has(> .ax-global-substep) .ax-p4-substep{
+  display:none!important;
+}
+/* Prevent sticky native footers from obscuring the last editable field. */
+.ax-entry-root:has(> .ax-global-substep) [data-name="Task content"]::after{
+  content:'';
+  display:block;
+  flex:0 0 36px;
+}
