@@ -11,7 +11,7 @@ function errorMessage(error: unknown, signal: AbortSignal) {
 }
 
 export function useCoachChat(projectId: number | null, token: string | null) {
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   const [history, setHistory] = useState(emptyHistory);
   const [ready, setReady] = useState(false);
   const [loading, setLoading] = useState(false);
