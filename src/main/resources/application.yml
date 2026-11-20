@@ -30,7 +30,7 @@ spring:
   sql:
     init:
       mode: always
-      schema-locations: classpath:db/ax-schema.sql
+      schema-locations: classpath:db/ax-schema.sql,classpath:db/instagram-unified.sql
 
   # 비밀번호 재설정 메일 발송 - SMTP
   # 실제 접속 정보는 .env에 저장하며 Git에 올리지 않음
@@ -100,4 +100,12 @@ youtube:
     client-secret: ${YOUTUBE_CLIENT_SECRET:}
     redirect-uri: ${YOUTUBE_REDIRECT_URI:http://localhost:8080/api/ax/youtube/callback}
   token-encryption-key: ${YOUTUBE_TOKEN_ENCRYPTION_KEY:}
+
+instagram:
+  meta-app-id: ${INSTAGRAM_META_APP_ID:}
+  meta-app-secret: ${INSTAGRAM_META_APP_SECRET:}
+  config-id: ${INSTAGRAM_CONFIG_ID:}
+  redirect-uri: ${INSTAGRAM_REDIRECT_URI:}
+  graph-version: ${INSTAGRAM_GRAPH_VERSION:v27.0}
+  token-encryption-key: ${INSTAGRAM_TOKEN_ENCRYPTION_KEY:}
 
