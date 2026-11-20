@@ -77,9 +77,48 @@ test('AX drawer toggles from header and legacy Figma panels are hidden', () => {
   const css=read('src/ax-unified-coach-ui.css');
   assert.match(hdr, /ax-header-coach-toggle/);
   assert.match(hdr, /ctx\.chat\?\.setOpen\(!ctx\.chat\.open\)/);
-  assert.match(flow, /chat\.open && <div className="ax-coach-drawer-overlay"/);
+  assert.match(flow, /<aside className="ax-coach-drawer" role="complementary"/);
+  assert.doesNotMatch(flow, /chat\\.open && <div className="ax-coach-drawer-overlay"/);
   assert.match(css, /\.ax-entry-root \.ax-coach-chat \{ display: none !important; \}/);
   assert.match(css, /font-family: 'Asta Sans'/);
+});
+
+test('layout keeps rails away from headings, coach is non-modal, and form is usable', () => {
+  const css=read('src/ax-workspace-fixes.css');
+  const flow=read('src/StudioFlow.tsx');
+  assert.match(css, /top:194px!important/);
+  assert.match(css, /height:calc\(100% - 194px\)!important/);
+  assert.match(css, /Task content/);
+  assert.match(css, /display:none!important/);
+  assert.match(flow, /viewport\.width >= 1100/);
+  assert.match(flow, /WorkflowFooterNav/);
+});
+
+test('signup consent is a real controlled checkbox', () => {
+  const signup=read('src/pages/SignupPage.tsx');
+  assert.match(signup, /type="checkbox"/);
+  assert.match(signup, /checked=\{agreed\}/);
+  assert.match(signup, /studio\?\.setValue\('termsAgreed', event\.target\.checked\)/);
+  assert.match(signup, /required/);
+});
+
+test('pricing uses a visible SVG icon for every input and result card', () => {
+  const pricing=read('src/pages/PricingPage.tsx');
+  const icons=read('src/components/PricingIcon.tsx');
+  for(const kind of ['product','sale','delivery','cost','summary']) {
+    assert.ok(pricing.includes('kind="' + kind + '"'), kind);
+    assert.ok(icons.includes(kind + ':'), kind);
+  }
+  assert.match(icons, /<svg viewBox/);
+});
+
+test('shared back and forward navigation respects original stage validations', () => {
+  const nav=read('src/components/WorkflowFooterNav.tsx');
+  const flow=read('src/StudioFlow.tsx');
+  assert.match(nav, /studio\.navigate\(route\.next\)/);
+  assert.match(nav, /disabled=\{!route\.next\}/);
+  assert.match(flow, /validateProductData\(values\)/);
+  assert.match(flow, /saveProductTarget\(/);
 });
 
 test('assistant reply apply calls a server-verified suggestion endpoint', () => {
