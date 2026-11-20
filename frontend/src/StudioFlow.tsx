@@ -18,6 +18,7 @@ import './ax-unified-coach-ui.css';
 import { workflowSteps, workflowStepForScreen, workflowOrder, type WorkflowStep } from './workflow';
 import { workflowStatus, firstIncompletePrerequisite } from './workflowStatus';
 import { applyWorkflowEdit } from './workflowEdits';
+import { applyCoachPatch } from './coachApply';
 import { useState, useRef, useLayoutEffect, useEffect, Suspense } from 'react';
 import { screenRoutes, pageComponents, type StudioScreen } from './routing';
 import './ax-layout-fixes.css';
@@ -90,6 +91,8 @@ export default function StudioFlow({
       initialValues.projectName !== undefined ||
       initialValues['프로젝트 이름 · 필수'] !== undefined,
   });
+  const latestValuesRef = useRef<StudioValues>(values);
+  latestValuesRef.current = values;
   const [overlay, setOverlay] = useState<StudioScreen | null>(null);
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
@@ -513,6 +516,33 @@ export default function StudioFlow({
       setNotice(error instanceof Error ? error.message : '저장에 실패했습니다.');
     });
   };
+  const applyCoachChanges = async (changes: Record<string, string>): Promise<boolean> => {
+    if (!projectId || !chat.ready) {
+      setNotice('작업 중인 프로젝트와 AX 코치 연결을 확인해주세요.');
+      return false;
+    }
+    const { next, applied } = applyCoachPatch(screen, latestValuesRef.current, changes);
+    if (!applied.length) {
+      setNotice('현재 화면에서 적용 가능한 수정 항목이 없어요.');
+      return false;
+    }
+    // Immediately update the visible form before the server request.
+    latestValuesRef.current = next;
+    setValues(next);
+    const revision = ++draftRevision.current;
+    setDraftStatus('saving');
+    try {
+      await saveAxDraft(screen, projectValues(next));
+      if (activeProjectId() !== projectId) return false;
+      setDraftStatus(draftRevision.current === revision ? 'saved' : 'idle');
+      setNotice(`AX 코치의 제안 ${applied.length}개를 화면에 반영하고 임시저장했어요. 내용을 확인한 뒤 단계를 다시 확정해주세요.`);
+      return true;
+    } catch (error) {
+      setDraftStatus('error');
+      setNotice(error instanceof Error ? error.message : '추천 항목은 화면에 반영됐지만 임시저장에 실패했어요. 저장을 다시 시도해주세요.');
+      return false;
+    }
+  };
   const execute = async (
     action: StudioAction,
     payload?: StudioValues,
@@ -613,6 +643,7 @@ export default function StudioFlow({
     action: (name: StudioAction, payload?: StudioValues) => void execute(name, payload),
     notice: setNotice,
     save,
+    applyCoachChanges,
     closeOverlay: () => setOverlay(null),
   };
   return (
