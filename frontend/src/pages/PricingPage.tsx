@@ -55,6 +55,11 @@ export default function PricingPage() {
   const studio = useContext(StudioContext);
   const projectId = activeProjectId();
   const [section, setSection] = useState<Section>('input');
+  useEffect(() => {
+    studio?.setValue('pricingSubstep', section);
+    // Only when a real substep changes; do not re-run after unrelated form edits.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [section]);
   const [loaded, setLoaded] = useState(false);
   const [working, setWorking] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
