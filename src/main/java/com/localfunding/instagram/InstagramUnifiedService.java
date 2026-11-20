@@ -74,6 +74,32 @@ public class InstagramUnifiedService {
                 "display", "popup", "prompt", "login", "state", state)), state);
     }
 
+    // Bind the OAuth cookie on the public callback host, rather than localhost.
+    public String launch(long project, Long user) {
+        return Objects.requireNonNull(tx.execute(transaction -> {
+            var authorization = authorize(project, user);
+            db.update("UPDATE ax_instagram_oauth_states SET state_hash=? WHERE state_hash=?",
+                    hash("launch:" + authorization.state()), hash(authorization.state()));
+            return URI.create(setting("redirect-uri")).resolve("/api/instagram/oauth/launch").toString()
+                    + "?ticket=" + authorization.state();
+        }));
+    }
+
+    public Authorization redeemLaunch(String ticket) {
+        configured();
+        if (ticket == null || !ticket.matches("[A-Za-z0-9_-]{43}")) throw invalidState();
+        return Objects.requireNonNull(tx.execute(transaction -> {
+            var rows = db.query("""
+                SELECT ax_project_id,user_id,config_id FROM ax_instagram_oauth_states
+                WHERE state_hash=? AND expires_at>CURRENT_TIMESTAMP(6) FOR UPDATE
+                """, (rs, i) -> new Pending(rs.getLong(1), rs.getLong(2), rs.getString(3)), hash("launch:" + ticket));
+            if (rows.isEmpty() || !rows.getFirst().config().equals(setting("config-id"))) throw invalidState();
+            db.update("DELETE FROM ax_instagram_oauth_states WHERE state_hash=?", hash("launch:" + ticket));
+            var pending = rows.getFirst();
+            return authorize(pending.project(), pending.user());
+        }));
+    }
+
     public ConnectionResult callback(String state, String cookie, String code, String error) {
         configured();
         if (state == null || !state.matches("[A-Za-z0-9_-]{43}") || cookie == null
@@ -168,7 +194,7 @@ public class InstagramUnifiedService {
     public List<Map<String, Object>> accounts(long project, Long user) {
         projects.requireOwner(project, user);
         return db.queryForList("""
-            SELECT id,instagram_id AS instagramId,username,expires_at AS expiresAt,can_publish AS canPublish,
+            SELECT id,instagram_id AS instagramId,username,expires_at AS expiresAt,can_publish AS canPublish,updated_at AS updatedAt,
                 CASE WHEN status='CONNECTED' AND expires_at<=CURRENT_TIMESTAMP(6) THEN 'EXPIRED' ELSE status END AS status
             FROM ax_instagram_connections WHERE ax_project_id=? AND user_id=? ORDER BY id
             """, project, user);

@@ -6,11 +6,15 @@ import { AXCoachPanel } from '../components/AXCoachPanel';
 import instagramIcon from '../assets/73f5fc55-788d-447b-bb27-60a62f24d935.svg';
 import youtubeIcon from '../assets/d080782b-a811-4ecb-8efa-b0c258193ccd.svg';
 import '../youtube-sns.css';
+import { InstagramConnection } from '../components/InstagramConnection';
+import { activeProjectId } from '../workspaceApi';
 
-/** 5단계 채널 선택. 인스타그램은 추후 연결하고 YouTube 경로만 활성화합니다. */
+/** 5단계 채널 선택 및 프로젝트별 Instagram 계정 연결. */
 export default function SnsChannelPage() {
   const studio = useContext(StudioContext);
   const selected = studio?.values.snsChannel === '유튜브';
+  const instagramSelected = studio?.values.snsChannel === '인스타그램';
+  const projectId = activeProjectId();
   const goToYouTube = () => studio?.navigate('sns_youtube', { snsChannel: '유튜브' });
 
   return (
@@ -22,14 +26,15 @@ export default function SnsChannelPage() {
               <header className="ax-yt-heading">
                 <span>홍보 및 SNS · 채널 선택</span>
                 <h1>어디에서 브랜드를 알릴까요?</h1>
-                <p>홍보할 채널을 선택해 주세요. 이번에는 유튜브 영상 게시 기능부터 연결할 수 있어요.</p>
+                <p>홍보할 채널을 선택하고 프로젝트에 사용할 계정을 연결해 주세요.</p>
               </header>
               <div className="ax-yt-channel-cards">
-                <div className="ax-yt-channel-card is-disabled" aria-disabled="true">
+                <button type="button" className={'ax-yt-channel-card' + (instagramSelected ? ' selected' : '')}
+                  aria-pressed={instagramSelected} onClick={() => studio?.setValue('snsChannel', '인스타그램')}>
                   <div className="ax-yt-platform-icon"><img src={instagramIcon} alt="" /></div>
                   <div><h2>인스타그램</h2><p>사진과 짧은 영상으로 브랜드의 분위기를 전해요.</p></div>
-                  <span className="ax-yt-coming-soon">추후 지원</span>
-                </div>
+                  <span className="ax-yt-check">{instagramSelected ? '✓' : '+'}</span>
+                </button>
                 <button type="button" className={'ax-yt-channel-card' + (selected ? ' selected' : '')}
                   aria-pressed={selected} onClick={() => studio?.setValue('snsChannel', '유튜브')}>
                   <span className="ax-yt-platform-icon"><img src={youtubeIcon} alt="" /></span>
@@ -37,13 +42,13 @@ export default function SnsChannelPage() {
                   <span className="ax-yt-check">{selected ? '✓' : '+'}</span>
                 </button>
               </div>
-              <div className="ax-yt-help-card">
+              {instagramSelected ? <InstagramConnection key={projectId} projectId={projectId} /> : <div className="ax-yt-help-card">
                 <strong>유튜브를 선택하면</strong>
                 <p>내 채널 연결부터 영상 구성안 작성, 썸네일 선택, 제목과 설명 준비, 영상 게시까지 이어갈 수 있어요.</p>
-              </div>
+              </div>}
               <footer className="ax-yt-actions">
                 <button type="button" className="ax-yt-ghost" onClick={() => studio?.navigate('shipping')}>← 이전 단계</button>
-                <button type="button" className="ax-yt-primary" disabled={!selected} onClick={goToYouTube}>유튜브로 계속하기 →</button>
+                {!instagramSelected && <button type="button" className="ax-yt-primary" disabled={!selected} onClick={goToYouTube}>유튜브로 계속하기 →</button>}
               </footer>
             </section>
           </DesignNode>
