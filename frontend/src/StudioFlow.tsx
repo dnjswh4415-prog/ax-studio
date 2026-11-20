@@ -121,15 +121,9 @@ export default function StudioFlow({
   const meta = screenMeta[screen];
   const zoomRatio = viewport.dpr / initialDpr.current;
   const usableWidth = Math.min(width, viewport.width);
-  const scale = fit
-    ? Math.max(0.1, Math.min(
-        usableWidth * zoomRatio / meta.width,
-        Math.max(120, viewport.height - 8) * zoomRatio / meta.height,
-      ))
-    : 1;
-  // 기본 확대는 화면 높이 안에서 제한하고, 빈 가로 공간은 작업 영역으로 분배합니다.
-  // 사이드바 폭(200px)은 그대로 두고 AX 코치가 오른쪽 끝에 붙도록 합니다.
-  const extraDesignWidth = fit ? Math.max(0, usableWidth / scale - meta.width) : 0;
+  // Fit the actual canvas width instead of producing a large right-side gutter.
+  // A shorter viewport scrolls vertically without shrinking the form into unreadable text.
+  const scale = fit ? Math.max(0.1, Math.min(1.2, usableWidth * zoomRatio / meta.width)) : 1;
   useLayoutEffect(() => {
     if (!host.current) return;
     const el = host.current;
@@ -659,18 +653,21 @@ export default function StudioFlow({
 
       <div
         ref={host}
-        style={{ width: '100%', overflow: fit ? 'hidden' : 'auto', height: meta.height * scale }}
+        style={{
+          width: chat.open && viewport.width >= 1100 ? 'calc(100% - 382px)' : '100%',
+          overflow: fit ? 'hidden' : 'auto', height: meta.height * scale,
+          transition: 'width 180ms ease',
+        }}
       >
         <main
           className={`ax-entry-root ${screen.startsWith('sns_') ? 'ax-screen-sns' : ''}`}
           data-ax-sns-channel={String(values.snsChannel ?? '')}
           aria-busy={busy}
           style={{
-            width: meta.width + extraDesignWidth,
+            width: meta.width,
             height: meta.height,
             overflow: 'hidden',
-            // Workspace 폭은 자동 확장하지만 AX 코치 자체 크기와 기존 색상은 보존합니다.
-            ['--ax-extra-design-width' as string]: `${extraDesignWidth}px`,
+            // The actual coach floats independently of the scaled Figma workspace.
             transform: `scale(${scale})`,
             transformOrigin: 'top left',
           }}
@@ -710,13 +707,11 @@ export default function StudioFlow({
           {screen !== 'home' && <GlobalStageBar />}
         </main>
       </div>
-      {chat.open && <div className="ax-coach-drawer-overlay" role="presentation"
-        onMouseDown={() => chat.setOpen(false)}>
-        <aside className="ax-coach-drawer" role="dialog" aria-label="AX 코치 채팅"
-          onMouseDown={event => event.stopPropagation()}>
+      {chat.open && (
+        <aside className="ax-coach-drawer" role="complementary" aria-label="AX 코치 채팅">
           <AXCoachPanel />
         </aside>
-      </div>}
+      )}
       {Overlay && popup && (
         <div
           className="ax-overlay-backdrop"
