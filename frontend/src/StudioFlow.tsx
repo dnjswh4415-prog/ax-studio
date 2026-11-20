@@ -13,6 +13,8 @@ import { handleAXPageClick, type DraftStatus } from './components/AXPageFixes';
 import { useCoachChat } from './useCoachChat';
 import { currentCoachWriting } from './coachWriting';
 import { GlobalStageBar } from './components/StageProgress';
+import { AXCoachPanel } from './components/AXCoachPanel';
+import './ax-unified-coach-ui.css';
 import { workflowSteps, workflowStepForScreen, workflowOrder, type WorkflowStep } from './workflow';
 import { workflowStatus, firstIncompletePrerequisite } from './workflowStatus';
 import { applyWorkflowEdit } from './workflowEdits';
@@ -677,6 +679,13 @@ export default function StudioFlow({
           {screen !== 'home' && <GlobalStageBar />}
         </main>
       </div>
+      {chat.open && <div className="ax-coach-drawer-overlay" role="presentation"
+        onMouseDown={() => chat.setOpen(false)}>
+        <aside className="ax-coach-drawer" role="dialog" aria-label="AX 코치 채팅"
+          onMouseDown={event => event.stopPropagation()}>
+          <AXCoachPanel />
+        </aside>
+      </div>}
       {Overlay && popup && (
         <div
           className="ax-overlay-backdrop"
