@@ -77,3 +77,23 @@ export async function sendCoachMessage(
   }
   throw new CoachError(502, 'AX 코치와의 연결이 끊겼어요. 대화를 갱신한 뒤 다시 시도해주세요.');
 }
+
+export async function suggestCoachChanges(
+  projectId: number, token: string, screen: string,
+  messageId: number, writing: StudioValues,
+): Promise<Record<string, string>> {
+  const response = await fetch(`/api/ax/projects/${projectId}/coach/suggestions`, {
+    method: 'POST',
+    cache: 'no-store',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ screen, messageId, writing }),
+  });
+  if (!response.ok) {
+    let message = 'AX 코치 추천안을 분석하지 못했어요.';
+    try { const error = await response.json(); message = error.message || error.detail || message; }
+    catch { /* keep a safe default error */ }
+    throw new CoachError(response.status, message);
+  }
+  const result = await response.json() as { changes: Record<string, string> };
+  return result.changes;
+}
