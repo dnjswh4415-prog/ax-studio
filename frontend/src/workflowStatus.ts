@@ -1,5 +1,5 @@
 import type { StudioValues } from './interaction';
-import type { WorkflowStep } from './workflow';
+import { workflowOrder, type WorkflowStep } from './workflow';
 
 export type StepStatus = 'done' | 'skipped' | 'pending';
 
@@ -19,7 +19,9 @@ export function workflowStatus(values: Readonly<StudioValues>): Record<WorkflowS
 
   return {
     product: completed('p1') ? 'done' : 'pending',
-    brand: existingBrand ? 'skipped' : completed('p2') || confirmedBrand ? 'done' : 'pending',
+    brand: values.brandingDirty === 'YES' ? 'pending' :
+      existingBrand ? 'skipped' :
+      (completed('p2') || confirmedBrand) ? 'done' : 'pending',
     sns_channel: completed('p3') ? 'done' : 'pending',
     pricing: completed('p4') ? 'done' : 'pending',
     shipping: completed('p5') ? 'done' : 'pending',
@@ -28,4 +30,13 @@ export function workflowStatus(values: Readonly<StudioValues>): Record<WorkflowS
 
 export function stepStatusLabel(status: StepStatus): string {
   return status === 'done' ? '✓ 작성 완료' : status === 'skipped' ? '✓ 기존 브랜드 활용' : '선택하여 이동';
+}
+
+/** Returns the earliest prerequisite not yet confirmed, or undefined if allowed. */
+export function firstIncompletePrerequisite(
+  target: WorkflowStep,
+  status: Readonly<Record<WorkflowStep, StepStatus>>,
+): WorkflowStep | undefined {
+  const targetIndex = workflowOrder.indexOf(target);
+  return workflowOrder.slice(0, targetIndex).find(step => status[step] === 'pending');
 }

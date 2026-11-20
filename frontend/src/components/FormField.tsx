@@ -144,6 +144,8 @@ export interface FormFieldProps {
   onChange?: (value: string) => void;
   type?: HTMLInputTypeAttribute;
   disabled?: boolean;
+  required?: boolean;
+  maxLength?: number;
 }
 
 export function FormField({
@@ -155,6 +157,8 @@ export function FormField({
   onChange,
   type,
   disabled,
+  required = false,
+  maxLength,
 }: FormFieldProps) {
   const style = appearances[appearance] || appearances.default;
   const props = {
@@ -172,18 +176,8 @@ export function FormField({
   };
   const context = useContext(StudioContext);
   const password = field.includes('비밀번호');
-  const isAuth = context
-    ? [
-        'login',
-        'login_error',
-        'login_visible',
-        'signup',
-        'signup_agreed',
-        'signup_error',
-        'forgot',
-      ].includes(context.screen)
-    : ['이메일', '비밀번호', '비밀번호 확인', '이름', '전화번호'].includes(field);
-  const initial = !isAuth || (context?.screen === 'login_visible' && password) ? value : '';
+  // Exported Figma text is a hint only; never put an example into the actual input value.
+  const initial = '';
   const inputType =
     type ??
     (password
@@ -202,6 +196,9 @@ export function FormField({
       aria-label={field}
       type={inputType}
       disabled={disabled}
+      required={required}
+      aria-required={required || undefined}
+      maxLength={maxLength}
       autoComplete={
         password
           ? context?.screen.startsWith('signup')

@@ -19,7 +19,7 @@ function auth() {
   return { token, projectId };
 }
 
-async function request(method: 'PUT' | 'GET', data?: ProductData): Promise<ProductResponse> {
+async function request(method: 'PUT' | 'GET', data?: ProductData): Promise<ProductResponse | null> {
   const { token, projectId } = auth();
   let response: Response;
   try {
@@ -31,6 +31,7 @@ async function request(method: 'PUT' | 'GET', data?: ProductData): Promise<Produ
   } catch {
     throw new Error('백엔드에 연결하지 못했습니다.');
   }
+  if (method === 'GET' && response.status === 204) return null;
   if (!response.ok) {
     if (response.status === 401) throw new Error('로그인이 만료되었습니다.');
     if (response.status === 403) throw new Error('프로젝트 접근 권한이 없습니다.');

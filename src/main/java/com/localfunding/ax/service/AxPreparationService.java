@@ -39,9 +39,9 @@ public class AxPreparationService {
     @Transactional(readOnly = true)
     public AxPreparationResponse get(Long userId, Long projectId) {
         AxProject project = ownedProject(userId, projectId);
-        AxProjectPreparation prep = preparations.findByProject_Id(projectId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "준비 상태가 저장되지 않았습니다."));
-        return toResponse(project, prep);
+        // A new project may have no preparation row; return 204 instead of noisy 404.
+        return preparations.findByProject_Id(projectId)
+                .map(prep -> toResponse(project, prep)).orElse(null);
     }
 
     private AxProject ownedProject(Long userId, Long projectId) {

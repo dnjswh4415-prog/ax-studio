@@ -1,0 +1,162 @@
+/* Figma 06 · 주요화면 다듬기 / 서비스 소개 · 로그인 전 (고도화)
+   Reference: frame 2896:1605, width 1440, scrollable full marketing page. */
+.ax-entry-root .ax-landing,.ax-entry-root .ax-landing *{box-sizing:border-box}
+.ax-entry-root .ax-landing{width:100%;height:901px;min-width:0;background:#fbf7f3;color:#302722;font:15px/1.6 'Noto Sans KR',sans-serif;overflow:hidden}
+.ax-entry-root .ax-landing-scroll{width:100%;height:100%;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#d1b9a9 transparent}
+.ax-entry-root .ax-landing button{cursor:pointer;font:inherit}
+.ax-entry-root .ax-landing button:focus-visible{outline:3px solid #e2a783;outline-offset:3px}
+.ax-entry-root .ax-landing-hero{height:880px;position:relative;overflow:hidden;background:#342722;color:white}
+.ax-entry-root .ax-landing-hero-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;filter:saturate(.85)}
+.ax-entry-root .ax-landing-hero-shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(30,23,20,.94),rgba(30,23,20,.6) 48%,rgba(30,23,20,.12)),linear-gradient(0deg,#1e1714,rgba(30,23,20,0) 45%)}
+.ax-entry-root .ax-landing-nav{height:112px;display:flex;align-items:center;justify-content:space-between;gap:40px;position:relative;z-index:4;max-width:1200px;margin:auto}
+.ax-entry-root .ax-landing-brand{display:flex;align-items:center;gap:10px;border:0;background:none;color:white;padding:0;text-align:left}
+.ax-entry-root .ax-landing-brand-mark{width:32px;height:32px;display:grid;place-items:center;background:#a6533b;border-radius:9px;color:white;font-size:13px;font-weight:800}
+.ax-entry-root .ax-landing-brand strong{font-size:18px;white-space:nowrap}
+.ax-entry-root .ax-landing-nav-links,.ax-entry-root .ax-landing-account{display:flex;align-items:center;gap:34px}
+.ax-entry-root .ax-landing-account{gap:20px}
+.ax-entry-root .ax-landing-nav-links button,.ax-entry-root .ax-landing-login{border:0;background:none;color:#ffffffd9;font-size:15px;font-weight:550;white-space:nowrap;padding:8px}
+.ax-entry-root .ax-landing-nav-links button:hover,.ax-entry-root .ax-landing-login:hover{color:#fff;text-decoration:underline;text-underline-offset:4px}
+.ax-entry-root .ax-landing-signup{border:0;border-radius:999px;background:white;color:#2a211d;font-size:14px!important;font-weight:700!important;padding:11px 20px;white-space:nowrap}
+.ax-entry-root .ax-landing-signup:hover{background:#f2e9e3}
+.ax-entry-root .ax-landing-hero-main{position:relative;z-index:2;max-width:1200px;margin:0 auto;display:flex;min-height:650px}
+.ax-entry-root .ax-landing-hero-copy{position:relative;z-index:2;padding-top:112px;max-width:860px}
+.ax-entry-root .ax-landing-eyebrow{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:7px 16px;background:#ffffff1d;border:1px solid #ffffff47;backdrop-filter:blur(10px);font-size:14px;color:#fffe}
+.ax-entry-root .ax-landing-eyebrow i{width:6px;height:6px;border-radius:50%;background:#f2b98f}
+.ax-entry-root .ax-landing-hero h1{font-size:76px;line-height:1.22;letter-spacing:-3px;margin:28px 0 25px;font-weight:800;color:#fff}
+.ax-entry-root .ax-landing-hero h1 span,.ax-entry-root .ax-landing-hero-copy>p span{display:block}
+.ax-entry-root .ax-landing-hero-copy>p{font-size:19px;color:#ffffffc9;line-height:1.65;margin:0 0 36px}
+.ax-entry-root .ax-landing-hero-buttons{display:flex;gap:12px;align-items:center}
+.ax-entry-root .ax-landing-main-btn{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:55px;padding:15px 28px;border-radius:999px;border:0;background:#a6533b;color:#fff;font-weight:800!important;font-size:16px!important;box-shadow:0 10px 30px #1f120d35}
+.ax-entry-root .ax-landing-main-btn:hover{background:#91442f}
+.ax-entry-root .ax-landing-outline-btn{border:1px solid #ffffff6b;background:#ffffff17;color:white;border-radius:999px;padding:15px 26px;min-height:55px;font-size:16px!important;backdrop-filter:blur(9px)}
+.ax-entry-root .ax-landing-outline-btn:hover{background:#ffffff2c}
+.ax-entry-root .ax-landing-hero-chips{display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin-top:40px}
+.ax-entry-root .ax-landing-hero-chips small{font-size:13px;color:#ffffffa3;margin-right:3px}
+.ax-entry-root .ax-landing-hero-chips>span{border-radius:999px;background:#ffffff1c;color:#ffffffcb;padding:3px 11px;font-size:12px}
+.ax-entry-root .ax-landing-hero-chips>span:first-of-type{background:#ffffffdf;color:#35281e;font-weight:700}
+.ax-entry-root .ax-landing-hero-mocks{position:absolute;inset:0;pointer-events:none}
+.ax-entry-root .ax-landing-profit-float,.ax-entry-root .ax-landing-coach-float{position:absolute;background:#ffffffef;color:#302d2a;border-radius:18px;box-shadow:0 18px 48px #1f120d47;display:flex;flex-direction:column;gap:10px;padding:18px}
+.ax-entry-root .ax-landing-profit-float{width:300px;top:120px;right:20px}
+.ax-entry-root .ax-landing-profit-float small{font-size:12px;color:#756e68}
+.ax-entry-root .ax-landing-profit-float strong{font-size:30px;color:#279479;line-height:1.3}
+.ax-entry-root .ax-landing-profit-track{height:8px;border-radius:5px;background:#ece8e5;overflow:hidden}
+.ax-entry-root .ax-landing-profit-track span{display:block;height:100%;width:80%;background:linear-gradient(90deg,#bde2d6 60%,#279479 60%)}
+.ax-entry-root .ax-landing-coach-float{width:330px;top:320px;right:90px}
+.ax-entry-root .ax-landing-coach-float>b{display:flex;gap:8px;align-items:center;font-size:13px}
+.ax-entry-root .ax-landing-coach-float>b span{border-radius:8px;background:#a6533b;color:white;padding:4px 5px}
+.ax-entry-root .ax-landing-coach-float p{font-size:14px;line-height:1.6;margin:0}
+.ax-entry-root .ax-landing-coach-float>div{display:flex;gap:6px}
+.ax-entry-root .ax-landing-coach-float>div span{border:1px solid #e8cfc3;color:#a6533b;background:#fbf5f1;border-radius:999px;padding:4px 10px;font-size:12px}
+.ax-entry-root .ax-landing-social{padding:70px 0 74px;background:#fbf7f3;overflow:hidden}
+.ax-entry-root .ax-landing-social>p{text-align:center;font-size:18px;font-weight:750;margin:0 0 32px}
+.ax-entry-root .ax-landing-marquee{overflow:hidden}
+.ax-entry-root .ax-landing-marquee-track{display:flex;gap:18px;width:max-content;animation:ax-landing-slide 38s linear infinite}
+.ax-entry-root .ax-landing-marquee:hover .ax-landing-marquee-track{animation-play-state:paused}
+.ax-entry-root .ax-landing-mini-project{min-width:225px;height:260px;border:1px solid #e9dfd7;border-radius:15px;background:#fff;overflow:hidden;display:flex;flex-direction:column;padding-bottom:13px}
+.ax-entry-root .ax-landing-mini-art{display:grid;place-items:center;height:169px;margin-bottom:12px;background:linear-gradient(135deg,#dcbbaa,#b68672);color:#ffffffb8;font-size:12px}
+.ax-entry-root .ax-landing-mini-art.tone-1{background:linear-gradient(135deg,#e1d2cd,#b77b67)}
+.ax-entry-root .ax-landing-mini-art.tone-2{background:linear-gradient(135deg,#a69a87,#544f47)}
+.ax-entry-root .ax-landing-mini-art.tone-3{background:linear-gradient(135deg,#c9a7a0,#94766d)}
+.ax-entry-root .ax-landing-mini-art.tone-4{background:linear-gradient(135deg,#d5bc93,#9b7749)}
+.ax-entry-root .ax-landing-mini-project strong{font-size:14px;margin:0 17px}
+.ax-entry-root .ax-landing-mini-project small{font-size:12px;color:#967d6f;margin:0 17px}
+@keyframes ax-landing-slide{to{transform:translateX(-50%)}}
+.ax-entry-root .ax-landing-features{padding:110px 120px 100px;background:#fff;scroll-margin-top:25px}
+.ax-entry-root .ax-landing-section-head{text-align:center;margin-bottom:65px}
+.ax-entry-root .ax-landing-section-head>span,.ax-entry-root .ax-landing-coach-copy>span{font-size:13px;letter-spacing:1.8px;color:#a6533b;font-weight:800}
+.ax-entry-root .ax-landing-section-head h2{font-size:40px;font-weight:800;line-height:1.4;letter-spacing:-1.3px;margin:12px 0 0}
+.ax-entry-root .ax-landing-feature-list{display:flex;flex-direction:column;gap:60px}
+.ax-entry-root .ax-landing-feature{display:grid;grid-template-columns:1fr 1fr;gap:52px;min-height:460px;border:1px solid #eee6df;border-radius:26px;background:#fbf9f7;overflow:hidden;padding:40px;align-items:center}
+.ax-entry-root .ax-landing-feature:nth-child(2){background:#faf7f5}
+.ax-entry-root .ax-landing-feature-copy{min-width:0;padding:0 0 0 8px}
+.ax-entry-root .ax-landing-feature-number{display:flex;align-items:center;gap:13px;font-weight:800;color:#a6533b;font-size:18px}
+.ax-entry-root .ax-landing-feature-number b{display:grid;place-items:center;min-width:30px;height:30px;background:#f3e1d8;border-radius:9px;font-size:12px}
+.ax-entry-root .ax-landing-feature h3{font-size:26px;letter-spacing:-.7px;line-height:1.4;margin:22px 0 18px}
+.ax-entry-root .ax-landing-feature-copy p{color:#756e68;line-height:1.85;font-size:15px;max-width:450px}
+.ax-entry-root .ax-landing-feature-copy ul,.ax-entry-root .ax-landing-coach-copy ul{padding:0;margin:25px 0 0;list-style:none;display:flex;flex-direction:column;gap:13px}
+.ax-entry-root .ax-landing-feature-copy li,.ax-entry-root .ax-landing-coach-copy li{font-size:14px;color:#564c43}
+.ax-entry-root .ax-landing-feature-copy li:before,.ax-entry-root .ax-landing-coach-copy li:before{content:'✓';background:#e6f4eb;border-radius:50%;color:#279479;margin-right:12px;padding:2px 6px;font-size:12px}
+.ax-entry-root .ax-landing-feature-demo{min-width:0;min-height:365px;border:1px solid #e8e1da;border-radius:20px;background:#f7f1eb;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:22px;gap:16px}
+.ax-entry-root .ax-landing-demo-profit,.ax-entry-root .ax-landing-demo-shipping{width:100%;background:#fff;border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:8px;box-shadow:0 10px 35px #33251e0e}
+.ax-entry-root .ax-landing-demo-profit small,.ax-entry-root .ax-landing-demo-shipping small{font-size:13px;color:#877d75}
+.ax-entry-root .ax-landing-demo-profit strong{font-size:33px;line-height:1.2;color:#269478}
+.ax-entry-root .ax-landing-bar{height:13px;background:#eee8e2;border-radius:99px;overflow:hidden;margin:8px 0}
+.ax-entry-root .ax-landing-bar i{width:80%;height:100%;display:block;background:linear-gradient(90deg,#bfe3d8 75%,#279479 75%)}
+.ax-entry-root .ax-landing-demo-profit>span{font-size:12px;color:#74685f}
+.ax-entry-root .ax-landing-demo-stats{display:flex;gap:12px;width:100%}
+.ax-entry-root .ax-landing-demo-stats>div{background:#fff;padding:15px 12px;border:1px solid #ede6e0;border-radius:11px;flex:1;display:flex;flex-direction:column}
+.ax-entry-root .ax-landing-demo-stats small{color:#97877d;font-size:12px}
+.ax-entry-root .ax-landing-demo-stats strong{font-size:16px}
+.ax-entry-root .ax-landing-demo-social{flex-direction:row;gap:20px;background:#eee2d9;position:relative}
+.ax-entry-root .ax-landing-social-preview{background:#fff;border-radius:13px;overflow:hidden;width:265px;box-shadow:0 14px 28px #33251e1c}
+.ax-entry-root .ax-landing-social-art{height:275px;background:radial-gradient(ellipse at 60% 35%,#efc4a4,#b88368 45%,#56362d);color:#fff;display:flex;flex-direction:column;justify-content:flex-end;padding:22px}
+.ax-entry-root .ax-landing-social-art span{letter-spacing:2px;font-size:11px}
+.ax-entry-root .ax-landing-social-art strong{font-size:22px;line-height:1.3}
+.ax-entry-root .ax-landing-social-preview-foot{padding:15px}
+.ax-entry-root .ax-landing-social-preview-foot b{font-size:12px}
+.ax-entry-root .ax-landing-social-preview-foot p{font-size:12px;margin:3px 0 0}
+.ax-entry-root .ax-landing-posted{border-radius:12px;padding:16px;background:#fff;color:#269478;font-size:13px;box-shadow:0 14px 26px #33251e21}
+.ax-entry-root .ax-landing-posted small{color:#7c726d}
+.ax-entry-root .ax-landing-demo-shipping{gap:16px;background:transparent;box-shadow:none}
+.ax-entry-root .ax-landing-date-title{display:flex;justify-content:space-between;align-items:end;gap:10px}
+.ax-entry-root .ax-landing-date-title strong{font-size:33px}
+.ax-entry-root .ax-landing-date-title span{font-size:13px;color:#8e6a58}
+.ax-entry-root .ax-landing-timeline{height:45px;border-radius:9px;display:grid;grid-template-columns:3fr 1fr;overflow:hidden;gap:3px}
+.ax-entry-root .ax-landing-timeline span{display:grid;place-items:center;background:#af7257;color:#fff;font-weight:700;font-size:13px}
+.ax-entry-root .ax-landing-timeline span+span{background:#ddab82}
+.ax-entry-root .ax-landing-dates{display:flex;align-items:center;justify-content:space-between;gap:6px;font-weight:750;font-size:12px}
+.ax-entry-root .ax-landing-dates small{font-weight:400;color:#8d7b6f}
+.ax-entry-root .ax-landing-coach-section{display:grid;grid-template-columns:1fr 1fr;gap:55px;align-items:center;padding:120px;background:#f4eee9;scroll-margin-top:20px}
+.ax-entry-root .ax-landing-coach-copy h2{font-size:39px;line-height:1.4;letter-spacing:-1px;margin:16px 0 20px}
+.ax-entry-root .ax-landing-coach-copy>p{font-size:16px;line-height:1.8;color:#756e68}
+.ax-entry-root .ax-landing-chat-mock{display:flex;flex-direction:column;gap:15px;border-radius:21px;background:#fff;padding:26px;box-shadow:0 18px 44px #1f120d12}
+.ax-entry-root .ax-landing-chat-mock>div:first-child{display:flex;flex-direction:column;border-bottom:1px solid #eee6df;padding-bottom:12px}
+.ax-entry-root .ax-landing-chat-mock b{font-size:17px}
+.ax-entry-root .ax-landing-chat-mock small{font-size:12px;color:#8b7a6e}
+.ax-entry-root .ax-landing-chat-mock p{border-radius:14px;padding:15px 17px;line-height:1.65;margin:0;font-size:13px}
+.ax-entry-root .ax-landing-chat-mock .ax-landing-question{align-self:flex-end;background:#a6533b;color:#fff}
+.ax-entry-root .ax-landing-chat-mock .ax-landing-answer{align-self:flex-start;background:#f5f1ed;color:#4e4139}
+.ax-entry-root .ax-landing-chat-mock>div:nth-of-type(2){display:flex;gap:6px}
+.ax-entry-root .ax-landing-chat-mock>div:nth-of-type(2) span{background:#fff7f2;border:1px solid #e9d7cd;border-radius:999px;color:#a6533b;padding:5px 12px;font-size:12px}
+.ax-entry-root .ax-landing-guide{padding:115px 120px;background:#fff;scroll-margin-top:20px}
+.ax-entry-root .ax-landing-guide-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.ax-entry-root .ax-landing-guide-grid article{border:1px solid #e9e2dc;background:#fcfaf8;border-radius:20px;padding:35px 27px 30px;min-height:274px}
+.ax-entry-root .ax-landing-guide-grid b{font-size:58px;line-height:1;color:#b99786;opacity:.7}
+.ax-entry-root .ax-landing-guide-grid h3{font-size:21px;letter-spacing:-.5px;margin:28px 0 10px}
+.ax-entry-root .ax-landing-guide-grid p{font-size:14px;line-height:1.7;color:#786b62}
+.ax-entry-root .ax-landing-bottom-cta{background:#30221c;color:white;text-align:center;padding:97px 20px 104px}
+.ax-entry-root .ax-landing-bottom-cta h2{font-size:42px;letter-spacing:-1.2px;margin:0}
+.ax-entry-root .ax-landing-bottom-cta p{font-size:17px;color:#ffffffac;margin:15px 0 28px}
+.ax-entry-root .ax-landing-footer{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:42px 120px 50px;background:#1f1916;color:#fff}
+.ax-entry-root .ax-landing-footer>div{display:flex;flex-direction:column;gap:5px}
+.ax-entry-root .ax-landing-footer strong{font-size:17px}
+.ax-entry-root .ax-landing-footer strong span{display:inline-grid;place-items:center;background:#a6533b;border-radius:8px;width:27px;height:27px;margin-right:7px;font-size:11px}
+.ax-entry-root .ax-landing-footer small{font-size:12px;color:#ffffff81}
+.ax-entry-root .ax-landing-footer>div:last-child{display:flex;flex-direction:row;gap:25px}
+.ax-entry-root .ax-landing-footer button{border:0;color:#ffffffc5;background:transparent;padding:5px 0;font-size:12px}
+.ax-entry-root .ax-landing-footer button:hover{text-decoration:underline}
+@media(max-width:1100px){
+ .ax-entry-root .ax-landing-nav{padding:0 32px}
+ .ax-entry-root .ax-landing-hero-main{padding:0 32px}
+ .ax-entry-root .ax-landing-hero-mocks{display:none}
+ .ax-entry-root .ax-landing-features,.ax-entry-root .ax-landing-guide{padding-left:40px;padding-right:40px}
+ .ax-entry-root .ax-landing-coach-section{padding-left:40px;padding-right:40px}
+ .ax-entry-root .ax-landing-footer{padding-left:40px;padding-right:40px}
+}
+@media(max-width:720px){
+ .ax-entry-root .ax-landing-nav-links{display:none}
+ .ax-entry-root .ax-landing-nav{height:86px;gap:8px}
+ .ax-entry-root .ax-landing-account{gap:5px}
+ .ax-entry-root .ax-landing-hero{height:770px}
+ .ax-entry-root .ax-landing-hero-copy{padding-top:95px}
+ .ax-entry-root .ax-landing-hero h1{font-size:46px;letter-spacing:-2px}
+ .ax-entry-root .ax-landing-hero-copy>p{font-size:16px}
+ .ax-entry-root .ax-landing-feature,.ax-entry-root .ax-landing-coach-section{grid-template-columns:1fr}
+ .ax-entry-root .ax-landing-feature{gap:22px;padding:22px}
+ .ax-entry-root .ax-landing-guide-grid{grid-template-columns:1fr}
+ .ax-entry-root .ax-landing-features,.ax-entry-root .ax-landing-guide{padding:70px 22px}
+ .ax-entry-root .ax-landing-coach-section{padding:70px 22px}
+ .ax-entry-root .ax-landing-footer{flex-wrap:wrap;padding:35px 22px}
+ .ax-entry-root .ax-landing-section-head h2{font-size:29px}
+}
+@media(prefers-reduced-motion:reduce){.ax-entry-root .ax-landing-marquee-track{animation:none}.ax-entry-root .ax-landing-scroll{scroll-behavior:auto}}

@@ -5,6 +5,7 @@ import { AuthIntroduction } from '../components/AuthIntroduction';
 import { AuthHeader } from '../components/AuthHeader';
 import { FormField } from '../components/FormField';
 import asset0 from '../assets/37a3a2c7-465d-40a0-a1aa-e2414a4e0fb8.svg';
+import '../auth-session.css';
 
 interface ViewProps {
   name: string;
@@ -62,6 +63,11 @@ export default function LoginPage({ variant = 'login' }: { variant?: string }) {
             <DesignText className="ax-5a5b9fed38">{'로그인'}</DesignText>
             <DesignText className="ax-48f7793f79">{'AX Studio에 로그인하세요.'}</DesignText>
           </DesignNode>
+          {new URLSearchParams(window.location.search).get('session') === 'expired' && (
+            <div role="alert" className="ax-session-expired-notice">
+              로그인 세션이 만료되었습니다. 다시 로그인해주세요.
+            </div>
+          )}
           <DesignNode className="ax-950c95ba2c" data-name="B / 입력 항목">
             <FormField field="이메일" value="example@email.com" />
             <FormField appearance={props.appearance} field="비밀번호" value={props.value} />
@@ -110,6 +116,7 @@ export default function LoginPage({ variant = 'login' }: { variant?: string }) {
                 data-name="B / ●  카카오로 로그인"
                 labelClassName="ax-c827e2c56b"
                 label="카카오로 로그인"
+                interaction={{ type: 'action', name: 'kakao' }}
               />
               <DesignLink className="ax-4874cb9241" data-name="Frame">
                 <img alt="" className="ax-511e8f31d4" src={asset0} />
@@ -121,6 +128,7 @@ export default function LoginPage({ variant = 'login' }: { variant?: string }) {
               data-name="B / N  네이버 로그인"
               labelClassName="ax-68a443288f"
               label="N  네이버 로그인"
+              interaction={{ type: 'action', name: 'naver' }}
             />
           </DesignNode>
           <DesignNode

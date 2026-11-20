@@ -68,6 +68,8 @@ public class SecurityConfig {
                 // YouTube Google OAuth 콜백은 일회용 state로 인증하므로 JWT 없이 접근 허용
                 .requestMatchers(HttpMethod.GET, "/api/ax/youtube/callback").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/instagram/oauth/callback").permitAll()
+                // AI Gateway가 HTTPS로 사진을 읽을 수 있도록 일회성 랜덤 URL만 공개
+                .requestMatchers(HttpMethod.GET, "/api/ax/ai-video/reference/**").permitAll()
 
                 // 카카오 및 네이버 OAuth 로그인 (기존 설정 유지)
                 .requestMatchers("/api/auth/kakao", "/api/auth/kakao/**").permitAll()

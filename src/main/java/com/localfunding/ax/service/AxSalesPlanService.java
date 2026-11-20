@@ -153,7 +153,9 @@ public class AxSalesPlanService {
     @Transactional(readOnly = true)
     public AxSalesPlanResponse get(long projectId, long userId) {
         checkOwner(projectId, userId, false);
-        return findSaved(projectId);
+        Integer rows = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM ax_sales_plans WHERE ax_project_id = ?", Integer.class, projectId);
+        return rows == null || rows == 0 ? null : findSaved(projectId);
     }
 
     @Transactional

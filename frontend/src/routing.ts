@@ -5,6 +5,7 @@ export interface PageProps {
 }
 
 export const pageComponents = {
+  LandingPage: lazy(() => import('./pages/LandingPage')),
   LoginPage: lazy(() => import('./pages/LoginPage')),
   HomePage: lazy(() => import('./pages/HomePage')),
   SignupPage: lazy(() => import('./pages/SignupPage')),
@@ -44,6 +45,7 @@ export const pageComponents = {
 export type StudioPage = keyof typeof pageComponents;
 
 export const screenRoutes = {
+  landing: { page: 'LandingPage', variant: 'landing' },
   home: { page: 'HomePage', variant: 'home' },
   login: {
     page: 'LoginPage',

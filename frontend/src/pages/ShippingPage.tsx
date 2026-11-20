@@ -43,7 +43,7 @@ export default function ShippingPage() {
   const studio = useContext(StudioContext);
   const projectId = activeProjectId();
   const values = studio?.values || {};
-  const [phase, setPhase] = useState<Phase>(values.p5 === '완료' ? 'done' : 'edit');
+  const [phase, setPhase] = useState<Phase>('edit');
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [working, setWorking] = useState(false);
   const [sales, setSales] = useState<SalesPlanInputs | null>(null);
@@ -60,23 +60,26 @@ export default function ShippingPage() {
     void Promise.allSettled([loadSalesPlan(), loadShippingPlan()]).then(([salesResult, planResult]) => {
       if (!active) return;
       if (salesResult.status === 'fulfilled') {
-        setSales(salesResult.value.inputs);
-        setSalesConfirmed(salesResult.value.status === 'CONFIRMED');
+        // 204 is a valid response for a new project with no sales plan yet.
+        const record = salesResult.value;
+        setSales(record?.inputs ?? null);
+        setSalesConfirmed(record?.status === 'CONFIRMED');
       } else {
         setSalesError(salesResult.reason instanceof Error ? salesResult.reason.message : '판매 계획 조회 실패');
       }
       if (planResult.status === 'fulfilled') {
         const saved = planResult.value;
         const restored = shippingPlanToStudioValues(saved.inputs);
-        for (const [key, value] of Object.entries(restored)) studio?.setValue(key, value);
+        // Restore only missing values; DB hydration must never look like a fresh user edit.
+        studio?.hydratePageValues(restored);
         setServerCalc(saved.calculation);
         if (saved.salesPlanChanged || !saved.salesPlanConfirmed) {
           setPhase('edit');
           studio?.setValue('p5', '');
           setSavedNotice('판매 계획이 변경됐거나 확정되지 않았어요. 제작·배송 일정을 다시 확인해주세요.');
         } else if (saved.status === 'CONFIRMED') {
-          setPhase('done');
-          studio?.setValue('p5', '완료');
+          setPhase('edit'); // editable revisit, even when this row is confirmed
+          // Respect the snapshot's invalidation state; don't revive an old completion.
         } else {
           setPhase('edit');
         }

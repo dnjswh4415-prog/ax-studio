@@ -1,4 +1,5 @@
 import { activeProjectId } from './workspaceApi';
+import { handleProtectedUnauthorized } from './sessionGuard';
 
 export interface YouTubeChannelStatus {
   connected: boolean;
@@ -12,6 +13,7 @@ export interface YouTubeUploaded {
   videoUrl: string;
   privacy: string;
   warning: string;
+  publishAt?: string;
 }
 
 const apiRoot = () => {
@@ -39,6 +41,25 @@ async function call<T>(method: string, resource: string): Promise<T> {
   return response.json() as Promise<T>;
 }
 
+export interface YouTubeMetadataSuggestion {
+  title: string;
+  description: string;
+  tags: string[];
+}
+
+/** Actual AI rewrite: never claim to analyze the MP4; it uses owned project DB data and storyboard. */
+export async function suggestYouTubeMetadata(topic: string, scenes: string): Promise<YouTubeMetadataSuggestion> {
+  const { path, token } = apiRoot();
+  const response = await fetch(path + '/metadata/suggest', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ topic, scenes }),
+  });
+  handleProtectedUnauthorized(response.status, token);
+  if (!response.ok) throw new Error(await errorText(response, 'AI 제목·설명 추천 실패'));
+  return response.json() as Promise<YouTubeMetadataSuggestion>;
+}
+
 export const getYouTubeStatus = () => call<YouTubeChannelStatus>('GET', '/status');
 export const startYouTubeOAuth = () => call<{authorizationUrl: string}>('POST', '/authorize');
 export const disconnectYouTube = () => call<{disconnected: boolean}>('DELETE', '/connection');
@@ -51,6 +72,7 @@ export interface YouTubeUploadOptions {
   tags: string[];
   privacy: 'private' | 'unlisted' | 'public';
   madeForKids: boolean;
+  publishAt?: string;
 }
 export interface ActiveYouTubeUpload {
   promise: Promise<YouTubeUploaded>;
@@ -71,6 +93,7 @@ export function uploadYouTubeVideo(
   form.set('tags', data.tags.join(','));
   form.set('privacy', data.privacy);
   form.set('madeForKids', String(data.madeForKids));
+  if (data.publishAt) form.set('publishAt', data.publishAt);
 
   const promise = new Promise<YouTubeUploaded>((resolve, reject) => {
     xhr.open('POST', path + '/upload');
@@ -82,6 +105,8 @@ export function uploadYouTubeVideo(
     xhr.onerror = () => reject(new Error('영상 전송 중 네트워크 오류가 발생했습니다.'));
     xhr.onabort = () => reject(new Error('업로드가 중단되었습니다. 서버에서 처리 중인 업로드는 완료될 수 있어요.'));
     xhr.onload = () => {
+      // Upload uses XMLHttpRequest for progress; fetch's shared 401 guard cannot see it.
+      handleProtectedUnauthorized(xhr.status, token);
       if (xhr.status < 200 || xhr.status >= 300) {
         let message = 'YouTube 업로드에 실패했어요. (HTTP ' + xhr.status + ')';
         try {

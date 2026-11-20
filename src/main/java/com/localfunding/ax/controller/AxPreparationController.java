@@ -6,6 +6,7 @@ import com.localfunding.ax.service.AxPreparationService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -24,9 +25,10 @@ public class AxPreparationController {
     }
 
     @GetMapping
-    public AxPreparationResponse get(@PathVariable Long projectId,
-                                     Authentication authentication) {
-        return service.get(userId(authentication), projectId);
+    public ResponseEntity<AxPreparationResponse> get(@PathVariable Long projectId,
+                                                     Authentication authentication) {
+        AxPreparationResponse saved = service.get(userId(authentication), projectId);
+        return saved == null ? ResponseEntity.noContent().build() : ResponseEntity.ok(saved);
     }
 
     private Long userId(Authentication authentication) {

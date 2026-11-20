@@ -454,6 +454,31 @@ export interface ProjectHeaderProps {
   variant?: string;
 }
 
+/**
+ * Render the save button as a normal React child of the header.
+ * A portal into a React-owned text node causes react-dom's createPortal warning.
+ */
+function HeaderSaveButton({ className }: { className: string }) {
+  const ctx = useContext(StudioContext);
+  const state = ctx?.draftStatus ?? 'idle';
+  const label = state === 'saving' ? '저장 중...' :
+    state === 'saved' ? '✓ 변경 사항 저장됨' :
+    state === 'error' ? '저장 실패 · 재시도' : '저장';
+  return (
+    <div className={className} data-ax-draft-slot="true">
+      <button
+        className="ax-draft-save-button"
+        type="button"
+        title="현재 단계의 내용을 저장합니다"
+        disabled={!ctx || state === 'saving'}
+        onClick={event => { event.stopPropagation(); ctx?.save(); }}
+      >
+        {label}
+      </button>
+    </div>
+  );
+}
+
 export function ProjectHeader({ variant = 'default' }: ProjectHeaderProps) {
   const props = appearances[variant] || appearances.default;
   const ctx = useContext(StudioContext);
@@ -466,7 +491,7 @@ export function ProjectHeader({ variant = 'default' }: ProjectHeaderProps) {
             <DesignNode className={props.className3} data-name="Text">
               <DesignNode className={props.className4} data-name="Italic Text" />
               <DesignNode className={props.className5} data-name="Text">
-                <DesignText className={props.className6}>{'변경 사항 저장됨'}</DesignText>
+                <HeaderSaveButton className={props.className6} />
               </DesignNode>
             </DesignNode>
           ) : null}
@@ -584,7 +609,7 @@ export function ProjectHeader({ variant = 'default' }: ProjectHeaderProps) {
           <DesignNode className="ax-75bc883452" data-name="Text">
             <DesignNode className="ax-28dffb1866" data-name="Italic Text" />
             <DesignNode className="ax-1368e6d0cf" data-name="Text">
-              <DesignText className="ax-3e0ade3066">{'변경 사항 저장됨'}</DesignText>
+              <HeaderSaveButton className="ax-3e0ade3066" />
             </DesignNode>
           </DesignNode>
         ) : null}

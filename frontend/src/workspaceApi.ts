@@ -7,6 +7,10 @@ export interface AxProjectSummary {
   status: string;
   goalType: string | null;
   lastScreen: string | null;
+  /** Number of explicitly confirmed workflow stages, not last screen visited. */
+  completedSteps?: number;
+  /** True only when all five stages have been explicitly confirmed. */
+  fullyCompleted?: boolean;
   updatedAt: string | null;
 }
 
@@ -41,19 +45,36 @@ async function get<T>(path: string): Promise<T> {
 export function listAxProjects(): Promise<AxProjectSummary[]> {
   return get<AxProjectSummary[]>('/api/ax/projects');
 }
+
+/** Delete only the signed-in user's AX project. The backend verifies ownership. */
+export async function deleteAxProject(id: number): Promise<void> {
+  if (!Number.isSafeInteger(id) || id <= 0) throw new Error('프로젝트 ID가 잘못되었습니다.');
+  const { token, key } = credentials();
+  const response = await fetch(`/api/ax/projects/${id}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!response.ok) {
+    const error = (await response.json().catch(() => null)) as { message?: string; detail?: string } | null;
+    throw new Error(error?.message || error?.detail || `프로젝트 삭제 실패 (HTTP ${response.status})`);
+  }
+  if (sessionStorage.getItem(key) === String(id)) sessionStorage.removeItem(key);
+}
 export async function loadSavedWorkspace(id: number): Promise<StudioValues> {
   const result = await get<{ projectId: number; values: StudioValues }>(`/api/ax/projects/${id}/workspace`);
   const values = { ...result.values };
   // DB에 정식 저장된 준비 상태도 복원한다 (아직 작성 안 된 프로젝트는 404 무시).
   try {
     const p = await loadPreparation(id);
-    values.projectName = p.projectName;
-    values.projectDescription = p.projectDescription;
-    values.salesExperience = p.salesExperience;
-    values.preparedMaterials = p.preparedMaterials.join('|');
-    values.otherMaterial = p.otherMaterials || '';
-    values.startMonth = p.desiredStartMonth || '';
-    values.setupConstraints = p.constraints || '';
+    if (p) {
+      values.projectName = p.projectName;
+      values.projectDescription = p.projectDescription;
+      values.salesExperience = p.salesExperience;
+      values.preparedMaterials = p.preparedMaterials.join('|');
+      values.otherMaterial = p.otherMaterials || '';
+      values.startMonth = p.desiredStartMonth || '';
+      values.setupConstraints = p.constraints || '';
+    }
   } catch { /* 작성 전 단계이거나 저장한 준비 상태가 없음 */ }
   return values;
 }
