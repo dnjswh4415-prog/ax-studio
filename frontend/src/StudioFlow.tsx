@@ -14,6 +14,8 @@ import { useCoachChat } from './useCoachChat';
 import { currentCoachWriting } from './coachWriting';
 import { GlobalStageBar } from './components/StageProgress';
 import { AXCoachPanel } from './components/AXCoachPanel';
+import { WorkflowFooterNav } from './components/WorkflowFooterNav';
+import './ax-workspace-fixes.css';
 import './ax-unified-coach-ui.css';
 import { workflowSteps, workflowStepForScreen, workflowOrder, type WorkflowStep } from './workflow';
 import { workflowStatus, firstIncompletePrerequisite } from './workflowStatus';
@@ -293,7 +295,7 @@ export default function StudioFlow({
       return;
     }
     // 타깃 확정: 저장 성공 후에만 브랜딩 단계로 이동한다.
-    const finishingTarget = ['target_edit', 'target_revised', 'target_applied', 'target_proposal'].includes(screen)
+    const finishingTarget = ['target', 'target_edit', 'target_revised', 'target_applied', 'target_proposal'].includes(screen)
       && ['target_revised', 'brand', 'brand_a', 'brand_b'].includes(target);
     if (finishingTarget) {
       if (targetSavePending.current) return;
@@ -705,6 +707,7 @@ export default function StudioFlow({
             <Screen key={`${route.page}:${projectId ?? ''}`} variant={route.variant} />
           </Suspense>
           {screen !== 'home' && <GlobalStageBar />}
+          <WorkflowFooterNav />
         </main>
       </div>
       {chat.open && (
