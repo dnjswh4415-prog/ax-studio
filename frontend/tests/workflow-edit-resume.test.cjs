@@ -73,6 +73,54 @@ test('empty and returned draft storage does not leak into another project',async
   assert.match(contents,/pendingByProject\.set\(projectId, current\)/);
   assert.match(contents,/const payload = JSON\.stringify\(\{ screen, values \}\)/);
 });
+test('async saves for one project arrive in order, even if the first request is slow',async()=>{
+  const raw=fs.readFileSync(path.join(src,'draftApi.ts'),'utf8');
+  const js=ts.transpileModule(raw,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+  const m={exports:{}};
+  let releaseFirst;
+  const calls=[];
+  const store={getItem(key){
+    return key==='ax_access_token'?'demo-token':key==='ax_user'?JSON.stringify({id:1}):
+      key==='ax_active_project_1'?'20':null;
+  }};
+  vm.runInNewContext(js,{module:m,exports:m.exports,sessionStorage:store,
+    fetch:async(_url,request)=>{
+      calls.push(JSON.parse(request.body));
+      if(calls.length===1)await new Promise(resolve=>{releaseFirst=resolve;});
+      return {ok:true,status:204};
+    },
+  });
+  const draft=m.exports.saveAxDraft;
+  const first=draft('product',{productName:'이전 입력'});
+  const second=draft('pricing',{productName:'최신 입력'});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(calls.length,1,'second write cannot overtake the first');
+  releaseFirst();
+  await Promise.all([first,second]);
+  assert.equal(calls.length,2);
+  assert.equal(calls[0].values.productName,'이전 입력');
+  assert.equal(calls[1].values.productName,'최신 입력');
+  assert.equal(calls[1].screen,'pricing');
+});
+test('a failed draft write must not block a later retry',async()=>{
+  const raw=fs.readFileSync(path.join(src,'draftApi.ts'),'utf8');
+  const js=ts.transpileModule(raw,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+  const m={exports:{}};
+  let count=0;
+  const store={getItem(key){
+    return key==='ax_access_token'?'demo-token':key==='ax_user'?JSON.stringify({id:1}):
+      key==='ax_active_project_1'?'20':null;
+  }};
+  vm.runInNewContext(js,{module:m,exports:m.exports,sessionStorage:store,
+    fetch:async()=>{
+      count++;
+      return count===1?{ok:false,status:500,text:async()=> 'failed'}:{ok:true,status:204};
+    },
+  });
+  await assert.rejects(m.exports.saveAxDraft('product',{productName:'old'}),/HTTP 500/);
+  await m.exports.saveAxDraft('product',{productName:'new'});
+  assert.equal(count,2);
+});
 test('flow preserves draft before route switch, and return navigation checks prerequisites',()=>{
   const flow=fs.readFileSync(path.join(src,'StudioFlow.tsx'),'utf8');
   const header=fs.readFileSync(path.join(src,'components/ProjectHeader.tsx'),'utf8');
