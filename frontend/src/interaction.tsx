@@ -43,6 +43,8 @@ export interface StudioContextValue {
   action: (name: StudioAction, payload?: StudioValues) => void;
   notice: (text: string) => void;
   save: () => void;
+  /** Live edit of visible form + durable draft save; stage re-confirmation remains explicit. */
+  applyCoachChanges?: (changes: Record<string, string>) => Promise<boolean>;
   closeOverlay: () => void;
 }
 export const StudioContext = createContext<StudioContextValue | null>(null);

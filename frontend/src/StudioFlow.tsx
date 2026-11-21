@@ -13,9 +13,14 @@ import { handleAXPageClick, type DraftStatus } from './components/AXPageFixes';
 import { useCoachChat } from './useCoachChat';
 import { currentCoachWriting } from './coachWriting';
 import { GlobalStageBar } from './components/StageProgress';
+import { AXCoachPanel } from './components/AXCoachPanel';
+import { WorkflowFooterNav } from './components/WorkflowFooterNav';
+import './ax-workspace-fixes.css';
+import './ax-unified-coach-ui.css';
 import { workflowSteps, workflowStepForScreen, workflowOrder, type WorkflowStep } from './workflow';
 import { workflowStatus, firstIncompletePrerequisite } from './workflowStatus';
 import { applyWorkflowEdit } from './workflowEdits';
+import { applyCoachPatch } from './coachApply';
 import { useState, useRef, useLayoutEffect, useEffect, Suspense } from 'react';
 import { screenRoutes, pageComponents, type StudioScreen } from './routing';
 import './ax-layout-fixes.css';
@@ -88,6 +93,8 @@ export default function StudioFlow({
       initialValues.projectName !== undefined ||
       initialValues['프로젝트 이름 · 필수'] !== undefined,
   });
+  const latestValuesRef = useRef<StudioValues>(values);
+  latestValuesRef.current = values;
   const [overlay, setOverlay] = useState<StudioScreen | null>(null);
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
@@ -116,15 +123,9 @@ export default function StudioFlow({
   const meta = screenMeta[screen];
   const zoomRatio = viewport.dpr / initialDpr.current;
   const usableWidth = Math.min(width, viewport.width);
-  const scale = fit
-    ? Math.max(0.1, Math.min(
-        usableWidth * zoomRatio / meta.width,
-        Math.max(120, viewport.height - 8) * zoomRatio / meta.height,
-      ))
-    : 1;
-  // 기본 확대는 화면 높이 안에서 제한하고, 빈 가로 공간은 작업 영역으로 분배합니다.
-  // 사이드바 폭(200px)은 그대로 두고 AX 코치가 오른쪽 끝에 붙도록 합니다.
-  const extraDesignWidth = fit ? Math.max(0, usableWidth / scale - meta.width) : 0;
+  // Fit the actual canvas width instead of producing a large right-side gutter.
+  // A shorter viewport scrolls vertically without shrinking the form into unreadable text.
+  const scale = fit ? Math.max(0.1, Math.min(1.2, usableWidth * zoomRatio / meta.width)) : 1;
   useLayoutEffect(() => {
     if (!host.current) return;
     const el = host.current;
@@ -294,7 +295,7 @@ export default function StudioFlow({
       return;
     }
     // 타깃 확정: 저장 성공 후에만 브랜딩 단계로 이동한다.
-    const finishingTarget = ['target_edit', 'target_revised', 'target_applied', 'target_proposal'].includes(screen)
+    const finishingTarget = ['target', 'target_edit', 'target_revised', 'target_applied', 'target_proposal'].includes(screen)
       && ['target_revised', 'brand', 'brand_a', 'brand_b'].includes(target);
     if (finishingTarget) {
       if (targetSavePending.current) return;
@@ -511,6 +512,33 @@ export default function StudioFlow({
       setNotice(error instanceof Error ? error.message : '저장에 실패했습니다.');
     });
   };
+  const applyCoachChanges = async (changes: Record<string, string>): Promise<boolean> => {
+    if (!projectId || !chat.ready) {
+      setNotice('작업 중인 프로젝트와 AX 코치 연결을 확인해주세요.');
+      return false;
+    }
+    const { next, applied } = applyCoachPatch(screen, latestValuesRef.current, changes);
+    if (!applied.length) {
+      setNotice('현재 화면에서 적용 가능한 수정 항목이 없어요.');
+      return false;
+    }
+    // Immediately update the visible form before the server request.
+    latestValuesRef.current = next;
+    setValues(next);
+    const revision = ++draftRevision.current;
+    setDraftStatus('saving');
+    try {
+      await saveAxDraft(screen, projectValues(next));
+      if (activeProjectId() !== projectId) return false;
+      setDraftStatus(draftRevision.current === revision ? 'saved' : 'idle');
+      setNotice(`AX 코치의 제안 ${applied.length}개를 화면에 반영하고 임시저장했어요. 내용을 확인한 뒤 단계를 다시 확정해주세요.`);
+      return true;
+    } catch (error) {
+      setDraftStatus('error');
+      setNotice(error instanceof Error ? error.message : '추천 항목은 화면에 반영됐지만 임시저장에 실패했어요. 저장을 다시 시도해주세요.');
+      return false;
+    }
+  };
   const execute = async (
     action: StudioAction,
     payload?: StudioValues,
@@ -611,6 +639,7 @@ export default function StudioFlow({
     action: (name: StudioAction, payload?: StudioValues) => void execute(name, payload),
     notice: setNotice,
     save,
+    applyCoachChanges,
     closeOverlay: () => setOverlay(null),
   };
   return (
@@ -626,18 +655,21 @@ export default function StudioFlow({
 
       <div
         ref={host}
-        style={{ width: '100%', overflow: fit ? 'hidden' : 'auto', height: meta.height * scale }}
+        style={{
+          width: chat.open && viewport.width >= 1100 ? 'calc(100% - 382px)' : '100%',
+          overflow: fit ? 'hidden' : 'auto', height: meta.height * scale,
+          transition: 'width 180ms ease',
+        }}
       >
         <main
           className={`ax-entry-root ${screen.startsWith('sns_') ? 'ax-screen-sns' : ''}`}
           data-ax-sns-channel={String(values.snsChannel ?? '')}
           aria-busy={busy}
           style={{
-            width: meta.width + extraDesignWidth,
+            width: meta.width,
             height: meta.height,
             overflow: 'hidden',
-            // Workspace 폭은 자동 확장하지만 AX 코치 자체 크기와 기존 색상은 보존합니다.
-            ['--ax-extra-design-width' as string]: `${extraDesignWidth}px`,
+            // The actual coach floats independently of the scaled Figma workspace.
             transform: `scale(${scale})`,
             transformOrigin: 'top left',
           }}
@@ -675,8 +707,14 @@ export default function StudioFlow({
             <Screen key={`${route.page}:${projectId ?? ''}`} variant={route.variant} />
           </Suspense>
           {screen !== 'home' && <GlobalStageBar />}
+          <WorkflowFooterNav />
         </main>
       </div>
+      {chat.open && (
+        <aside className="ax-coach-drawer" role="complementary" aria-label="AX 코치 채팅">
+          <AXCoachPanel />
+        </aside>
+      )}
       {Overlay && popup && (
         <div
           className="ax-overlay-backdrop"

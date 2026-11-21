@@ -1,0 +1,159 @@
+/* Stable Figma workspace layout: the global stage rails reserve their own band.
+   The right-hand Figma coach column is removed; only the real drawer is used.
+   Keep the rails outside the independently scrollable Task content surface. */
+.ax-entry-root:has(> .ax-global-stage-bar) .ax-global-stage-bar{
+  top: 102px !important;
+  left: 222px !important;
+  width: calc(100% - 242px) !important;
+  max-width:none!important;
+  height:35px!important;
+  z-index:25!important;
+  background:#fdfcfb!important;
+}
+.ax-entry-root:has(> .ax-global-stage-bar) > .ax-global-substep{
+  top:145px!important;
+  left:222px!important;
+  width:calc(100% - 242px)!important;
+  height:38px!important;
+  max-width:none!important;
+  z-index:24!important;
+  position:absolute!important;
+  margin:0!important;
+  padding:5px 12px!important;
+  background:#fff!important;
+  box-shadow:0 1px 2px #302d2a08;
+}
+/* The canvas root never scrolls. The workspace starts below BOTH rails; the
+   task's contents are clipped by their own scrollport, so headings cannot pass
+   behind the fixed rails even when scrolling to the bottom. */
+.ax-entry-root:has(> .ax-global-stage-bar) [data-name="Workspace"]{
+  top:194px!important;
+  height:calc(100% - 194px)!important;
+  min-height:0!important;
+  overflow:hidden!important;
+}
+.ax-entry-root:has(> .ax-global-stage-bar) [data-name="Main workspace"]{
+  flex:1 1 auto!important;
+  width:100%!important;
+  max-width:none!important;
+  min-width:0!important;
+  height:100%!important;
+  overflow:hidden!important;
+}
+.ax-entry-root:has(> .ax-global-stage-bar) [data-name="Task content"]{
+  margin:0!important;
+  width:100%!important;
+  height:100%!important;
+  max-width:none!important;
+  padding:12px 20px 90px 22px!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain;
+  scrollbar-gutter:stable;
+  box-sizing:border-box!important;
+}
+.ax-entry-root:has(> .ax-global-stage-bar) [data-name="Task content"] .ax-p4-page{
+  width:100%!important;
+  max-width:none!important;
+}
+.ax-entry-root:has(> .ax-global-stage-bar) [data-name="AI panel outer spacing"],
+.ax-entry-root:has(> .ax-global-stage-bar) [data-name="Page 3 / Coach area"]{
+  display:none!important;
+  width:0!important;
+  min-width:0!important;
+  flex:0 0 0!important;
+}
+.ax-entry-root.ax-screen-sns:has(> .ax-global-stage-bar) .ax-yt-screen{
+  height:100%!important;
+  max-height:100%!important;
+  min-height:0!important;
+  overflow-y:auto!important;
+  padding:10px 12px 90px!important;
+}
+.ax-entry-root:has(> .ax-global-stage-bar) .ax-p4-footer,
+.ax-entry-root:has(> .ax-global-stage-bar) .ax-ship-actions{
+  position:sticky;
+  bottom:0;
+  z-index:8;
+  background:#fdfcfb;
+  box-shadow:0 -6px 12px #fdfcfbee;
+  padding:12px 0;
+}
+.ax-entry-root .ax-workflow-bottom-nav{
+  position:absolute!important;
+  z-index:20;
+  bottom:14px;
+  left:222px;
+  width:calc(100% - 242px);
+  min-height:50px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:9px 12px;
+  border-top:1px solid #e8e1db;
+  border-radius:10px;
+  background:#fdfcfbf5;
+  box-sizing:border-box;
+}
+.ax-entry-root .ax-workflow-bottom-nav button{
+  min-width:110px;padding:11px 15px;border-radius:9px;
+  border:1px solid #e5dcd6;background:#fff;color:#66554a;
+  font-size:13px;cursor:pointer;font-weight:650;
+}
+.ax-entry-root .ax-workflow-bottom-nav .ax-workflow-next{
+  border-color:#a6533b;color:#fff;background:#a6533b;
+}
+.ax-entry-root .ax-workflow-bottom-nav button:disabled{opacity:.52;cursor:not-allowed}
+.ax-entry-root .ax-workflow-bottom-nav button:focus-visible{outline:2px solid #a6533b;outline-offset:2px}
+
+/* Non-modal coach: no backdrop, both the form and the chat remain clickable. */
+.ax-coach-drawer-overlay{display:none!important}
+.ax-coach-drawer{width:min(360px,calc(100vw - 20px))!important;z-index:1450!important;}
+.ax-coach-drawer .ax-coach-chat{pointer-events:auto}
+
+/* Real accessible signup checkbox; the full agreement label is one click target. */
+.ax-entry-root .ax-signup-agreement{
+  display:flex!important;align-items:flex-start!important;gap:11px!important;
+  cursor:pointer!important;text-decoration:none!important;
+}
+.ax-entry-root .ax-signup-agreement-input{
+  position:absolute;width:1px;height:1px;opacity:0;
+}
+.ax-entry-root .ax-signup-agreement-check{
+  width:21px;height:21px;flex:none;display:grid;place-items:center;
+  background:#fff;border:1.5px solid #cdb8aa;border-radius:6px;
+  color:#fff;font-size:14px;font-weight:800;
+}
+.ax-entry-root .ax-signup-agreement-input:checked + .ax-signup-agreement-check{
+  background:#a6533b;border-color:#a6533b;
+}
+.ax-entry-root .ax-signup-agreement-input:focus-visible + .ax-signup-agreement-check{
+  outline:2px solid #a6533b;outline-offset:2px;
+}
+.ax-entry-root .ax-signup-agreement>span:last-child{
+  white-space:normal!important;line-height:1.65!important;min-width:0;
+}
+
+/* Consistent real icons, not placeholder unicode glyphs affected by fonts. */
+.ax-entry-root .ax-p4-card-heading{display:inline-flex;align-items:center;gap:8px}
+.ax-entry-root .ax-p4-card-icon{
+  width:25px;height:25px;flex:none;display:inline-grid;place-items:center;
+  border-radius:7px;background:#f6f5f3;color:#6f625c;
+}
+.ax-entry-root .ax-p4-card-icon svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:950px){
+  .ax-coach-drawer{width:min(360px,calc(100vw - 12px))!important;right:6px!important;}
+}
+
+/* Pricing already exported its own decorative 3-dash row; the new shared fixed
+   progress rail replaces that duplicate while keeping headings readable. */
+.ax-entry-root:has(> .ax-global-substep) .ax-p4-substep{
+  display:none!important;
+}
+/* Prevent sticky native footers from obscuring the last editable field. */
+.ax-entry-root:has(> .ax-global-substep) [data-name="Task content"]::after{
+  content:'';
+  display:block;
+  flex:0 0 36px;
+}

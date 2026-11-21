@@ -1,0 +1,128 @@
+@import url('https://fonts.googleapis.com/css2?family=Asta+Sans:wght@300;400;500;600;700;800&display=swap');
+
+/* AX Studio design typography, including the Figma export's own inline fonts. */
+html, body, #root, .ax-entry-root, .ax-entry-root *,
+.ax-coach-drawer, .ax-coach-drawer *, .ax-overlay-dialog,
+.ax-entry-notice, input, textarea, select, button {
+  font-family: 'Asta Sans', 'Noto Sans KR', system-ui, sans-serif !important;
+}
+
+/* Hide the old Figma-embedded coach, even if its parent keeps a design slot.
+   A single real drawer now mounts outside the scaled canvas. */
+.ax-entry-root .ax-coach-chat { display: none !important; }
+.ax-entry-root [data-name="Sidebar - AX 코치 대화창"] { display: none !important; }
+
+.ax-entry-root .ax-header-coach-toggle {
+  position: absolute !important;
+  right: calc(100% + 13px);
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 105px;
+  height: 34px;
+  white-space: nowrap;
+  border: 1px solid #d6b4a4 !important;
+  border-radius: 10px;
+  background: #fff6f1 !important;
+  color: #9a4b35 !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  cursor: pointer;
+}
+.ax-entry-root .ax-header-coach-toggle:hover, .ax-entry-root .ax-header-coach-toggle[aria-expanded="true"] {
+  background: #a6533b !important;
+  border-color: #a6533b !important;
+  color: white !important;
+}
+.ax-entry-root .ax-header-coach-toggle svg { width: 17px; height: 17px; flex: none; }
+.ax-entry-root [data-ax-draft-slot="true"] { position: relative !important; overflow: visible !important; }
+
+/* The drawer is outside the scaled Figma page so it always fills the actual viewport
+   and remains visible when the workspace content scrolls. */
+.ax-coach-drawer-overlay { position: fixed; inset: 0; z-index: 1500; background: rgba(31,25,20,.13); }
+.ax-coach-drawer { position: fixed; inset-block: 10px; right: 10px; z-index: 1501;
+  width: min(390px, calc(100vw - 20px)); display:flex; flex-direction:column;
+  background:white; border: 1px solid #eadfd8; border-radius: 17px;
+  box-shadow: 0 18px 70px rgba(45,32,25,.19); overflow: hidden; }
+.ax-coach-drawer .ax-coach-chat { display:flex; flex-direction:column; flex:1 1 auto; min-height:0;
+  font-size:13px; line-height:1.55; color:#2d2926; }
+.ax-coach-drawer .ax-coach-header { min-height:70px; padding:13px 16px; gap:10px; }
+.ax-coach-drawer .ax-coach-header h2 { font-size:16px; margin-right:auto; font-weight:800; }
+.ax-coach-drawer .ax-coach-header .ax-coach-header-info { display:flex; flex-direction:column; }
+.ax-coach-drawer .ax-coach-header .ax-coach-header-info small{font-size:10px;color:#65a086;}
+.ax-coach-drawer .ax-coach-header img { width:38px; height:38px; }
+.ax-coach-drawer .ax-coach-header>button { padding:6px 10px; font-size:12px; }
+.ax-coach-drawer .ax-coach-project { margin:0 14px 9px; padding:12px; border-radius:11px; gap:4px 10px;
+  background:#f8f5f2; }
+.ax-coach-drawer .ax-coach-project span { font-size:10px; }
+.ax-coach-drawer .ax-coach-project-name {font-size:12px;}
+.ax-coach-drawer .ax-coach-stage { font-size:11px; }
+.ax-coach-drawer .ax-coach-history { padding:12px 14px; gap:11px; background:#fff; }
+.ax-coach-drawer .ax-coach-message { background:transparent; padding:2px 1px; border-radius:0; font-size:12px; }
+.ax-coach-drawer .ax-coach-user { background:#f5ebe5; border-radius:13px; padding:10px 12px; max-width:83%; }
+.ax-coach-drawer .ax-coach-assistant { max-width:100%; }
+.ax-coach-drawer .ax-coach-message strong { font-weight:800; }
+.ax-coach-drawer .ax-coach-message p { margin:6px 0 0; line-height:1.7; }
+.ax-coach-drawer .ax-coach-recommendation { display:flex; flex-direction:column; align-items:stretch;
+  margin:0 14px 10px; border:1px solid #ede5df; border-radius:12px; padding:10px; background:#faf8f6; }
+.ax-coach-drawer .ax-coach-recommendation>span{ font-size:10px; color:#88766e; }
+.ax-coach-drawer .ax-coach-recommendation>div{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.ax-coach-drawer .ax-coach-recommendation strong{font-size:12px;}
+.ax-coach-drawer .ax-coach-recommendation button{background:#f4e7df; font-size:11px;}
+.ax-coach-drawer .ax-coach-prompts{border-top:1px solid #f0e9e3;font-size:11px;}
+.ax-coach-drawer .ax-coach-form { flex-shrink:0; border-top:1px solid #eee8e3; padding:12px; gap:8px; }
+.ax-coach-drawer .ax-coach-form textarea {min-height:55px;max-height:150px; font-size:12px; border-radius:12px;resize:none;}
+.ax-coach-drawer .ax-coach-form>button {min-width:50px;min-height:40px; border-radius:11px; font-size:12px; background:#aa5b42;color:#fff;}
+.ax-coach-drawer .ax-coach-error {font-size:11px;}
+.ax-coach-drawer .ax-coach-message .ax-coach-apply { border-color:#a6533b; color:#a6533b; font-weight:700; }
+.ax-coach-drawer .ax-coach-message .ax-coach-apply:disabled {opacity:.45}
+.ax-coach-drawer .ax-coach-apply-preview {margin-top:8px; padding:10px; background:#fff9f5;
+   border:1px solid #e9d5ca; border-radius:11px; font-size:12px;}
+.ax-coach-drawer .ax-coach-apply-preview ul { margin:6px 0 10px; padding-left:17px; }
+.ax-coach-drawer .ax-coach-apply-preview li { margin:5px 0; overflow-wrap:anywhere; }
+.ax-coach-drawer .ax-coach-apply-preview button {margin-right:6px;}
+.ax-coach-drawer .ax-coach-apply-preview button.primary {background:#a6533b;color:white;border-color:#a6533b;}
+.ax-coach-drawer .ax-coach-message .ax-coach-apply-hint {font-size:10px;color:#98877b;}
+
+/* Both rows remain outside each page's scrollable task content (viewport-fixed
+   within the Figma canvas). All five workflow stages use this identical bar. */
+.ax-entry-root .ax-global-substep {
+  position:absolute!important; left:232px; top:151px; z-index:14;
+  width:min(1005px, calc(100% - 232px - 480px)); min-width:0;
+  display:flex;align-items:center;gap:14px;height:31px;
+  background:#fff !important;padding:3px 10px!important;border-radius:9px;
+  box-sizing:border-box; border:1px solid #f0e9e3;
+}
+.ax-entry-root .ax-global-substep-bars {display:flex;gap:5px;width:130px; flex:none; }
+.ax-entry-root .ax-global-substep-bars span {height:6px;border-radius:30px;flex:1;background:#e2dfdc;}
+.ax-entry-root .ax-global-substep-bars span.is-active {background:#ac563e;}
+.ax-entry-root .ax-global-substep strong { font-size:12px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+.ax-entry-root .ax-global-substep-count{margin-left:auto;font-size:11px;color:#95877e;white-space:nowrap;}
+.ax-entry-root:has(> .ax-global-substep) [data-name="Task content"] {
+  margin-top:106px!important;
+  height:calc(724px - 106px)!important;
+  min-height:0!important;
+  overflow-y:auto!important;
+}
+.ax-entry-root.ax-screen-sns:has(> .ax-global-substep) .ax-yt-screen {
+  min-height:0!important;max-height:100%!important;height:100%!important;overflow-y:auto!important;
+}
+
+/* Explicitly reset positional Figma classes on the one real drawer instance. */
+.ax-coach-drawer .ax-coach-chat,
+.ax-coach-drawer .ax-9db9e0cc7c,
+.ax-coach-drawer .ax-d019d9998a,
+.ax-coach-drawer .ax-ec20f70527 {
+  position: relative !important; top:auto!important;left:auto!important;
+  right:auto!important; bottom:auto!important; width:100%!important; height:100%!important;
+  max-width:none!important; min-width:0!important; min-height:0!important;
+  margin:0!important; transform:none!important; overflow:hidden!important;
+  background:#fff!important; border:0!important; border-radius:0!important;
+  box-shadow:none!important;
+}
+.ax-coach-drawer .ax-coach-header-info h2{font-size:16px;line-height:1.3;}
+.ax-coach-drawer .ax-coach-message-actions{display:flex;gap:7px;margin-top:7px;flex-wrap:wrap}
+.ax-coach-drawer .ax-coach-recommendation small{color:#908078;font-size:10px;}

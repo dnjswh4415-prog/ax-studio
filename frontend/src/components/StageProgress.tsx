@@ -3,6 +3,7 @@ import { DesignNode, StudioContext } from '../interaction';
 import { workflowSteps, workflowStepForScreen, workflowOrder, type WorkflowStep } from '../workflow';
 import { workflowStatus, firstIncompletePrerequisite } from '../workflowStatus';
 import '../stage-progress-unified.css';
+import { stageMicroProgress } from '../stageMicroProgress';
 
 /**
  * 기존 Figma가 각 페이지에 출력한 서로 다른 단계 바를 교체합니다.
@@ -29,9 +30,11 @@ export function GlobalStageBar() {
   const pending = stages.find(step => status[step] === 'pending');
   const active: WorkflowStep | undefined = ctx.screen === 'plan'
     ? pending : current || pending || 'sns_channel';
+  const micro = stageMicroProgress(ctx.screen, ctx.values);
 
   return (
-    <DesignNode className="ax-global-stage-bar" data-name="AX 통합 5단계 진행바">
+    <>
+      <DesignNode className="ax-global-stage-bar" data-name="AX 통합 5단계 진행바">
       {stages.map((step, index) => {
         const info = workflowSteps[step];
         const completed = status[step] !== 'pending';
@@ -61,6 +64,15 @@ export function GlobalStageBar() {
           </button>
         );
       })}
-    </DesignNode>
+      </DesignNode>
+      {micro && <div className="ax-global-substep" aria-label={`${micro.stage} 세부 진행 단계`}>
+        <div className="ax-global-substep-bars" aria-hidden="true">
+          {micro.labels.map((label, index) =>
+            <span key={label} className={index <= micro.index ? 'is-active' : ''}/>)}
+        </div>
+        <strong>{micro.current}</strong>
+        <span className="ax-global-substep-count">{micro.index + 1} / {micro.labels.length}</span>
+      </div>}
+    </>
   );
 }

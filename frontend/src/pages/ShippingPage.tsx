@@ -44,6 +44,10 @@ export default function ShippingPage() {
   const projectId = activeProjectId();
   const values = studio?.values || {};
   const [phase, setPhase] = useState<Phase>('edit');
+  useEffect(() => {
+    studio?.setValue('shippingSubstep', phase);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase]);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [working, setWorking] = useState(false);
   const [sales, setSales] = useState<SalesPlanInputs | null>(null);
