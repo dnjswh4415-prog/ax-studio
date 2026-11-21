@@ -15,7 +15,9 @@ target/
 
 # 예제 파일은 GitHub에 올릴 수 있음
 !.env.example
-!.env.sample
+!.env.production.example
+# .env.sample used to contain real secrets; do not track it again
+# !.env.sample
 
 
 ### STS ###

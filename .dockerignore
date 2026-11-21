@@ -16,6 +16,7 @@ frontend/
 .env
 .env.*
 !.env.example
+!.env.production.example
 
 # 업로드 파일
 uploads/
