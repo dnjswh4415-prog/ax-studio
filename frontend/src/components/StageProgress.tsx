@@ -4,6 +4,7 @@ import { workflowSteps, workflowStepForScreen, workflowOrder, type WorkflowStep 
 import { workflowStatus, firstIncompletePrerequisite } from '../workflowStatus';
 import '../stage-progress-unified.css';
 import { stageMicroProgress } from '../stageMicroProgress';
+import { reviewRequiredSteps } from '../workflowEdits';
 
 /**
  * 기존 Figma가 각 페이지에 출력한 서로 다른 단계 바를 교체합니다.
@@ -27,6 +28,7 @@ export function GlobalStageBar() {
   if (!current && ctx.screen !== 'plan' && !auxiliaryScreens.has(ctx.screen)) return null;
 
   const status = workflowStatus(ctx.values);
+  const review = new Set(reviewRequiredSteps(ctx.values));
   const pending = stages.find(step => status[step] === 'pending');
   const active: WorkflowStep | undefined = ctx.screen === 'plan'
     ? pending : current || pending || 'sns_channel';
@@ -47,7 +49,7 @@ export function GlobalStageBar() {
             className={'ax-global-stage-chip' + (completed ? ' is-complete' : '') + (now ? ' is-current' : '') + (blocked ? ' is-locked' : '')}
             aria-current={now ? 'step' : undefined}
             aria-disabled={blocked}
-            title={blocked ? '앞 단계를 먼저 완료해주세요' : completed ? '완료한 단계 수정하기' : info.label}
+            title={blocked ? '앞 단계를 먼저 완료해주세요' : review.has(step) && !completed ? '변경된 내용을 다시 확인하고 확정해주세요' : completed ? '완료한 단계 수정하기' : info.label}
             onClick={() => {
               if (blocked) {
                 const first = firstIncompletePrerequisite(step, status);

@@ -80,13 +80,15 @@ export default function SetupPage({ variant = 'setup' }: { variant?: string }) {
     loadPreparation()
       .then((saved) => {
         if (!active || !context || !saved) return;
-        context.setValue('projectName', saved.projectName);
-        context.setValue('projectDescription', saved.projectDescription);
-        context.setValue('salesExperience', saved.salesExperience);
-        context.setValue('preparedMaterials', saved.preparedMaterials.join('|'));
-        context.setValue('otherMaterial', saved.otherMaterials || '');
-        context.setValue('startMonth', saved.desiredStartMonth || '');
-        context.setValue('setupConstraints', saved.constraints || '');
+        context.hydratePageValues({
+          projectName: saved.projectName,
+          projectDescription: saved.projectDescription,
+          salesExperience: saved.salesExperience,
+          preparedMaterials: saved.preparedMaterials.join('|'),
+          otherMaterial: saved.otherMaterials || '',
+          startMonth: saved.desiredStartMonth || '',
+          setupConstraints: saved.constraints || '',
+        });
       })
       .catch(() => { /* 아직 저장한 적이 없거나 로그인 정보가 없는 경우 새 입력 화면 유지 */ })
       .finally(() => { if (active) setLoading(false); });
