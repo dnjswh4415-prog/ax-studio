@@ -28,7 +28,7 @@ export function impactedStagesForEdit(field: string): WorkflowStep[] {
   if (pricingQuantity.has(field)) return ['pricing','shipping','sns_channel'];
   if (pricingFinance.has(field)) return ['pricing','sns_channel'];
   if (shippingInputs.has(field)) return ['shipping','sns_channel'];
-  if (snsInputs.has(field)) return ['sns_channel'];
+  if (snsInputs.has(field) || (field.startsWith('instagram') && !['instagramView','instagramPublishMemo'].includes(field))) return ['sns_channel'];
   return [];
 }
 export function reviewRequiredSteps(values: Readonly<StudioValues>): WorkflowStep[] {

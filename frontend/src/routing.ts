@@ -19,6 +19,7 @@ export const pageComponents = {
   BrandConceptPage: lazy(() => import('./pages/BrandConceptPage')),
   BrandNamingPage: lazy(() => import('./pages/BrandNamingPage')),
   SnsChannelPage: lazy(() => import('./pages/SnsChannelPage')),
+  SnsInstagramPage: lazy(() => import('./pages/SnsInstagramPage')),
   SnsYoutubePage: lazy(() => import('./pages/SnsYoutubePage')),
   SnsFormatPage: lazy(() => import('./pages/SnsFormatPage')),
   SnsSettingsPage: lazy(() => import('./pages/SnsSettingsPage')),
@@ -184,6 +185,7 @@ export const screenRoutes = {
     variant: 'sns_channel',
   },
   sns_youtube: { page: 'SnsYoutubePage', variant: 'sns_youtube' },
+  sns_instagram: { page: 'SnsInstagramPage', variant: 'sns_instagram' },
   sns_channel_variant: {
     page: 'SnsChannelPage',
     variant: 'sns_channel_variant',

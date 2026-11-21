@@ -37,6 +37,12 @@ export function stageMicroProgress(screen: string, values: Readonly<StudioValues
         ? (values.shippingSubstep === 'review' ? 1 : 2) : 0;
       break;
     case 'sns_channel': {
+      if (screen === 'sns_instagram') {
+        labels = ['홍보 채널 선택','계정 연결','홍보 형식','내용 입력','구성·분량','결과 확인'];
+        const steps = ['connect','format','content','settings','review'];
+        index = Math.max(0, steps.indexOf(String(values.instagramView || 'connect'))) + 1;
+        break;
+      }
       labels = ['홍보 채널 선택', '영상 구성안', 'AI 영상 제작', '영상·썸네일 준비', '제목·설명 및 게시'];
       if (screen === 'sns_channel' || screen === 'sns_channel_variant') index = 0;
       else {

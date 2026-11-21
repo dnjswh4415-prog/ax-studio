@@ -1,0 +1,121 @@
+export const instagramViews = ['connect', 'format', 'content', 'settings', 'review'] as const;
+export type InstagramView = typeof instagramViews[number];
+export const instagramFormats = ['제품 소개 글', '브랜드 이야기', '사용 가이드'] as const;
+export const instagramGoals = ['저장 유도', '댓글 참여', '상품 보기'] as const;
+export interface InstagramCard {
+  id: string; role: string; title: string; body: string; imageId: string;
+}
+export interface InstagramImage { id: string; name: string; blob: Blob; width: number; height: number }
+export function readCards(value: unknown): InstagramCard[] {
+  try {
+    const items: unknown = JSON.parse(String(value || '[]'));
+    if (!Array.isArray(items) || ![3, 5, 7].includes(items.length)) return [];
+    return items.every(c => c && typeof c === 'object' &&
+      ['id', 'role', 'title', 'body', 'imageId'].every(key => typeof c[key] === 'string')) ? items : [];
+  } catch { return []; }
+}
+export function buildInstagramCards(input: {
+  title: string; description: string; brand: string; format: string; goal: string; count: number; imageIds: string[];
+}): InstagramCard[] {
+  if (![3, 5, 7].includes(input.count) || !input.title.trim() || !input.imageIds.length) throw new Error('제목, 이미지, 카드 장수를 확인해 주세요.');
+  const roles = input.format === '사용 가이드'
+    ? ['표지', '사용 전 확인', '사용 순서', '사용 팁', '보관 방법', '확인할 사항', '마무리']
+    : input.format === '브랜드 이야기'
+      ? ['표지', '시작한 이유', '브랜드의 생각', '만드는 과정', '전하고 싶은 가치', '함께할 사람', '마무리']
+      : ['표지', '상품 소개', '제품 특징', '사용 장면', '제품 구성', '확인할 사항', '마무리'];
+  const cta: Record<string, string> = { '저장 유도': '다시 보고 싶다면 저장해 주세요.', '댓글 참여': '여러분의 생각을 댓글로 알려 주세요.', '상품 보기': '상품의 자세한 정보를 확인해 주세요.' };
+  return Array.from({ length: input.count }, (_, index) => ({
+    id: crypto.randomUUID(), role: index === input.count - 1 ? '마무리' : roles[index],
+    title: index === 0 ? input.title.trim() : index === input.count - 1 ? (input.brand || input.title).trim() : roles[index],
+    body: index === 0 ? input.description.trim() : index === input.count - 1 ? cta[input.goal] || '' : '',
+    imageId: input.imageIds[index % input.imageIds.length],
+  }));
+}
+export async function validateInstagramImage(file: File): Promise<InstagramImage> {
+  if (!['image/jpeg', 'image/png'].includes(file.type)) throw new Error('JPG·PNG 파일만 추가할 수 있습니다.');
+  if (file.size > 10 * 1024 * 1024 || file.size === 0) throw new Error('이미지는 장당 10MB 이하의 빈 파일이 아닌 이미지여야 합니다.');
+  const bytes = new Uint8Array(await file.slice(0, 8).arrayBuffer());
+  const png = [137,80,78,71,13,10,26,10].every((v, i) => bytes[i] === v);
+  const jpeg = bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255;
+  if ((file.type === 'image/png' && !png) || (file.type === 'image/jpeg' && !jpeg)) throw new Error('파일 확장자와 실제 이미지 형식이 일치하지 않습니다.');
+  const bitmap = await createImageBitmap(file).catch(() => { throw new Error('손상된 이미지입니다. 다른 파일을 선택해 주세요.'); });
+  const { width, height } = bitmap; bitmap.close();
+  if (width < 1 || height < 1 || width * height > 60_000_000) throw new Error('이미지 크기를 줄여서 다시 추가해 주세요.');
+  return { id: crypto.randomUUID(), name: file.name, blob: file, width, height };
+}
+
+// Browser-only image storage is scoped to the authenticated user and selected project.
+async function imageDatabase(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open('ax-instagram-images', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('projects');
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(new Error('이미지 저장소를 열지 못했습니다. 브라우저 저장 공간을 확인해 주세요.'));
+  });
+}
+export async function loadInstagramImages(scope: string): Promise<InstagramImage[]> {
+  const db = await imageDatabase();
+  try { return await new Promise((resolve, reject) => {
+    const req = db.transaction('projects').objectStore('projects').get(scope);
+    req.onsuccess = () => resolve(req.result || []); req.onerror = () => reject(req.error);
+  }); } finally { db.close(); }
+}
+export async function saveInstagramImages(scope: string, images: InstagramImage[]): Promise<void> {
+  const db = await imageDatabase();
+  try { await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction('projects', 'readwrite');
+    tx.objectStore('projects').put(images, scope);
+    tx.oncomplete = () => resolve(); tx.onerror = tx.onabort = () => reject(new Error('이미지를 저장하지 못했습니다. 브라우저 저장 공간을 확인해 주세요.'));
+  }); } finally { db.close(); }
+}
+
+function crc32(bytes: Uint8Array): number {
+  let crc = 0xffffffff;
+  for (const byte of bytes) { crc ^= byte; for (let i = 0; i < 8; i++) crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1)); }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+/** ZIP store method keeps downloaded PNG bytes intact and needs no external service. */
+export async function instagramZip(files: { name: string; blob: Blob }[]): Promise<Blob> {
+  const local: BlobPart[] = [], central: BlobPart[] = []; let offset = 0, centralSize = 0;
+  for (const file of files) {
+    const name = new TextEncoder().encode(file.name), bytes = new Uint8Array(await file.blob.arrayBuffer());
+    const crc = crc32(bytes), header = new Uint8Array(30), h = new DataView(header.buffer);
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x800, true);
+    h.setUint16(12, 33, true); h.setUint32(14, crc, true); h.setUint32(18, bytes.length, true); h.setUint32(22, bytes.length, true); h.setUint16(26, name.length, true);
+    local.push(header, name, bytes);
+    const directory = new Uint8Array(46), d = new DataView(directory.buffer);
+    d.setUint32(0, 0x02014b50, true); d.setUint16(4, 20, true); d.setUint16(6, 20, true); d.setUint16(8, 0x800, true);
+    d.setUint16(14, 33, true); d.setUint32(16, crc, true); d.setUint32(20, bytes.length, true); d.setUint32(24, bytes.length, true);
+    d.setUint16(28, name.length, true); d.setUint32(42, offset, true);
+    central.push(directory, name); centralSize += directory.length + name.length; offset += header.length + name.length + bytes.length;
+  }
+  const end = new Uint8Array(22), e = new DataView(end.buffer);
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, centralSize, true); e.setUint32(16, offset, true);
+  return new Blob([...local, ...central, end], { type: 'application/zip' });
+}
+export async function renderInstagramCard(card: InstagramCard, image: InstagramImage | undefined, brand: string, color: string): Promise<Blob> {
+  await document.fonts.ready;
+  const canvas = document.createElement('canvas'); canvas.width = canvas.height = 1080;
+  const ctx = canvas.getContext('2d'); if (!ctx) throw new Error('이미지 내보내기를 지원하지 않는 브라우저입니다.');
+  ctx.fillStyle = /^#[0-9a-f]{6}$/i.test(color) ? color : '#f3e7df'; ctx.fillRect(0, 0, 1080, 1080);
+  if (image) {
+    const bitmap = await createImageBitmap(image.blob);
+    const scale = Math.max(936 / bitmap.width, 485 / bitmap.height);
+    ctx.save(); ctx.beginPath(); ctx.rect(72, 310, 936, 485); ctx.clip();
+    ctx.drawImage(bitmap, 72 + (936 - bitmap.width * scale) / 2, 310 + (485 - bitmap.height * scale) / 2, bitmap.width * scale, bitmap.height * scale); ctx.restore(); bitmap.close();
+  }
+  function text(value: string, x: number, y: number, width: number, lineHeight: number, maxLines: number) {
+    let line = '', count = 0;
+    for (const c of value) {
+      if (c === '\n' || ctx!.measureText(line + c).width > width) {
+        if (count >= maxLines - 1) { ctx!.fillText(line.slice(0, -1) + '…', x, y); return; }
+        ctx!.fillText(line, x, y); y += lineHeight; count++; line = c === '\n' ? '' : c;
+      } else line += c;
+    }
+    ctx!.fillText(line, x, y);
+  }
+  ctx.fillStyle = '#3c302a'; ctx.font = '26px "Noto Sans KR", sans-serif'; text(brand, 72, 75, 936, 36, 1);
+  ctx.font = 'bold 52px "Noto Sans KR", sans-serif'; text(card.title, 72, 160, 936, 66, 2);
+  ctx.font = '30px "Noto Sans KR", sans-serif'; text(card.body, 72, 870, 936, 46, 3);
+  return new Promise((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error('카드 이미지를 만들지 못했습니다.')), 'image/png'));
+}

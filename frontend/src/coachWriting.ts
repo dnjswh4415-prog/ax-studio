@@ -6,6 +6,7 @@ const fieldsByScreen: [RegExp, string[]][] = [
   [/^product/, ['productName', 'material', 'productContents', 'dimensions', 'usageInstructions', 'creativeIntent']],
   [/^target/, ['targetCustomer', 'useCase', 'differentiation']],
   [/^(brand|naming)/, ['brand', 'brandName', 'slogan', 'brandTone', 'tone']],
+  [/^sns_instagram$/, ['snsChannel', 'snsFormat', 'snsCount', 'snsGoal', 'instagramView', 'instagramTitle', 'instagramDescription', 'instagramCaption', 'instagramCards', 'instagramImageCount']],
   [/^sns_/, ['snsChannel', 'snsFormat', 'snsCount', 'snsGoal']],
   [/^pricing/, ['unitCost', 'productionQuantity', 'expectedSales', 'unitPrice', 'shippingCost', 'shippingCharged', 'fixedCost', 'salesFeePercent']],
   [/^shipping/, ['productionMethod', 'productionCapacity', 'productionSchedule', 'fulfillmentSchedule', 'initialInventory', 'shippingPolicy']],

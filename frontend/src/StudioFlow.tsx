@@ -61,11 +61,11 @@ const aliases: Record<string, string> = {
   brand_goal: 'channel',
   results: 'document',
   marketing: 'sns_channel',
-  sns_format: 'sns_youtube',
-  sns_settings: 'sns_youtube',
-  sns_preview: 'sns_youtube',
-  sns_format_variant_a: 'sns_youtube',
-  sns_format_variant_b: 'sns_youtube',
+  sns_format: 'sns_instagram',
+  sns_settings: 'sns_instagram',
+  sns_preview: 'sns_instagram',
+  sns_format_variant_a: 'sns_instagram',
+  sns_format_variant_b: 'sns_instagram',
   export_done: 'document_export',
   save: 'save_dialog',
   copied: 'copied_dialog',
@@ -133,8 +133,9 @@ export default function StudioFlow({
   const availableWidth = Math.max(1, viewport.width - (coachDocked ? 382 : 0));
   // Public landing is responsive HTML, not a scaled 1440px Figma canvas.
   // Other screens keep the design's minimum layout width while filling the viewport.
-  const scale = landing || !fit ? 1 : Math.min(1, availableWidth / meta.width);
-  const canvasWidth = landing ? availableWidth : Math.max(meta.width, availableWidth / scale);
+  const designWidth = meta.width;
+  const scale = landing || !fit ? 1 : Math.min(1, availableWidth / designWidth);
+  const canvasWidth = landing ? availableWidth : Math.max(designWidth, availableWidth / scale);
   const canvasHeight = viewportScreen ? viewport.height / scale : meta.height;
   useEffect(() => {
     const onResize = () => setViewport({
@@ -814,7 +815,7 @@ export default function StudioFlow({
         }}
       >
         <main
-          className={`ax-entry-root ${screen.startsWith('sns_') ? 'ax-screen-sns' : ''}${workspaceScreen ? ' ax-workspace-screen' : ''}${landing ? ' ax-landing-screen' : ''}${screen === 'home' ? ' ax-home-screen' : ''}`}
+          className={`ax-entry-root ${screen.startsWith('sns_') ? 'ax-screen-sns' : ''}${screen === 'sns_instagram' ? ' ax-instagram-screen' : ''}${workspaceScreen ? ' ax-workspace-screen' : ''}${landing ? ' ax-landing-screen' : ''}${screen === 'home' ? ' ax-home-screen' : ''}`}
           data-ax-sns-channel={String(values.snsChannel ?? '')}
           aria-busy={busy}
           style={{

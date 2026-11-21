@@ -340,6 +340,16 @@
     "overlay": false
   },
   {
+    "key": "sns_instagram",
+    "name": "5단계 · 홍보 및 SNS / Instagram 콘텐츠 준비",
+    "section": "04 · 5단계 홍보 및 SNS",
+    "width": 1709,
+    "height": 901,
+    "component": "SnsInstagramPage",
+    "nodeId": "2781:1171",
+    "overlay": false
+  },
+  {
     "key": "sns_youtube",
     "name": "5단계 · 홍보 및 SNS / YouTube 채널 연결·영상 제작·게시",
     "section": "04 · 5단계 홍보 및 SNS",

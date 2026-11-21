@@ -6,15 +6,12 @@ import { AXCoachPanel } from '../components/AXCoachPanel';
 import instagramIcon from '../assets/73f5fc55-788d-447b-bb27-60a62f24d935.svg';
 import youtubeIcon from '../assets/d080782b-a811-4ecb-8efa-b0c258193ccd.svg';
 import '../youtube-sns.css';
-import { InstagramConnection } from '../components/InstagramConnection';
-import { activeProjectId } from '../workspaceApi';
 
 /** 5단계 채널 선택 및 프로젝트별 Instagram 계정 연결. */
 export default function SnsChannelPage() {
   const studio = useContext(StudioContext);
   const selected = studio?.values.snsChannel === '유튜브';
   const instagramSelected = studio?.values.snsChannel === '인스타그램';
-  const projectId = activeProjectId();
   const goToYouTube = () => studio?.navigate('sns_youtube', { snsChannel: '유튜브' });
 
   return (
@@ -42,13 +39,13 @@ export default function SnsChannelPage() {
                   <span className="ax-yt-check">{selected ? '✓' : '+'}</span>
                 </button>
               </div>
-              {instagramSelected ? <InstagramConnection key={projectId} projectId={projectId} /> : <div className="ax-yt-help-card">
-                <strong>유튜브를 선택하면</strong>
-                <p>내 채널 연결부터 영상 구성안 작성, 썸네일 선택, 제목과 설명 준비, 영상 게시까지 이어갈 수 있어요.</p>
-              </div>}
+              <div className="ax-yt-help-card">
+                <strong>{instagramSelected ? '인스타그램을 선택하면' : '유튜브를 선택하면'}</strong>
+                <p>{instagramSelected ? '계정을 연결하거나, 사진과 문구로 카드 콘텐츠를 준비해 직접 게시할 수 있어요.' : '내 채널 연결부터 영상 구성안 작성, 썸네일 선택, 제목과 설명 준비, 영상 게시까지 이어갈 수 있어요.'}</p>
+              </div>
               <footer className="ax-yt-actions">
                 <button type="button" className="ax-yt-ghost" onClick={() => studio?.navigate('shipping')}>← 이전 단계</button>
-                {!instagramSelected && <button type="button" className="ax-yt-primary" disabled={!selected} onClick={goToYouTube}>유튜브로 계속하기 →</button>}
+                <button type="button" className="ax-yt-primary" disabled={!selected && !instagramSelected} onClick={instagramSelected ? () => studio?.navigate('sns_instagram', { snsChannel:'인스타그램' }) : goToYouTube}>{instagramSelected ? '인스타그램' : '유튜브'}으로 계속하기 →</button>
               </footer>
             </section>
           </DesignNode>

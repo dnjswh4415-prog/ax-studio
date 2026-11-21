@@ -76,6 +76,22 @@ services:
     restart: unless-stopped
 
 
+  # Docker 실행 시 Instagram OAuth용 HTTPS 터널도 함께 시작합니다.
+  ngrok:
+    image: ngrok/ngrok:latest
+    command:
+      - http
+      - http://backend:8080
+      - --url=${NGROK_URL:?NGROK_URL is required}
+      - --inspect=false
+      - --log=stdout
+    environment:
+      NGROK_AUTHTOKEN: ${NGROK_AUTHTOKEN:?NGROK_AUTHTOKEN is required}
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+
 # ==========================================
 # Docker Volumes
 # ==========================================

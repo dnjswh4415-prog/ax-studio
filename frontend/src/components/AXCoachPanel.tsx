@@ -49,7 +49,14 @@ export function AXCoachPanel({ variant = 'default' }: { variant?: string }) {
   const stage = workflowStepForScreen(studio.screen) ?? (studio.screen === 'plan'
     ? (Object.keys(workflowSteps) as WorkflowStep[]).find((step) => progress[step] === 'pending')
     : undefined);
-  const recommendation = stage ? recommendedWork[stage] : undefined;
+  const instagram = studio.screen === 'sns_instagram' ||
+    (studio.screen.startsWith('sns_') && studio.values.snsChannel === '인스타그램');
+  const recommendation = stage === 'sns_channel' && instagram
+    ? { title:'Instagram 콘텐츠 검토', question:'현재 프로젝트의 브랜딩과 입력한 카드 문구·캡션을 참고해 Instagram 홍보 콘텐츠를 개선해 주세요.' }
+    : stage ? recommendedWork[stage] : undefined;
+  const suggestedQuestion = stage === 'sns_channel' && instagram
+    ? '지금 작성한 Instagram 카드 문구와 캡션에서 보완할 점이 있나요?'
+    : stage ? stageQuestions[stage] : '';
   const stageLabel = stage ? workflowSteps[stage].label.replace(/^\d+\. /, '') :
     studio.screen === 'setup' ? '준비 상태 확인' :
     /^(goal|brand_goal|channel|store_goal)/.test(studio.screen) ? '목표·판매 방식 설정' :
@@ -171,8 +178,8 @@ export function AXCoachPanel({ variant = 'default' }: { variant?: string }) {
           {chat.ready && stage && !chat.pending && (
             <details className="ax-coach-prompts" open>
               <summary>추천 질문</summary>
-              <button type="button" onClick={() => studio.setValue('coachQuestion', stageQuestions[stage])}>
-                {stageQuestions[stage]}
+              <button type="button" onClick={() => studio.setValue('coachQuestion', suggestedQuestion)}>
+                {suggestedQuestion}
               </button>
             </details>
           )}

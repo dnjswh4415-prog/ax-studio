@@ -929,6 +929,198 @@ LOCK TABLES `users` WRITE;
 INSERT INTO `users` VALUES (1,'2026-09-06 10:21:03.367425','test@test.com','홍길동','$2a$10$mGXrxciBEhpC0wQQEybVaOo.1q3Ue4LKHKO7CrUKCKQTHt5j4FVEW','01012345678','CREATOR','2026-09-11 17:18:39.353342','LOCAL',NULL),(2,'2026-09-13 22:10:06.126358',NULL,'안세원',NULL,NULL,'USER',NULL,'KAKAO','5087442679'),(3,'2026-09-14 19:35:07.926725','wp567@naver.com','안세원',NULL,NULL,'ADMIN',NULL,'NAVER','vDIh5K_E3UCAtxhJQPiFsJBW_QHbaEbLMPXrBDNkUAc'),(4,'2026-11-04 19:49:16.592945','wp4415@naver.com','안세원','$2a$10$EC9jHEGAGS4XKomtul6Z6eJHTTNlDLGdJHWfK9tYN83D1As5.Id6u','01056864026','USER','2026-11-12 00:32:40.927560','LOCAL',NULL);
 /*!40000 ALTER TABLE `users` ENABLE KEYS */;
 UNLOCK TABLES;
+-- AX Studio runtime tables consolidated from resource SQL.
+-- Complete restore dump; existing table data is replaced when imported.
+
+-- Table structure for table `ax_sales_plans`
+-- Source: src/main/resources/db/ax-schema.sql
+
+DROP TABLE IF EXISTS `ax_sales_plans`;
+CREATE TABLE ax_sales_plans (
+  ax_project_id BIGINT NOT NULL,
+  unit_cost BIGINT NOT NULL,
+  production_quantity INT NOT NULL,
+  expected_sales INT NOT NULL,
+  unit_price BIGINT NOT NULL,
+  shipping_cost BIGINT NOT NULL,
+  shipping_charged BIGINT NOT NULL,
+  fixed_cost BIGINT NOT NULL,
+  sales_fee_percent DECIMAL(5,2) NOT NULL,
+  status VARCHAR(30) NOT NULL,
+  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  confirmed_at DATETIME(6),
+  PRIMARY KEY (ax_project_id),
+  CONSTRAINT fk_ax_sales_plans_project FOREIGN KEY (ax_project_id) REFERENCES ax_projects (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Table structure for table `ax_youtube_oauth_states`
+-- Source: src/main/resources/db/ax-schema.sql
+
+DROP TABLE IF EXISTS `ax_youtube_oauth_states`;
+CREATE TABLE ax_youtube_oauth_states (
+  state_hash CHAR(64) NOT NULL PRIMARY KEY,
+  ax_project_id BIGINT NOT NULL,
+  user_id BIGINT NOT NULL,
+  expires_at DATETIME(6) NOT NULL,
+  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  INDEX idx_ax_youtube_oauth_expires (expires_at),
+  CONSTRAINT fk_ax_youtube_oauth_project FOREIGN KEY (ax_project_id) REFERENCES ax_projects(id),
+  CONSTRAINT fk_ax_youtube_oauth_user FOREIGN KEY (user_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Table structure for table `ax_youtube_connections`
+-- Source: src/main/resources/db/ax-schema.sql
+
+DROP TABLE IF EXISTS `ax_youtube_connections`;
+CREATE TABLE ax_youtube_connections (
+  ax_project_id BIGINT NOT NULL PRIMARY KEY,
+  user_id BIGINT NOT NULL,
+  channel_id VARCHAR(100) NOT NULL,
+  channel_title VARCHAR(200) NOT NULL,
+  channel_handle VARCHAR(200) NULL,
+  refresh_token_encrypted TEXT NOT NULL,
+  connected_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  CONSTRAINT fk_ax_youtube_connection_project FOREIGN KEY (ax_project_id) REFERENCES ax_projects(id),
+  CONSTRAINT fk_ax_youtube_connection_user FOREIGN KEY (user_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Table structure for table `ax_youtube_uploads`
+-- Source: src/main/resources/db/ax-schema.sql
+
+DROP TABLE IF EXISTS `ax_youtube_uploads`;
+CREATE TABLE ax_youtube_uploads (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  ax_project_id BIGINT NOT NULL,
+  user_id BIGINT NOT NULL,
+  youtube_video_id VARCHAR(100) NOT NULL UNIQUE,
+  title VARCHAR(200) NOT NULL,
+  privacy_status VARCHAR(20) NOT NULL,
+  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  INDEX idx_ax_youtube_uploads_project (ax_project_id),
+  CONSTRAINT fk_ax_youtube_upload_project FOREIGN KEY (ax_project_id) REFERENCES ax_projects(id),
+  CONSTRAINT fk_ax_youtube_upload_user FOREIGN KEY (user_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Table structure for table `ax_ai_video_references`
+-- Source: src/main/resources/db/ax-schema.sql
+
+DROP TABLE IF EXISTS `ax_ai_video_references`;
+CREATE TABLE ax_ai_video_references (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  ax_project_id BIGINT NOT NULL,
+  user_id BIGINT NOT NULL,
+  storage_name VARCHAR(128) NOT NULL,
+  mime_type VARCHAR(40) NOT NULL,
+  token_hash CHAR(64) NOT NULL UNIQUE,
+  expires_at DATETIME(6) NOT NULL,
+  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  INDEX idx_ax_ai_reference_expiry (expires_at),
+  INDEX idx_ax_ai_reference_project (ax_project_id, user_id),
+  CONSTRAINT fk_ax_ai_reference_project FOREIGN KEY (ax_project_id) REFERENCES ax_projects(id),
+  CONSTRAINT fk_ax_ai_reference_user FOREIGN KEY (user_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Table structure for table `ax_ai_video_jobs`
+-- Source: src/main/resources/db/ax-schema.sql
+
+DROP TABLE IF EXISTS `ax_ai_video_jobs`;
+CREATE TABLE ax_ai_video_jobs (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  ax_project_id BIGINT NOT NULL,
+  user_id BIGINT NOT NULL,
+  operation_id VARCHAR(512) NOT NULL,
+  model VARCHAR(150) NOT NULL,
+  status VARCHAR(30) NOT NULL DEFAULT 'processing',
+  prompt TEXT NOT NULL,
+  aspect_ratio VARCHAR(10) NOT NULL,
+  resolution VARCHAR(20) NOT NULL DEFAULT '720p',
+  duration_seconds INT NOT NULL DEFAULT 15,
+  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  INDEX idx_ax_ai_video_jobs_project (ax_project_id, user_id, id),
+  CONSTRAINT fk_ax_ai_video_job_project FOREIGN KEY (ax_project_id) REFERENCES ax_projects(id),
+  CONSTRAINT fk_ax_ai_video_job_user FOREIGN KEY (user_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Table structure for table `ax_ai_video_job_results`
+-- Source: src/main/resources/db/ax-schema.sql
+
+DROP TABLE IF EXISTS `ax_ai_video_job_results`;
+CREATE TABLE ax_ai_video_job_results (
+  job_id BIGINT NOT NULL PRIMARY KEY,
+  provider_status VARCHAR(50) NULL,
+  error_message VARCHAR(1200) NULL,
+  storage_name VARCHAR(128) NULL,
+  content_bytes BIGINT NULL,
+  checked_at DATETIME(6) NULL,
+  saved_at DATETIME(6) NULL,
+  updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  CONSTRAINT fk_ax_ai_video_job_result FOREIGN KEY (job_id) REFERENCES ax_ai_video_jobs(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Table structure for table `ax_shipping_plans`
+-- Source: src/main/resources/db/shipping-plan.sql
+
+DROP TABLE IF EXISTS `ax_shipping_plans`;
+CREATE TABLE ax_shipping_plans (
+  ax_project_id BIGINT NOT NULL PRIMARY KEY,
+  production_method VARCHAR(30) NOT NULL,
+  production_start_date DATE NOT NULL,
+  daily_capacity INT NOT NULL,
+  buffer_days INT NOT NULL,
+  packing_days INT NOT NULL,
+  sample_quantity INT NOT NULL,
+  defect_quantity INT NOT NULL,
+  sales_quantity_snapshot INT NOT NULL,
+  sales_expected_snapshot INT NOT NULL,
+  sales_shipping_cost_snapshot BIGINT NOT NULL,
+  sales_updated_at_snapshot DATETIME(6) NOT NULL,
+  status VARCHAR(30) NOT NULL,
+  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  confirmed_at DATETIME(6) NULL,
+  CONSTRAINT fk_ax_shipping_plans_project FOREIGN KEY (ax_project_id) REFERENCES ax_projects(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Table structure for table `ax_instagram_oauth_states`
+-- Source: src/main/resources/db/instagram-unified.sql
+
+DROP TABLE IF EXISTS `ax_instagram_oauth_states`;
+CREATE TABLE ax_instagram_oauth_states (
+  state_hash CHAR(64) PRIMARY KEY,
+  user_id BIGINT NOT NULL,
+  ax_project_id BIGINT NOT NULL,
+  config_id VARCHAR(40) NOT NULL,
+  expires_at DATETIME(6) NOT NULL,
+  FOREIGN KEY (user_id) REFERENCES users(id),
+  FOREIGN KEY (ax_project_id) REFERENCES ax_projects(id),
+  INDEX (expires_at)
+);
+
+-- Table structure for table `ax_instagram_connections`
+-- Source: src/main/resources/db/instagram-unified.sql
+
+DROP TABLE IF EXISTS `ax_instagram_connections`;
+CREATE TABLE ax_instagram_connections (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT NOT NULL,
+  ax_project_id BIGINT NOT NULL,
+  instagram_id VARCHAR(40) NOT NULL,
+  username VARCHAR(100) NOT NULL,
+  client_business_id VARCHAR(40) NOT NULL,
+  config_id VARCHAR(40) NOT NULL,
+  access_token_encrypted TEXT,
+  expires_at DATETIME(6),
+  can_publish BOOLEAN NOT NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'CONNECTED',
+  updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  UNIQUE (ax_project_id,instagram_id),
+  FOREIGN KEY (user_id) REFERENCES users(id),
+  FOREIGN KEY (ax_project_id) REFERENCES ax_projects(id)
+);
+
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
 /*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
