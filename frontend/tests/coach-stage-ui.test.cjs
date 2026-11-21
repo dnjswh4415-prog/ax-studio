@@ -83,15 +83,32 @@ test('AX drawer toggles from header and legacy Figma panels are hidden', () => {
   assert.match(css, /font-family: 'Asta Sans'/);
 });
 
-test('layout keeps rails away from headings, coach is non-modal, and form is usable', () => {
+test('the workspace uses one viewport, independent rails, and a reserved footer', () => {
   const css=read('src/ax-workspace-fixes.css');
   const flow=read('src/StudioFlow.tsx');
-  assert.match(css, /top:194px!important/);
-  assert.match(css, /height:calc\(100% - 194px\)!important/);
-  assert.match(css, /Task content/);
-  assert.match(css, /display:none!important/);
-  assert.match(flow, /viewport\.width >= 1100/);
-  assert.match(flow, /WorkflowFooterNav/);
+  assert.ok(css.includes('top:var(--ax-rails-end)!important'));
+  assert.ok(css.includes('bottom:var(--ax-footer-reserve)!important'));
+  assert.ok(css.includes('--ax-footer-reserve:74px'));
+  assert.ok(css.includes('position:static!important'));
+  assert.ok(css.includes('overflow-y:auto!important'));
+  assert.ok(css.includes('overflow:visible!important'));
+  assert.ok(flow.includes("const coachVisible = workspaceScreen && chat.open"));
+  assert.ok(flow.includes("const coachDocked = coachVisible && viewport.width >= 1100"));
+  assert.ok(flow.includes("const canvasHeight = viewportScreen ? viewport.height / scale : meta.height"));
+  assert.ok(flow.includes("overflow: viewportScreen ? 'hidden' : 'auto'"));
+  assert.ok(flow.includes("transform: landing ? 'none'"));
+  assert.ok(flow.includes("WorkflowFooterNav"));
+});
+
+test('landing has no coach reservation and shipping reuses the real SVG style', () => {
+  const css=read('src/ax-workspace-fixes.css');
+  const shipping=read('src/pages/ShippingPage.tsx');
+  const icons=read('src/components/PricingIcon.tsx');
+  assert.ok(css.includes('.ax-entry-root.ax-landing-screen .ax-landing-scroll'));
+  for (const name of ['factory','calendar','inventory','delivery','lock']) {
+    assert.ok(shipping.includes('kind="' + name + '"'), name);
+    assert.ok(icons.includes(name + ':'), name);
+  }
 });
 
 test('signup consent is a real controlled checkbox', () => {
@@ -133,9 +150,9 @@ test('assistant reply apply calls a server-verified suggestion endpoint', () => 
 });
 
 test('substep bars are positioned outside the scrollable task surface', () => {
-  const css=read('src/ax-unified-coach-ui.css');
+  const css=read('src/ax-workspace-fixes.css');
   const source=read('src/components/StageProgress.tsx');
-  assert.match(css, /\.ax-global-substep \{/);
+  assert.ok(css.includes('> .ax-global-substep{'));
   assert.match(css, /position:absolute!important/);
   assert.match(css, /Task content/);
   assert.match(source, /stageMicroProgress\(ctx\.screen, ctx\.values\)/);
