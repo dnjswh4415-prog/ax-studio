@@ -73,7 +73,9 @@ test('product actions save current data before moving or requesting AI', () => {
   assert.ok(flow.indexOf('await saveProduct(check.data)') < flow.indexOf('await getOrGenerateTargetSuggestions()'));
   assert.ok(flow.indexOf('await getOrGenerateTargetSuggestions()') < flow.indexOf('await saveAxDraft(to, snapshot)'));
   assert.ok(flow.indexOf('await saveAxDraft(to, snapshot)') < flow.indexOf('completeNavigation(to, set)'));
-  assert.match(source, /if \(screen === 'product'\) \{\s*navigate\('target'\)/);
+  const saveSource = source.split('  const save = () => {')[1].split('  const returnToWork =')[0];
+  assert.ok(saveSource.includes('persistDraftNow(true'));
+  assert.ok(!saveSource.includes("navigate('target')"), 'Save must not change pages');
 });
 
 test('Spring API validates all six fields too', () => {

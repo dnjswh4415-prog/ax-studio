@@ -12,6 +12,7 @@ import { confirmShippingPlan, loadShippingPlan, saveShippingPlanDraft, ShippingP
   shippingPlanToStudioValues, type ShippingPlanCalculation, type ShippingPlanInputs } from '../shippingPlanApi';
 import { saveAxDraft } from '../draftApi';
 import { projectValues } from '../fields';
+import { applyStageConfirmation } from '../workflowEdits';
 import '../shipping-figma.css';
 
 type Phase = 'edit' | 'review' | 'done';
@@ -203,7 +204,7 @@ export default function ShippingPage() {
       };
       // 전용 제작·배송 테이블 확정을 기준으로 삼고 공통 스냅샷은 화면 복원용으로 갱신합니다.
       try {
-        await saveAxDraft('shipping', projectValues(newValues));
+        await saveAxDraft('shipping', projectValues(applyStageConfirmation(newValues, 'shipping')));
       } catch {
         setSavedNotice('제작·배송 전용 DB 확정은 완료됐지만 작업 화면 임시저장에 실패했습니다.');
       }

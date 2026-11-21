@@ -11,17 +11,29 @@ function activeProject(requestedProjectId?: number): { projectId: number; token:
   return { projectId, token };
 }
 
-export async function saveAxDraft(screen: string, values: StudioValues): Promise<void> {
+// Serialize all writers (autosave, manual save, stage confirmation and AI patches)
+ // for the same project. Older snapshots must never arrive after a newer one.
+const pendingByProject = new Map<number, Promise<void>>();
+export function saveAxDraft(screen: string, values: StudioValues): Promise<void> {
   const { projectId, token } = activeProject();
-  const response = await fetch(`/api/ax/projects/${projectId}/draft`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ screen, values }),
+  const payload = JSON.stringify({ screen, values });
+  const previous = pendingByProject.get(projectId) || Promise.resolve();
+  const current = previous.catch(() => {}).then(async () => {
+    const response = await fetch(`/api/ax/projects/${projectId}/draft`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: payload,
+    });
+    if (!response.ok) {
+      const detail = await response.text().catch(() => '');
+      throw new Error(`임시저장 실패 (HTTP ${response.status}) ${detail.slice(0, 100)}`);
+    }
   });
-  if (!response.ok) {
-    const detail = await response.text().catch(() => '');
-    throw new Error(`임시저장 실패 (HTTP ${response.status}) ${detail.slice(0, 100)}`);
-  }
+  pendingByProject.set(projectId, current);
+  void current.finally(() => {
+    if (pendingByProject.get(projectId) === current) pendingByProject.delete(projectId);
+  }).catch(() => {});
+  return current;
 }
 
 export async function loadAxDraft(requestedProjectId?: number): Promise<{ screen: string; values: StudioValues } | null> {

@@ -6,6 +6,7 @@ import { ProjectHeader } from '../components/ProjectHeader';
 import { AXCoachPanel } from '../components/AXCoachPanel';
 import { saveAxDraft } from '../draftApi';
 import { projectValues } from '../fields';
+import { applyStageConfirmation } from '../workflowEdits';
 import { getYouTubeStatus, startYouTubeOAuth, disconnectYouTube, uploadYouTubeVideo, suggestYouTubeMetadata,
   type ActiveYouTubeUpload, type YouTubeUploaded, type YouTubeChannelStatus } from '../youtubeApi';
 import { makeStoryScenes, extractFrames, showVideoTime, type VideoFrame, type YouTubeScene } from '../youtubeStoryboard';
@@ -233,10 +234,11 @@ export default function SnsYoutubePage() {
       setPublished(record);
       setChannel(old=>({...old,lastVideoUrl:record.videoUrl}));
       try {
-        await saveAxDraft('sns_youtube',projectValues({...studio?.values,youtubeView:'success',
+        await saveAxDraft('sns_youtube',projectValues(applyStageConfirmation({...studio?.values,youtubeView:'success',
           youtubeVideoUrl:record.videoUrl,youtubeTitle:title,youtubeDescription:description,
           youtubeTags:tagText,youtubePrivacy:scheduled?'private':privacy,
-          youtubePublishAt:scheduled?new Date(scheduleAt).toISOString():'',p3:'완료'}));
+          youtubePublishAt:scheduled?new Date(scheduleAt).toISOString():''
+        }, 'sns_channel')));
         set('youtubeVideoUrl',record.videoUrl);set('youtubeView','success');set('p3','완료');
       } catch {
         setError('유튜브 게시에는 성공했지만 AX Studio 완료 기록 저장에 실패했어요. 영상 주소를 보관해주세요.');

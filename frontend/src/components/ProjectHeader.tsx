@@ -1,6 +1,7 @@
 import { useContext, type ReactNode } from 'react';
 import { DesignNode, DesignLink, DesignText, DesignButton, StudioContext } from '../interaction';
 import { workflowStatus } from '../workflowStatus';
+import { workflowStepForScreen, workflowSteps } from '../workflow';
 import { ActionButton } from './ActionButton';
 
 import asset0 from '../assets/e52bed94-60ce-470e-b8a1-3655ac0fb16c.svg';
@@ -466,6 +467,11 @@ function HeaderSaveButton({ className }: { className: string }) {
     state === 'error' ? '저장 실패 · 재시도' : '저장';
   return (
     <div className={className} data-ax-draft-slot="true">
+      {ctx?.returnToScreen && <button type="button" className="ax-header-return-to-work"
+        title="이전 작업을 계속하려면 수정한 단계를 먼저 재확정해야 할 수 있어요."
+        onClick={event => { event.stopPropagation(); ctx.returnToWork?.(); }}>
+        ↩ {workflowSteps[workflowStepForScreen(ctx.returnToScreen) || 'product'].label} 단계로 복귀
+      </button>}
       {ctx?.chat && <button type="button" className="ax-header-coach-toggle"
         aria-label={ctx.chat.open ? 'AX 코치 닫기' : 'AX 코치 열기'}
         title="AX 코치 채팅 열기·닫기"
@@ -493,6 +499,9 @@ function HeaderSaveButton({ className }: { className: string }) {
 export function ProjectHeader({ variant = 'default' }: ProjectHeaderProps) {
   const props = appearances[variant] || appearances.default;
   const ctx = useContext(StudioContext);
+  // StudioFlow renders one shared header for every work screen; legacy Figma
+  // variants must not add a second, differently sized toolbar on top of it.
+  if (ctx && (workflowStepForScreen(ctx.screen) || ctx.screen === 'plan')) return null;
   const completedSteps = Object.values(workflowStatus(ctx?.values ?? {})).filter(status => status !== 'pending').length;
   return (
     <DesignNode className={props.className} data-name="Header">

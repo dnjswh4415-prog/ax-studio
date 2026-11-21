@@ -26,7 +26,7 @@ export function handleAXPageClick(
   let nextScreen: string | null = null;
   if (screen.startsWith('naming')) {
     if (name === '동작 / 후보 다시 비교') nextScreen = 'naming';
-    else if (name === '동작 / 이 이름 확정 · 판매 계획') nextScreen = 'sns_channel';
+    else if (name === '동작 / 이 이름 확정 · 판매 계획') nextScreen = 'pricing';
     else if (name === 'Action / 다른 이름 3개 추천받기') nextScreen = 'naming_more';
     else if (name === 'Action / 직접 입력하기') nextScreen = 'naming_manual';
     else if (name === 'Action / 브랜드 방향 변경') nextScreen = 'brand';
