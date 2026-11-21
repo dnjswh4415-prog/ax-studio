@@ -83,6 +83,11 @@ public class AxBrandService {
                 SELECT concept_code FROM ax_brand_profiles WHERE ax_project_id = ?
                 """, String.class, projectId);
         boolean changedConcept = !existingConcept.isEmpty() && !code.equals(existingConcept.getFirst());
+        // Clicking the already selected concept must not erase a confirmed name/slogan.
+        // Only a genuinely different concept requires a new naming review.
+        if ("CONCEPT_SELECTED".equals(status) && !existingConcept.isEmpty() && !changedConcept) {
+            return get(projectId, userId);
+        }
         // 기존 프로젝트와 연결된 단일 행을 갱신합니다. 다른 프로젝트의 데이터에는 영향을 주지 않습니다.
         jdbc.update("""
             INSERT INTO ax_brand_profiles

@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { DesignNode, DesignLink, DesignText, DesignButton } from '../interaction';
+import { useContext } from 'react';
+import { DesignNode, DesignText, StudioContext } from '../interaction';
 import { ActionButton } from '../components/ActionButton';
 import { AuthIntroduction } from '../components/AuthIntroduction';
 import { AuthHeader } from '../components/AuthHeader';
@@ -63,6 +63,8 @@ export type SignupPageState = 'signup' | 'signup_agreed' | 'signup_error';
 /** One page; exported design snapshots are represented as view states. */
 export default function SignupPage({ variant = 'signup' }: { variant?: string }) {
   const props = views[variant] || views['signup'];
+  const studio = useContext(StudioContext);
+  const agreed = Boolean(studio?.values.termsAgreed);
   return (
     <DesignNode className="ax-eedaf94875" data-name={props.name} data-node-id={props.nodeId}>
       <AuthHeader variant={props.authHeaderVariant} />
@@ -86,14 +88,20 @@ export default function SignupPage({ variant = 'signup' }: { variant?: string })
             />
             <FormField field="전화번호" value="01012345678" />
           </DesignNode>
-          <DesignLink className={props.className} data-name="개인정보 동의">
-            <DesignText className={props.className2}>{props.content}</DesignText>
-            <DesignText className={props.className3}>
-              {
-                '개인정보 처리방침에 동의합니다. 서비스 이용을 위해 수집되는 개인정보의 수집 및 이용에 동의합니다.'
-              }
-            </DesignText>
-          </DesignLink>
+          <label className={props.className + ' ax-signup-agreement'} data-name="개인정보 동의">
+            <input
+              type="checkbox"
+              className="ax-signup-agreement-input"
+              checked={agreed}
+              required
+              aria-label="개인정보 수집 및 이용에 동의 (필수)"
+              onChange={(event) => studio?.setValue('termsAgreed', event.target.checked)}
+            />
+            <span className="ax-signup-agreement-check" aria-hidden="true">{agreed ? '✓' : ''}</span>
+            <span className={props.className3}>
+              개인정보 처리방침에 동의합니다. 서비스 이용을 위해 수집되는 개인정보의 수집 및 이용에 동의합니다.
+            </span>
+          </label>
           {props.showcontent ? (
             <DesignText className="ax-ff18f07aa2">
               {'필수 정보를 입력하고 개인정보 처리방침에 동의해주세요.'}

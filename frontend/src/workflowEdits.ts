@@ -1,54 +1,58 @@
 import type { StudioValues } from './interaction';
+import { workflowOrder, type WorkflowStep } from './workflow';
+
+/** Confirmed steps that need re-approval after a related value changes. */
+const flags: Record<WorkflowStep, string> = {
+  product: 'p1', brand: 'p2', pricing: 'p4', shipping: 'p5', sns_channel: 'p3',
+};
+const productContent = new Set(['productName','creativeIntent','targetCustomer','useCase','differentiation','usageInstructions']);
+const productPhysical = new Set(['material','productContents','dimensions']);
+const brandingInputs = new Set(['brandName','slogan','tone','brandTone','brandingConcept']);
+const pricingQuantity = new Set(['productionQuantity','expectedSales','shippingCost']);
+const pricingFinance = new Set(['unitCost','unitPrice','shippingCharged','fixedCost','salesFeePercent']);
+const shippingInputs = new Set(['shippingDailyCapacity','shippingBufferDays','shippingPackingDays',
+  'shippingSampleCount','shippingDefectCount','shippingStartDate','productionMethod']);
+const snsInputs = new Set(['youtubeTitle','youtubeDescription','youtubeTags','youtubePrivacy',
+  'youtubeTopic','youtubeObjective','snsChannel','snsGoal','snsFormat','snsCount']);
 
 /**
- * All edits to persisted AX step inputs go through this policy.
- *
- * Changing an earlier confirmed input invalidates its step and all dependent
- * steps. Hydrating a saved DB record is NOT an edit and must use
- * StudioContext.hydratePageValues instead.
- *
- * Completion flags are deliberately not set here: only successful stage
- * confirmation APIs are allowed to set a stage to "완료".
+ * Only stages whose saved assumptions or published copy may change are affected.
+ * A change never deletes the original field values; it revokes an outdated confirmation.
+ * Sales quantity and shipping cost must be reviewed in shipping, whereas a brand slogan
+ * cannot alter production quantity or freight cost.
  */
-const productInputs = new Set([
-  'productName', 'material', 'productContents', 'dimensions',
-  'usageInstructions', 'creativeIntent', 'targetCustomer', 'useCase',
-  'differentiation',
-]);
-const brandingInputs = new Set([
-  'brandName', 'slogan', 'tone', 'brandTone', 'brandingConcept',
-]);
-const pricingInputs = new Set([
-  'unitCost', 'productionQuantity', 'expectedSales', 'unitPrice',
-  'shippingCost', 'shippingCharged', 'fixedCost', 'salesFeePercent',
-]);
-const shippingInputs = new Set([
-  'shippingDailyCapacity', 'shippingBufferDays', 'shippingPackingDays',
-  'shippingSampleCount', 'shippingDefectCount', 'shippingStartDate',
-  'productionMethod',
-]);
-const youtubeInputs = new Set([
-  'youtubeTitle', 'youtubeDescription', 'youtubeTags', 'youtubePrivacy',
-  'youtubeTopic', 'youtubeObjective',
-]);
-
-/** A fresh object for each call, so React never shares a mutable patch. */
-export function invalidatedStagesForEdit(field: string): StudioValues {
-  if (productInputs.has(field)) {
-    return { p1: '', p2: '', p4: '', p5: '', p3: '', brandingDirty: 'YES' };
-  }
-  if (brandingInputs.has(field)) {
-    return { p2: '', p4: '', p5: '', p3: '', brandingDirty: 'YES' };
-  }
-  if (pricingInputs.has(field)) return { p4: '', p5: '', p3: '' };
-  if (shippingInputs.has(field)) return { p5: '', p3: '' };
-  if (youtubeInputs.has(field)) return { p3: '' };
-  return {};
+export function impactedStagesForEdit(field: string): WorkflowStep[] {
+  if (productPhysical.has(field)) return ['product','brand','pricing','shipping','sns_channel'];
+  if (productContent.has(field)) return ['product','brand','sns_channel'];
+  if (brandingInputs.has(field)) return ['brand','sns_channel'];
+  if (pricingQuantity.has(field)) return ['pricing','shipping','sns_channel'];
+  if (pricingFinance.has(field)) return ['pricing','sns_channel'];
+  if (shippingInputs.has(field)) return ['shipping','sns_channel'];
+  if (snsInputs.has(field)) return ['sns_channel'];
+  return [];
 }
-
+export function reviewRequiredSteps(values: Readonly<StudioValues>): WorkflowStep[] {
+  const raw = String(values.reviewSteps ?? '');
+  return workflowOrder.filter(step => raw.split('|').includes(step));
+}
+export function removeReviewStep(values: Readonly<StudioValues>, step: WorkflowStep): StudioValues {
+  return { ...values, reviewSteps: reviewRequiredSteps(values).filter(item => item !== step).join('|') };
+}
+/** Used by page confirmations and before handing the user back to an advanced step. */
+export function applyStageConfirmation(values: Readonly<StudioValues>, step: WorkflowStep): StudioValues {
+  const restored = removeReviewStep(values, step);
+  return { ...restored, [flags[step]]:'완료', ...(step === 'brand' ? { brandingDirty:'NO' } : {}) };
+}
+export function invalidatedStagesForEdit(field: string): StudioValues {
+  const affected = impactedStagesForEdit(field);
+  const result: StudioValues = {};
+  for (const step of affected) result[flags[step]] = '';
+  if (affected.includes('brand')) result.brandingDirty = 'YES';
+  return result;
+}
 /**
- * Pure reducer used by the main editor. Never mixes Figma example defaults
- * with stored values and never invalidates results on an unchanged value.
+ * Reconfirm only stages that were actually confirmed. Re-review remains visible
+ * after reload, and completing one stage does not silently complete another.
  */
 export function applyWorkflowEdit(
   previous: Readonly<StudioValues>,
@@ -56,11 +60,21 @@ export function applyWorkflowEdit(
   value: string | number | boolean,
 ): StudioValues {
   if (previous[field] === value) return previous as StudioValues;
-
+  const completedStep = (Object.keys(flags) as WorkflowStep[])
+    .find(step => flags[step] === field && value === '완료');
+  if (completedStep) return { ...applyStageConfirmation(previous, completedStep), [field]: value };
+  const affected = impactedStagesForEdit(field).filter(step =>
+    !(step === 'brand' && previous.brandingExists === 'YES' && !brandingInputs.has(field)));
+  const needsReview = new Set(reviewRequiredSteps(previous));
+  for (const step of affected) {
+    if (previous[flags[step]] === '완료') needsReview.add(step);
+  }
   return {
     ...previous,
-    ...invalidatedStagesForEdit(field),
+    ...Object.fromEntries(affected.map(step => [flags[step], ''])),
+    ...(affected.includes('brand') ? {brandingDirty:'YES'} : {}),
     [field]: value,
+    reviewSteps: workflowOrder.filter(step => needsReview.has(step)).join('|'),
     ...(field === 'projectName' ? { projectNameEdited: true } : {}),
     ...(field === 'snsCount' ? { snsSlide: 1 } : {}),
   };

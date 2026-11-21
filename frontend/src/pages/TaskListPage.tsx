@@ -7,6 +7,7 @@ import { AXCoachPanel } from '../components/AXCoachPanel';
 import { StageProgress } from '../components/StageProgress';
 import { TaskHeading } from '../components/TaskHeading';
 import { workflowStatus, firstIncompletePrerequisite } from '../workflowStatus';
+import { reviewRequiredSteps } from '../workflowEdits';
 import type { WorkflowStep } from '../workflow';
 
 const rows: Array<{ step: WorkflowStep; number: string; name: string; description: string; route: string }> = [
@@ -22,6 +23,7 @@ export default function TaskListPage({ variant: _variant = 'plan' }: { variant?:
   const ctx = useContext(StudioContext);
   const state = workflowStatus(ctx?.values ?? {});
   const firstPending = rows.find(row => state[row.step] === 'pending')?.step;
+  const review = new Set(reviewRequiredSteps(ctx?.values ?? {}));
   return (
     <DesignNode className="ax-c617493620" data-name="01-01 · plan / 지금 필요한 작업" data-node-id="2262:1413">
       <DesignNode className="ax-6540ca6d95" data-name="Workspace">
@@ -43,12 +45,12 @@ export default function TaskListPage({ variant: _variant = 'plan' }: { variant?:
                     className={`ax-a527449903 ${done ? 'ax-workflow-task-complete' : ''} ${locked ? 'ax-workflow-task-locked' : ''}`}
                     data-name={`Row / ${row.name}`}
                     data-ax-step={row.step}
-                    data-ax-status={state[row.step]}
+                    data-ax-status={review.has(row.step) && !done ? 'review' : state[row.step]}
                   >
                     <DesignText className="ax-ab582ba5d7">{done ? '✓' : row.number}</DesignText>
                     <DesignNode className="ax-4c3c5ac993" data-name="Details">
                       <DesignText className="ax-a9cbb7f272">
-                        {`${row.name}${done ? skipped ? ' · 기존 브랜드 활용' : ' · 작성 완료' : row.step === firstPending ? ' · 지금 추천' : ''}`}
+                        {`${row.name}${done ? skipped ? ' · 기존 브랜드 활용' : ' · 작성 완료' : review.has(row.step) ? ' · 재확인 필요' : row.step === firstPending ? ' · 지금 추천' : ''}`}
                       </DesignText>
                       <DesignText className="ax-e7e4e4bd83">{row.description}</DesignText>
                     </DesignNode>
@@ -57,7 +59,7 @@ export default function TaskListPage({ variant: _variant = 'plan' }: { variant?:
                       className="ax-2e9f829509"
                       data-name={`action|{'to':'${row.route}'}`}
                       labelClassName="ax-6239bf3b4c"
-                      label={locked ? '이전 단계 먼저' : done ? '수정하기' : '시작하기'}
+                      label={locked ? '이전 단계 먼저' : done ? '수정하기' : review.has(row.step) ? '재확인하기' : '시작하기'}
                       onClick={locked ? (e) => { e.preventDefault(); ctx?.notice('1단계부터 순서대로 완료해주세요.'); } : undefined}
                       interaction={locked ? undefined : { type: 'navigate', screen: row.route }}
                     />

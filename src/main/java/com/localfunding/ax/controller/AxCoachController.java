@@ -3,6 +3,7 @@ package com.localfunding.ax.controller;
 import com.localfunding.ax.service.AxCoachContext;
 import com.localfunding.ax.service.AxCoachHistory;
 import com.localfunding.ax.service.AxCoachOpenAi;
+import com.localfunding.ax.service.AxCoachSuggestionService;
 import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -35,12 +36,23 @@ public class AxCoachController {
     private final AxCoachContext context;
     private final AxCoachOpenAi openAi;
     private final JsonMapper mapper;
+    private final AxCoachSuggestionService suggestions;
 
-    public AxCoachController(AxCoachHistory history, AxCoachContext context, AxCoachOpenAi openAi, JsonMapper mapper) {
+    public AxCoachController(AxCoachHistory history, AxCoachContext context, AxCoachOpenAi openAi,
+                             JsonMapper mapper, AxCoachSuggestionService suggestions) {
         this.history = history;
         this.context = context;
         this.openAi = openAi;
         this.mapper = mapper;
+        this.suggestions = suggestions;
+    }
+
+    /** Review one saved assistant turn and propose allowlisted changes to the current step. */
+    @PostMapping(value = "/suggestions", consumes = "application/json")
+    public Map<String, Object> applySuggestion(@PathVariable long projectId,
+            @AuthenticationPrincipal Long userId,
+            @RequestBody AxCoachSuggestionService.ApplyRequest request) {
+        return suggestions.suggest(projectId, userId, request);
     }
 
     @GetMapping

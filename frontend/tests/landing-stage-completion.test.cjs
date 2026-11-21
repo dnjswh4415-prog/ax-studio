@@ -86,10 +86,10 @@ test('completed stages return to editable screens, not forced result pages', () 
   const price = read('src/pages/PricingPage.tsx');
   const shipping = read('src/pages/ShippingPage.tsx');
   const flow = read('src/StudioFlow.tsx');
-  assert.match(task, /done \? '수정하기' : '시작하기'/);
+  assert.ok(task.includes("review.has(row.step) ? '재확인하기' : '시작하기'"));
   assert.ok(price.includes("setSection('input'); // editable revisit"));
   assert.match(shipping, /useState<Phase>\('edit'\)/);
-  assert.match(flow, /brandingDirty: 'NO'/);
+  assert.ok(flow.includes("applyStageConfirmation({"));
   assert.match(flow, /await saveAxDraft\('pricing', projectValues\(confirmedValues\)\)/);
   assert.match(flow, /const confirmingEditedBrand =/);
 });
@@ -103,9 +103,9 @@ test('changing earlier stage inputs uses the shared pure invalidation policy', (
     productName: '시그니처 향수', brandingExists: 'NO', brandName: '향기',
     slogan:'나의 향기', brandingConcept:'A' };
   const inputCases = [
-    ['productName','새로운 상품명', ['p1','p2','p4','p5','p3']],
-    ['brandName','새 브랜드', ['p2','p4','p5','p3']],
-    ['unitPrice','26000', ['p4','p5','p3']],
+    ['productName','새로운 상품명', ['p1','p2','p3']],
+    ['brandName','새 브랜드', ['p2','p3']],
+    ['unitPrice','26000', ['p4','p3']],
     ['shippingCost','3500', ['p4','p5','p3']],
     ['shippingDailyCapacity','6', ['p5','p3']],
     ['youtubeTitle','새 영상', ['p3']],
@@ -114,6 +114,9 @@ test('changing earlier stage inputs uses the shared pure invalidation policy', (
     const result = edits.applyWorkflowEdit(original, field, value);
     assert.equal(result[field], value, field);
     for (const flag of cleared) assert.equal(result[flag], '', field + ' -> ' + flag);
+    for (const flag of ['p1','p2','p4','p5','p3']) {
+      if (!cleared.includes(flag)) assert.equal(result[flag], '완료', field + ' keeps ' + flag);
+    }
   }
   assert.equal(edits.applyWorkflowEdit(original, 'productName', '시그니처 향수'), original);
   const invalid = edits.applyWorkflowEdit(original, 'productName', '새 상품명');

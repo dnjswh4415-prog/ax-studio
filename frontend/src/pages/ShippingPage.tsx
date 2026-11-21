@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { DesignNode, StudioContext } from '../interaction';
 import { WorkspaceSidebar } from '../components/WorkspaceSidebar';
 import { ProjectHeader } from '../components/ProjectHeader';
+import { PricingIcon } from '../components/PricingIcon';
 import { AXCoachPanel } from '../components/AXCoachPanel';
 import { InlineDateCalendar } from '../components/InlineDateCalendar';
 import { activeProjectId } from '../workspaceApi';
@@ -11,6 +12,7 @@ import { confirmShippingPlan, loadShippingPlan, saveShippingPlanDraft, ShippingP
   shippingPlanToStudioValues, type ShippingPlanCalculation, type ShippingPlanInputs } from '../shippingPlanApi';
 import { saveAxDraft } from '../draftApi';
 import { projectValues } from '../fields';
+import { applyStageConfirmation } from '../workflowEdits';
 import '../shipping-figma.css';
 
 type Phase = 'edit' | 'review' | 'done';
@@ -44,6 +46,10 @@ export default function ShippingPage() {
   const projectId = activeProjectId();
   const values = studio?.values || {};
   const [phase, setPhase] = useState<Phase>('edit');
+  useEffect(() => {
+    studio?.setValue('shippingSubstep', phase);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase]);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [working, setWorking] = useState(false);
   const [sales, setSales] = useState<SalesPlanInputs | null>(null);
@@ -198,7 +204,7 @@ export default function ShippingPage() {
       };
       // 전용 제작·배송 테이블 확정을 기준으로 삼고 공통 스냅샷은 화면 복원용으로 갱신합니다.
       try {
-        await saveAxDraft('shipping', projectValues(newValues));
+        await saveAxDraft('shipping', projectValues(applyStageConfirmation(newValues, 'shipping')));
       } catch {
         setSavedNotice('제작·배송 전용 DB 확정은 완료됐지만 작업 화면 임시저장에 실패했습니다.');
       }
@@ -235,13 +241,13 @@ export default function ShippingPage() {
                 <div className="ax-ship-columns">
                   <div className="ax-ship-input-grid">
                     <section className="ax-ship-card">
-                      <h2>♧ 제작 <span className="ax-ship-toggle">
+                      <h2><PricingIcon kind="factory" />제작 <span className="ax-ship-toggle">
                         {['직접 제작', '제작 업체'].map(option =>
                           <button type="button" key={option} className={method === option ? 'selected' : ''}
                             onClick={() => set('productionMethod', option)}>{option}</button>)}
                       </span></h2>
                       <label className="ax-ship-label">제작 수량 ⓘ</label>
-                      <div className="ax-ship-locked"><strong>{quantity ? countText(quantity) : '—'}</strong><small>♙ 판매 계획</small></div>
+                      <div className="ax-ship-locked"><strong>{quantity ? countText(quantity) : '—'}</strong><small><PricingIcon kind="lock" />판매 계획</small></div>
                       <p className="ax-ship-help">판매 계획에서 가져왔어요</p>
                       <label className="ax-ship-label">하루 제작 가능 수량 ⓘ</label>
                       {qtyInput('shippingDailyCapacity', '개/일')}
@@ -251,7 +257,7 @@ export default function ShippingPage() {
                       </p>
                     </section>
                     <section className="ax-ship-card">
-                      <h2>▦ 일정</h2>
+                      <h2><PricingIcon kind="calendar" />일정</h2>
                       <label className="ax-ship-label" htmlFor="ax-ship-start-date">제작 시작일 ⓘ</label>
                       <InlineDateCalendar id="ax-ship-start-date" value={startDate}
                         onChange={date => set('shippingStartDate', date)} />
@@ -261,16 +267,16 @@ export default function ShippingPage() {
                       <p className="ax-ship-help">재료 수급이나 불량에 대비한 시간이에요</p>
                     </section>
                     <section className="ax-ship-card">
-                      <h2>♧ 배송</h2>
+                      <h2><PricingIcon kind="delivery" />배송</h2>
                       <label className="ax-ship-label">발송 준비 기간 ⓘ</label>
                       {qtyInput('shippingPackingDays', '일')}
                       <p className="ax-ship-help">검수 → 포장 → 출고까지 걸리는 시간</p>
                       <label className="ax-ship-label">건당 배송비 ⓘ</label>
-                      <div className="ax-ship-locked"><strong>{hasSales ? countText(shippingCost) : '—'}</strong><small>♙ 판매 계획</small></div>
+                      <div className="ax-ship-locked"><strong>{hasSales ? countText(shippingCost) : '—'}</strong><small><PricingIcon kind="lock" />판매 계획</small></div>
                       <p className="ax-ship-help">판매 계획에서 가져왔어요</p>
                     </section>
                     <section className="ax-ship-card">
-                      <h2>▣ 재고</h2>
+                      <h2><PricingIcon kind="inventory" />재고</h2>
                       <label className="ax-ship-label">샘플·촬영용 수량 ⓘ</label>
                       {qtyInput('shippingSampleCount', '개')}
                       <p className="ax-ship-help">판매하지 않고 남겨 두는 수량</p>
@@ -282,7 +288,7 @@ export default function ShippingPage() {
                     </section>
                   </div>
                   <aside className="ax-ship-side">
-                    <h2>▣ 예상 일정</h2>
+                    <h2><PricingIcon kind="calendar" />예상 일정</h2>
                     <span>출고 예정일</span>
                     <strong className="ax-ship-date">{showDate(shipDate)}</strong>
                     <p>{shipDate ? '제작 ' + prodDays + '일 + 출고 준비 ' + packingDays + '일'
@@ -313,7 +319,7 @@ export default function ShippingPage() {
 
               {phase === 'review' && <>
                 <div className="ax-ship-review">
-                  <h2>▣ 예상 출고 일정</h2>
+                  <h2><PricingIcon kind="calendar" />예상 출고 일정</h2>
                   <div className="ax-ship-review-date"><strong>{showDate(authoritativeShipDate)}</strong><span>출고 예정</span></div>
                   <div className="ax-ship-timeline-legend">
                     <span>작업 {days}일</span><span>여유 {bufferDays}일</span><span>출고 준비 {packingDays}일</span>
@@ -328,9 +334,9 @@ export default function ShippingPage() {
                     <span>{showDate(authoritativeShipDate)}<small>출고</small></span>
                   </div>
                   <div className="ax-ship-review-grid">
-                    <section><h3>♧ 제작</h3>{stat('제작 수량', countText(quantity) + '개')}{stat('하루 제작', countText(capacity) + '개')}</section>
-                    <section><h3>▣ 재고</h3>{stat('판매 가능', countText(available) + '개')}{stat('예상 판매', countText(expected) + '개 ✓')}</section>
-                    <section><h3>♧ 배송</h3>{stat('발송 준비', countText(packingDays) + '일')}{stat('건당 배송비', countText(shippingCost) + '원')}</section>
+                    <section><h3><PricingIcon kind="factory" />제작</h3>{stat('제작 수량', countText(quantity) + '개')}{stat('하루 제작', countText(capacity) + '개')}</section>
+                    <section><h3><PricingIcon kind="inventory" />재고</h3>{stat('판매 가능', countText(available) + '개')}{stat('예상 판매', countText(expected) + '개 ✓')}</section>
+                    <section><h3><PricingIcon kind="delivery" />배송</h3>{stat('발송 준비', countText(packingDays) + '일')}{stat('건당 배송비', countText(shippingCost) + '원')}</section>
                   </div>
                   <p className="ax-ship-tip">ⓘ 제작이 늦어지면 출고일도 함께 밀려요. 확정한 뒤에도 일정은 수정할 수 있어요.</p>
                 </div>

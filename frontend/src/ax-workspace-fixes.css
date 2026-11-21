@@ -1,0 +1,170 @@
+/* A single viewport with one task scrollport. The two progress rows occupy
+   a separate fixed band; the optional shared footer has its own reserved band. */
+.ax-studio-host{box-sizing:border-box;min-width:0;background:#fdfcfb;}
+.ax-viewport-host{overflow:hidden;}
+.ax-entry-root.ax-landing-screen{width:100%!important;height:100%!important;}
+.ax-entry-root.ax-landing-screen .ax-landing,
+.ax-entry-root.ax-landing-screen .ax-landing-scroll{width:100%!important;height:100%!important;min-height:0!important;}
+.ax-entry-root.ax-landing-screen .ax-landing{overflow:hidden!important;}
+.ax-entry-root.ax-landing-screen .ax-landing-scroll{overflow-x:hidden!important;overflow-y:auto!important;}
+.ax-entry-root.ax-home-screen .ax-home-page{height:100%!important;}
+.ax-entry-root.ax-home-screen .ax-home-sidebar{min-height:0!important;height:100%!important;}
+.ax-entry-root.ax-home-screen .ax-home-content{min-height:0;}
+.ax-entry-root.ax-home-screen .ax-home-scroll{height:auto!important;flex:1 1 0;min-height:0;overflow:auto!important;}
+
+.ax-entry-root.ax-workspace-screen{
+  --ax-rails-end:148px;
+  --ax-footer-reserve:0px;
+  background:#fdfcfb;
+}
+.ax-entry-root.ax-workspace-screen:has(> .ax-global-substep){--ax-rails-end:188px;}
+.ax-entry-root.ax-workspace-screen:has(> .ax-workflow-bottom-nav){--ax-footer-reserve:74px;}
+.ax-entry-root.ax-workspace-screen > .ax-global-stage-bar{
+  position:absolute!important;top:100px!important;left:222px!important;
+  width:calc(100% - 242px)!important;max-width:none!important;
+  height:35px!important;z-index:25!important;
+  background:#fdfcfb!important;
+}
+.ax-entry-root.ax-workspace-screen > .ax-global-substep{
+  position:absolute!important;top:141px!important;left:222px!important;
+  width:calc(100% - 242px)!important;max-width:none!important;
+  height:38px!important;z-index:24!important;margin:0!important;
+  padding:5px 12px!important;background:#fff!important;
+  box-shadow:0 1px 2px #302d2a08;
+}
+/* The task area has an explicit top and bottom. Neither the rail nor footer
+   is allowed to cover its contents. */
+.ax-entry-root.ax-workspace-screen [data-name="Workspace"]{
+  top:var(--ax-rails-end)!important;
+  bottom:var(--ax-footer-reserve)!important;
+  height:auto!important;min-height:0!important;
+  overflow:hidden!important;
+}
+.ax-entry-root.ax-workspace-screen [data-name="Main workspace"]{
+  flex:1 1 0!important;width:100%!important;max-width:none!important;
+  min-width:0!important;height:100%!important;min-height:0!important;
+  overflow:hidden!important;
+}
+.ax-entry-root.ax-workspace-screen [data-name="Task content"]{
+  margin:0!important;flex:1 1 0!important;width:100%!important;
+  max-width:none!important;height:100%!important;min-height:0!important;
+  padding:12px 20px 20px 22px!important;
+  overflow-x:hidden!important;overflow-y:auto!important;
+  overscroll-behavior:contain;box-sizing:border-box!important;
+}
+/* Figma uses fixed boxes and clipped flex items; let the heading and its
+   children take their full natural height before the next item is laid out. */
+.ax-entry-root.ax-workspace-screen [data-name="Task content"] > *{flex-shrink:0!important;max-width:100%;}
+.ax-entry-root.ax-workspace-screen [data-name="Task heading"]{
+  height:auto!important;min-height:fit-content!important;overflow:visible!important;width:100%!important;
+}
+.ax-entry-root.ax-workspace-screen [data-name="Task heading"] [data-name="Title"]{
+  flex:1 1 auto!important;min-width:0!important;width:auto!important;overflow:visible!important;
+}
+.ax-entry-root.ax-workspace-screen [data-name="Task heading"] [data-name="Title"] > *{
+  max-width:100%;white-space:normal;overflow:visible!important;
+}
+.ax-entry-root.ax-workspace-screen [data-name="Task content"] .ax-p4-page{
+  width:100%!important;max-width:none!important;
+}
+.ax-entry-root.ax-workspace-screen [data-name="AI panel outer spacing"],
+.ax-entry-root.ax-workspace-screen [data-name="Page 3 / Coach area"]{
+  display:none!important;width:0!important;min-width:0!important;flex:0 0 0!important;
+}
+/* The SNS content is part of the same scrollport, not another scrollbar. */
+.ax-entry-root.ax-workspace-screen.ax-screen-sns .ax-yt-screen{
+  height:auto!important;max-height:none!important;min-height:0!important;
+  overflow:visible!important;padding:0 0 12px!important;
+}
+.ax-entry-root.ax-workspace-screen.ax-screen-sns .ax-yt-scenes{
+  max-height:none!important;overflow:visible!important;
+}
+/* Native action rows stay after the cards and warnings. No see-through or
+   sticky button strip can scroll over a card. */
+.ax-entry-root.ax-workspace-screen .ax-p4-footer,
+.ax-entry-root.ax-workspace-screen .ax-ship-actions{
+  position:static!important;bottom:auto!important;z-index:auto!important;
+  box-shadow:none!important;background:transparent!important;flex-shrink:0;
+}
+.ax-entry-root.ax-workspace-screen .ax-p4-substep{display:none!important;}
+.ax-entry-root.ax-workspace-screen > .ax-workflow-bottom-nav{
+  position:absolute!important;z-index:20;bottom:10px;left:222px;
+  width:calc(100% - 242px);min-height:54px;display:flex;
+  align-items:center;justify-content:space-between;gap:12px;padding:9px 12px;
+  border-top:1px solid #e8e1db;border-radius:10px;background:#fdfcfb;
+  box-sizing:border-box;
+}
+.ax-entry-root .ax-workflow-bottom-nav button{
+  min-width:110px;padding:11px 15px;border-radius:9px;
+  border:1px solid #e5dcd6;background:#fff;color:#66554a;
+  font-size:13px;cursor:pointer;font-weight:650;
+}
+.ax-entry-root .ax-workflow-bottom-nav .ax-workflow-next{
+  border-color:#a6533b;color:#fff;background:#a6533b;
+}
+.ax-entry-root .ax-workflow-bottom-nav button:disabled{opacity:.52;cursor:not-allowed}
+.ax-entry-root .ax-workflow-bottom-nav button:focus-visible{outline:2px solid #a6533b;outline-offset:2px}
+
+/* Non-modal coach: no backdrop, both the form and the chat remain clickable. */
+.ax-coach-drawer-overlay{display:none!important}
+.ax-coach-drawer{width:min(360px,calc(100vw - 20px))!important;z-index:1450!important;}
+.ax-coach-drawer .ax-coach-chat{pointer-events:auto}
+
+/* Real accessible signup checkbox; the full agreement label is one click target. */
+.ax-entry-root .ax-signup-agreement{
+  display:flex!important;align-items:flex-start!important;gap:11px!important;
+  cursor:pointer!important;text-decoration:none!important;
+}
+.ax-entry-root .ax-signup-agreement-input{
+  position:absolute;width:1px;height:1px;opacity:0;
+}
+.ax-entry-root .ax-signup-agreement-check{
+  width:21px;height:21px;flex:none;display:grid;place-items:center;
+  background:#fff;border:1.5px solid #cdb8aa;border-radius:6px;
+  color:#fff;font-size:14px;font-weight:800;
+}
+.ax-entry-root .ax-signup-agreement-input:checked + .ax-signup-agreement-check{
+  background:#a6533b;border-color:#a6533b;
+}
+.ax-entry-root .ax-signup-agreement-input:focus-visible + .ax-signup-agreement-check{
+  outline:2px solid #a6533b;outline-offset:2px;
+}
+.ax-entry-root .ax-signup-agreement>span:last-child{
+  white-space:normal!important;line-height:1.65!important;min-width:0;
+}
+
+/* Consistent real icons, not placeholder unicode glyphs affected by fonts. */
+.ax-entry-root .ax-p4-card-heading{display:inline-flex;align-items:center;gap:8px}
+.ax-entry-root .ax-p4-card-icon{
+  width:25px;height:25px;flex:none;display:inline-grid;place-items:center;
+  border-radius:7px;background:#f6f5f3;color:#6f625c;
+}
+.ax-entry-root .ax-p4-card-icon svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:950px){
+  .ax-coach-drawer{width:min(360px,calc(100vw - 12px))!important;right:6px!important;}
+}
+
+
+/* Shipping shares the exact same icon container and stroke as sales planning. */
+.ax-entry-root .ax-ship-card h2,.ax-entry-root .ax-ship-side h2,
+.ax-entry-root .ax-ship-review h2,.ax-entry-root .ax-ship-review-grid h3{
+  display:flex;align-items:center;gap:8px;line-height:1.5;
+}
+.ax-entry-root .ax-ship-toggle{margin-left:auto;}
+.ax-entry-root .ax-ship-locked small{display:inline-flex;align-items:center;gap:4px;}
+.ax-entry-root .ax-ship-locked small .ax-p4-card-icon{
+  background:transparent;width:14px;height:14px;border-radius:0;
+}
+.ax-entry-root .ax-ship-locked small .ax-p4-card-icon svg{width:12px;height:12px;}
+
+/* Returning to a previous stage must remain visible without obscuring the task. */
+.ax-entry-root [data-ax-draft-slot="true"] .ax-header-return-to-work{
+  display:inline-flex!important;align-items:center;justify-content:center;
+  font-size:12px!important;font-weight:700!important;line-height:1.4!important;
+  background:#fff7f0!important;color:#8a402a!important;border:1px solid #d7b2a3!important;
+  border-radius:8px!important;padding:7px 10px!important;margin-right:9px!important;
+  white-space:nowrap;cursor:pointer;
+}
+.ax-entry-root [data-ax-draft-slot="true"] .ax-header-return-to-work:hover{background:#f5e4dc!important;}
+.ax-entry-root [data-ax-status="review"]{border-color:#d8a185!important;background:#fffaf6!important;}
+.ax-entry-root [data-ax-status="review"] [data-name="Details"]{color:#9a512f!important;}
