@@ -55,6 +55,9 @@ async function viewportOnly(page) {
     await ready();
     browser=await chromium.launch({headless:true});
     const page=await browser.newPage({viewport:{width:1920,height:900}});
+    const browserErrors=[];
+    page.on('pageerror',error=>browserErrors.push(error.message));
+    page.on('console',message=>{if(message.type()==='error')browserErrors.push(message.text());});
     await page.route('**/api/**',async route=>{
       const url=new URL(route.request().url());
       if(url.pathname.endsWith('/sales-plan')) return route.fulfill({status:204,body:''});
@@ -76,7 +79,11 @@ async function viewportOnly(page) {
     }
     await page.setViewportSize({width:1280,height:640});
     await page.goto(origin+'/tests/.layout-fixture.html?screen=shipping');
-    await page.locator('.ax-ship-page').waitFor();
+    try { await page.locator('.ax-ship-page').waitFor({timeout:9000}); }
+    catch (error) {
+      console.error('Shipping view failed',{url:page.url(),body:(await page.locator('body').innerText()).slice(0,1200),errors:browserErrors});
+      throw error;
+    }
     const rail=await rect(page,'.ax-global-substep');
     const content=await rect(page,'[data-name="Task content"]');
     const heading=await rect(page,'.ax-ship-heading');
