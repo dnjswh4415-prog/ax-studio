@@ -1,0 +1,185 @@
+/* This header is owned once by StudioFlow, not by per-screen Figma layouts. */
+.ax-entry-root.ax-workspace-screen > .ax-workspace-header {
+  position: absolute !important;
+  z-index: 45;
+  inset: 0 0 auto 200px;
+  height: 84px;
+  width: calc(100% - 200px);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 0 20px 0 22px;
+  background: #fff;
+  border-bottom: 1px solid #e9e2dc;
+  color: #342f2c;
+  overflow: hidden;
+}
+.ax-workspace-header .ax-workspace-project {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  gap: 11px;
+  min-width: 0;
+  max-width: 560px;
+}
+.ax-workspace-header .ax-workspace-project-icon {
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  background: #f3efe9;
+  color: #5a4b43;
+  font-size: 14px;
+  font-weight: 700;
+}
+.ax-workspace-header .ax-workspace-project-copy {
+  display: flex;
+  flex: 0 1 165px;
+  flex-direction: column;
+  min-width: 70px;
+  gap: 3px;
+}
+.ax-workspace-header .ax-workspace-project-copy strong {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  font-weight: 750;
+}
+.ax-workspace-header .ax-workspace-project-copy > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 11px;
+  color: #917c70;
+}
+.ax-workspace-header .ax-workspace-progress {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 12px;
+  margin-left: 6px;
+}
+.ax-workspace-header .ax-workspace-progress-count {
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 650;
+  color: #6c5447;
+}
+.ax-workspace-header .ax-workspace-progress-track {
+  width: 102px;
+  height: 6px;
+  flex: 0 0 102px;
+  border-radius: 999px;
+  background: #ede9e5;
+  overflow: hidden;
+}
+.ax-workspace-header .ax-workspace-progress-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #a6533b;
+  transition: width .2s ease;
+}
+.ax-workspace-header .ax-workspace-header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex: 0 0 auto;
+  gap: 8px;
+  min-width: 0;
+}
+.ax-workspace-header .ax-workspace-header-button {
+  position: static !important;
+  transform: none !important;
+  width: auto !important;
+  height: 36px !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  gap: 6px;
+  border: 1px solid #e2d9d3 !important;
+  border-radius: 9px !important;
+  padding: 0 12px !important;
+  box-sizing: border-box;
+  background: #fff !important;
+  color: #62574f !important;
+  font-size: 12px !important;
+  font-weight: 650 !important;
+  line-height: 1.25 !important;
+  white-space: nowrap;
+  text-decoration: none !important;
+  cursor: pointer;
+}
+.ax-workspace-header .ax-workspace-header-button svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.ax-workspace-header .ax-workspace-header-button:hover:not(:disabled) {
+  background: #f8f3ef !important;
+  border-color: #be9a89 !important;
+}
+.ax-workspace-header .ax-workspace-header-button:focus-visible {
+  outline: 2px solid #a6533b;
+  outline-offset: 2px;
+}
+.ax-workspace-header .ax-header-coach-toggle,
+.ax-workspace-header .ax-header-return-to-work {
+  position: static !important;
+  right: auto !important;
+  top: auto !important;
+  margin: 0 !important;
+}
+.ax-workspace-header .ax-header-coach-toggle {
+  background: #fff6f1 !important;
+  border-color: #ddb6a5 !important;
+  color: #974d36 !important;
+}
+.ax-workspace-header .ax-header-coach-toggle[aria-expanded="true"] {
+  background: #a6533b !important;
+  border-color: #a6533b !important;
+  color: #fff !important;
+}
+.ax-workspace-header .ax-header-return-to-work {
+  background: #fffaf7 !important;
+  border-color: #dfc7b9 !important;
+  color: #8b4935 !important;
+}
+.ax-workspace-header .ax-workspace-save-area {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ax-workspace-header .ax-draft-save-button {
+  background: #a6533b !important;
+  border-color: #a6533b !important;
+  color: #fff !important;
+  font-weight: 700 !important;
+  min-width: 74px;
+}
+.ax-workspace-header .ax-draft-save-button:hover:not(:disabled) {
+  background: #8f422d !important;
+  border-color: #8f422d !important;
+}
+.ax-workspace-header .ax-draft-save-button:disabled {
+  opacity: .65;
+  cursor: wait;
+}
+.ax-workspace-header .ax-workspace-save-status {
+  min-width: 0;
+  font-size: 10px;
+  white-space: nowrap;
+  color: #6c9180;
+}
+.ax-workspace-header .ax-workspace-save-status.is-error { color: #bc483b; }
+@media (max-width: 1250px) {
+  .ax-workspace-header .ax-workspace-progress-track { width: 64px; flex-basis: 64px; }
+  .ax-workspace-header .ax-workspace-project { gap: 8px; }
+  .ax-workspace-header .ax-workspace-header-actions { gap: 6px; }
+}
