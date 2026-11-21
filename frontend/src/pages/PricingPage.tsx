@@ -7,6 +7,7 @@ import { AXCoachPanel } from '../components/AXCoachPanel';
 import { activeProjectId } from '../workspaceApi';
 import { saveAxDraft } from '../draftApi';
 import { projectValues } from '../fields';
+import { applyStageConfirmation } from '../workflowEdits';
 import { calculatePricing } from '../pricing';
 import {
   loadSalesPlan, saveSalesPlanDraft, previewSalesPlan, confirmSalesPlan,
@@ -165,11 +166,10 @@ export default function PricingPage() {
     try {
       await saveSalesPlanDraft(input);
       const result = await confirmSalesPlan();
-      await saveAxDraft('pricing', projectValues({
+      await saveAxDraft('pricing', projectValues(applyStageConfirmation({
         ...studio.values,
         ...salesPlanToStudioValues(input),
-        p4: '완료',
-      }));
+      }, 'pricing')));
       studio.setValue('p4', '완료');
       setOfficial(result.calculation);
       setSection('done');

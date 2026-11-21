@@ -470,7 +470,7 @@ function HeaderSaveButton({ className }: { className: string }) {
       {ctx?.returnToScreen && <button type="button" className="ax-header-return-to-work"
         title="이전 작업을 계속하려면 수정한 단계를 먼저 재확정해야 할 수 있어요."
         onClick={event => { event.stopPropagation(); ctx.returnToWork?.(); }}>
-        ↩ {workflowSteps[workflowStepForScreen(ctx.returnToScreen) || 'product'].label}로 복귀
+        ↩ {workflowSteps[workflowStepForScreen(ctx.returnToScreen) || 'product'].label} 단계로 복귀
       </button>}
       {ctx?.chat && <button type="button" className="ax-header-coach-toggle"
         aria-label={ctx.chat.open ? 'AX 코치 닫기' : 'AX 코치 열기'}

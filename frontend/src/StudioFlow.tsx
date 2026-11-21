@@ -435,13 +435,14 @@ export default function StudioFlow({
       brandingSavePending.current = true;
       setBusy(true);
       void saveBranding({ conceptCode, status: 'CONCEPT_SELECTED' })
-        .then(() => {
-          setValues(v => ({
-            ...v,
-            ...applyWorkflowEdit(v, 'brandingConcept', conceptCode),
-            // Keep earlier user-entered names until they actually select a replacement.
-            // Editing the concept requires branding and SNS re-confirmation only.
-          }));
+        .then(async () => {
+          // Reopening a project loads the draft last; persist the new selection there too.
+          const selected = applyWorkflowEdit(latestValuesRef.current, 'brandingConcept', conceptCode);
+          await saveAxDraft(target, projectValues(selected));
+          savedRevision.current = draftRevision.current;
+          latestValuesRef.current = selected;
+          setValues(selected);
+          setDraftStatus('saved');
           completeNavigation(target as StudioScreen, set);
         })
         .catch((e: unknown) => setNotice(e instanceof Error ? e.message : '브랜딩 선택 저장에 실패했습니다.'))
@@ -676,6 +677,7 @@ export default function StudioFlow({
     try {
       await saveAxDraft(screen, projectValues(next));
       if (activeProjectId() !== projectId) return false;
+      savedRevision.current = Math.max(savedRevision.current, revision);
       setDraftStatus(draftRevision.current === revision ? 'saved' : 'idle');
       setNotice(`AX 코치의 제안 ${applied.length}개를 화면에 반영하고 임시저장했어요. 내용을 확인한 뒤 단계를 다시 확정해주세요.`);
       return true;
