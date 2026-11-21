@@ -241,7 +241,15 @@ export default function StudioFlow({
           setInternal('plan');
           return;
         }
-        const enter = () => { setInternal(key as StudioScreen); onScreenChange?.(key as StudioScreen); };
+        const enter = () => {
+          const fromStep = workflowStepForScreen(screen);
+          const toStep = workflowStepForScreen(key);
+          if (returnToScreen === key) updateReturnTarget(null);
+          else if (!returnToScreen && fromStep && toStep &&
+            workflowOrder.indexOf(toStep) < workflowOrder.indexOf(fromStep)) updateReturnTarget(screen);
+          setInternal(key as StudioScreen);
+          onScreenChange?.(key as StudioScreen);
+        };
         if (projectId && draftRevision.current > savedRevision.current) {
           // Browser back is a navigation too: save the source screen first.
           void persistDraftNow(false, screen).then(ok => {
@@ -285,6 +293,7 @@ export default function StudioFlow({
 
   const navigate = (target: string, set?: StudioValues) => {
     target = aliases[target] || target;
+    const currentValues = latestValuesRef.current;
     if (!(target in screenRoutes)) {
       setNotice('연결된 화면을 찾을 수 없어요.');
       return;
@@ -293,7 +302,7 @@ export default function StudioFlow({
     // Do not let a stage jump use placeholder data from an unfinished predecessor.
     const desiredStep = workflowStepForScreen(target);
     if (desiredStep) {
-      const status = workflowStatus({ ...values, ...normalizeValues(set ?? {}) });
+      const status = workflowStatus({ ...currentValues, ...normalizeValues(set ?? {}) });
       const previousIncomplete = firstIncompletePrerequisite(desiredStep, status);
       const fromProductTargetToBrand = desiredStep === 'brand' &&
         ['target', 'target_applied', 'target_proposal', 'target_edit', 'target_revised'].includes(screen);
@@ -343,7 +352,7 @@ export default function StudioFlow({
     // Save -> target (2/3). AI review -> target_applied with current DB-based suggestions.
     if (screen === 'product' && (target === 'target' || target === 'target_applied')) {
       if (productSavePending.current) return;
-      const check = validateProductData(values);
+      const check = validateProductData(currentValues);
       if (!check.ok) {
         setNotice(check.message);
         // Show the first missing field instead of silently moving to another page.
@@ -360,7 +369,7 @@ export default function StudioFlow({
       }
       const revision = draftRevision.current;
       const to = target as StudioScreen;
-      const snapshot = projectValues(values);
+      const snapshot = projectValues(currentValues);
       productSavePending.current = true;
       setBusy(true);
       setDraftStatus('saving');
@@ -394,9 +403,9 @@ export default function StudioFlow({
       && ['target_revised', 'brand', 'brand_a', 'brand_b'].includes(target);
     if (finishingTarget) {
       if (targetSavePending.current) return;
-      const targetCustomer = String(values.targetCustomer ?? '').trim();
-      const useCase = String(values.useCase ?? '').trim();
-      const differentiation = String(values.differentiation ?? '').trim();
+      const targetCustomer = String(currentValues.targetCustomer ?? '').trim();
+      const useCase = String(currentValues.useCase ?? '').trim();
+      const differentiation = String(currentValues.differentiation ?? '').trim();
       if (!targetCustomer || !useCase || !differentiation) {
         setNotice('타깃 고객, 사용 상황, 차별점을 모두 작성해주세요.');
         return;
@@ -432,11 +441,11 @@ export default function StudioFlow({
     // 최종 브랜드 확정: 이름/슬로건을 DB에 저장한 후 3단계 판매 계획으로 이동.
     if (screen.startsWith('naming') && target === 'pricing') {
       if (brandingSavePending.current) return;
-      const brandName = String(set?.brandName ?? values.brandName ?? '').trim();
-      const conceptCode: BrandingConcept = values.brandingConcept === 'B' || screen === 'naming_b' ? 'B' : 'A';
+      const brandName = String(set?.brandName ?? currentValues.brandName ?? '').trim();
+      const conceptCode: BrandingConcept = currentValues.brandingConcept === 'B' || screen === 'naming_b' ? 'B' : 'A';
       // 하드코딩된 예시 슬로건을 사용하지 않습니다. AI 추천 또는 사용자 입력만 확정합니다.
-      const slogan = String(set?.slogan ?? values.slogan ?? '').trim();
-      const tone = String(set?.tone ?? values.tone ?? '').trim();
+      const slogan = String(set?.slogan ?? currentValues.slogan ?? '').trim();
+      const tone = String(set?.tone ?? currentValues.tone ?? '').trim();
       if (!brandName || !slogan) {
         setNotice('브랜드명과 슬로건을 입력해주세요.');
         return;
@@ -467,6 +476,27 @@ export default function StudioFlow({
     // 상품기획 확정 후 기존 브랜딩 보유 시 3단계 판매 계획으로, 미보유 시 2단계 브랜딩으로 이동.
     if (!bypassBrandingQuestion && next === 'brand' &&
         ['target', 'target_applied', 'target_proposal', 'target_edit', 'target_revised'].includes(screen)) {
+      // First-time creators choose whether an existing brand can be reused.
+      // Returning editors keep their former selection and are not asked again.
+      if (returnToScreen && ['YES','NO'].includes(String(latestValuesRef.current.brandingExists))) {
+        const previous = latestValuesRef.current;
+        const confirmed = applyStageConfirmation(previous, 'product');
+        const existing = previous.brandingExists === 'YES';
+        const selected = String(previous.brandingConcept ?? '') === 'B' ? 'naming_b' : 'naming';
+        const nextEditor: StudioScreen = existing
+          ? previous.brandingDirty === 'YES' ? 'brand' : 'pricing'
+          : previous.brandingConcept ? selected : 'brand';
+        void saveAxDraft(nextEditor, projectValues(confirmed)).then(() => {
+          savedRevision.current = draftRevision.current;
+          setDraftStatus('saved');
+          latestValuesRef.current = confirmed;
+          setValues(confirmed);
+          completeNavigation(nextEditor, confirmed, true);
+        }).catch(error => {
+          setNotice(error instanceof Error ? error.message : '수정한 상품기획 정보를 저장하지 못했어요.');
+        });
+        return;
+      }
       setShowBrandingDecision(true);
       return;
     }
@@ -611,7 +641,7 @@ export default function StudioFlow({
       setNotice(`${workflowSteps[missing].label}의 수정 내용을 먼저 확정해주세요. 기존 작성값은 그대로 유지돼요.`);
       return;
     }
-    void persistDraftNow(false).then(ok => {
+    void persistDraftNow(false, destination).then(ok => {
       if (ok) {
         updateReturnTarget(null);
         navigate(destination);
