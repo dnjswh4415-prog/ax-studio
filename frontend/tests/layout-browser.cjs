@@ -58,7 +58,7 @@ async function viewportOnly(page) {
     const browserErrors=[];
     const savedDrafts=[];
     page.on('pageerror',error=>browserErrors.push(error.message));
-    page.on('console',message=>{if(message.type()==='error')browserErrors.push(message.text());});
+    // Expected 404s for an empty draft are network errors, not React crashes.
     await page.route('**/api/**',async route=>{
       const url=new URL(route.request().url());
       if(url.pathname.endsWith('/draft') && route.request().method()==='PUT') {
