@@ -38,7 +38,7 @@ export function GlobalStageBar() {
       {stages.map((step, index) => {
         const info = workflowSteps[step];
         const completed = status[step] !== 'pending';
-        const now = step === active && !completed;
+        const now = step === active;
         const blocked = firstIncompletePrerequisite(step, status) !== undefined;
         return (
           <button

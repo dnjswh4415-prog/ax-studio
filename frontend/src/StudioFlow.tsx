@@ -15,13 +15,12 @@ import { currentCoachWriting } from './coachWriting';
 import { GlobalStageBar } from './components/StageProgress';
 import { AXCoachPanel } from './components/AXCoachPanel';
 import { WorkflowFooterNav } from './components/WorkflowFooterNav';
-import './ax-workspace-fixes.css';
 import './ax-unified-coach-ui.css';
 import { workflowSteps, workflowStepForScreen, workflowOrder, type WorkflowStep } from './workflow';
 import { workflowStatus, firstIncompletePrerequisite } from './workflowStatus';
 import { applyWorkflowEdit } from './workflowEdits';
 import { applyCoachPatch } from './coachApply';
-import { useState, useRef, useLayoutEffect, useEffect, Suspense } from 'react';
+import { useState, useRef, useEffect, Suspense } from 'react';
 import { screenRoutes, pageComponents, type StudioScreen } from './routing';
 import './ax-layout-fixes.css';
 import './setup-ui-fixes.css';
@@ -30,6 +29,7 @@ import defaults from './input-defaults.json';
 import { StudioContext, type StudioValues, type StudioAction } from './interaction';
 import './design.css';
 import './interaction.css';
+import './ax-workspace-fixes.css';
 export type { StudioScreen } from './routing';
 export type { StudioValues, StudioAction } from './interaction';
 export interface StudioActionResult {
@@ -109,32 +109,25 @@ export default function StudioFlow({
   const draftRevision = useRef(0);
   const goalSelectionPending = useRef(false);
   const productSavePending = useRef(false);
-  const host = useRef<HTMLDivElement>(null),
-    files = useRef<HTMLInputElement>(null);
-  const [width, setWidth] = useState(1709);
+  const files = useRef<HTMLInputElement>(null);
   const [viewport, setViewport] = useState(() => ({
     width: window.innerWidth,
     height: window.innerHeight,
     dpr: window.devicePixelRatio || 1,
   }));
-  // 브라우저 Ctrl +/- 확대 시 CSS viewport는 작아지고 DPR은 증가합니다.
-  // 초기 DPR을 기준으로 보정해 Figma 화면 자동 맞춤이 브라우저 확대를 상쇄하지 않게 합니다.
-  const initialDpr = useRef(window.devicePixelRatio || 1);
   const meta = screenMeta[screen];
-  const zoomRatio = viewport.dpr / initialDpr.current;
-  const usableWidth = Math.min(width, viewport.width);
-  // Fit the actual canvas width instead of producing a large right-side gutter.
-  // A shorter viewport scrolls vertically without shrinking the form into unreadable text.
-  const scale = fit ? Math.max(0.1, Math.min(1.2, usableWidth * zoomRatio / meta.width)) : 1;
-  useLayoutEffect(() => {
-    if (!host.current) return;
-    const el = host.current;
-    const update = () => setWidth(el.clientWidth);
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
+  const landing = screen === 'landing';
+  const workspaceScreen = Boolean(workflowStepForScreen(screen) || screen === 'plan');
+  const viewportScreen = landing || workspaceScreen || screen === 'home';
+  // Only real work screens reserve space for the non-modal coach.
+  const coachVisible = workspaceScreen && chat.open;
+  const coachDocked = coachVisible && viewport.width >= 1100;
+  const availableWidth = Math.max(1, viewport.width - (coachDocked ? 382 : 0));
+  // Public landing is responsive HTML, not a scaled 1440px Figma canvas.
+  // Other screens keep the design's minimum layout width while filling the viewport.
+  const scale = landing || !fit ? 1 : Math.min(1, availableWidth / meta.width);
+  const canvasWidth = landing ? availableWidth : Math.max(meta.width, availableWidth / scale);
+  const canvasHeight = viewportScreen ? viewport.height / scale : meta.height;
   useEffect(() => {
     const onResize = () => setViewport({
       width: window.innerWidth,
@@ -654,23 +647,23 @@ export default function StudioFlow({
       {restoring && <div role="status" style={{ position: 'fixed', zIndex: 1300, bottom: 20, left: 20, background: '#302d2a', color: 'white', padding: 14, borderRadius: 10 }}>프로젝트 복원 중...</div>}
 
       <div
-        ref={host}
+        className={'ax-studio-host' + (viewportScreen ? ' ax-viewport-host' : '')}
         style={{
-          width: chat.open && viewport.width >= 1100 ? 'calc(100% - 382px)' : '100%',
-          overflow: fit ? 'hidden' : 'auto', height: meta.height * scale,
-          transition: 'width 180ms ease',
+          width: coachDocked ? 'calc(100% - 382px)' : '100%',
+          height: viewport.height,
+          overflow: viewportScreen ? 'hidden' : 'auto',
         }}
       >
         <main
-          className={`ax-entry-root ${screen.startsWith('sns_') ? 'ax-screen-sns' : ''}`}
+          className={`ax-entry-root ${screen.startsWith('sns_') ? 'ax-screen-sns' : ''}${workspaceScreen ? ' ax-workspace-screen' : ''}${landing ? ' ax-landing-screen' : ''}${screen === 'home' ? ' ax-home-screen' : ''}`}
           data-ax-sns-channel={String(values.snsChannel ?? '')}
           aria-busy={busy}
           style={{
-            width: meta.width,
-            height: meta.height,
+            width: canvasWidth,
+            height: canvasHeight,
+            position: 'relative',
             overflow: 'hidden',
-            // The actual coach floats independently of the scaled Figma workspace.
-            transform: `scale(${scale})`,
+            transform: landing ? 'none' : `scale(${scale})`,
             transformOrigin: 'top left',
           }}
           onClickCapture={(e) => handleAXPageClick(e, {
@@ -710,7 +703,7 @@ export default function StudioFlow({
           <WorkflowFooterNav />
         </main>
       </div>
-      {chat.open && (
+      {coachVisible && (
         <aside className="ax-coach-drawer" role="complementary" aria-label="AX 코치 채팅">
           <AXCoachPanel />
         </aside>

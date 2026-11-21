@@ -1,99 +1,97 @@
-/* Stable Figma workspace layout: the global stage rails reserve their own band.
-   The right-hand Figma coach column is removed; only the real drawer is used.
-   Keep the rails outside the independently scrollable Task content surface. */
-.ax-entry-root:has(> .ax-global-stage-bar) .ax-global-stage-bar{
-  top: 102px !important;
-  left: 222px !important;
-  width: calc(100% - 242px) !important;
-  max-width:none!important;
-  height:35px!important;
-  z-index:25!important;
+/* A single viewport with one task scrollport. The two progress rows occupy
+   a separate fixed band; the optional shared footer has its own reserved band. */
+.ax-studio-host{box-sizing:border-box;min-width:0;background:#fdfcfb;}
+.ax-viewport-host{overflow:hidden;}
+.ax-entry-root.ax-landing-screen{width:100%!important;height:100%!important;}
+.ax-entry-root.ax-landing-screen .ax-landing,
+.ax-entry-root.ax-landing-screen .ax-landing-scroll{width:100%!important;height:100%!important;min-height:0!important;}
+.ax-entry-root.ax-landing-screen .ax-landing{overflow:hidden!important;}
+.ax-entry-root.ax-landing-screen .ax-landing-scroll{overflow-x:hidden!important;overflow-y:auto!important;}
+.ax-entry-root.ax-home-screen .ax-home-page{height:100%!important;}
+.ax-entry-root.ax-home-screen .ax-home-sidebar{min-height:0!important;height:100%!important;}
+.ax-entry-root.ax-home-screen .ax-home-content{min-height:0;}
+.ax-entry-root.ax-home-screen .ax-home-scroll{height:auto!important;flex:1 1 0;min-height:0;overflow:auto!important;}
+
+.ax-entry-root.ax-workspace-screen{
+  --ax-rails-end:148px;
+  --ax-footer-reserve:0px;
+  background:#fdfcfb;
+}
+.ax-entry-root.ax-workspace-screen:has(> .ax-global-substep){--ax-rails-end:188px;}
+.ax-entry-root.ax-workspace-screen:has(> .ax-workflow-bottom-nav){--ax-footer-reserve:74px;}
+.ax-entry-root.ax-workspace-screen > .ax-global-stage-bar{
+  position:absolute!important;top:100px!important;left:222px!important;
+  width:calc(100% - 242px)!important;max-width:none!important;
+  height:35px!important;z-index:25!important;
   background:#fdfcfb!important;
 }
-.ax-entry-root:has(> .ax-global-stage-bar) > .ax-global-substep{
-  top:145px!important;
-  left:222px!important;
-  width:calc(100% - 242px)!important;
-  height:38px!important;
-  max-width:none!important;
-  z-index:24!important;
-  position:absolute!important;
-  margin:0!important;
-  padding:5px 12px!important;
-  background:#fff!important;
+.ax-entry-root.ax-workspace-screen > .ax-global-substep{
+  position:absolute!important;top:141px!important;left:222px!important;
+  width:calc(100% - 242px)!important;max-width:none!important;
+  height:38px!important;z-index:24!important;margin:0!important;
+  padding:5px 12px!important;background:#fff!important;
   box-shadow:0 1px 2px #302d2a08;
 }
-/* The canvas root never scrolls. The workspace starts below BOTH rails; the
-   task's contents are clipped by their own scrollport, so headings cannot pass
-   behind the fixed rails even when scrolling to the bottom. */
-.ax-entry-root:has(> .ax-global-stage-bar) [data-name="Workspace"]{
-  top:194px!important;
-  height:calc(100% - 194px)!important;
-  min-height:0!important;
+/* The task area has an explicit top and bottom. Neither the rail nor footer
+   is allowed to cover its contents. */
+.ax-entry-root.ax-workspace-screen [data-name="Workspace"]{
+  top:var(--ax-rails-end)!important;
+  bottom:var(--ax-footer-reserve)!important;
+  height:auto!important;min-height:0!important;
   overflow:hidden!important;
 }
-.ax-entry-root:has(> .ax-global-stage-bar) [data-name="Main workspace"]{
-  flex:1 1 auto!important;
-  width:100%!important;
-  max-width:none!important;
-  min-width:0!important;
-  height:100%!important;
+.ax-entry-root.ax-workspace-screen [data-name="Main workspace"]{
+  flex:1 1 0!important;width:100%!important;max-width:none!important;
+  min-width:0!important;height:100%!important;min-height:0!important;
   overflow:hidden!important;
 }
-.ax-entry-root:has(> .ax-global-stage-bar) [data-name="Task content"]{
-  margin:0!important;
-  width:100%!important;
-  height:100%!important;
-  max-width:none!important;
-  padding:12px 20px 90px 22px!important;
-  overflow-x:hidden!important;
-  overflow-y:auto!important;
-  overscroll-behavior:contain;
-  scrollbar-gutter:stable;
-  box-sizing:border-box!important;
+.ax-entry-root.ax-workspace-screen [data-name="Task content"]{
+  margin:0!important;flex:1 1 0!important;width:100%!important;
+  max-width:none!important;height:100%!important;min-height:0!important;
+  padding:12px 20px 20px 22px!important;
+  overflow-x:hidden!important;overflow-y:auto!important;
+  overscroll-behavior:contain;box-sizing:border-box!important;
 }
-.ax-entry-root:has(> .ax-global-stage-bar) [data-name="Task content"] .ax-p4-page{
-  width:100%!important;
-  max-width:none!important;
+/* Figma uses fixed boxes and clipped flex items; let the heading and its
+   children take their full natural height before the next item is laid out. */
+.ax-entry-root.ax-workspace-screen [data-name="Task content"] > *{flex-shrink:0!important;max-width:100%;}
+.ax-entry-root.ax-workspace-screen [data-name="Task heading"]{
+  height:auto!important;min-height:fit-content!important;overflow:visible!important;width:100%!important;
 }
-.ax-entry-root:has(> .ax-global-stage-bar) [data-name="AI panel outer spacing"],
-.ax-entry-root:has(> .ax-global-stage-bar) [data-name="Page 3 / Coach area"]{
-  display:none!important;
-  width:0!important;
-  min-width:0!important;
-  flex:0 0 0!important;
+.ax-entry-root.ax-workspace-screen [data-name="Task heading"] [data-name="Title"]{
+  flex:1 1 auto!important;min-width:0!important;width:auto!important;overflow:visible!important;
 }
-.ax-entry-root.ax-screen-sns:has(> .ax-global-stage-bar) .ax-yt-screen{
-  height:100%!important;
-  max-height:100%!important;
-  min-height:0!important;
-  overflow-y:auto!important;
-  padding:10px 12px 90px!important;
+.ax-entry-root.ax-workspace-screen [data-name="Task heading"] [data-name="Title"] > *{
+  max-width:100%;white-space:normal;overflow:visible!important;
 }
-.ax-entry-root:has(> .ax-global-stage-bar) .ax-p4-footer,
-.ax-entry-root:has(> .ax-global-stage-bar) .ax-ship-actions{
-  position:sticky;
-  bottom:0;
-  z-index:8;
-  background:#fdfcfb;
-  box-shadow:0 -6px 12px #fdfcfbee;
-  padding:12px 0;
+.ax-entry-root.ax-workspace-screen [data-name="Task content"] .ax-p4-page{
+  width:100%!important;max-width:none!important;
 }
-.ax-entry-root .ax-workflow-bottom-nav{
-  position:absolute!important;
-  z-index:20;
-  bottom:14px;
-  left:222px;
-  width:calc(100% - 242px);
-  min-height:50px;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:12px;
-  padding:9px 12px;
-  border-top:1px solid #e8e1db;
-  border-radius:10px;
-  background:#fdfcfbf5;
+.ax-entry-root.ax-workspace-screen [data-name="AI panel outer spacing"],
+.ax-entry-root.ax-workspace-screen [data-name="Page 3 / Coach area"]{
+  display:none!important;width:0!important;min-width:0!important;flex:0 0 0!important;
+}
+/* The SNS content is part of the same scrollport, not another scrollbar. */
+.ax-entry-root.ax-workspace-screen.ax-screen-sns .ax-yt-screen{
+  height:auto!important;max-height:none!important;min-height:0!important;
+  overflow:visible!important;padding:0 0 12px!important;
+}
+.ax-entry-root.ax-workspace-screen.ax-screen-sns .ax-yt-scenes{
+  max-height:none!important;overflow:visible!important;
+}
+/* Native action rows stay after the cards and warnings. No see-through or
+   sticky button strip can scroll over a card. */
+.ax-entry-root.ax-workspace-screen .ax-p4-footer,
+.ax-entry-root.ax-workspace-screen .ax-ship-actions{
+  position:static!important;bottom:auto!important;z-index:auto!important;
+  box-shadow:none!important;background:transparent!important;flex-shrink:0;
+}
+.ax-entry-root.ax-workspace-screen .ax-p4-substep{display:none!important;}
+.ax-entry-root.ax-workspace-screen > .ax-workflow-bottom-nav{
+  position:absolute!important;z-index:20;bottom:10px;left:222px;
+  width:calc(100% - 242px);min-height:54px;display:flex;
+  align-items:center;justify-content:space-between;gap:12px;padding:9px 12px;
+  border-top:1px solid #e8e1db;border-radius:10px;background:#fdfcfb;
   box-sizing:border-box;
 }
 .ax-entry-root .ax-workflow-bottom-nav button{
@@ -146,14 +144,15 @@
   .ax-coach-drawer{width:min(360px,calc(100vw - 12px))!important;right:6px!important;}
 }
 
-/* Pricing already exported its own decorative 3-dash row; the new shared fixed
-   progress rail replaces that duplicate while keeping headings readable. */
-.ax-entry-root:has(> .ax-global-substep) .ax-p4-substep{
-  display:none!important;
+
+/* Shipping shares the exact same icon container and stroke as sales planning. */
+.ax-entry-root .ax-ship-card h2,.ax-entry-root .ax-ship-side h2,
+.ax-entry-root .ax-ship-review h2,.ax-entry-root .ax-ship-review-grid h3{
+  display:flex;align-items:center;gap:8px;line-height:1.5;
 }
-/* Prevent sticky native footers from obscuring the last editable field. */
-.ax-entry-root:has(> .ax-global-substep) [data-name="Task content"]::after{
-  content:'';
-  display:block;
-  flex:0 0 36px;
+.ax-entry-root .ax-ship-toggle{margin-left:auto;}
+.ax-entry-root .ax-ship-locked small{display:inline-flex;align-items:center;gap:4px;}
+.ax-entry-root .ax-ship-locked small .ax-p4-card-icon{
+  background:transparent;width:14px;height:14px;border-radius:0;
 }
+.ax-entry-root .ax-ship-locked small .ax-p4-card-icon svg{width:12px;height:12px;}
