@@ -187,7 +187,7 @@ export default function StudioFlow({
    */
   const persistDraftNow = async (
     showNotice = false,
-    source = screen,
+    source: string = screen,
     snapshot = latestValuesRef.current,
     revision = draftRevision.current,
   ): Promise<boolean> => {
