@@ -13,6 +13,7 @@ import { handleAXPageClick, type DraftStatus } from './components/AXPageFixes';
 import { useCoachChat } from './useCoachChat';
 import { currentCoachWriting } from './coachWriting';
 import { GlobalStageBar } from './components/StageProgress';
+import { WorkspaceHeader } from './components/WorkspaceHeader';
 import { AXCoachPanel } from './components/AXCoachPanel';
 import { WorkflowFooterNav } from './components/WorkflowFooterNav';
 import './ax-unified-coach-ui.css';
@@ -856,6 +857,7 @@ export default function StudioFlow({
           <Suspense fallback={null}>
             <Screen key={`${route.page}:${projectId ?? ''}`} variant={route.variant} />
           </Suspense>
+          {workspaceScreen && <WorkspaceHeader />}
           {screen !== 'home' && <GlobalStageBar />}
           <WorkflowFooterNav />
         </main>
