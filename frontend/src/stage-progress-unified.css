@@ -65,21 +65,9 @@
 /* The stage bar is absolutely positioned (103..138px); every step must reserve
    its vertical space. Before this, SNS lacked the 56px offset that other steps
    had, so its inner steps and buttons appeared underneath the global bar. */
-.ax-entry-root:has(> .ax-global-stage-bar) [data-name="Task content"] {
-  margin-top: 64px !important;
-  height: calc(724px - 64px) !important;
-  min-height: 0 !important;
-  overflow-y: auto !important;
-}
 
 /* Current YouTube UI scrolls inside the now-smaller content area rather
    than being clipped at the bottom of the fixed Figma canvas. */
-.ax-entry-root.ax-screen-sns:has(> .ax-global-stage-bar) .ax-yt-screen {
-  min-height: 0 !important;
-  max-height: 100% !important;
-  height: 100% !important;
-  overflow-y: auto !important;
-}
 
 .ax-entry-root:has(> .ax-global-stage-bar) [data-name="진행 단계"]:not(.ax-global-stage-bar) {
   display: none !important;

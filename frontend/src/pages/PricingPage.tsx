@@ -2,6 +2,7 @@ import { useContext, useEffect, useMemo, useState } from 'react';
 import { DesignNode, StudioContext } from '../interaction';
 import { WorkspaceSidebar } from '../components/WorkspaceSidebar';
 import { ProjectHeader } from '../components/ProjectHeader';
+import { PricingIcon } from '../components/PricingIcon';
 import { AXCoachPanel } from '../components/AXCoachPanel';
 import { activeProjectId } from '../workspaceApi';
 import { saveAxDraft } from '../draftApi';
@@ -55,6 +56,11 @@ export default function PricingPage() {
   const studio = useContext(StudioContext);
   const projectId = activeProjectId();
   const [section, setSection] = useState<Section>('input');
+  useEffect(() => {
+    studio?.setValue('pricingSubstep', section);
+    // Only when a real substep changes; do not re-run after unrelated form edits.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [section]);
   const [loaded, setLoaded] = useState(false);
   const [working, setWorking] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -245,15 +251,15 @@ export default function PricingPage() {
                   <div className="ax-p4-main-grid">
                     <div className="ax-p4-field-grid">
                       <div className="ax-p4-panel">
-                        <h3>♧ 상품</h3>{field('unitCost')}{field('productionQuantity')}
+                        <h3 className="ax-p4-card-heading"><PricingIcon kind="product" />상품</h3>{field('unitCost')}{field('productionQuantity')}
                       </div>
                       <div className="ax-p4-panel">
-                        <h3>♧ 판매</h3>{field('unitPrice')}{field('expectedSales')}
+                        <h3 className="ax-p4-card-heading"><PricingIcon kind="sale" />판매</h3>{field('unitPrice')}{field('expectedSales')}
                         {valid && <span className="ax-p4-good">✓ 제작 수량의 {salesRatio}%</span>}
                       </div>
                       <div className="ax-p4-panel">
                         <div className="ax-p4-panel-title">
-                          <h3>♧ 배송</h3>
+                          <h3 className="ax-p4-card-heading"><PricingIcon kind="delivery" />배송</h3>
                           <div className="ax-p4-options">
                             {(['무료배송','일부 부담','고객 부담'] as const).map(option =>
                               <button type="button" key={option}
@@ -264,7 +270,7 @@ export default function PricingPage() {
                         {field('shippingCost')}{field('shippingCharged')}
                       </div>
                       <div className="ax-p4-panel">
-                        <h3>♧ 비용</h3>{field('fixedCost')}
+                        <h3 className="ax-p4-card-heading"><PricingIcon kind="cost" />비용</h3>{field('fixedCost')}
                         <div className="ax-p4-panel-title">
                           <span className="ax-p4-label">판매 수수료</span>
                           <div className="ax-p4-options">
@@ -279,7 +285,7 @@ export default function PricingPage() {
                       </div>
                     </div>
                     <aside className="ax-p4-live">
-                      <h3>▤ 지금 입력하면</h3>
+                      <h3 className="ax-p4-card-heading"><PricingIcon kind="summary" />지금 입력하면</h3>
                       <small>예상 손익</small>
                       {preview ? (
                         <>

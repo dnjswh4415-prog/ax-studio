@@ -1,17 +1,18 @@
-import { useContext, useLayoutEffect, useRef } from 'react';
-import { runInteraction } from '../actions';
+import { useContext, useLayoutEffect, useRef, useState } from 'react';
+import { suggestCoachChanges } from '../coachApi';
+import { currentCoachWriting } from '../coachWriting';
 import { StudioContext } from '../interaction';
 import { workflowStepForScreen, workflowSteps, type WorkflowStep } from '../workflow';
 import { workflowStatus } from '../workflowStatus';
 import coachIcon from '../assets/29c3c2fe-c407-4fe8-9f55-daf8b3dbc6d3.svg';
 import './ax-coach.css';
 
-const recommendations: Record<string, string> = {
-  goal: '온라인 판매',
-  channel: '펀딩 판매',
-  sns_channel: '유튜브',
-  sns_format: '카드뉴스',
-  sns_settings: '5장 · 저장 유도',
+const recommendedWork: Record<WorkflowStep, { title: string; question: string }> = {
+  product: { title:'상품 소개 다듬기', question:'내가 입력한 상품 설명을 더 명확하게 개선해 주세요.' },
+  brand: { title:'브랜드 메시지 검토', question:'브랜드 콘셉트와 슬로건을 개선해 주세요.' },
+  pricing: { title:'판매 가격 검토', question:'현재 판매 가격과 예상 수량의 개선점을 알려주세요.' },
+  shipping: { title:'제작·배송 일정 검토', question:'제작 일정과 배송 계획에서 보완할 내용을 알려주세요.' },
+  sns_channel: { title:'유튜브 홍보 준비', question:'이 상품에 맞는 유튜브 영상 주제와 제목을 추천해 주세요.' },
 };
 
 const stageQuestions: Record<WorkflowStep, string> = {
@@ -26,6 +27,9 @@ export function AXCoachPanel({ variant = 'default' }: { variant?: string }) {
   const studio = useContext(StudioContext);
   const chat = studio?.chat;
   const scroll = useRef<HTMLDivElement>(null);
+  const [applyingMessage, setApplyingMessage] = useState<number | null>(null);
+  const [applyError, setApplyError] = useState('');
+  const [lastApplied, setLastApplied] = useState<number | null>(null);
   const lastMessageId = chat?.history.messages.at(-1)?.id;
 
   useLayoutEffect(() => {
@@ -41,11 +45,11 @@ export function AXCoachPanel({ variant = 'default' }: { variant?: string }) {
       : 'ax-9db9e0cc7c';
   const question = String(studio.values.coachQuestion ?? '');
   const canSend = Boolean(chat.projectId && chat.ready && !chat.loading && !chat.pending && question.trim());
-  const recommendation = recommendations[studio.screen];
   const progress = workflowStatus(studio.values);
   const stage = workflowStepForScreen(studio.screen) ?? (studio.screen === 'plan'
     ? (Object.keys(workflowSteps) as WorkflowStep[]).find((step) => progress[step] === 'pending')
     : undefined);
+  const recommendation = stage ? recommendedWork[stage] : undefined;
   const stageLabel = stage ? workflowSteps[stage].label.replace(/^\d+\. /, '') :
     studio.screen === 'setup' ? '준비 상태 확인' :
     /^(goal|brand_goal|channel|store_goal)/.test(studio.screen) ? '목표·판매 방식 설정' :
@@ -53,6 +57,22 @@ export function AXCoachPanel({ variant = 'default' }: { variant?: string }) {
   const stageStatus = stage && progress[stage] === 'done' ? '작성 완료' :
     stage && progress[stage] === 'skipped' ? '기존 브랜드 활용' :
     !stage && studio.screen === 'plan' ? '작성 완료' : '진행 중';
+
+  const applyMessage = async (messageId: number) => {
+    if (!chat.projectId || !studio.applyCoachChanges || applyingMessage !== null) return;
+    const token = sessionStorage.getItem('ax_access_token');
+    if (!token) { studio.notice('로그인이 만료됐습니다. 다시 로그인해주세요.'); return; }
+    setApplyingMessage(messageId);
+    setApplyError('');
+    setLastApplied(null);
+    try {
+      const proposals = await suggestCoachChanges(chat.projectId, token, studio.screen,
+        messageId, currentCoachWriting(studio.screen, studio.values, {}));
+      if (await studio.applyCoachChanges(proposals)) setLastApplied(messageId);
+    } catch (err) {
+      setApplyError(err instanceof Error ? err.message : '추천안을 적용하지 못했습니다.');
+    } finally { setApplyingMessage(null); }
+  };
 
   return (
     <section
@@ -66,7 +86,8 @@ export function AXCoachPanel({ variant = 'default' }: { variant?: string }) {
     >
       <header className="ax-coach-header">
         <img src={coachIcon} alt="" />
-        <h2>AX 코치</h2>
+        <div className="ax-coach-header-info"><h2>AX 코치</h2>
+          <small>● 브랜드 정보 반영 중</small></div>
         <button type="button" aria-expanded={chat.open} onClick={() => chat.setOpen(!chat.open)}>
           {chat.open ? '닫기' : '열기'}
         </button>
@@ -93,13 +114,21 @@ export function AXCoachPanel({ variant = 'default' }: { variant?: string }) {
               <article key={message.id} className={`ax-coach-message ax-coach-${message.role}`}>
                 <strong>{message.role === 'user' ? '나' : 'AX 코치'}</strong>
                 <p>{message.content}</p>
-                {message.role === 'assistant' && navigator.clipboard && (
-                  <button type="button" onClick={() => {
-                    void navigator.clipboard.writeText(message.content).then(
-                      () => studio.notice('답변을 복사했어요.'),
-                      () => studio.notice('브라우저에서 복사를 허용해주세요.'),
-                    );
-                  }}>복사</button>
+                {message.role === 'assistant' && (
+                  <div className="ax-coach-message-actions">
+                    <button type="button" className="ax-coach-apply"
+                      disabled={applyingMessage !== null || !chat.ready || !studio.applyCoachChanges}
+                      onClick={() => void applyMessage(message.id)}>
+                      {applyingMessage === message.id ? '적용할 내용 분석 중...' :
+                        lastApplied === message.id ? '✓ 반영됨' : '바로 적용하기'}
+                    </button>
+                    {navigator.clipboard && <button type="button" onClick={() => {
+                      void navigator.clipboard.writeText(message.content).then(
+                        () => studio.notice('답변을 복사했어요.'),
+                        () => studio.notice('브라우저에서 복사를 허용해주세요.'),
+                      );
+                    }}>복사</button>}
+                  </div>
                 )}
               </article>
             ))}
@@ -126,13 +155,17 @@ export function AXCoachPanel({ variant = 'default' }: { variant?: string }) {
             )}
           </div>
           {chat.error && <p className="ax-coach-error" role="alert">{chat.error}</p>}
+          {applyError && <p className="ax-coach-error" role="alert">{applyError}</p>}
           {chat.projectId && !chat.ready && !chat.loading && (
             <button className="ax-coach-reload" type="button" onClick={() => void chat.load()}>대화 갱신</button>
           )}
           {recommendation && (
             <div className="ax-coach-recommendation">
-              <span>추천 · {recommendation}</span>
-              <button type="button" onClick={() => runInteraction({ type: 'applyRecommendation' }, studio)}>적용하기</button>
+              <span>추천 작업</span>
+              <div><strong>{recommendation.title}</strong>
+                <button type="button" onClick={() => studio.setValue('coachQuestion', recommendation.question)}>
+                  질문 넣기</button></div>
+              <small>질문을 보내면 단계에 맞는 제안을 받을 수 있어요.</small>
             </div>
           )}
           {chat.ready && stage && !chat.pending && (
