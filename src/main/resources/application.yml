@@ -30,7 +30,7 @@ spring:
   sql:
     init:
       mode: always
-      schema-locations: classpath:db/ax-schema.sql,classpath:db/instagram-unified.sql
+      schema-locations: classpath:db/ax-schema.sql,classpath:db/shipping-plan.sql,classpath:db/instagram-unified.sql
 
   # 비밀번호 재설정 메일 발송 - SMTP
   # 실제 접속 정보는 .env에 저장하며 Git에 올리지 않음
