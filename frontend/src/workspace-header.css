@@ -97,7 +97,8 @@
   position: static !important;
   transform: none !important;
   width: auto !important;
-  height: 36px !important;
+  /* 1709px Figma workspace is scaled on 1280px laptops. Keep real hit targets >=32px. */
+  height: 48px !important;
   display: inline-flex !important;
   align-items: center;
   justify-content: center;
@@ -161,7 +162,7 @@
   border-color: #a6533b !important;
   color: #fff !important;
   font-weight: 700 !important;
-  min-width: 74px;
+  min-width: 100px;
 }
 .ax-workspace-header .ax-draft-save-button:hover:not(:disabled) {
   background: #8f422d !important;
