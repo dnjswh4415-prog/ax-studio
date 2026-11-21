@@ -90,6 +90,22 @@ async function viewportOnly(page) {
       throw error;
     }
     const rail=await rect(page,'.ax-global-substep');
+    const header=await rect(page,'.ax-workspace-header');
+    const stageBar=await rect(page,'.ax-global-stage-bar');
+    assert.ok(Math.abs(header.left+22-stageBar.left)<2, 'header and progress rail share the left inset');
+    assert.ok(Math.abs(header.right-20-stageBar.right)<2, 'header and progress rail share the right inset');
+    assert.ok(header.bottom<stageBar.top, 'stage rail does not cover header buttons');
+    const headerControls=await page.locator('.ax-workspace-header-actions > *').evaluateAll(nodes=>
+      nodes.map(node=>{const r=node.getBoundingClientRect();return {left:r.left,right:r.right};}));
+    assert.ok(headerControls.every((item,i)=>!i || item.left>=headerControls[i-1].right-1),
+      'header controls never overlap');
+    const saveButton=page.locator('.ax-workspace-header .ax-draft-save-button');
+    assert.equal(await saveButton.count(),1,'one real save button');
+    const saveBox=await rect(page,'.ax-workspace-header .ax-draft-save-button');
+    assert.ok(saveBox.height>=32 && saveBox.width>=70,'save has a distinct button hit area');
+    const progressLabel=await rect(page,'.ax-workspace-progress-count');
+    const progressTrack=await rect(page,'.ax-workspace-progress-track');
+    assert.ok(progressTrack.left-progressLabel.right<=18,'completion label and track stay close');
     const content=await rect(page,'[data-name="Task content"]');
     const heading=await rect(page,'.ax-ship-heading');
     assert.ok(heading.top>=rail.bottom-1 && content.top>=rail.bottom-1,'heading starts below rails');
@@ -132,6 +148,20 @@ async function viewportOnly(page) {
       await new Promise(resolve=>setTimeout(resolve,250));
     }
     assert.ok(savedDrafts.some(row=>String(row.values?.shippingDailyCapacity)==='18'), 'input autosaved after debounce');
+    // Verify shared toolbar placement on the previously inconsistent page variants.
+    for (const screen of ['pricing','sns_channel']) {
+      await page.goto(origin+'/tests/.layout-fixture.html?screen='+screen);
+      await page.locator('.ax-workspace-header').waitFor();
+      const shared=await rect(page,'.ax-workspace-header');
+      const steps=await rect(page,'.ax-global-stage-bar');
+      assert.ok(Math.abs(shared.right-20-steps.right)<2,
+        'shared header matches stage bar on '+screen);
+      const controls=await page.locator('.ax-workspace-header-actions > *').evaluateAll(nodes=>
+        nodes.map(node=>{const r=node.getBoundingClientRect();return {left:r.left,right:r.right};}));
+      assert.ok(controls.every((item,i)=>!i || item.left>=controls[i-1].right-1),
+        'header controls do not overlap on '+screen);
+      await viewportOnly(page);
+    }
     assert.deepEqual(browserErrors,[],'no client runtime exceptions');
     console.log('Chromium layout, stage return and autosave checks passed.');
   } finally {
