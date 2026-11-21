@@ -92,8 +92,12 @@ async function viewportOnly(page) {
     const rail=await rect(page,'.ax-global-substep');
     const header=await rect(page,'.ax-workspace-header');
     const stageBar=await rect(page,'.ax-global-stage-bar');
-    assert.ok(Math.abs(header.left+22-stageBar.left)<2, 'header and progress rail share the left inset');
-    assert.ok(Math.abs(header.right-20-stageBar.right)<2, 'header and progress rail share the right inset');
+    const canvasScale=await page.locator('.ax-entry-root').evaluate(el=>
+      el.getBoundingClientRect().width/el.offsetWidth);
+    assert.ok(Math.abs(header.left+22*canvasScale-stageBar.left)<2,
+      'header and progress rail share the left inset');
+    assert.ok(Math.abs(header.right-20*canvasScale-stageBar.right)<2,
+      'header and progress rail share the right inset');
     assert.ok(header.bottom<stageBar.top, 'stage rail does not cover header buttons');
     const headerControls=await page.locator('.ax-workspace-header-actions > *').evaluateAll(nodes=>
       nodes.map(node=>{const r=node.getBoundingClientRect();return {left:r.left,right:r.right};}));
@@ -154,7 +158,7 @@ async function viewportOnly(page) {
       await page.locator('.ax-workspace-header').waitFor();
       const shared=await rect(page,'.ax-workspace-header');
       const steps=await rect(page,'.ax-global-stage-bar');
-      assert.ok(Math.abs(shared.right-20-steps.right)<2,
+      assert.ok(Math.abs(shared.right-20*(shared.width/(await page.locator('.ax-workspace-header').evaluate(el=>el.offsetWidth)))-steps.right)<2,
         'shared header matches stage bar on '+screen);
       const controls=await page.locator('.ax-workspace-header-actions > *').evaluateAll(nodes=>
         nodes.map(node=>{const r=node.getBoundingClientRect();return {left:r.left,right:r.right};}));
