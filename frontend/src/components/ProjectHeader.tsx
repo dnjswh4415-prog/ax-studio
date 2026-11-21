@@ -499,6 +499,9 @@ function HeaderSaveButton({ className }: { className: string }) {
 export function ProjectHeader({ variant = 'default' }: ProjectHeaderProps) {
   const props = appearances[variant] || appearances.default;
   const ctx = useContext(StudioContext);
+  // StudioFlow renders one shared header for every work screen; legacy Figma
+  // variants must not add a second, differently sized toolbar on top of it.
+  if (ctx && (workflowStepForScreen(ctx.screen) || ctx.screen === 'plan')) return null;
   const completedSteps = Object.values(workflowStatus(ctx?.values ?? {})).filter(status => status !== 'pending').length;
   return (
     <DesignNode className={props.className} data-name="Header">
