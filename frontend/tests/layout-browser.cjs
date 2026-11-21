@@ -62,7 +62,7 @@ async function viewportOnly(page) {
       const url=new URL(route.request().url());
       if(url.pathname.endsWith('/sales-plan')) return route.fulfill({status:204,body:''});
       if(url.pathname.endsWith('/shipping-plan')) return route.fulfill({status:404,contentType:'application/json',body:'{}'});
-      if(url.pathname.includes('/coach/')) return route.fulfill({status:200,json:{messages:[],before:null}});
+      if(/\/coach(?:\/|$)/.test(url.pathname)) return route.fulfill({status:200,json:{messages:[],before:null}});
       return route.fulfill({status:200,json:[]});
     });
     for (const size of [{width:1920,height:900},{width:1280,height:720},{width:550,height:660}]) {
