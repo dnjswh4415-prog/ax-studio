@@ -63,14 +63,16 @@ export function applyWorkflowEdit(
   const completedStep = (Object.keys(flags) as WorkflowStep[])
     .find(step => flags[step] === field && value === '완료');
   if (completedStep) return { ...applyStageConfirmation(previous, completedStep), [field]: value };
-  const affected = impactedStagesForEdit(field);
+  const affected = impactedStagesForEdit(field).filter(step =>
+    !(step === 'brand' && previous.brandingExists === 'YES' && !brandingInputs.has(field)));
   const needsReview = new Set(reviewRequiredSteps(previous));
   for (const step of affected) {
     if (previous[flags[step]] === '완료') needsReview.add(step);
   }
   return {
     ...previous,
-    ...invalidatedStagesForEdit(field),
+    ...Object.fromEntries(affected.map(step => [flags[step], ''])),
+    ...(affected.includes('brand') ? {brandingDirty:'YES'} : {}),
     [field]: value,
     reviewSteps: workflowOrder.filter(step => needsReview.has(step)).join('|'),
     ...(field === 'projectName' ? { projectNameEdited: true } : {}),

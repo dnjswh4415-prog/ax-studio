@@ -287,7 +287,8 @@ export default function StudioFlow({
       return;
     }
     const transient = /^(p[1-5]|coachQuestion|pricingSubstep|shippingSubstep|snsSlide|showPassword|termsAgreed|rememberMe|check:)/.test(canonical);
-    if (!transient && !isSensitiveField(canonical) && !['email','name','phone','passwordConfirmation'].includes(canonical)) {
+    if (activeProjectId() && (screen === 'setup' || workflowStepForScreen(screen)) &&
+      !transient && !isSensitiveField(canonical) && !['email','name','phone','passwordConfirmation'].includes(canonical)) {
       const affected = impactedStagesForEdit(canonical);
       const review = affected.filter(step => {
         const flag = {product:'p1',brand:'p2',pricing:'p4',shipping:'p5',sns_channel:'p3'}[step];
@@ -540,7 +541,7 @@ export default function StudioFlow({
       status: hasBrand ? '상품기획 완료 · 기존 브랜딩 보유' : '상품기획 완료 · 브랜딩 준비 중',
       next: hasBrand ? '판매 가격과 예상 수익을 계획해요' : '브랜드 콘셉트와 이름을 정해요',
       p1: '완료',
-      ...(hasBrand ? { p2: '보유 · 생략' } : { p2: '진행 중' }),
+      ...(hasBrand ? { p2: '보유 · 생략', brandingDirty: 'NO' } : { p2: '진행 중', brandingDirty: 'YES' }),
     };
     // 결정 내용을 기존 임시저장 DB에 보관하여 이어하기에서도 경로가 복원됩니다.
     await saveAxDraft(nextScreen, projectValues(nextValues));

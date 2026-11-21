@@ -46,6 +46,16 @@ test('edits invalidate only data-dependent confirmations, not saved values',()=>
   assert.equal(qty.p5,'');
   assert.deepEqual(Array.from(impactedStagesForEdit('youtubeTitle')),['sns_channel']);
 });
+test('external branding is not needlessly reset by editing an earlier product description',()=>{
+  const old={brandingExists:'YES',brandingDirty:'NO',p1:'완료',p2:'보유 · 생략',
+    p4:'완료',p5:'완료',p3:'완료',productName:'old'};
+  const next=applyWorkflowEdit(old,'productName','new');
+  assert.equal(next.brandingDirty,'NO');
+  assert.equal(next.p2,'보유 · 생략');
+  assert.equal(next.p4,'완료');assert.equal(next.p5,'완료');
+  assert.equal(next.p1,'');assert.equal(next.p3,'');
+  assert.equal(next.reviewSteps,'product|sns_channel');
+});
 test('old confirmation flags and cleared values do not turn into completion by editing',()=>{
   const old={slogan:'old',p2:'',p4:'완료',p5:'완료',p3:'완료',reviewSteps:'brand|sns_channel'};
   const next=applyWorkflowEdit(old,'slogan','');
