@@ -774,6 +774,7 @@ export default function StudioFlow({
   const context = {
     screen,
     values,
+    draftStatus,
     chat,
     coachProjectName: chat.projectId
       ? (values.projectNameEdited ? String(values.projectName ?? '').trim() : '') ||
