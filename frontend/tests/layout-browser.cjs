@@ -56,10 +56,15 @@ async function viewportOnly(page) {
     browser=await chromium.launch({headless:true});
     const page=await browser.newPage({viewport:{width:1920,height:900}});
     const browserErrors=[];
+    const savedDrafts=[];
     page.on('pageerror',error=>browserErrors.push(error.message));
     page.on('console',message=>{if(message.type()==='error')browserErrors.push(message.text());});
     await page.route('**/api/**',async route=>{
       const url=new URL(route.request().url());
+      if(url.pathname.endsWith('/draft') && route.request().method()==='PUT') {
+        savedDrafts.push(JSON.parse(route.request().postData() || '{}'));
+        return route.fulfill({status:204,body:''});
+      }
       if(url.pathname.endsWith('/sales-plan')) return route.fulfill({status:204,body:''});
       if(url.pathname.endsWith('/shipping-plan')) return route.fulfill({status:404,contentType:'application/json',body:'{}'});
       if(/\/coach(?:\/|$)/.test(url.pathname)) return route.fulfill({status:200,json:{messages:[],before:null}});
@@ -112,7 +117,23 @@ async function viewportOnly(page) {
     await toggle.click();
     await page.locator('.ax-coach-drawer').waitFor({state:'detached'});
     assert.ok((await rect(page,'.ax-studio-host')).right>=1279,'workspace restores full width');
-    console.log('Chromium layout smoke checks passed.');
+    // Navigate backward from stage 4 to stage 3 without clearing recorded values.
+    await page.locator('.ax-global-stage-chip').nth(2).click();
+    await page.locator('.ax-p4-page').waitFor({timeout:10000});
+    const returnButton=page.locator('.ax-header-return-to-work').first();
+    await returnButton.waitFor({timeout:5000});
+    assert.ok((await returnButton.innerText()).includes('제작·배송'));
+    await returnButton.click();
+    await page.locator('.ax-ship-page').waitFor({timeout:10000});
+    assert.ok(savedDrafts.some(row=>row.screen==='shipping'), 'return saves resumed screen');
+    const daily=page.locator('.ax-ship-input-wrap input').first();
+    await daily.fill('18');
+    for(let i=0;i<15 && !savedDrafts.some(row=>String(row.values?.shippingDailyCapacity)==='18');i++){
+      await new Promise(resolve=>setTimeout(resolve,250));
+    }
+    assert.ok(savedDrafts.some(row=>String(row.values?.shippingDailyCapacity)==='18'), 'input autosaved after debounce');
+    assert.deepEqual(browserErrors,[],'no client runtime exceptions');
+    console.log('Chromium layout, stage return and autosave checks passed.');
   } finally {
     await browser?.close();
     server.kill();
