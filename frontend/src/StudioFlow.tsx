@@ -115,6 +115,7 @@ export default function StudioFlow({
   const goalSelectionPending = useRef(false);
   const productSavePending = useRef(false);
   const pendingNavigation = useRef(false);
+  const autosaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const files = useRef<HTMLInputElement>(null);
   const [viewport, setViewport] = useState(() => ({
     width: window.innerWidth,
@@ -192,6 +193,10 @@ export default function StudioFlow({
   ): Promise<boolean> => {
     const id = activeProjectId();
     if (!id) return false;
+    if (autosaveTimer.current) {
+      window.clearTimeout(autosaveTimer.current);
+      autosaveTimer.current = null;
+    }
     setDraftStatus('saving');
     try {
       await saveAxDraft(source, projectValues(snapshot));
@@ -214,7 +219,11 @@ export default function StudioFlow({
     if (!projectId || restoring || draftRevision.current <= savedRevision.current) return;
     if (screen !== 'setup' && !workflowStepForScreen(screen)) return;
     const timer = window.setTimeout(() => { void persistDraftNow(); }, 1400);
-    return () => window.clearTimeout(timer);
+    autosaveTimer.current = timer;
+    return () => {
+      window.clearTimeout(timer);
+      if (autosaveTimer.current === timer) autosaveTimer.current = null;
+    };
     // Draft version is the edit trigger; hydration and confirmations do not count.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draftTick, projectId, screen, restoring]);
@@ -252,7 +261,7 @@ export default function StudioFlow({
         };
         if (projectId && draftRevision.current > savedRevision.current) {
           // Browser back is a navigation too: save the source screen first.
-          void persistDraftNow(false, screen).then(ok => {
+          void persistDraftNow(false, key).then(ok => {
             if (ok) enter();
             else window.history.pushState({}, '', screen === 'landing' ? '/' : `/${screen}`);
           });

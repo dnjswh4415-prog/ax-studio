@@ -84,4 +84,6 @@ test('flow preserves draft before route switch, and return navigation checks pre
   assert.match(flow,/1400/);
   assert.match(flow,/restoreWorkspaceValues\(/);
   assert.match(header,/ax-header-return-to-work/);
+  const figmaActions=fs.readFileSync(path.join(src,'components/AXPageFixes.tsx'),'utf8');
+  assert.ok(figmaActions.includes("nextScreen = 'pricing'"), 'Figma naming confirmation must not skip to SNS');
 });
