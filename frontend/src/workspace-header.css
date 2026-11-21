@@ -183,3 +183,20 @@
   .ax-workspace-header .ax-workspace-project { gap: 8px; }
   .ax-workspace-header .ax-workspace-header-actions { gap: 6px; }
 }
+
+/* Higher specificity than legacy coach overlays, regardless of stylesheet order. */
+.ax-entry-root.ax-workspace-screen > .ax-workspace-header .ax-header-coach-toggle,
+.ax-entry-root.ax-workspace-screen > .ax-workspace-header .ax-header-return-to-work {
+  position: static !important;
+  inset: auto !important;
+  transform: none !important;
+  margin: 0 !important;
+}
+.ax-entry-root.ax-workspace-screen > .ax-workspace-header .ax-draft-save-button {
+  display: inline-flex !important;
+  background: #a6533b !important;
+  color: #fff !important;
+  border: 1px solid #a6533b !important;
+  padding: 0 12px !important;
+  text-decoration: none !important;
+}
