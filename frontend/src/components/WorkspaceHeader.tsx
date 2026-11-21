@@ -52,7 +52,7 @@ function HeaderActions() {
           title={`${destinationLabel} 단계로 복귀`}
           onClick={() => studio.returnToWork?.()}>
           <span aria-hidden="true">↩</span>
-          {destination ? `${workflowOrder.indexOf(destination) + 1}단계로 복귀` : '작업으로 복귀'}
+          {destination ? `${destinationLabel} 단계로 복귀` : '작업으로 복귀'}
         </button>
       )}
       {studio.chat && (
