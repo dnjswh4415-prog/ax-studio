@@ -101,15 +101,6 @@ html, body, #root, .ax-entry-root, .ax-entry-root *,
 .ax-entry-root .ax-global-substep-bars span.is-active {background:#ac563e;}
 .ax-entry-root .ax-global-substep strong { font-size:12px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
 .ax-entry-root .ax-global-substep-count{margin-left:auto;font-size:11px;color:#95877e;white-space:nowrap;}
-.ax-entry-root:has(> .ax-global-substep) [data-name="Task content"] {
-  margin-top:106px!important;
-  height:calc(724px - 106px)!important;
-  min-height:0!important;
-  overflow-y:auto!important;
-}
-.ax-entry-root.ax-screen-sns:has(> .ax-global-substep) .ax-yt-screen {
-  min-height:0!important;max-height:100%!important;height:100%!important;overflow-y:auto!important;
-}
 
 /* Explicitly reset positional Figma classes on the one real drawer instance. */
 .ax-coach-drawer .ax-coach-chat,

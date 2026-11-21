@@ -246,15 +246,3 @@
 }
 /* Keep the new stage bar from covering screens rendered after this stylesheet.
    Applied uniformly to product, brand, pricing, shipping, and all SNS variants. */
-.ax-entry-root:has(> .ax-global-stage-bar) [data-name="Task content"] {
-  margin-top: 64px !important;
-  height: calc(724px - 64px) !important;
-  min-height: 0 !important;
-  overflow-y: auto !important;
-}
-.ax-entry-root.ax-screen-sns:has(> .ax-global-stage-bar) .ax-yt-screen {
-  height: 100% !important;
-  min-height: 0 !important;
-  max-height: 100% !important;
-  overflow-y: auto !important;
-}

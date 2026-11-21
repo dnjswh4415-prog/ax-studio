@@ -1,6 +1,10 @@
 import type { ReactNode } from 'react';
-type PricingIconKind = 'product' | 'sale' | 'delivery' | 'cost' | 'summary';
-const paths: Record<PricingIconKind, React.ReactNode> = {
+type PricingIconKind = 'product' | 'sale' | 'delivery' | 'cost' | 'summary' | 'factory' | 'calendar' | 'inventory' | 'lock';
+const paths: Record<PricingIconKind, ReactNode> = {
+  factory: <><path d="M3 21V4h4v10l6-4v4l6-4v11H3Z"/><path d="M7 21v-3m5 3v-3m5 3v-3"/></>,
+  calendar: <><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18M8 14h2m4 0h2m-8 3h2"/></>,
+  inventory: <><rect x="3" y="3" width="18" height="5" rx="1"/><path d="M5 8v13h14V8m-9 4h4"/></>,
+  lock: <><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/></>,
   product: <>
     <path d="m3 7 9-4 9 4-9 4-9-4Z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/>
   </>,

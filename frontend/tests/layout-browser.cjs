@@ -1,0 +1,114 @@
+// Real Chromium geometry regression for the public landing and the workspace.
+// A temporary Vite entry mounts StudioFlow directly with synthetic project data.
+// No real API requests, authentication credentials, or persistent data are used.
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { spawn } = require('node:child_process');
+const root = path.join(__dirname, '..');
+const fixture = path.join(root, 'tests', '.layout-fixture.html');
+const port = 5187;
+const origin = 'http://127.0.0.1:' + port;
+fs.writeFileSync(fixture, `<!doctype html><html lang="ko"><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0"><div id="root"></div><script type="module">
+import { createElement } from 'react';
+import { createRoot } from 'react-dom/client';
+import StudioFlow from '/src/StudioFlow.tsx';
+const screen = new URLSearchParams(location.search).get('screen') || 'landing';
+if (screen !== 'landing') {
+  sessionStorage.setItem('ax_access_token','layout-test-only');
+  sessionStorage.setItem('ax_user',JSON.stringify({id:1,name:'테스트'}));
+  sessionStorage.setItem('ax_active_project_1','1');
+}
+createRoot(document.getElementById('root')).render(createElement(StudioFlow,{
+  initialScreen: screen,
+  initialValues:{p1:'완료',p2:'완료',p4:'완료',projectName:'레이아웃 테스트',productName:'도자기',
+    productionQuantity:'120',expectedSales:'100',unitPrice:'15000',unitCost:'10000',shippingCost:'3000',
+    shippingStartDate:'2026-12-15',shippingDailyCapacity:'15',shippingBufferDays:'4',
+    shippingPackingDays:'4',shippingSampleCount:'5',shippingDefectCount:'10'}
+}));
+</script></body></html>`);
+const server = spawn(process.execPath, [path.join(root, 'node_modules/vite/bin/vite.js'), '--host','127.0.0.1','--port',String(port),'--strictPort'], {cwd:root,stdio:'inherit'});
+async function ready() {
+  for(let i=0;i<80;i++){
+    try { if((await fetch(origin)).ok) return; } catch {}
+    await new Promise(r=>setTimeout(r,250));
+  }
+  throw new Error('Vite did not start');
+}
+async function rect(page, selector) {
+  return page.locator(selector).first().evaluate(el=>{
+    const r=el.getBoundingClientRect();
+    return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,width:r.width,height:r.height};
+  });
+}
+async function viewportOnly(page) {
+  const dimensions = await page.evaluate(()=>({
+    w:innerWidth,h:innerHeight,sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight
+  }));
+  assert.ok(dimensions.sw<=dimensions.w+2, 'no document horizontal overflow: '+JSON.stringify(dimensions));
+  assert.ok(dimensions.sh<=dimensions.h+2, 'no second document scrollbar: '+JSON.stringify(dimensions));
+}
+(async()=>{
+  let browser;
+  try {
+    await ready();
+    browser=await chromium.launch({headless:true});
+    const page=await browser.newPage({viewport:{width:1920,height:900}});
+    await page.route('**/api/**',async route=>{
+      const url=new URL(route.request().url());
+      if(url.pathname.endsWith('/sales-plan')) return route.fulfill({status:204,body:''});
+      if(url.pathname.endsWith('/shipping-plan')) return route.fulfill({status:404,contentType:'application/json',body:'{}'});
+      if(url.pathname.includes('/coach/')) return route.fulfill({status:200,json:{messages:[],before:null}});
+      return route.fulfill({status:200,json:[]});
+    });
+    for (const size of [{width:1920,height:900},{width:1280,height:720},{width:550,height:660}]) {
+      await page.setViewportSize(size);
+      await page.goto(origin+'/tests/.layout-fixture.html?screen=landing');
+      await page.locator('.ax-landing-hero').waitFor();
+      const hero=await rect(page,'.ax-landing-hero');
+      assert.ok(hero.left<=1 && hero.right>=size.width-20, 'landing fills viewport: '+JSON.stringify(hero));
+      await viewportOnly(page);
+      const scroller=page.locator('.ax-landing-scroll');
+      assert.ok(await scroller.evaluate(el=>el.scrollHeight>el.clientHeight));
+      await scroller.evaluate(el=>el.scrollTop=200);
+      assert.ok(await scroller.evaluate(el=>el.scrollTop>0));
+    }
+    await page.setViewportSize({width:1280,height:640});
+    await page.goto(origin+'/tests/.layout-fixture.html?screen=shipping');
+    await page.locator('.ax-ship-page').waitFor();
+    const rail=await rect(page,'.ax-global-substep');
+    const content=await rect(page,'[data-name="Task content"]');
+    const heading=await rect(page,'.ax-ship-heading');
+    assert.ok(heading.top>=rail.bottom-1 && content.top>=rail.bottom-1,'heading starts below rails');
+    await viewportOnly(page);
+    const scroller=page.locator('[data-name="Task content"]');
+    assert.ok(await scroller.evaluate(el=>el.scrollHeight>el.clientHeight),'shipping content scrolls at short viewport');
+    assert.ok(await page.locator('.ax-ship-card .ax-p4-card-icon svg').count()>=4,'shipping SVG icons visible');
+    const warningOrCards=await rect(page,'.ax-ship-columns');
+    const footer=await rect(page,'.ax-ship-actions');
+    assert.ok(footer.top>=warningOrCards.bottom-1,'action row does not cover cards');
+    await scroller.evaluate(el=>el.scrollTop=el.scrollHeight);
+    assert.ok(await scroller.evaluate(el=>el.scrollTop>0));
+    const railAfter=await rect(page,'.ax-global-substep');
+    assert.ok(Math.abs(railAfter.top-rail.top)<1,'progress rail remains fixed during body scroll');
+    const footerAfter=await rect(page,'.ax-ship-actions');
+    assert.ok(footerAfter.bottom<=(await rect(page,'[data-name="Task content"]')).bottom+1,'footer reachable');
+    await scroller.evaluate(el=>el.scrollTop=0);
+    const toggle=page.locator('.ax-header-coach-toggle').first();
+    await toggle.click();
+    await page.locator('.ax-coach-drawer').waitFor();
+    const host=await rect(page,'.ax-studio-host');
+    const drawer=await rect(page,'.ax-coach-drawer');
+    assert.ok(host.right<=drawer.left+1,'desktop coach does not cover workspace');
+    await viewportOnly(page);
+    await toggle.click();
+    await page.locator('.ax-coach-drawer').waitFor({state:'detached'});
+    assert.ok((await rect(page,'.ax-studio-host')).right>=1279,'workspace restores full width');
+    console.log('Chromium layout smoke checks passed.');
+  } finally {
+    await browser?.close();
+    server.kill();
+    fs.rmSync(fixture,{force:true});
+  }
+})().catch(error=>{console.error(error);process.exitCode=1;});
