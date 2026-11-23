@@ -175,13 +175,71 @@
 .ax-entry-root [data-ax-status="review"]{border-color:#d8a185!important;background:#fffaf6!important;}
 .ax-entry-root [data-ax-status="review"] [data-name="Details"]{color:#9a512f!important;}
 
-/* Secondary tool in the existing Figma-exported left menu. */
-.ax-entry-root .ax-detail-sidebar-action {
-  display:flex!important;align-items:center;gap:10px;
-  min-height:43px;width:100%;padding:11px 13px;box-sizing:border-box;
-  text-align:left;border-radius:9px;color:#745f54;font-size:12px;
-  font-weight:650;text-decoration:none;cursor:pointer;
+/* Unlike the old 4-item Figma export, the new sidebar has 5 menu items.
+   Put every item in normal flow: the original nav descendants were positioned
+   at 0/52/104/156px, so an extra link overlapped its neighbors. */
+.ax-entry-root [data-name="Navigation - 워크스페이스"].ax-sidebar-navigation {
+  position:absolute!important;
+  top:209px!important;
+  left:16px!important;
+  width:167px!important;
+  height:auto!important;
+  min-height:0!important;
+  display:flex!important;
+  flex-direction:column!important;
+  gap:6px!important;
+  align-items:stretch!important;
+  overflow:visible!important;
+  z-index:5;
 }
-.ax-entry-root .ax-detail-sidebar-action:hover {
-  background:#f5eae3;color:#a6533b;
+.ax-entry-root .ax-sidebar-navigation > .ax-sidebar-nav-item {
+  position:relative!important;
+  top:auto!important;
+  left:auto!important;
+  width:100%!important;
+  height:46px!important;
+  min-height:46px!important;
+  flex:0 0 46px!important;
+  display:flex!important;
+  align-items:center!important;
+  gap:11px!important;
+  box-sizing:border-box!important;
+  padding:0 14px!important;
+  border-radius:9px!important;
+  background:transparent;
+  color:#7f7872;
+  text-decoration:none;
+  white-space:nowrap;
+  cursor:pointer;
+}
+.ax-entry-root .ax-sidebar-navigation > .ax-sidebar-nav-item:hover {
+  background:#fbf2ed!important;
+  color:#a6533b;
+}
+.ax-entry-root .ax-sidebar-navigation > .ax-sidebar-nav-item.active {
+  background:#f5eae4!important;
+  color:#a6533b!important;
+  font-weight:700;
+}
+.ax-entry-root .ax-sidebar-navigation .ax-sidebar-nav-icon{
+  position:relative!important;
+  display:inline-flex!important;
+  justify-content:center!important;
+  align-items:center!important;
+  width:20px!important;
+  height:20px!important;
+  flex:0 0 20px!important;
+  font-size:18px!important;
+  line-height:20px!important;
+}
+.ax-entry-root .ax-sidebar-navigation .ax-sidebar-nav-label{
+  position:relative!important;
+  display:inline-block!important;
+  min-width:0!important;
+  font-family:'Noto Sans KR',sans-serif!important;
+  font-size:13px!important;
+  line-height:20px!important;
+  color:inherit!important;
+  text-overflow:ellipsis;
+  overflow:hidden;
 }
