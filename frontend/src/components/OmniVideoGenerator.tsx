@@ -11,6 +11,7 @@ type Props = {
   brief: Brief;
   scenes: YouTubeScene[];
   video: File | null;
+  referencePhoto?: File | null;
   onVideoReady: (file: File) => void;
   onJobState?: (status: 'processing' | 'completed' | 'failed', saved: boolean) => void;
 };
@@ -25,7 +26,7 @@ function defaultPrompt(brief: Brief, scenes: YouTubeScene[]): string {
     brief.audience ? '고객: ' + brief.audience : '',
     brief.differentiation ? '강조할 차별점: ' + brief.differentiation : '',
     brief.style ? '브랜드 분위기: ' + brief.style : '',
-    '영상 구성: ' + scenes.slice(0, 5).map((scene, i) =>
+    '영상 구성 (사용자 최종 수정 순서): ' + scenes.slice(0, 6).map((scene, i) =>
       (i + 1) + '. ' + scene.title + ' - ' + scene.direction).join('; '),
     '실제 제품 사진을 기준으로 제품 모양과 색상·로고·라벨을 최대한 유지할 것.',
     '제품에 없는 특징·기능을 만들어 내지 말 것. 과도한 변형 없이 자연스러운 카메라 움직임.',
@@ -33,14 +34,24 @@ function defaultPrompt(brief: Brief, scenes: YouTubeScene[]): string {
   ].filter(Boolean).join('\n').slice(0, 4000);
 }
 
-export default function OmniVideoGenerator({ brief, scenes, video, onVideoReady, onJobState }: Props) {
-  const [photos, setPhotos] = useState<File[]>([]);
+export default function OmniVideoGenerator({ brief, scenes, video, referencePhoto, onVideoReady, onJobState }: Props) {
+  const [photos, setPhotos] = useState<File[]>(() => referencePhoto ? [referencePhoto] : []);
   const [previews, setPreviews] = useState<string[]>([]);
   const [videoPreviewUrl, setVideoPreviewUrl] = useState('');
   const [lead, setLead] = useState(0);
   const [aspect, setAspect] = useState<'16:9' | '9:16'>('16:9');
   const [mood, setMood] = useState('잔잔한 감성');
   const [prompt, setPrompt] = useState(() => defaultPrompt(brief, scenes));
+  const [promptEdited, setPromptEdited] = useState(false);
+  const sceneFingerprint = JSON.stringify(scenes);
+  // Refresh the suggested prompt when the creator changes a storyboard, unless
+  // they are actively writing a custom generation prompt.
+  useEffect(() => {
+    if (!promptEdited) setPrompt(defaultPrompt(brief, scenes));
+    // sceneFingerprint is the actual content dependency, not the array identity.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sceneFingerprint, brief.brand, brief.product, brief.topic,
+      brief.audience, brief.differentiation, brief.style, promptEdited]);
   const [config, setConfig] = useState<OmniVideoConfig | null>(null);
   const [jobId, setJobId] = useState<number | null>(null);
   const [job, setJob] = useState<OmniVideoJob | null>(null);
@@ -217,12 +228,12 @@ export default function OmniVideoGenerator({ brief, scenes, video, onVideoReady,
       </div>
       <label>원하는 영상 연출 <small>{prompt.length}/4,000자</small>
         <textarea rows={6} value={prompt} maxLength={4000}
-          onChange={event => setPrompt(event.target.value)} />
+          onChange={event => {setPromptEdited(true);setPrompt(event.target.value);}} />
       </label>
       <button type="button" className="ax-yt-secondary"
-        onClick={() => setPrompt(defaultPrompt(brief, scenes))}>1~4단계 정보로 연출 다시 작성</button>
+        onClick={() => {setPromptEdited(false);setPrompt(defaultPrompt(brief, scenes));}}>최신 구성안·프로젝트 정보로 연출 다시 작성</button>
       <div className="ax-yt-note">{config?.message || '학교 AI API 설정을 확인하는 중이에요.'}
-        <p>이미지 전달: JPG(Base64 직접 전송) · ngrok 불필요. 실제 생성 버튼을 누른 경우에만 학교 Gateway로 요청합니다. 생성 시 크레딧이 차감될 수 있어요.</p>
+        <p>입력한 장면 설명과 1~4단계 정보를 프롬프트에 포함합니다. 실제 영상 모델은 대표 사진 1장만 받으며, 장면별 이미지를 자동 검색하거나 별도 생성·편집하지는 않습니다. 영상 생성 시 크레딧이 차감될 수 있어요.</p>
       </div>
       <button type="button" className="ax-yt-primary"
         disabled={!config?.enabled || !photos.length || waiting || job?.status === 'processing' || !prompt.trim()}
