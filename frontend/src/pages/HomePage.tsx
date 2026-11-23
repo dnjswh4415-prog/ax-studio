@@ -128,6 +128,7 @@ export default function HomePage({ variant: _variant = 'home' }: { variant?: str
         <nav className="ax-home-nav">
           <button type="button" className="active" onClick={() => studio?.navigate('home')}><span aria-hidden="true">⌂</span>홈</button>
           <button type="button" onClick={() => openMenu('plan')}><span aria-hidden="true">☷</span>작업 목록{hasProjects && <em>{inProgressCount}</em>}</button>
+          <button type="button" onClick={() => studio?.navigate('detail_page')}><span aria-hidden="true">▧</span>상세페이지 제작</button>
           <button type="button" onClick={() => openMenu('document')}><span aria-hidden="true">▤</span>결과물 모음</button>
           <button type="button" onClick={() => openMenu('analytics')}><span aria-hidden="true">⌁</span>성과 확인</button>
         </nav>
