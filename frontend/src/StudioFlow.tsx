@@ -125,8 +125,9 @@ export default function StudioFlow({
   }));
   const meta = screenMeta[screen];
   const landing = screen === 'landing';
+  const detailScreen = screen === 'detail_page';
   const workspaceScreen = Boolean(workflowStepForScreen(screen) || screen === 'plan');
-  const viewportScreen = landing || workspaceScreen || screen === 'home';
+  const viewportScreen = landing || workspaceScreen || screen === 'home' || detailScreen;
   // Only real work screens reserve space for the non-modal coach.
   const coachVisible = workspaceScreen && chat.open;
   // Keep the workspace at real CSS-pixel scale when the coach opens.
@@ -137,9 +138,9 @@ export default function StudioFlow({
   const availableWidth = Math.max(1, viewport.width - (coachDocked ? 382 : 0));
   const designWidth = meta.width;
   const fluidWorkspace = workspaceScreen && availableWidth >= 1050;
-  const scale = landing || !fit || fluidWorkspace ? 1
+  const scale = landing || detailScreen || !fit || fluidWorkspace ? 1
     : Math.min(1, availableWidth / designWidth);
-  const canvasWidth = landing || fluidWorkspace ? availableWidth
+  const canvasWidth = landing || detailScreen || fluidWorkspace ? availableWidth
     : Math.max(designWidth, availableWidth / scale);
   const canvasHeight = viewportScreen ? viewport.height / scale : meta.height;
   useEffect(() => {
@@ -820,7 +821,7 @@ export default function StudioFlow({
         }}
       >
         <main
-          className={`ax-entry-root ${screen.startsWith('sns_') ? 'ax-screen-sns' : ''}${screen === 'sns_instagram' ? ' ax-instagram-screen' : ''}${workspaceScreen ? ' ax-workspace-screen' : ''}${landing ? ' ax-landing-screen' : ''}${screen === 'home' ? ' ax-home-screen' : ''}`}
+          className={`ax-entry-root ${screen.startsWith('sns_') ? 'ax-screen-sns' : ''}${screen === 'sns_instagram' ? ' ax-instagram-screen' : ''}${workspaceScreen ? ' ax-workspace-screen' : ''}${landing ? ' ax-landing-screen' : ''}${screen === 'home' ? ' ax-home-screen' : ''}${detailScreen ? ' ax-detail-screen' : ''}`}
           data-ax-sns-channel={String(values.snsChannel ?? '')}
           aria-busy={busy}
           style={{
@@ -865,7 +866,7 @@ export default function StudioFlow({
             <Screen key={`${route.page}:${projectId ?? ''}`} variant={route.variant} />
           </Suspense>
           {workspaceScreen && <WorkspaceHeader />}
-          {screen !== 'home' && <GlobalStageBar />}
+          {screen !== 'home' && !detailScreen && <GlobalStageBar />}
           <WorkflowFooterNav />
         </main>
       </div>
