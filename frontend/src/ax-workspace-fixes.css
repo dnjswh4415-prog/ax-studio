@@ -35,6 +35,12 @@
 /* The task area has an explicit top and bottom. Neither the rail nor footer
    is allowed to cover its contents. */
 .ax-entry-root.ax-workspace-screen [data-name="Workspace"]{
+  /* Responsive work area: the 200px left navigation stays fixed, but the
+     Figma-exported 1509px width must never overflow when the coach is docked. */
+  left:200px!important;
+  right:0!important;
+  width:calc(100% - 200px)!important;
+  max-width:none!important;
   top:var(--ax-rails-end)!important;
   bottom:var(--ax-footer-reserve)!important;
   height:auto!important;min-height:0!important;

@@ -128,15 +128,47 @@ async function viewportOnly(page) {
     assert.ok(footerAfter.bottom<=(await rect(page,'[data-name="Task content"]')).bottom+1,'footer reachable');
     await scroller.evaluate(el=>el.scrollTop=0);
     const toggle=page.locator('.ax-header-coach-toggle').first();
+    const initialWidth=await rect(page,'.ax-studio-host');
+    const initialHeader=await rect(page,'.ax-workspace-header');
     await toggle.click();
     await page.locator('.ax-coach-drawer').waitFor();
+    // At 1280px the coach is a dismissible drawer instead of squeezing
+    // a 1709px Figma layout into less than 900px.
     const host=await rect(page,'.ax-studio-host');
-    const drawer=await rect(page,'.ax-coach-drawer');
-    assert.ok(host.right<=drawer.left+1,'desktop coach does not cover workspace');
+    assert.ok(host.width>=initialWidth.width-1,'opening coach does not shrink laptop workspace');
+    assert.ok(Math.abs((await rect(page,'.ax-workspace-header')).height-initialHeader.height)<1,
+      'opening coach does not resize header text or controls');
     await viewportOnly(page);
-    await toggle.click();
+    await page.locator('.ax-coach-drawer button').filter({hasText:'닫기'}).first().click();
     await page.locator('.ax-coach-drawer').waitFor({state:'detached'});
     assert.ok((await rect(page,'.ax-studio-host')).right>=1279,'workspace restores full width');
+
+    // At 1700px, dock the coach beside a fluid workspace at 1:1 CSS scale.
+    await page.setViewportSize({width:1700,height:850});
+    await page.goto(origin+'/tests/.layout-fixture.html?screen=shipping');
+    await page.locator('.ax-workspace-header').waitFor();
+    const baseHost=await rect(page,'.ax-studio-host');
+    const baseSave=await rect(page,'.ax-draft-save-button');
+    await page.locator('.ax-header-coach-toggle').first().click();
+    await page.locator('.ax-coach-drawer').waitFor();
+    const dockedHost=await rect(page,'.ax-studio-host');
+    const dockedDrawer=await rect(page,'.ax-coach-drawer');
+    const dockedSave=await rect(page,'.ax-draft-save-button');
+    assert.ok(dockedHost.right<=dockedDrawer.left+1,'desktop coach remains beside workspace');
+    assert.ok(dockedHost.width<baseHost.width,'docked coach takes its own space');
+    assert.ok(Math.abs(baseSave.height-dockedSave.height)<1,'save button keeps physical height');
+    const effectiveScale=await page.locator('.ax-entry-root').evaluate(el=>
+      el.getBoundingClientRect().width/el.offsetWidth);
+    assert.ok(Math.abs(effectiveScale-1)<0.01,
+      'workspace has a 1:1 CSS-pixel scale when coach docks');
+    const saveStatus=page.locator('.ax-workspace-project .ax-workspace-save-status');
+    assert.equal(await saveStatus.count(),1,'save indicator belongs with project status');
+    assert.equal(await page.locator('.ax-workspace-header-actions .ax-workspace-save-status').count(),0,
+      'no save indicator is wedged between buttons');
+    await viewportOnly(page);
+    await page.locator('.ax-coach-drawer button').filter({hasText:'닫기'}).first().click();
+    await page.locator('.ax-coach-drawer').waitFor({state:'detached'});
+    await page.setViewportSize({width:1280,height:640});
     // Navigate backward from stage 4 to stage 3 without clearing recorded values.
     await page.locator('.ax-global-stage-chip').nth(2).click();
     await page.locator('.ax-p4-page').waitFor({timeout:10000});
@@ -165,6 +197,29 @@ async function viewportOnly(page) {
       assert.ok(controls.every((item,i)=>!i || item.left>=controls[i-1].right-1),
         'header controls do not overlap on '+screen);
       await viewportOnly(page);
+    }
+    // All five stages use the same native scale and shared header with the
+    // coach docked, not only shipping and pricing variants.
+    await page.setViewportSize({width:1700,height:850});
+    for (const screen of ['product','brand','pricing','shipping','sns_channel','sns_youtube']) {
+      await page.goto(origin+'/tests/.layout-fixture.html?screen='+screen);
+      await page.locator('.ax-workspace-header').waitFor({timeout:10000});
+      const headerBefore=await rect(page,'.ax-workspace-header');
+      const saveBefore=await rect(page,'.ax-workspace-header .ax-draft-save-button');
+      await page.locator('.ax-header-coach-toggle').first().click();
+      await page.locator('.ax-coach-drawer').waitFor();
+      const scale=await page.locator('.ax-entry-root').evaluate(el=>
+        el.getBoundingClientRect().width/el.offsetWidth);
+      const headerAfter=await rect(page,'.ax-workspace-header');
+      const saveAfter=await rect(page,'.ax-workspace-header .ax-draft-save-button');
+      assert.ok(Math.abs(scale-1)<0.01,screen+' keeps font scale');
+      assert.ok(Math.abs(headerBefore.height-headerAfter.height)<1,screen+' keeps header height');
+      assert.ok(Math.abs(saveBefore.height-saveAfter.height)<1,screen+' keeps save size');
+      const stageBar=await rect(page,'.ax-global-stage-bar');
+      assert.ok(Math.abs(headerAfter.right-20-stageBar.right)<2,screen+' aligns header and stage bar');
+      await viewportOnly(page);
+      await page.locator('.ax-coach-drawer button').filter({hasText:'닫기'}).first().click();
+      await page.locator('.ax-coach-drawer').waitFor({state:'detached'});
     }
     assert.deepEqual(browserErrors,[],'no client runtime exceptions');
     console.log('Chromium layout, stage return and autosave checks passed.');

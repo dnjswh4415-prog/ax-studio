@@ -129,13 +129,18 @@ export default function StudioFlow({
   const viewportScreen = landing || workspaceScreen || screen === 'home';
   // Only real work screens reserve space for the non-modal coach.
   const coachVisible = workspaceScreen && chat.open;
-  const coachDocked = coachVisible && viewport.width >= 1100;
+  // Keep the workspace at real CSS-pixel scale when the coach opens.
+  // Previously the 1709px Figma canvas shrank to fit the remaining width,
+  // making every stage/header/button abruptly smaller (e.g. 1709 -> 1327).
+  // Dock only when the remaining task area is comfortably usable.
+  const coachDocked = coachVisible && viewport.width >= 1500;
   const availableWidth = Math.max(1, viewport.width - (coachDocked ? 382 : 0));
-  // Public landing is responsive HTML, not a scaled 1440px Figma canvas.
-  // Other screens keep the design's minimum layout width while filling the viewport.
   const designWidth = meta.width;
-  const scale = landing || !fit ? 1 : Math.min(1, availableWidth / designWidth);
-  const canvasWidth = landing ? availableWidth : Math.max(designWidth, availableWidth / scale);
+  const fluidWorkspace = workspaceScreen && availableWidth >= 1050;
+  const scale = landing || !fit || fluidWorkspace ? 1
+    : Math.min(1, availableWidth / designWidth);
+  const canvasWidth = landing || fluidWorkspace ? availableWidth
+    : Math.max(designWidth, availableWidth / scale);
   const canvasHeight = viewportScreen ? viewport.height / scale : meta.height;
   useEffect(() => {
     const onResize = () => setViewport({

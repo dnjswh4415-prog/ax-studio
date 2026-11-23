@@ -212,3 +212,28 @@
 .ax-entry-root .ax-yt-video-complete .ax-omni-wrap>.ax-omni-result{margin:0}
 .ax-entry-root .ax-yt-coach-side .ax-yt-pills button.selected{background:#faf0eb;border-color:#ad563b;color:#a6533b}
 .ax-entry-root .ax-yt-link:disabled{opacity:.5;cursor:wait}
+
+/* Custom storyboard authoring: creator chooses both structure and order. */
+.ax-entry-root .ax-yt-storyboard-brief { gap: 12px; }
+.ax-entry-root .ax-yt-storyboard-brief textarea { min-height: 115px; resize: vertical; }
+.ax-entry-root .ax-yt-storyboard-photo-picker {
+  display:flex; flex-direction:column;gap:6px;padding:12px;
+  border:1px dashed #d2b6a6;border-radius:10px;background:#fcf8f5;cursor:pointer;
+  color:#8a4b35;overflow-wrap:anywhere;
+}
+.ax-entry-root .ax-yt-storyboard-photo-picker input {
+  width:100%;min-width:0;font-size:12px;cursor:pointer;
+}
+.ax-entry-root .ax-yt-scenes .ax-yt-scene header { gap:10px; }
+.ax-entry-root .ax-yt-scenes .ax-yt-scene header input {
+  min-width:0;flex:1;border:1px solid #e8ded8;border-radius:7px;
+  background:#fff;padding:7px 9px;font-size:13px;font-weight:700;
+}
+.ax-entry-root .ax-yt-scene-controls { display:flex;gap:8px;flex-wrap:wrap;margin-top:9px; }
+.ax-entry-root .ax-yt-scene-controls button {
+  padding:6px 10px;border-radius:7px;border:1px solid #e5d7cf;
+  background:#fffaf6;color:#80553f;cursor:pointer;font-size:11px;
+}
+.ax-entry-root .ax-yt-scene-controls button:disabled { opacity:.4;cursor:not-allowed; }
+.ax-entry-root .ax-yt-scene-add {align-self:flex-start;margin-top:12px;}
+.ax-entry-root .ax-yt-storyboard-brief .ax-yt-note {margin-top:auto;}
