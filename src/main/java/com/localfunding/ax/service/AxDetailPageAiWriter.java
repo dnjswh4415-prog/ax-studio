@@ -80,7 +80,7 @@ public class AxDetailPageAiWriter {
                             "name", "ax_detail_page_copy",
                             "strict", true,
                             "schema", schema)),
-                    "max_output_tokens", 2200,
+                    "max_output_tokens", 3600,
                     "store", false);
             HttpRequest request = HttpRequest.newBuilder(endpoint)
                     .timeout(Duration.ofSeconds(85))
