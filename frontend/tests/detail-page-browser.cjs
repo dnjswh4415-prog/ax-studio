@@ -1,0 +1,119 @@
+// Smoke-test real 5-screen detail-page flow in Chromium without external APIs.
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { spawn } = require('node:child_process');
+
+const root = path.join(__dirname, '..');
+const fixture = path.join(root, 'tests', '.detail-fixture.html');
+const port = 5188;
+const origin = 'http://127.0.0.1:' + port;
+fs.writeFileSync(fixture, `<!doctype html><html lang="ko"><head><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0"><div id="root"></div><script type="module">
+import { createElement } from 'react';
+import { createRoot } from 'react-dom/client';
+import StudioFlow from '/src/StudioFlow.tsx';
+sessionStorage.setItem('ax_access_token','local-detail-ui-test-token');
+sessionStorage.setItem('ax_user',JSON.stringify({id:1,name:'창작자'}));
+createRoot(document.getElementById('root')).render(createElement(StudioFlow,{initialScreen:'detail_page'}));
+</script></body></html>`);
+const server = spawn(process.execPath,
+  [path.join(root, 'node_modules/vite/bin/vite.js'), '--host','127.0.0.1',
+    '--port',String(port),'--strictPort'], {cwd:root,stdio:'inherit'});
+async function ready() {
+  for(let i=0;i<80;i++) {
+    try { if((await fetch(origin)).ok) return; } catch {}
+    await new Promise(r=>setTimeout(r,250));
+  }
+  throw new Error('Vite did not start');
+}
+(async()=>{
+  let browser;
+  try {
+    await ready();
+    browser = await chromium.launch({headless:true});
+    const page = await browser.newPage({viewport:{width:1440,height:900}});
+    const pageErrors = [];
+    page.on('pageerror',e=>pageErrors.push(e.message));
+    let draft = null;
+    const versions = [];
+    page.route('**/api/**',async route=>{
+      const url = new URL(route.request().url());
+      const p = url.pathname;
+      const method = route.request().method();
+      if(p==='/api/ax/projects') return route.fulfill({json:[{
+        id:1,title:'핸드메이드 머그컵',status:'DRAFT',
+        completedSteps:4,fullyCompleted:false,goalType:'ONLINE_STORE',
+        lastScreen:'shipping',updatedAt:'2026-11-23T10:00:00',
+      }]});
+      if(p==='/api/ax/projects/1/workspace') return route.fulfill({json:{
+        projectId:1,values:{
+          projectName:'핸드메이드 머그컵',productName:'핸드메이드 머그컵',
+          projectDescription:'직접 빚은 도자기 컵',material:'도자기',
+          brandName:'나의 도자기',differentiation:'넓은 손잡이',
+          unitPrice:'22000',usageInstructions:'부드러운 스펀지로 세척',
+          p1:'완료',p2:'완료',p4:'완료',p5:'완료',
+        }
+      }});
+      if(p.endsWith('/branding')) return route.fulfill({status:404,body:'{}'});
+      if(p.endsWith('/preparation')) return route.fulfill({status:204,body:''});
+      if(p.endsWith('/detail-page/draft')) {
+        if(method==='PUT') {
+          draft = JSON.parse(route.request().postData()||'{}');
+          return route.fulfill({json:{saved:true}});
+        }
+        return route.fulfill({json:draft?{exists:true,content:draft}:{exists:false}});
+      }
+      if(p.endsWith('/detail-page/generate') && method==='POST') return route.fulfill({json:{
+        headline:'손으로 빚은 핸드메이드 머그컵',
+        subheading:'따뜻한 일상을 위한 나만의 도자기 컵',
+        sections:[
+          {title:'도자기 컵의 매력',body:'직접 빚은 도자기 컵입니다.',imageSlot:0},
+          {title:'넓은 손잡이',body:'넓은 손잡이가 특징입니다.',imageSlot:0},
+          {title:'사용 방법',body:'부드러운 스펀지로 세척하세요.',imageSlot:0},
+        ],aiGenerated:true
+      }});
+      if(p.endsWith('/detail-page/versions')) {
+        if(method==='POST') {
+          const content=JSON.parse(route.request().postData()||'{}');
+          versions.unshift({id:1,title:content.result.headline,createdAt:'2026-11-23T10:30:00',content});
+          return route.fulfill({json:{id:1,saved:true}});
+        }
+        return route.fulfill({json:versions.map(({content,...item})=>item)});
+      }
+      if(p.endsWith('/detail-page/versions/1')) return route.fulfill({json:{content:versions[0].content}});
+      if(p.endsWith('/draft')) return route.fulfill({status:404,body:'{}'});
+      if(p.endsWith('/coach')) return route.fulfill({json:{messages:[],before:null}});
+      return route.fulfill({json:[]});
+    });
+    await page.goto(origin+'/tests/.detail-fixture.html');
+    await page.getByRole('heading',{name:'어떤 상품의 상세페이지를 만들까요?'}).waitFor();
+    await page.locator('.ax-detail-project-card').first().click();
+    await page.getByRole('button',{name:/선택한 프로젝트로 시작하기/}).click();
+    await page.getByRole('heading',{name:'상품 정보를 확인해 주세요'}).waitFor();
+    assert.ok(await page.getByText('직접 빚은 도자기 컵').count());
+    await page.getByRole('button',{name:/정보 확인하고 다음/}).click();
+    await page.getByRole('heading',{name:'실제 상품 사진을 등록해 주세요'}).waitFor();
+    const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/kq0AAAAASUVORK5CYII=','base64');
+    await page.locator('.ax-detail-photo-card input[type=file]').first().setInputFiles({
+      name:'mug.png',mimeType:'image/png',buffer:png,
+    });
+    await page.locator('.ax-detail-photo-card img').first().waitFor();
+    await page.getByRole('button',{name:/사진 등록 완료/}).click();
+    await page.getByRole('heading',{name:'어떤 분위기로 제작할까요?'}).waitFor();
+    await page.getByRole('button',{name:/AI 상세페이지 제작하기/}).click();
+    await page.getByRole('heading',{name:'상세페이지를 확인해 주세요'}).waitFor();
+    await page.locator('.ax-detail-preview img').first().waitFor({timeout:30000});
+    assert.ok((await page.locator('.ax-detail-preview img').first().getAttribute('src')).startsWith('data:image/png;base64,'));
+    await page.getByRole('button',{name:'결과물 모음에 저장하기'}).click();
+    await page.getByText(/결과물 #1 저장 완료/).waitFor();
+    assert.equal(versions.length,1);
+    assert.deepEqual(pageErrors,[],'no client runtime exceptions');
+    console.log('Detail-page Chromium project selection, photo upload, AI, PNG, saved version: PASS');
+  } finally {
+    await browser?.close();
+    server.kill();
+    fs.rmSync(fixture,{force:true});
+  }
+})().catch(e=>{console.error(e);process.exitCode=1;});
