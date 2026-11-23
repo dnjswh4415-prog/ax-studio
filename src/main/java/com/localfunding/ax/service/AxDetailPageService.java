@@ -8,7 +8,6 @@ import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -17,7 +16,7 @@ import java.util.Map;
 /**
  * Product detail page MVP. Photos are resized to JPEG in the client, persisted
  * in authenticated ax_artifacts LONGTEXT, never exposed as public file URLs.
- * Uses the existing OpenAI coach connection; no new API keys or DB tables.
+ * Uses the existing OpenAI credentials; no new API keys or DB tables.
  */
 @Service
 public class AxDetailPageService {
@@ -26,11 +25,11 @@ public class AxDetailPageService {
     private final JdbcTemplate jdbc;
     private final JsonMapper json;
     private final AxCoachHistory owner;
-    private final AxCoachOpenAi ai;
+    private final AxDetailPageAiWriter ai;
 
     public record GenerateRequest(String style, List<String> focus, String notes) {}
 
-    public AxDetailPageService(JdbcTemplate jdbc, JsonMapper json, AxCoachHistory owner, AxCoachOpenAi ai) {
+    public AxDetailPageService(JdbcTemplate jdbc, JsonMapper json, AxCoachHistory owner, AxDetailPageAiWriter ai) {
         this.jdbc = jdbc;
         this.json = json;
         this.owner = owner;
@@ -191,10 +190,7 @@ public class AxDetailPageService {
                 창작자 소규모 쇼핑몰의 고급스러운 상세페이지에 맞게 간결하고 자연스럽게 작성하세요.
                 """;
         try {
-            var reply = ai.generate(json.writeValueAsString(context), List.of(), instruction, ignored -> {});
-            String response = reply.text().strip();
-            if (response.startsWith("```")) response = response.replaceFirst("^```(json)?\\s*", "")
-                    .replaceFirst("\\s*```$", "");
+            String response = ai.write(context, instruction);
             JsonNode generated = json.readTree(response);
             String headline = generated.path("headline").asText("").strip();
             String subheading = generated.path("subheading").asText("").strip();
@@ -219,9 +215,7 @@ public class AxDetailPageService {
             return Map.of("headline", headline, "subheading", subheading, "sections", sections,
                     "aiGenerated", true);
         } catch (ResponseStatusException ex) { throw ex; }
-        catch (IOException ex) {
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "AI 상세페이지 제작 요청에 실패했어요.", ex);
-        } catch (Exception ex) {
+catch (Exception ex) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
                     "AI 응답을 상세페이지 형식으로 해석하지 못했어요.", ex);
         }
