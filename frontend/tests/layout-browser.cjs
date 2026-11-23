@@ -221,6 +221,27 @@ async function viewportOnly(page) {
       await page.locator('.ax-coach-drawer button').filter({hasText:'닫기'}).first().click();
       await page.locator('.ax-coach-drawer').waitFor({state:'detached'});
     }
+    // Regression: the original Figma sidebar used four absolute button
+    // coordinates, and the new fifth menu visually overlapped another item.
+    for (const workScreen of ['plan', 'shipping', 'sns_channel']) {
+      await page.goto(origin+'/tests/.layout-fixture.html?screen='+workScreen);
+      const links=page.locator('[data-name="Navigation - 워크스페이스"] .ax-sidebar-nav-item');
+      await links.first().waitFor();
+      assert.equal(await links.count(),5, workScreen+' has all five menu items');
+      const boxes=await links.evaluateAll(items=>items.map(item=>{
+        const r=item.getBoundingClientRect();
+        return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,height:r.height};
+      }));
+      assert.ok(boxes.every((item,i)=>item.height>=40 && (!i ||
+        item.top>=boxes[i-1].bottom+3)),workScreen+' sidebar items never overlap');
+      assert.ok(boxes.every(item=>item.left>=0 && item.right<=201),
+        workScreen+' navigation stays within sidebar');
+    }
+    await page.locator('.ax-sidebar-nav-item').filter({hasText:'상세페이지 제작'}).click();
+    await page.getByRole('heading',{name:'어떤 상품의 상세페이지를 만들까요?'}).waitFor();
+    await page.locator('.ax-detail-sidebar nav button').filter({hasText:'작업 목록'}).click();
+    await page.locator('[data-name="Navigation - 워크스페이스"] .ax-sidebar-nav-item').first().waitFor();
+    await viewportOnly(page);
     assert.deepEqual(browserErrors,[],'no client runtime exceptions');
     console.log('Chromium layout, stage return and autosave checks passed.');
   } finally {
