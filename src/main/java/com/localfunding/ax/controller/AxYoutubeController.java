@@ -69,6 +69,16 @@ public class AxYoutubeController {
         return metadata.suggest(projectId, userId, input);
     }
 
+    /** AI recommends editable scenes; actual MP4 generation is a separate paid operation. */
+    @PostMapping(value = "/api/ax/projects/{projectId}/youtube/storyboard/suggest",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Map<String, Object> storyboardSuggestion(@PathVariable long projectId,
+            @AuthenticationPrincipal Long userId,
+            @RequestPart("brief") String brief,
+            @RequestPart(value = "referencePhoto", required = false) MultipartFile referencePhoto) {
+        return metadata.suggestStoryboard(projectId, userId, brief, referencePhoto);
+    }
+
     @PostMapping(value = "/api/ax/projects/{projectId}/youtube/upload",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public Map<String, Object> upload(@PathVariable long projectId,
