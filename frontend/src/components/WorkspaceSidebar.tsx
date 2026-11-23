@@ -440,181 +440,27 @@ export function WorkspaceSidebar({ variant = 'default' }: WorkspaceSidebarProps)
             <DesignText className={props.className11}>{'아이디어가 판매가 되는 곳'}</DesignText>
           </DesignNode>
         </DesignNode>
-        <DesignNode className={props.className12} data-name="Navigation - 워크스페이스">
-          {props.showcontent3 ? (
-              <DesignLink
-                  className="ax-dba4858de1"
-                  data-name="Button"
-                  interaction={{ type: 'navigate', screen: 'home' }}
-              >
-                <DesignNode className="ax-051c87ab5d" data-name="Icon">
-                  <DesignNode className="ax-ec9f72df44" data-name="h2d-svg-use-0">
-                    <img alt="" className="ax-511e8f31d4" src={asset0} />
-                  </DesignNode>
-                </DesignNode>
-                <DesignText className="ax-33060fb906">{'홈'}</DesignText>
-              </DesignLink>
-          ) : null}
-          {props.showcontent4 ? (
-              <DesignNode
-                  className={props.className13}
-                  data-name="Button"
-                  interaction={{ type: 'navigate', screen: 'home' }}
-              >
-                <DesignNode className={props.className14} data-name="Icon">
-                  {props.showcontent5 ? <img alt="" className="ax-511e8f31d4" src={asset1} /> : null}
-                  {props.showcontent6 ? (
-                      <DesignNode className="ax-ec9f72df44" data-name="h2d-svg-use-0">
-                        <img alt="" className="ax-511e8f31d4" src={asset0} />
-                      </DesignNode>
-                  ) : null}
-                </DesignNode>
-                <DesignText className={props.className15}>{'홈'}</DesignText>
-              </DesignNode>
-          ) : null}
-          {props.showcontent7 ? (
-              <DesignNode className={props.className16} data-name="Button" interaction={{ type: 'navigate', screen: props.content === '홈' ? 'home' : props.content === '작업 목록' ? 'plan' : 'document' }}>
-                <DesignNode className={props.className17} data-name="Icon">
-                  {props.showcontent8 ? <img alt="" className="ax-511e8f31d4" src={props.src} /> : null}
-                  {props.showcontent9 ? (
-                      <DesignNode className="ax-ec9f72df44" data-name="h2d-svg-use-0">
-                        <img alt="" className="ax-511e8f31d4" src={asset2} />
-                      </DesignNode>
-                  ) : null}
-                </DesignNode>
-                <DesignText className={props.className18}>{props.content}</DesignText>
-                {props.showcontent10 ? (
-                    <DesignNode className={props.className19} data-name="Text:align">
-                      <DesignNode className={props.className20} data-name="Text">
-                        <DesignText className={props.className21}>{'3'}</DesignText>
-                      </DesignNode>
-                    </DesignNode>
-                ) : null}
-              </DesignNode>
-          ) : null}
-          {props.showcontent11 ? (
-              <DesignNode className={props.className22} data-name="Button" interaction={{ type: 'navigate', screen: props.content2 === '홈' ? 'home' : props.content2 === '작업 목록' ? 'plan' : 'document' }}>
-                <DesignNode className={props.className23} data-name="Icon">
-                  {props.showcontent12 ? (
-                      <img alt="" className="ax-511e8f31d4" src={props.src2} />
-                  ) : null}
-                  {props.showcontent13 ? (
-                      <DesignNode className="ax-ec9f72df44" data-name="h2d-svg-use-0">
-                        <img alt="" className="ax-511e8f31d4" src={props.src3} />
-                      </DesignNode>
-                  ) : null}
-                </DesignNode>
-                <DesignText className={props.className24}>{props.content2}</DesignText>
-                {props.showcontent14 ? (
-                    <DesignNode className="ax-5aa8465489" data-name="Text:align">
-                      <DesignNode className="ax-1368e6d0cf" data-name="Text">
-                        <DesignText className="ax-61b8bdd67f">{'3'}</DesignText>
-                      </DesignNode>
-                    </DesignNode>
-                ) : null}
-              </DesignNode>
-          ) : null}
-          {props.showcontent15 ? (
-              <DesignNode className={props.className25} data-name="Button" interaction={{ type: 'navigate', screen: props.content3 === '홈' ? 'home' : props.content3 === '작업 목록' ? 'plan' : props.content3 === '성과 확인' ? 'analytics' : 'document' }}>
-                <DesignNode className={props.className26} data-name="Icon">
-                  {props.showcontent16 ? (
-                      <img alt="" className="ax-511e8f31d4" src={props.src4} />
-                  ) : null}
-                  {props.showcontent17 ? (
-                      <DesignNode className="ax-ec9f72df44" data-name="h2d-svg-use-0">
-                        <img alt="" className="ax-511e8f31d4" src={props.src5} />
-                      </DesignNode>
-                  ) : null}
-                </DesignNode>
-                <DesignText className={props.className27}>{props.content3}</DesignText>
-                {props.showcontent18 ? (
-                    <DesignNode className="ax-deecf89366" data-name="Text:align">
-                      <DesignNode className="ax-39647a90a4" data-name="Text">
-                        <DesignText className="ax-a095409b99">{'3'}</DesignText>
-                      </DesignNode>
-                    </DesignNode>
-                ) : null}
-              </DesignNode>
-          ) : null}
-          {props.showcontent19 ? (
-              <DesignLink className={props.className28} data-name="Button" interaction={{ type: 'navigate', screen: props.content4 === '홈' ? 'home' : props.content4 === '작업 목록' ? 'plan' : 'document' }}>
-                <DesignNode className="ax-051c87ab5d" data-name="Icon">
-                  <DesignNode className="ax-ec9f72df44" data-name="h2d-svg-use-0">
-                    <img alt="" className="ax-511e8f31d4" src={props.src6} />
-                  </DesignNode>
-                </DesignNode>
-                <DesignText className={props.className29}>{props.content4}</DesignText>
-                {props.showcontent20 ? (
-                    <DesignNode className="ax-deecf89366" data-name="Text:align">
-                      <DesignNode className="ax-39647a90a4" data-name="Text">
-                        <DesignText className="ax-b57b618c4a">{'3'}</DesignText>
-                      </DesignNode>
-                    </DesignNode>
-                ) : null}
-              </DesignLink>
-          ) : null}
-          {props.showcontent21 ? (
-              <DesignLink className={props.className30} data-name="Button" interaction={{ type: 'navigate', screen: props.content5 === '홈' ? 'home' : props.content5 === '작업 목록' ? 'plan' : 'document' }}>
-                <DesignNode className="ax-051c87ab5d" data-name="Icon">
-                  <DesignNode className="ax-ec9f72df44" data-name="h2d-svg-use-0">
-                    <img alt="" className="ax-511e8f31d4" src={props.src7} />
-                  </DesignNode>
-                </DesignNode>
-                <DesignText className={props.className31}>{props.content5}</DesignText>
-                {props.showcontent22 ? (
-                    <DesignNode className="ax-deecf89366" data-name="Text:align">
-                      <DesignNode className="ax-39647a90a4" data-name="Text">
-                        <DesignText className="ax-b57b618c4a">{'3'}</DesignText>
-                      </DesignNode>
-                    </DesignNode>
-                ) : null}
-              </DesignLink>
-          ) : null}
-          {props.showcontent23 ? (
-              <DesignNode className={props.className32} data-name="Button" interaction={{ type: 'navigate', screen: props.content6 === '홈' ? 'home' : props.content6 === '성과 확인' ? 'analytics' : 'document' }}>
-                <DesignNode className={props.className33} data-name="Icon">
-                  {props.showcontent24 ? <img alt="" className="ax-511e8f31d4" src={asset3} /> : null}
-                  {props.showcontent25 ? (
-                      <DesignNode className="ax-ec9f72df44" data-name="h2d-svg-use-0">
-                        <img alt="" className="ax-511e8f31d4" src={props.src8} />
-                      </DesignNode>
-                  ) : null}
-                </DesignNode>
-                <DesignText className={props.className34}>{props.content6}</DesignText>
-              </DesignNode>
-          ) : null}
-          {props.showcontent26 ? (
-              <DesignLink
-                  className={props.className35}
-                  data-name="Button"
-                  interaction={{ type: 'navigate', screen: 'document' }}
-              >
-                <DesignNode className="ax-051c87ab5d" data-name="Icon">
-                  <DesignNode className="ax-ec9f72df44" data-name="h2d-svg-use-0">
-                    <img alt="" className="ax-511e8f31d4" src={asset4} />
-                  </DesignNode>
-                </DesignNode>
-                <DesignText className="ax-33060fb906">{'결과물 모음'}</DesignText>
-              </DesignLink>
-          ) : null}
-          {props.showcontent27 ? (
-              <DesignLink
-                  className={props.className36}
-                  data-name="Button"
-                  interaction={{ type: 'navigate', screen: 'analytics' }}
-              >
-                <DesignNode className="ax-051c87ab5d" data-name="Icon">
-                  <DesignNode className="ax-ec9f72df44" data-name="h2d-svg-use-0">
-                    <img alt="" className="ax-511e8f31d4" src={asset5} />
-                  </DesignNode>
-                </DesignNode>
-                <DesignText className="ax-33060fb906">{'성과 확인'}</DesignText>
-              </DesignLink>
-          ) : null}
-          <DesignLink className="ax-detail-sidebar-action" data-name="상세페이지 제작 메뉴"
-            interaction={{ type: 'navigate', screen: 'detail_page' }}>
-            <span aria-hidden="true">▧</span><span>상세페이지 제작</span>
-          </DesignLink>
+        <DesignNode className={`${props.className12} ax-sidebar-navigation`} data-name="Navigation - 워크스페이스">
+          {/* A single real flow layout replaces the absolutely positioned Figma
+              button copies. Five navigation items can never share the same top. */}
+          {([
+            {screen:'home',label:'홈',icon:'⌂'},
+            {screen:'plan',label:'작업 목록',icon:'☷'},
+            {screen:'detail_page',label:'상세페이지 제작',icon:'▧'},
+            {screen:'document',label:'결과물 모음',icon:'▤'},
+            {screen:'analytics',label:'성과 확인',icon:'⌁'},
+          ] as const).map(item => (
+            <DesignLink key={item.screen} data-name="Button"
+              className={`ax-sidebar-nav-item${(
+                item.screen === 'plan' && variant === 'plan' ||
+                item.screen === 'document' && variant.startsWith('document') ||
+                item.screen === 'analytics' && variant === 'analytics'
+              ) ? ' active' : ''}`}
+              interaction={{ type: 'navigate', screen: item.screen }}>
+              <span className="ax-sidebar-nav-icon" aria-hidden="true">{item.icon}</span>
+              <span className="ax-sidebar-nav-label">{item.label}</span>
+            </DesignLink>
+          ))}
         </DesignNode>
         <DesignNode className={props.className37} data-name="Container:align">
           <DesignNode className={props.className38} data-name="Container">
