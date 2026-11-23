@@ -109,6 +109,11 @@ async function ready() {
     await page.getByRole('button',{name:'결과물 모음에 저장하기'}).click();
     await page.getByText(/결과물 #1 저장 완료/).waitFor();
     assert.equal(versions.length,1);
+    await page.locator('.ax-detail-sidebar nav button').filter({hasText:'결과물 모음'}).click();
+    await page.locator('.ax-detail-results-panel').waitFor();
+    await page.locator('.ax-detail-results-list button').first().click();
+    await page.getByRole('heading',{name:'상세페이지를 확인해 주세요'}).waitFor({timeout:15000});
+    await page.locator('.ax-detail-preview img').first().waitFor({timeout:30000});
     assert.deepEqual(pageErrors,[],'no client runtime exceptions');
     console.log('Detail-page Chromium project selection, photo upload, AI, PNG, saved version: PASS');
   } finally {
