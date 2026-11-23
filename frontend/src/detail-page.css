@@ -1,0 +1,241 @@
+/* Independent five-screen detail-page workspace. No Figma canvas scaling. */
+.ax-entry-root.ax-detail-screen { width:100%!important;min-width:0!important;max-width:none!important;height:100%!important;overflow:hidden!important;background:#fdfcfb; }
+.ax-entry-root.ax-detail-screen .ax-detail-page,
+.ax-entry-root.ax-detail-screen .ax-detail-page * { box-sizing:border-box; }
+.ax-entry-root.ax-detail-screen .ax-detail-page {
+  width:100%;height:100%;display:flex;min-width:0;min-height:0;
+  background:#fdfcfb;color:#342b27;font-family:'Noto Sans KR',sans-serif;
+}
+.ax-entry-root.ax-detail-screen .ax-detail-sidebar {
+  display:flex;flex:0 0 200px;width:200px;min-width:0;flex-direction:column;
+  padding:23px 13px 13px;border-right:1px solid #eee7e1;background:#fcfaf8;
+}
+.ax-entry-root.ax-detail-screen .ax-detail-brand {
+  display:flex;align-items:center;gap:9px;padding:0 10px;cursor:pointer;
+  font-size:17px;line-height:1.1;color:#a6533b;
+}
+.ax-entry-root.ax-detail-screen .ax-detail-brand>span{
+  display:grid;place-items:center;width:36px;height:36px;border-radius:8px;background:#a6533b;
+  color:white;font-weight:900;font-size:15px;
+}
+.ax-entry-root.ax-detail-screen .ax-detail-brand strong{font-size:16px;letter-spacing:-.65px}
+.ax-entry-root.ax-detail-screen .ax-detail-user{
+  display:flex;flex-direction:column;gap:7px;padding:35px 10px 30px;min-width:0
+}
+.ax-entry-root.ax-detail-screen .ax-detail-user small{color:#a69b93;font-size:10px;letter-spacing:1.4px;font-weight:750}
+.ax-entry-root.ax-detail-screen .ax-detail-user strong{font-size:12px;overflow-wrap:anywhere}
+.ax-entry-root.ax-detail-screen .ax-detail-user p{color:#a39b95;font-size:10px;margin:0}
+.ax-entry-root.ax-detail-screen .ax-detail-sidebar nav{display:flex;flex-direction:column;gap:8px}
+.ax-entry-root.ax-detail-screen .ax-detail-sidebar nav button{
+  border:0;background:transparent;color:#776c63;border-radius:9px;
+  display:flex;align-items:center;gap:8px;width:100%;text-align:left;
+  padding:11px 12px;font-size:12px;font-weight:650;cursor:pointer;white-space:nowrap
+}
+.ax-entry-root.ax-detail-screen .ax-detail-sidebar nav button.active{
+  background:#f2e4db;color:#9d4e36;font-weight:850;
+}
+.ax-entry-root.ax-detail-screen .ax-detail-sidebar nav button:hover:not(.active){background:#f2eee9}
+.ax-entry-root.ax-detail-screen .ax-detail-profile{margin-top:auto;display:flex;align-items:center;gap:9px;padding:13px 6px 2px;border-top:1px solid #eee7e1}
+.ax-entry-root.ax-detail-screen .ax-detail-profile>span{
+  width:34px;height:34px;flex:none;border-radius:50%;background:#c89883;color:#fff;
+  display:grid;place-items:center;font-size:12px;font-weight:800
+}
+.ax-entry-root.ax-detail-screen .ax-detail-profile div{display:flex;flex-direction:column;gap:4px}
+.ax-entry-root.ax-detail-screen .ax-detail-profile strong{font-size:11px}
+.ax-entry-root.ax-detail-screen .ax-detail-profile small{font-size:9px;color:#a69b93}
+.ax-entry-root.ax-detail-screen .ax-detail-content{
+  flex:1;min-width:0;height:100%;min-height:0;display:flex;flex-direction:column;overflow:hidden
+}
+.ax-entry-root.ax-detail-screen .ax-detail-topbar{
+  height:76px;flex:none;display:flex;justify-content:space-between;align-items:center;
+  gap:16px;padding:0 32px;border-bottom:1px solid #efe9e4;color:#47382f;
+  font-size:14px;font-weight:750;background:#fff
+}
+.ax-entry-root.ax-detail-screen .ax-detail-topbar span:last-child{font-size:11px;color:#9a8c83;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ax-entry-root.ax-detail-screen .ax-detail-scroll{flex:1;min-width:0;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
+.ax-entry-root.ax-detail-screen .ax-detail-inner{max-width:1230px;margin:0 auto;padding:32px 36px 90px;display:flex;flex-direction:column;gap:20px}
+.ax-entry-root.ax-detail-screen .ax-detail-stepbar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:10px}
+.ax-entry-root.ax-detail-screen .ax-detail-step{display:flex;align-items:center;gap:8px;min-width:0;padding:8px 5px}
+.ax-entry-root.ax-detail-screen .ax-detail-step>span{
+  width:29px;height:29px;flex:none;display:grid;place-items:center;border:1px solid #e9e1da;
+  background:#fff;color:#a8a09c;border-radius:50%;font-size:11px;font-weight:750
+}
+.ax-entry-root.ax-detail-screen .ax-detail-step small{
+  min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:#aba39b
+}
+.ax-entry-root.ax-detail-screen .ax-detail-step.active>span{background:#a6533b;border-color:#a6533b;color:white}
+.ax-entry-root.ax-detail-screen .ax-detail-step.active small{color:#a6533b;font-weight:750}
+.ax-entry-root.ax-detail-screen .ax-detail-step.done>span{background:#ecf4ed;border-color:#cfe0d2;color:#3f8a58}
+.ax-entry-root.ax-detail-screen .ax-detail-heading{display:flex;flex-direction:column;gap:9px;margin:10px 0 12px}
+.ax-entry-root.ax-detail-screen .ax-detail-heading>span{color:#a6533b;font-size:12px;font-weight:850;letter-spacing:.8px}
+.ax-entry-root.ax-detail-screen .ax-detail-heading h1{margin:0;font-size:29px;line-height:1.4;letter-spacing:-1px;font-weight:850}
+.ax-entry-root.ax-detail-screen .ax-detail-heading p{margin:0;font-size:13px;color:#8b7e75;line-height:1.7}
+.ax-entry-root.ax-detail-screen .ax-detail-project-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.ax-entry-root.ax-detail-screen .ax-detail-project-card{
+  min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:13px;
+  padding:23px 20px 20px;text-align:left;cursor:pointer;border:1px solid #e6ddd6;
+  background:#fff;border-radius:15px;transition:box-shadow .15s,border-color .15s;
+}
+.ax-entry-root.ax-detail-screen .ax-detail-project-card:hover{box-shadow:0 10px 28px #53453b12}
+.ax-entry-root.ax-detail-screen .ax-detail-project-card.selected{border:2px solid #a6533b;padding:22px 19px 19px;background:#fffdfa}
+.ax-entry-root.ax-detail-screen .ax-detail-project-logo{
+  width:48px;height:48px;border-radius:12px;display:grid;place-items:center;
+  background:#e8d3c7;color:#9b5a3b;font-size:15px;font-weight:800
+}
+.ax-entry-root.ax-detail-screen .ax-detail-project-logo.logo-1{background:#e5e7de;color:#687454}
+.ax-entry-root.ax-detail-screen .ax-detail-project-logo.logo-2{background:#e5e4ed;color:#69617e}
+.ax-entry-root.ax-detail-screen .ax-detail-project-logo.logo-3{background:#f0e5d4;color:#957248}
+.ax-entry-root.ax-detail-screen .ax-detail-project-title{
+  font-size:16px;font-weight:850;letter-spacing:-.4px;width:100%;overflow-wrap:anywhere
+}
+.ax-entry-root.ax-detail-screen .ax-detail-project-sub{font-size:11px;color:#8a817a}
+.ax-entry-root.ax-detail-screen .ax-detail-progress-bars{display:flex;gap:5px;width:100%;margin-top:8px}
+.ax-entry-root.ax-detail-screen .ax-detail-progress-bars i{height:5px;flex:1;border-radius:4px;background:#eee9e5}
+.ax-entry-root.ax-detail-screen .ax-detail-progress-bars i.filled{background:#a6533b}
+.ax-entry-root.ax-detail-screen .ax-detail-project-date{font-size:10px;color:#a9a09a}
+.ax-entry-root.ax-detail-screen .ax-detail-pick{color:#a6533b;font-size:11px;font-weight:750;align-self:flex-end}
+.ax-entry-root.ax-detail-screen .ax-detail-actions{
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;
+  gap:14px;padding-top:20px;border-top:1px solid #eee4df;margin-top:13px
+}
+.ax-entry-root.ax-detail-screen .ax-detail-actions>span,.ax-entry-root.ax-detail-screen .ax-detail-hint{font-size:12px;color:#8b7e75;line-height:1.6}
+.ax-entry-root.ax-detail-screen .ax-detail-actions-right{display:flex;gap:10px;flex-wrap:wrap;margin-left:auto}
+.ax-entry-root.ax-detail-screen .ax-detail-primary,
+.ax-entry-root.ax-detail-screen .ax-detail-secondary,
+.ax-entry-root.ax-detail-screen .ax-detail-empty button{
+  border-radius:10px;font-size:13px;font-weight:750;padding:13px 20px;min-height:45px;
+  border:1px solid #a6533b;cursor:pointer;white-space:normal
+}
+.ax-entry-root.ax-detail-screen .ax-detail-primary{background:#a6533b;color:white}
+.ax-entry-root.ax-detail-screen .ax-detail-secondary{border-color:#e3d8d1;background:white;color:#755c4e}
+.ax-entry-root.ax-detail-screen button:disabled{opacity:.5;cursor:not-allowed}
+.ax-entry-root.ax-detail-screen .ax-detail-primary:not(:disabled):hover{background:#8f4731}
+.ax-entry-root.ax-detail-screen .ax-detail-alert{border-radius:10px;padding:12px 16px;font-size:12px;line-height:1.7}
+.ax-entry-root.ax-detail-screen .ax-detail-alert.error{color:#ad352f;background:#fdf0ee;border:1px solid #f1c7c3}
+.ax-entry-root.ax-detail-screen .ax-detail-alert.success{color:#35764c;background:#edf6ef;border:1px solid #cdded0}
+.ax-entry-root.ax-detail-screen .ax-detail-empty{
+  padding:40px;border:1px dashed #d9c6ba;border-radius:13px;
+  text-align:center;background:#fff;color:#73685f;display:flex;flex-direction:column;
+  align-items:center;gap:12px
+}
+.ax-entry-root.ax-detail-screen .ax-detail-empty button{background:#a6533b;color:white}
+.ax-entry-root.ax-detail-screen .ax-detail-empty h3,.ax-entry-root.ax-detail-screen .ax-detail-empty p{margin:0}
+.ax-entry-root.ax-detail-screen .ax-detail-info-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.ax-entry-root.ax-detail-screen .ax-detail-info-field{
+  border:1px solid #ebe3dc;background:#fff;border-radius:12px;
+  min-width:0;min-height:98px;padding:19px;display:flex;flex-direction:column;gap:12px
+}
+.ax-entry-root.ax-detail-screen .ax-detail-info-field small{font-size:11px;color:#9c8d84}
+.ax-entry-root.ax-detail-screen .ax-detail-info-field p{font-size:13px;white-space:pre-line;overflow-wrap:anywhere;line-height:1.7;margin:0;font-weight:600}
+.ax-entry-root.ax-detail-screen .ax-detail-info-field p.missing{color:#b7ada8;font-weight:400}
+.ax-entry-root.ax-detail-screen .ax-detail-tip{border:1px solid #eaddce;background:#fbf4ed;border-radius:12px;padding:19px 22px;color:#705748}
+.ax-entry-root.ax-detail-screen .ax-detail-tip strong{font-size:13px}
+.ax-entry-root.ax-detail-screen .ax-detail-tip p{font-size:12px;color:#8d7b6a;line-height:1.7;margin:10px 0}
+.ax-entry-root.ax-detail-screen .ax-detail-tip button,.ax-entry-root.ax-detail-screen .ax-detail-link{
+  color:#a6533b;background:transparent;border:0;font-size:12px;font-weight:800;cursor:pointer;padding:6px 0
+}
+.ax-entry-root.ax-detail-screen .ax-detail-photo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px}
+.ax-entry-root.ax-detail-screen .ax-detail-photo-card{
+  border:1px solid #e8ddd5;background:#fff;border-radius:14px;padding:17px;
+  display:flex;flex-direction:column;gap:12px;min-width:0
+}
+.ax-entry-root.ax-detail-screen .ax-detail-photo-card strong{font-size:13px}
+.ax-entry-root.ax-detail-screen .ax-detail-photo-card small{
+  font-size:11px;color:#9b8e86;overflow:hidden;text-overflow:ellipsis;white-space:nowrap
+}
+.ax-entry-root.ax-detail-screen .ax-detail-photo-picker{
+  display:flex;align-items:center;justify-content:center;width:100%;height:250px;
+  background:#f7f2ee;border:1px dashed #dcc8bb;border-radius:10px;
+  cursor:pointer;overflow:hidden;color:#a6533b
+}
+.ax-entry-root.ax-detail-screen .ax-detail-photo-picker img{width:100%;height:100%;object-fit:contain;background:#f9f6f3}
+.ax-entry-root.ax-detail-screen .ax-detail-photo-picker span{display:flex;flex-direction:column;gap:8px;align-items:center;font-size:12px}
+.ax-entry-root.ax-detail-screen .ax-detail-photo-picker span b{font-size:31px;font-weight:400}
+.ax-entry-root.ax-detail-screen .ax-detail-label{font-size:16px;font-weight:800;margin:12px 0 2px}
+.ax-entry-root.ax-detail-screen .ax-detail-style-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.ax-entry-root.ax-detail-screen .ax-detail-style-card{
+  display:flex;flex-direction:column;align-items:flex-start;gap:8px;
+  padding:14px;border-radius:12px;background:white;border:1px solid #e7ddd5;cursor:pointer;text-align:left
+}
+.ax-entry-root.ax-detail-screen .ax-detail-style-card.selected{border:2px solid #a6533b;padding:13px}
+.ax-entry-root.ax-detail-screen .ax-detail-style-art{
+  display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;
+  width:100%;height:125px;border-radius:7px;background:#ebe8e4
+}
+.ax-entry-root.ax-detail-screen .ax-detail-style-art span{display:block;background:white;height:10px;border-radius:3px;width:40%}
+.ax-entry-root.ax-detail-screen .ax-detail-style-art span:first-child{height:45px;width:40%;border-radius:2px}
+.ax-entry-root.ax-detail-screen .ax-detail-style-art span:last-child{width:26%}
+.ax-entry-root.ax-detail-screen .style-warm .ax-detail-style-art{background:#e7cbb4}
+.ax-entry-root.ax-detail-screen .style-premium .ax-detail-style-art{background:#44403c}
+.ax-entry-root.ax-detail-screen .style-premium .ax-detail-style-art span{background:#cfb692}
+.ax-entry-root.ax-detail-screen .ax-detail-style-card strong{font-size:13px}
+.ax-entry-root.ax-detail-screen .ax-detail-style-card small{font-size:11px;color:#90817a}
+.ax-entry-root.ax-detail-screen .ax-detail-style-card i{font-size:11px;font-weight:700;color:#a6533b;font-style:normal;margin-left:auto}
+.ax-entry-root.ax-detail-screen .ax-detail-focus{display:flex;gap:11px;flex-wrap:wrap}
+.ax-entry-root.ax-detail-screen .ax-detail-focus label{display:flex;align-items:center;gap:8px;padding:11px 14px;border:1px solid #e8dfd8;background:#fff;border-radius:9px;font-size:12px;cursor:pointer}
+.ax-entry-root.ax-detail-screen .ax-detail-focus input{accent-color:#a6533b}
+.ax-entry-root.ax-detail-screen .ax-detail-notes-label{display:flex;flex-direction:column;gap:9px;font-weight:650;font-size:12px}
+.ax-entry-root.ax-detail-screen .ax-detail-notes-label textarea{
+  resize:vertical;min-height:100px;border:1px solid #e7ddd6;border-radius:10px;
+  font:inherit;font-weight:450;line-height:1.7;padding:14px;color:#342b27
+}
+.ax-entry-root.ax-detail-screen .ax-detail-result-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:22px;align-items:start}
+.ax-entry-root.ax-detail-screen .ax-detail-preview{
+  min-height:480px;max-height:770px;overflow-y:auto;background:#f1ede7;
+  border-radius:13px;border:1px solid #e8ded6;display:flex;align-items:flex-start;justify-content:center
+}
+.ax-entry-root.ax-detail-screen .ax-detail-preview img{display:block;width:100%;height:auto}
+.ax-entry-root.ax-detail-screen .ax-detail-preview>div{padding:40px;font-size:13px;color:#9a887b}
+.ax-entry-root.ax-detail-screen .ax-detail-result-side{
+  display:flex;flex-direction:column;gap:15px;padding:22px;background:#fff;border:1px solid #eee5df;border-radius:13px
+}
+.ax-entry-root.ax-detail-screen .ax-detail-pill{align-self:flex-start;background:#f5e8df;color:#a6533b;padding:7px 10px;border-radius:30px;font-size:10px;font-weight:800}
+.ax-entry-root.ax-detail-screen .ax-detail-result-side h2{font-size:22px;line-height:1.4;margin:0}
+.ax-entry-root.ax-detail-screen .ax-detail-result-side>p{font-size:12px;line-height:1.7;color:#85786f;margin:0}
+.ax-entry-root.ax-detail-screen .ax-detail-section-list{display:flex;flex-direction:column;gap:0;border-top:1px solid #eee4de;border-bottom:1px solid #eee4de}
+.ax-entry-root.ax-detail-screen .ax-detail-section-list>div{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #f1ebe6;font-size:12px}
+.ax-entry-root.ax-detail-screen .ax-detail-section-list>div:last-child{border:0}
+.ax-entry-root.ax-detail-screen .ax-detail-section-list small{font-size:11px;color:#a6533b;font-weight:800}
+.ax-entry-root.ax-detail-screen .ax-detail-result-side .full{width:100%}
+.ax-entry-root.ax-detail-screen .ax-detail-note{background:#f8f4ee;border-radius:9px;padding:12px;font-size:11px;line-height:1.7;color:#88766a}
+.ax-entry-root.ax-detail-screen .ax-detail-versions{border-top:1px solid #eae0d8;padding-top:26px;margin-top:20px}
+.ax-entry-root.ax-detail-screen .ax-detail-versions h2{font-size:16px;margin:0 0 16px}
+.ax-entry-root.ax-detail-screen .ax-detail-versions h2 small{font-size:11px;color:#a59b93}
+.ax-entry-root.ax-detail-screen .ax-detail-versions>div{display:flex;flex-direction:column;gap:7px}
+.ax-entry-root.ax-detail-screen .ax-detail-versions button{
+  border:1px solid #ebe1d9;background:#fff;display:flex;align-items:center;
+  gap:15px;justify-content:space-between;padding:12px 14px;
+  border-radius:9px;font-size:12px;cursor:pointer;text-align:left
+}
+.ax-entry-root.ax-detail-screen .ax-detail-versions button span{font-weight:650;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ax-entry-root.ax-detail-screen .ax-detail-versions button small{color:#9d8f86;white-space:nowrap}
+.ax-entry-root.ax-detail-screen .ax-detail-versions button b{color:#a6533b;white-space:nowrap}
+.ax-entry-root.ax-detail-screen button:focus-visible,.ax-entry-root.ax-detail-screen input:focus-visible{
+  outline:2px solid #a6533b;outline-offset:2px
+}
+@media(max-width:1150px){
+  .ax-entry-root.ax-detail-screen .ax-detail-inner{padding:25px 20px 80px}
+  .ax-entry-root.ax-detail-screen .ax-detail-project-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ax-entry-root.ax-detail-screen .ax-detail-photo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:760px){
+  .ax-entry-root.ax-detail-screen .ax-detail-sidebar{width:60px;flex-basis:60px;padding:15px 4px}
+  .ax-entry-root.ax-detail-screen .ax-detail-sidebar .ax-detail-user,
+  .ax-entry-root.ax-detail-screen .ax-detail-sidebar .ax-detail-profile,
+  .ax-entry-root.ax-detail-screen .ax-detail-sidebar nav button span,
+  .ax-entry-root.ax-detail-screen .ax-detail-brand strong{display:none}
+  .ax-entry-root.ax-detail-screen .ax-detail-sidebar nav button{justify-content:center;font-size:18px}
+  .ax-entry-root.ax-detail-screen .ax-detail-topbar{padding:0 15px}
+  .ax-entry-root.ax-detail-screen .ax-detail-inner{padding:18px 12px 65px}
+  .ax-entry-root.ax-detail-screen .ax-detail-stepbar{gap:2px}
+  .ax-entry-root.ax-detail-screen .ax-detail-step{justify-content:center}
+  .ax-entry-root.ax-detail-screen .ax-detail-step small{display:none}
+  .ax-entry-root.ax-detail-screen .ax-detail-heading h1{font-size:23px}
+  .ax-entry-root.ax-detail-screen .ax-detail-project-grid,
+  .ax-entry-root.ax-detail-screen .ax-detail-info-grid,
+  .ax-entry-root.ax-detail-screen .ax-detail-photo-grid,
+  .ax-entry-root.ax-detail-screen .ax-detail-style-grid,
+  .ax-entry-root.ax-detail-screen .ax-detail-result-grid{grid-template-columns:1fr}
+  .ax-entry-root.ax-detail-screen .ax-detail-actions{flex-direction:column;align-items:stretch}
+  .ax-entry-root.ax-detail-screen .ax-detail-actions-right{margin-left:0}
+}
