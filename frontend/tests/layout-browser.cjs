@@ -198,6 +198,29 @@ async function viewportOnly(page) {
         'header controls do not overlap on '+screen);
       await viewportOnly(page);
     }
+    // All five stages use the same native scale and shared header with the
+    // coach docked, not only shipping and pricing variants.
+    await page.setViewportSize({width:1700,height:850});
+    for (const screen of ['product','brand','pricing','shipping','sns_channel','sns_youtube']) {
+      await page.goto(origin+'/tests/.layout-fixture.html?screen='+screen);
+      await page.locator('.ax-workspace-header').waitFor({timeout:10000});
+      const headerBefore=await rect(page,'.ax-workspace-header');
+      const saveBefore=await rect(page,'.ax-workspace-header .ax-draft-save-button');
+      await page.locator('.ax-header-coach-toggle').first().click();
+      await page.locator('.ax-coach-drawer').waitFor();
+      const scale=await page.locator('.ax-entry-root').evaluate(el=>
+        el.getBoundingClientRect().width/el.offsetWidth);
+      const headerAfter=await rect(page,'.ax-workspace-header');
+      const saveAfter=await rect(page,'.ax-workspace-header .ax-draft-save-button');
+      assert.ok(Math.abs(scale-1)<0.01,screen+' keeps font scale');
+      assert.ok(Math.abs(headerBefore.height-headerAfter.height)<1,screen+' keeps header height');
+      assert.ok(Math.abs(saveBefore.height-saveAfter.height)<1,screen+' keeps save size');
+      const stageBar=await rect(page,'.ax-global-stage-bar');
+      assert.ok(Math.abs(headerAfter.right-20-stageBar.right)<2,screen+' aligns header and stage bar');
+      await viewportOnly(page);
+      await page.locator('.ax-coach-drawer button').filter({hasText:'닫기'}).first().click();
+      await page.locator('.ax-coach-drawer').waitFor({state:'detached'});
+    }
     assert.deepEqual(browserErrors,[],'no client runtime exceptions');
     console.log('Chromium layout, stage return and autosave checks passed.');
   } finally {
