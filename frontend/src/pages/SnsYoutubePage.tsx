@@ -9,7 +9,8 @@ import { projectValues } from '../fields';
 import { applyStageConfirmation } from '../workflowEdits';
 import { getYouTubeStatus, startYouTubeOAuth, disconnectYouTube, uploadYouTubeVideo, suggestYouTubeMetadata,
   type ActiveYouTubeUpload, type YouTubeUploaded, type YouTubeChannelStatus } from '../youtubeApi';
-import { makeStoryScenes, extractFrames, showVideoTime, type VideoFrame, type YouTubeScene } from '../youtubeStoryboard';
+import { manualStoryScenes, timeStoryboard, extractFrames, showVideoTime, type VideoFrame, type YouTubeScene } from '../youtubeStoryboard';
+import { suggestYouTubeStoryboard } from '../youtubeStoryboardApi';
 import OmniVideoGenerator from '../components/OmniVideoGenerator';
 import '../youtube-sns.css';
 
@@ -47,6 +48,8 @@ export default function SnsYoutubePage() {
   const [customThumbnailSrc,setCustomThumbnailSrc] = useState('');
   const [uploading,setUploading] = useState(false);
   const [rewriting,setRewriting] = useState(false);
+  const [suggestingScenes,setSuggestingScenes] = useState(false);
+  const [storyboardPhoto,setStoryboardPhoto] = useState<File|null>(null);
   const [progress,setProgress] = useState(0);
   const [published,setPublished] = useState<YouTubeUploaded|null>(null);
   const active = useRef<ActiveYouTubeUpload|null>(null);
@@ -57,6 +60,9 @@ export default function SnsYoutubePage() {
   const topic = v(values,'youtubeTopic',v(values,'slogan',product + '의 이야기'));
   const length = v(values,'youtubePlannedLength','15초');
   const objective = v(values,'youtubeObjective','상품 보기');
+  const outline = v(values,'youtubeOutline');
+  const strengths = v(values,'youtubeStrengths',v(values,'differentiation'));
+  const promotion = v(values,'youtubePromotion');
   const title = v(values,'youtubeTitle',topic + ' | ' + brand);
   const description = v(values,'youtubeDescription',
     (v(values,'projectDescription') || product + '을 소개합니다.') + '\n\n' + brand + '의 이야기를 확인해주세요.');
@@ -173,8 +179,33 @@ export default function SnsYoutubePage() {
   };
   const build = () => {
     if (!topic.trim()) { setError('영상 주제를 입력해주세요.');return; }
-    const data = makeStoryScenes(product,brand,topic,objective,length);
+    const titles = outline.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
+    if (titles.length===1 || titles.length>6) {
+      setError('장면 순서는 2~6개를 입력하거나 비워주세요.'); return;
+    }
+    const data = manualStoryScenes(outline,product,topic,objective,length,strengths,promotion);
     void transition('scenes',{youtubeScenes:JSON.stringify(data)});
+  };
+  const recommendScenes = async () => {
+    if (!topic.trim() || suggestingScenes || busy) return;
+    setSuggestingScenes(true); setError('');
+    try {
+      const suggestion = await suggestYouTubeStoryboard({
+        topic,duration:length,objective,outline,strengths,promotion,
+      },storyboardPhoto);
+      const timed = timeStoryboard(suggestion.scenes,length);
+      await transition('scenes',{
+        youtubeScenes:JSON.stringify(timed),
+        youtubeOutline:timed.map(scene=>scene.title).join('\n'),
+      });
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'AI 구성안을 추천하지 못했어요. 직접 작성할 수 있어요.');
+    } finally { setSuggestingScenes(false); }
+  };
+  const editScenes = (updated: YouTubeScene[]) => {
+    const timed = timeStoryboard(updated,length);
+    set('youtubeScenes',JSON.stringify(timed));
+    set('youtubeOutline',timed.map(scene=>scene.title).join('\n'));
   };
   const sendScenes = async () => {
     if (busy) return;
@@ -337,7 +368,7 @@ export default function SnsYoutubePage() {
             </>}
 
             {view==='story'&&<>
-              {header('어떤 영상을 만들지 정해요','영상의 주제, 길이와 목표를 정하면 장면별 구성안 초안을 작성해요.')}
+              {header('내 영상의 흐름을 정해요','상품 정보와 작성한 글·사진을 참고해 AI가 장면 순서를 추천해요. 직접 구성해도 됩니다.')}
               <div className="ax-yt-two-cols">
                 <div className="ax-yt-card ax-yt-form"><label>영상 주제 <small>{topic.length}/100</small>
                   <input maxLength={100} value={topic} onChange={e=>set('youtubeTopic',e.target.value)}/></label>
@@ -350,30 +381,86 @@ export default function SnsYoutubePage() {
                       <button type="button" key={option} className={length===option?'selected':''}
                         onClick={()=>set('youtubePlannedLength',option)}>{option}</button>)}
                   </div>
-                  <div className="ax-yt-length-note">구성안은 선택한 길이를 기준으로 작성해요. 학교 AI 직접 생성은 현재 15초 고정이고 긴 영상은 직접 만든 파일을 업로드할 수 있어요.</div>
-                  <label>마지막 장면의 목표</label>
-                  <div className="ax-yt-pills">{['댓글 참여','상품 보기','구독 유도'].map(goal=>
+                  <div className="ax-yt-length-note">구성안 분량과 별개로 현재 학교 AI는 15초 영상 1회 생성만 지원해요.</div>
+                  <label>영상에서 이루고 싶은 목표</label>
+                  <div className="ax-yt-pills">{['댓글 참여','상품 보기','구독 유도','할인 안내'].map(goal=>
                     <button type="button" key={goal} className={objective===goal?'selected':''}
                       onClick={()=>set('youtubeObjective',goal)}>{goal}</button>)}</div>
+                  <label>특히 보여주고 싶은 강점
+                    <textarea rows={3} maxLength={900} value={strengths}
+                      placeholder="예: 두 번 뿌리고도 오래가는 향, 직접 만든 패키지"
+                      onChange={e=>set('youtubeStrengths',e.target.value)}/></label>
+                  <label>행사·혜택 또는 강조할 정보
+                    <textarea rows={3} maxLength={900} value={promotion}
+                      placeholder="예: 12월 1~7일 첫 구매 10% 할인 (실제 조건만 입력)"
+                      onChange={e=>set('youtubePromotion',e.target.value)}/></label>
                 </div>
-                <div className="ax-yt-card ax-yt-empty">
-                  <h2>▤ 구성안 미리보기</h2><span>☷</span>
-                  <p>구성안 만들기를 누르면 장면별 순서와 내용을 확인할 수 있어요.</p>
+                <div className="ax-yt-card ax-yt-form ax-yt-storyboard-brief">
+                  <h2>장면 흐름은 원하는 대로</h2>
+                  <p className="ax-yt-muted">각 줄에 원하는 장면 제목 하나씩 입력해 주세요. 비우면 AI가 3~5개 장면을 추천해요.</p>
+                  <label>내가 원하는 장면 순서 <small>최대 6개</small>
+                    <textarea rows={6} maxLength={800}
+                      value={outline} onChange={e=>set('youtubeOutline',e.target.value)}
+                      placeholder={'오프닝\n이 제품의 강점\n할인 기간'}/></label>
+                  <h2>참고 사진 <small>(선택)</small></h2>
+                  <p className="ax-yt-muted">실제 제품 사진을 첨부하면 AI 구성 추천에 참고해요. 사진 분석이 가능한 모델 설정이 필요하며, 첨부 사진은 추천 요청 시에만 사용해요.</p>
+                  <label className="ax-yt-storyboard-photo-picker">
+                    <span>{storyboardPhoto ? storyboardPhoto.name : '제품 사진 선택 · JPG/PNG 4MB 이하'}</span>
+                    <input type="file" accept="image/jpeg,image/png"
+                      onChange={e=>{
+                        const photo=e.currentTarget.files?.[0]||null;
+                        if(photo && (!['image/jpeg','image/png'].includes(photo.type)||photo.size>4_000_000)){
+                          setError('참고 사진은 4MB 이하 JPG/PNG로 등록해주세요.');
+                        }else{setStoryboardPhoto(photo);setError('');}
+                        e.currentTarget.value='';
+                      }}/>
+                  </label>
+                  {storyboardPhoto&&<button type="button" className="ax-yt-link"
+                    onClick={()=>setStoryboardPhoto(null)}>사진 선택 취소</button>}
+                  <div className="ax-yt-note"><strong>추천과 실제 생성은 달라요</strong>
+                    <p>AI 구성 추천은 장면별 글 초안을 만드는 기능이고, 별도 영상 생성 버튼을 누를 때만 학교 영상 Gateway가 실행돼요. 자동 이미지 검색/이미지 생성은 아직 연결돼 있지 않아요.</p>
+                  </div>
                 </div>
               </div>
-              {nextButton('구성안 만들기 →',build,!topic.trim())}
+              <footer className="ax-yt-actions">
+                <button type="button" className="ax-yt-ghost" onClick={previous} disabled={busy||suggestingScenes}>← 이전 단계</button>
+                <div className="ax-yt-inline-buttons">
+                  <button type="button" className="ax-yt-secondary" onClick={build} disabled={busy||suggestingScenes||!topic.trim()}>
+                    작성한 순서로 직접 만들기
+                  </button>
+                  <button type="button" className="ax-yt-primary" onClick={()=>{void recommendScenes();}}
+                    disabled={busy||suggestingScenes||!topic.trim()}>
+                    {suggestingScenes?'AI가 장면 기획 중...':'✦ AI 구성 추천받기 →'}
+                  </button>
+                </div>
+              </footer>
             </>}
 
             {view==='scenes'&&<>
               {header('이 구성으로 영상을 만들어 볼까요?',`총 ${scenes.length}장면 · ${length} 분량이에요. 장면을 눌러 고칠 수 있어요.`)}
               <div className="ax-yt-card ax-yt-scenes">{scenes.map((scene,i)=>
                 <div className="ax-yt-scene" key={i}><b>{i+1}</b><div>
-                  <header><strong>{scene.title}</strong><small>{scene.time}</small></header>
-                  <textarea rows={2} aria-label={scene.title+' 연출 설명'} value={scene.direction}
-                    onChange={e=>set('youtubeScenes',JSON.stringify(scenes.map((x,j)=>
-                      j===i?{...x,direction:e.target.value}:x)))}/>
-                </div></div>)}</div>
-              <div className="ax-yt-note">“AI 영상 제작 지원”을 누르면 이 구성안을 AX 코치에게 넘겨요. 실제 AI 직접 생성은 15초 고정입니다.</div>
+                  <header>
+                    <input aria-label={`장면 ${i+1} 제목`} maxLength={60} value={scene.title}
+                      onChange={e=>editScenes(scenes.map((x,j)=>j===i?{...x,title:e.target.value}:x))}/>
+                    <small>{scene.time}</small>
+                  </header>
+                  <textarea rows={2} aria-label={scene.title+' 연출 설명'} maxLength={400} value={scene.direction}
+                    onChange={e=>editScenes(scenes.map((x,j)=>j===i?{...x,direction:e.target.value}:x))}/>
+                  <div className="ax-yt-scene-controls">
+                    <button type="button" disabled={i===0} aria-label={`장면 ${i+1} 위로 이동`}
+                      onClick={()=>{const next=[...scenes];[next[i-1],next[i]]=[next[i],next[i-1]];editScenes(next);}}>↑ 위로</button>
+                    <button type="button" disabled={i===scenes.length-1} aria-label={`장면 ${i+1} 아래로 이동`}
+                      onClick={()=>{const next=[...scenes];[next[i+1],next[i]]=[next[i],next[i+1]];editScenes(next);}}>↓ 아래로</button>
+                    <button type="button" disabled={scenes.length<=2}
+                      onClick={()=>editScenes(scenes.filter((_,j)=>j!==i))}>삭제</button>
+                  </div>
+                </div></div>)}
+                {scenes.length<6&&<button type="button" className="ax-yt-secondary ax-yt-scene-add"
+                  onClick={()=>editScenes([...scenes,{title:'새 장면',time:'',direction:'촬영하고 싶은 장면을 직접 작성해 주세요.'}])}>
+                  + 장면 추가</button>}
+              </div>
+              <div className="ax-yt-note">장면 제목·설명·순서를 수정한 후 영상 제작으로 넘어가세요. 이 내용이 학교 영상 AI에 전달되는 연출 프롬프트의 바탕이 됩니다.</div>
               <footer className="ax-yt-actions">
                 <button type="button" className="ax-yt-ghost" onClick={previous} disabled={busy}>← 이전 단계</button>
                 <div className="ax-yt-inline-buttons">
@@ -420,6 +507,7 @@ export default function SnsYoutubePage() {
                 </div>
                 <div className={'ax-yt-coach-side ax-yt-video-'+view}>
                   <OmniVideoGenerator
+                    referencePhoto={storyboardPhoto}
                     brief={{brand,product,topic,audience:v(values,'targetCustomer'),
                       differentiation:v(values,'differentiation'),
                       style:v(values,'brandConcept',v(values,'brandSlogan',v(values,'slogan')))}}
