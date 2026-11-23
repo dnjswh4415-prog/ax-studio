@@ -141,16 +141,20 @@ export default function DetailPageWizard() {
   const current = projects.find(p => p.id === projectId);
   const values = studio?.values || {};
   const fields = useMemo(() => [
-    { label: '상품명', value: txt(values.productName) },
+    { label: '상품명', value: txt(values.productName) || txt(values.projectName) },
     { label: '브랜드명', value: txt(values.brandName) },
     { label: '상품 설명', value: txt(values.projectDescription) },
+    { label: '제작 의도', value: txt(values.creativeIntent) },
+    { label: '고객·사용 상황', value: [txt(values.targetCustomer), txt(values.useCase)].filter(Boolean).join(' · ') },
     { label: '주요 차별점', value: txt(values.differentiation) },
     { label: '소재', value: txt(values.material) },
-    { label: '구성', value: txt(values.productContents) },
-    { label: '사용 방법', value: txt(values.usageInstructions) },
+    { label: '크기·규격', value: txt(values.dimensions) },
+    { label: '제품 구성', value: txt(values.productContents) },
+    { label: '사용·관리 방법', value: txt(values.usageInstructions) },
     { label: '판매 가격', value: txt(values.unitPrice)
       ? Number(values.unitPrice).toLocaleString('ko-KR') + '원' : '' },
-    { label: '배송 정보', value: txt(values.shippingPolicy) },
+    { label: '구매자 배송비', value: txt(values.shippingCharged)
+      ? Number(values.shippingCharged).toLocaleString('ko-KR') + '원' : '' },
   ], [values]);
 
   function mutate(change: Partial<DetailDraft>) {
@@ -428,8 +432,8 @@ export default function DetailPageWizard() {
                 value={draft.notes} onChange={e => mutate({ notes: e.target.value })}/>
             </label>
             <div className="ax-detail-tip">
-              <strong>AI 제작 안내</strong>
-              <p>AI는 1~4단계의 실제 저장 정보를 참고해 상세페이지 문구를 작성해요. 상품 사진은 그대로 사용하고, 렌더러가 정해진 템플릿에 배치합니다.</p>
+              <strong>더 풍부한 상세페이지를 제작해요</strong>
+              <p>실제 상품 정보를 바탕으로 제품 소개·제작 이야기·차별점·사용 방법 등 서로 다른 섹션을 구성하고, 사진을 크게 배치해요. 마지막에는 소재·규격·가격·구매자 배송비처럼 입력한 사실을 상품 정보표로 정리합니다. 입력하지 않은 정보를 임의로 만들어내지 않아요.</p>
             </div>
             <div className="ax-detail-actions">
               <button type="button" onClick={back} disabled={busy} className="ax-detail-secondary">← 이전 단계</button>
@@ -459,6 +463,10 @@ export default function DetailPageWizard() {
                 <span className="ax-detail-pill">{draft.result?.aiGenerated ? 'AI 작성 문구' : '기본 템플릿 문구'}</span>
                 <h2>{draft.result?.headline || '상세페이지'}</h2>
                 <p>{draft.result?.subheading}</p>
+                <div className="ax-detail-fact-count">
+                  <span>구성 섹션 <b>{draft.result?.sections.length ?? 0}개</b></span>
+                  <span>확인된 상품 정보 <b>{draft.result?.facts?.length ?? 0}개</b></span>
+                </div>
                 <div className="ax-detail-section-list">
                   {draft.result?.sections.map((section, index) => <div key={index}>
                     <small>{String(index + 1).padStart(2,'0')}</small>
