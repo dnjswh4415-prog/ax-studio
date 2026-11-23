@@ -2,10 +2,13 @@ import type { StudioValues } from './interaction';
 
 export type DetailStyle = 'minimal' | 'warm' | 'premium';
 export type DetailSection = { title: string; body: string; imageSlot: number };
+export type DetailFact = { label: string; value: string };
 export type DetailCopy = {
   headline: string;
   subheading: string;
   sections: DetailSection[];
+  facts?: DetailFact[];
+  brandName?: string;
   aiGenerated: boolean;
 };
 export type DetailPhoto = { name: string; data: string };
@@ -144,28 +147,46 @@ export function basicDetailCopy(values: StudioValues): DetailCopy {
   const useCase = value(values, 'useCase');
   const directions = value(values, 'usageInstructions');
   const material = value(values, 'material');
-  const shipping = value(values, 'shippingPolicy');
+  const dimensions = value(values, 'dimensions');
   const price = value(values, 'unitPrice');
-  const sections = [
-    { title: '상품 소개', body: description || product + '의 상품 정보입니다.', imageSlot: 0 },
-    ...(strengths ? [{ title: '제품의 특징', body: strengths, imageSlot: 1 }] : []),
-    ...(contents || material ? [{ title: '상품 구성 및 소재',
-      body: [contents, material].filter(Boolean).join(' · '), imageSlot: 1 }] : []),
-    ...(useCase || directions ? [{ title: '사용 장면 및 방법',
-      body: [useCase, directions].filter(Boolean).join(' · '), imageSlot: 2 }] : []),
-    ...(price || shipping ? [{ title: '구매 전 확인',
-      body: [price ? '판매가 ' + Number(price).toLocaleString('ko-KR') + '원' : '',
-        shipping].filter(Boolean).join(' · '), imageSlot: 0 }] : []),
-  ].filter(item => item.body.trim()).slice(0, 5);
+  const shipping = value(values, 'shippingCharged');
+  const creative = value(values, 'creativeIntent');
+  const facts: DetailFact[] = [
+    {label:'제품명',value:product},
+    ...(material ? [{label:'소재',value:material}] : []),
+    ...(dimensions ? [{label:'크기·규격',value:dimensions}] : []),
+    ...(contents ? [{label:'구성',value:contents}] : []),
+    ...(directions ? [{label:'사용·관리 방법',value:directions}] : []),
+    ...(price && Number.isFinite(Number(price)) && Number(price)>0
+      ? [{label:'판매 가격',value:Number(price).toLocaleString('ko-KR')+'원'}] : []),
+    ...(shipping && Number.isFinite(Number(shipping)) && Number(shipping)>=0
+      ? [{label:'구매자 배송비',value:Number(shipping).toLocaleString('ko-KR')+'원'}] : []),
+  ];
+  const sections: DetailSection[] = [
+    ...(description ? [{title:'제품 소개',body:description,imageSlot:0}] : []),
+    ...(creative ? [{title:'제품을 만들게 된 이야기',body:creative,imageSlot:0}] : []),
+    ...(strengths ? [{title:'차별화된 특징',body:strengths,imageSlot:1}] : []),
+    ...(useCase ? [{title:'이럴 때 사용해 보세요',body:useCase,imageSlot:2}] : []),
+    ...(contents || material || dimensions ? [{title:'상품의 구성과 디테일',
+      body:[contents,material,dimensions].filter(Boolean).join(' · '),imageSlot:1}] : []),
+    ...(directions ? [{title:'사용 및 관리 방법',body:directions,imageSlot:2}] : []),
+  ].slice(0, 7);
   if (sections.length < 2) sections.push({
-    title: '상품 정보 확인',
-    body: '빠진 정보는 상품기획 및 제작·배송 단계에서 작성해 주세요.',
-    imageSlot: 1,
+    title:'상품 정보 확인',
+    body:'작성된 제품 정보가 부족해요. 상품기획과 제작·배송 단계에서 필요한 정보를 보완해 주세요.',
+    imageSlot:0,
+  });
+  if (sections.length < 2) sections.push({
+    title:'상품 소개',
+    body:product + '의 자세한 내용을 확인해 주세요.',
+    imageSlot:0,
   });
   return {
-    headline: product,
-    subheading: slogan || description || '프로젝트에서 작성한 정보를 바탕으로 구성한 미리보기입니다.',
+    headline:product,
+    subheading:slogan || description || '직접 작성한 상품 정보를 기반으로 정리했습니다.',
+    brandName:value(values,'brandName'),
+    facts,
     sections,
-    aiGenerated: false,
+    aiGenerated:false,
   };
 }
