@@ -64,6 +64,7 @@ public class AxProjectDeletionService {
                 """, String.class, projectId, userId);
 
         // All tables here are discovered from the current database's actual foreign keys.
+        List<String> instagramImages = jdbc.queryForList("SELECT storage_name FROM ax_instagram_assets WHERE ax_project_id=? AND user_id=?", String.class, projectId,userId);
         // Only AX-prefixed descendants can be deleted; a linked funding project is not a child.
         List<ForeignKey> references = jdbc.query("""
                 SELECT TABLE_NAME, COLUMN_NAME, REFERENCED_TABLE_NAME, REFERENCED_COLUMN_NAME
@@ -89,6 +90,7 @@ public class AxProjectDeletionService {
                 public void afterCommit() {
                     deletePrivateFiles(env.getProperty("school-ai.video-storage-dir", "./private-ai-videos"), videos);
                     deletePrivateFiles(env.getProperty("school-ai.private-upload-dir", "./private-ai-images"), photos);
+                    deletePrivateFiles(env.getProperty("instagram.storage-dir", "instagram-private"), instagramImages);
                 }
             });
         }

@@ -71,6 +71,21 @@ test('refuse unsafe numeric price and blank text changes', () => {
   assert.equal(applyCoachPatch('product',{}, {productName:'   '}).applied.length,0);
 });
 
+test('Instagram applies full captions only to Instagram and preserves other workflow data', () => {
+  const { applyCoachPatch } = load('coachApply');
+  const caption = '가'.repeat(2200);
+  const original = { instagramCaption: '기존', youtubeTitle: '유튜브', p1: '완료', p3: '완료' };
+  const result = applyCoachPatch('sns_instagram', original,
+    { instagramCaption: caption, instagramTitle: '나'.repeat(31), youtubeTitle: '변경 금지', password: 'secret' });
+  assert.equal(result.applied.join(','), 'instagramCaption');
+  assert.equal(result.next.instagramCaption, caption);
+  assert.equal(result.next.youtubeTitle, '유튜브');
+  assert.equal(result.next.p1, '완료'); assert.equal(result.next.p3, '');
+  assert.equal(original.instagramCaption, '기존');
+  assert.equal(applyCoachPatch('sns_youtube', original, { instagramCaption: caption }).applied.length, 0);
+  assert.equal(applyCoachPatch('sns_instagram', original, { instagramCaption: '가'.repeat(2201) }).applied.length, 0);
+});
+
 test('AX drawer toggles from header and legacy Figma panels are hidden', () => {
   const hdr=read('src/components/ProjectHeader.tsx');
   const flow=read('src/StudioFlow.tsx');

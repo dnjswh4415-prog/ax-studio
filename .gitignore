@@ -41,6 +41,7 @@ target/
 /dist/
 /nbdist/
 /.nb-gradle/
+/instagram-private/
 build/
 !**/src/main/**/build/
 !**/src/test/**/build/

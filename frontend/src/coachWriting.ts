@@ -21,7 +21,8 @@ export function currentCoachWriting(screen: string, values: StudioValues, sample
     const value = values[key];
     if (value === samples[key]) continue;
     if (typeof value === 'number' && Number.isFinite(value)) result[key] = value;
-    if (typeof value === 'string') result[key] = [...value].slice(0, 900).join('');
+    if (typeof value === 'string') result[key] = [...value].slice(0,
+      key === 'instagramCaption' ? 2200 : key === 'instagramCards' ? 7000 : 900).join('');
   }
   return result;
 }

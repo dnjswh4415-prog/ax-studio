@@ -14,6 +14,17 @@ function studio(extra = {}) {
   return mod.exports;
 }
 
+test('download readiness reports the exact unfinished cards and accepts manually edited cards', () => {
+  const api = studio();
+  const images = [{id:'img'}];
+  const cards = [{id:'a',title:'제목',body:'본문',imageId:'img'},
+    {id:'b',title:'',body:'',imageId:'missing'}];
+  assert.equal(api.instagramExportIssues(cards, images).join(' '),
+    '2번 카드의 제목과 본문을 채워 주세요. 2번 카드의 이미지를 다시 선택해 주세요.');
+  assert.equal(api.instagramExportIssues([cards[0]], images).length, 0);
+  assert.equal(api.instagramExportIssues([], images).length, 1);
+});
+
 test('Instagram builds exactly 3, 5 or 7 editable cards from supplied facts without inventing product claims', () => {
   const api = studio();
   for (const count of [3,5,7]) for (const format of api.instagramFormats) for (const goal of api.instagramGoals) {

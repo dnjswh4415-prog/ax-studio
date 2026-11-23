@@ -36,3 +36,22 @@
   .ax-entry-root .ig-format-grid{grid-template-columns:minmax(0,1fr)}
 }
 .ax-entry-root .ig-step-row>ol,.ax-entry-root .ig-step-row>span:not(.ig-channel-badge){display:none}
+.ax-entry-root .ig-automation{display:flex;flex-direction:column;gap:16px;min-width:0}
+.ax-entry-root .ig-automation h2{font-size:18px;margin:0 0 12px}
+.ax-entry-root .ig-automation h3{font-size:15px;margin:16px 0 8px}
+.ax-entry-root .ig-automation p{font-size:13px;overflow-wrap:anywhere;line-height:1.7}
+.ax-entry-root .ig-automation summary{cursor:pointer;font-size:15px;font-weight:650}
+.ax-entry-root .ig-automation label{display:block;margin:12px 0;font-size:13px}
+.ax-entry-root .ig-automation input:not([type=checkbox]),.ax-entry-root .ig-automation textarea{display:block;width:100%;box-sizing:border-box;border:1px solid #e8e1db;border-radius:7px;padding:11px;margin-top:7px;font:inherit}
+.ax-entry-root .ig-automation-actions{display:flex;gap:8px;flex-wrap:wrap}
+.ax-entry-root .ig-automation progress{width:100%;accent-color:#ad553a}
+.ax-entry-root .ig-publication{padding:14px 0;border-top:1px solid #e8e1db;overflow-wrap:anywhere}
+.ax-entry-root .ig-publication a{color:#a6533b;font-size:13px}
+.ax-entry-root .ig-approval-caption{white-space:pre-wrap;max-height:160px;overflow:auto;text-align:left;background:#f8f5f2;padding:14px;border-radius:8px}
+.ax-entry-root .ig-dialog input[type=checkbox]{width:auto;accent-color:#ad553a}
+.ax-entry-root .ig-dialog form .ig-primary,.ax-entry-root .ig-dialog form .ig-secondary{margin:8px 4px}
+.ax-entry-root .ig-publication>strong{display:block;margin-bottom:8px}
+.ax-entry-root .ig-publication>button,.ax-entry-root .ig-publication>a{margin:4px 10px 4px 0}
+.ax-entry-root .ig-dialog select{display:block;width:100%;padding:10px;border:1px solid #e8ded6;border-radius:7px;margin-top:8px;font:inherit;background:white}
+.ax-entry-root .ig-automation dl>div{display:flex;gap:12px;font-size:13px;margin:6px 0}
+.ax-entry-root .ig-automation dd{margin:0;font-weight:650}

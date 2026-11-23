@@ -10,11 +10,13 @@ const allowed: Record<string, readonly string[]> = {
   shipping: ['productionMethod','shippingStartDate','shippingDailyCapacity','shippingBufferDays',
     'shippingPackingDays','shippingSampleCount','shippingDefectCount'],
   sns: ['youtubeTopic','youtubeObjective','youtubeTitle','youtubeDescription','youtubeTags','snsChannel','snsGoal'],
+  instagram: ['instagramTitle','instagramDescription','instagramCaption'],
 };
 function group(screen: string) {
   if (/^(product|target)(_|$)/.test(screen)) return 'product';
   if (/^(brand|naming)(_|$)/.test(screen)) return 'brand';
   if (screen === 'pricing' || screen === 'shipping') return screen;
+  if (screen === 'sns_instagram') return 'instagram';
   if (screen.startsWith('sns_')) return 'sns';
   return '';
 }
@@ -32,7 +34,9 @@ export function applyCoachPatch(
   for (const [key, proposed] of Object.entries(proposals)) {
     if (!permitted.has(key) || typeof proposed !== 'string') continue;
     const value = proposed.trim();
-    if (!value || value.length > (key === 'youtubeDescription' ? 3500 : 900)
+    const maxLength = key === 'youtubeDescription' ? 3500 : key === 'instagramCaption' ? 2200
+      : key === 'instagramTitle' ? 30 : key === 'instagramDescription' ? 50 : 900;
+    if (!value || value.length > maxLength
       || /[<>]/.test(value)) continue;
     if (group(screen) === 'pricing'
       || group(screen) === 'shipping' && key !== 'productionMethod' && key !== 'shippingStartDate') {

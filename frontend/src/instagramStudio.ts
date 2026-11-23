@@ -6,6 +6,15 @@ export interface InstagramCard {
   id: string; role: string; title: string; body: string; imageId: string;
 }
 export interface InstagramImage { id: string; name: string; blob: Blob; width: number; height: number }
+export function instagramExportIssues(cards: InstagramCard[], images: InstagramImage[]): string[] {
+  if (!cards.length) return ['카드를 먼저 구성해 주세요.'];
+  const issues: string[] = [];
+  const missingText = cards.flatMap((card, index) => !card.title.trim() || !card.body.trim() ? [index + 1] : []);
+  const missingImages = cards.flatMap((card, index) => !images.some(image => image.id === card.imageId) ? [index + 1] : []);
+  if (missingText.length) issues.push(`${missingText.join(', ')}번 카드의 제목과 본문을 채워 주세요.`);
+  if (missingImages.length) issues.push(`${missingImages.join(', ')}번 카드의 이미지를 다시 선택해 주세요.`);
+  return issues;
+}
 export function readCards(value: unknown): InstagramCard[] {
   try {
     const items: unknown = JSON.parse(String(value || '[]'));

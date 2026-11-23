@@ -69,6 +69,10 @@ public class AxCoachOpenAi {
 
     public Reply generate(String context, List<AxCoachHistory.Message> history, String question, Delta delta)
             throws IOException {
+        return generate(context,history,question,delta,1600);
+    }
+    public Reply generate(String context, List<AxCoachHistory.Message> history, String question, Delta delta, int maxOutputTokens)
+            throws IOException {
         var input = new ArrayList<Map<String, String>>();
         input.add(Map.of("role", "user", "content", context));
         for (var message : history) {
@@ -76,7 +80,7 @@ public class AxCoachOpenAi {
         }
         input.add(Map.of("role", "user", "content", question));
         byte[] body = mapper.writeValueAsBytes(Map.of("model", model, "instructions", INSTRUCTIONS,
-                "input", input, "stream", true, "store", false, "max_output_tokens", 1600));
+                "input", input, "stream", true, "store", false, "max_output_tokens", Math.max(1,Math.min(maxOutputTokens,4500))));
         HttpURLConnection connection = null;
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(45);
         try {

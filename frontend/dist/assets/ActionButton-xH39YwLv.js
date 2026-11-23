@@ -1,1 +1,0 @@
-import{i as e,n as t,o as n,t as r}from"./index-DL2fMwlJ.js";var i=n();function a({as:n=`button`,label:a,labelClassName:o,...s}){let c=(0,i.jsx)(e,{className:o,children:a});return n===`link`?(0,i.jsx)(t,{...s,children:c}):(0,i.jsx)(r,{...s,children:c})}export{a as t};

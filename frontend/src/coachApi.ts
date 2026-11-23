@@ -89,7 +89,9 @@ export async function suggestCoachChanges(
     body: JSON.stringify({ screen, messageId, writing }),
   });
   if (!response.ok) {
-    let message = 'AX 코치 추천안을 분석하지 못했어요.';
+    let message = response.status === 422 ? '현재 답변에서 바로 적용할 수 있는 수정안을 찾지 못했어요.'
+      : response.status === 502 ? '추천안 변환 응답을 확인하지 못했어요. 잠시 후 다시 시도해주세요.'
+      : `AX 코치 추천안을 분석하지 못했어요. (HTTP ${response.status})`;
     try { const error = await response.json(); message = error.message || error.detail || message; }
     catch { /* keep a safe default error */ }
     throw new CoachError(response.status, message);

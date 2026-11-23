@@ -1,0 +1,1 @@
+import{_ as e,h as t,m as n,x as r}from"./index-DL0TWdhq.js";var i=r();function a({as:r=`button`,label:a,labelClassName:o,...s}){let c=(0,i.jsx)(e,{className:o,children:a});return r===`link`?(0,i.jsx)(t,{...s,children:c}):(0,i.jsx)(n,{...s,children:c})}export{a as t};

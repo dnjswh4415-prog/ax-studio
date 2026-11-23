@@ -49,10 +49,18 @@ public class AxCoachController {
 
     /** Review one saved assistant turn and propose allowlisted changes to the current step. */
     @PostMapping(value = "/suggestions", consumes = "application/json")
-    public Map<String, Object> applySuggestion(@PathVariable long projectId,
+    public org.springframework.http.ResponseEntity<?> applySuggestion(@PathVariable long projectId,
             @AuthenticationPrincipal Long userId,
             @RequestBody AxCoachSuggestionService.ApplyRequest request) {
-        return suggestions.suggest(projectId, userId, request);
+        try {
+            return org.springframework.http.ResponseEntity.ok()
+                    .header("Cache-Control", "no-store").body(suggestions.suggest(projectId, userId, request));
+        } catch (ResponseStatusException ex) {
+            return org.springframework.http.ResponseEntity.status(ex.getStatusCode())
+                    .header("Cache-Control", "no-store")
+                    .body(Map.of("status", ex.getStatusCode().value(), "message",
+                            ex.getReason() == null ? "추천안을 적용하지 못했어요. 다시 시도해주세요." : ex.getReason()));
+        }
     }
 
     @GetMapping

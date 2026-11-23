@@ -1,0 +1,1 @@
+var e=`/assets/ax-home-hero-photo-CpqCeKn2.png`;export{e as t};

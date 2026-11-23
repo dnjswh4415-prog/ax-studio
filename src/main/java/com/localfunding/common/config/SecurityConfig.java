@@ -49,6 +49,7 @@ public class SecurityConfig {
                 // Spring 기본 에러 경로
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                 .requestMatchers("/error").permitAll()
+                .requestMatchers(HttpMethod.GET, "/instagram-automation.openapi.json").permitAll()
 
                 // 가입, 이메일 중복 확인, 로그인 (인증 전 사용)
                 .requestMatchers(HttpMethod.POST, "/api/users").permitAll()
@@ -69,6 +70,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/ax/youtube/callback").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/instagram/oauth/callback").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/instagram/oauth/launch").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/instagram/media/**", "/api/instagram/webhook").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/instagram/webhook").permitAll()
                 // AI Gateway가 HTTPS로 사진을 읽을 수 있도록 일회성 랜덤 URL만 공개
                 .requestMatchers(HttpMethod.GET, "/api/ax/ai-video/reference/**").permitAll()
 

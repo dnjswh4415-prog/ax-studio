@@ -21,6 +21,8 @@ public class AxCoachContext {
             "material", "productContents", "dimensions", "usageInstructions", "creativeIntent",
             "targetCustomer", "useCase", "differentiation", "brand", "brandName", "slogan",
             "brandTone", "tone", "snsChannel", "snsFormat", "snsCount", "snsGoal",
+            "instagramView", "instagramTitle", "instagramDescription", "instagramCaption",
+            "instagramCards", "instagramImageCount",
             "unitCost", "productionQuantity", "expectedSales", "unitPrice", "shippingCost",
             "shippingCharged", "fixedCost", "salesFeePercent", "productionMethod", "productionCapacity",
             "productionSchedule", "fulfillmentSchedule", "initialInventory", "shippingPolicy",
@@ -80,7 +82,8 @@ public class AxCoachContext {
         for (String key : WRITING_FIELDS.stream().sorted().toList()) {
             JsonNode value = source.path(key);
             if (value.isString() || value.isNumber()) {
-                result.put(key, limit(value.asText(), 900));
+                int size = key.equals("instagramCaption") ? 2200 : key.equals("instagramCards") ? 7000 : 900;
+                result.put(key, limit(value.asText(), size));
             }
         }
         return result;

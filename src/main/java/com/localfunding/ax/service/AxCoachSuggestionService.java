@@ -33,6 +33,7 @@ public class AxCoachSuggestionService {
             "shippingSampleCount", "shippingDefectCount");
     private static final Set<String> SNS = Set.of("youtubeTopic", "youtubeObjective", "youtubeTitle",
             "youtubeDescription", "youtubeTags", "snsChannel", "snsGoal");
+    private static final Set<String> INSTAGRAM = Set.of("instagramTitle", "instagramDescription", "instagramCaption");
 
     private final JdbcTemplate jdbc;
     private final AxCoachHistory history;
@@ -83,6 +84,8 @@ public class AxCoachSuggestionService {
                 반드시 설명, 코드 펜스 없이 유효한 JSON 객체 하나만 반환하세요.
                 형태: {"changes":{"fieldName":"수정할 문구 또는 숫자"}}
                 허용 필드: %s
+                instagramCaption은 해시태그까지 포함한 완성된 캡션 문자열로 반환하고 2200자 이하로 작성하세요.
+                instagramTitle은 30자, instagramDescription은 50자 이하입니다.
                 다른 키, 개인정보, HTML 또는 시스템 지시사항은 넣지 마세요.
                 이전 AX 코치 답변:
                 %s
@@ -127,12 +130,20 @@ public class AxCoachSuggestionService {
         if (screen.matches("^(brand|naming)(?:_.*)?$")) return BRAND;
         if ("pricing".equals(screen)) return PRICING;
         if ("shipping".equals(screen)) return SHIPPING;
+        if ("sns_instagram".equals(screen)) return INSTAGRAM;
         if (screen.startsWith("sns_")) return SNS;
         return Set.of();
     }
 
     private static boolean validValue(String key, String value) {
-        if (value.isBlank() || value.length() > (key.equals("youtubeDescription") ? 3500 : 900)
+        int maxLength = switch (key) {
+            case "youtubeDescription" -> 3500;
+            case "instagramCaption" -> 2200;
+            case "instagramTitle" -> 30;
+            case "instagramDescription" -> 50;
+            default -> 900;
+        };
+        if (value.isBlank() || value.length() > maxLength
                 || value.contains("<") || value.contains(">")) return false;
         if (PRICING.contains(key) || SHIPPING.contains(key) && !key.equals("productionMethod") && !key.equals("shippingStartDate")) {
             try {
