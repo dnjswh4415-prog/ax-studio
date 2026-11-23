@@ -16,6 +16,7 @@ function ProjectOverview() {
   const current = workflowStepForScreen(studio.screen);
   const status = workflowStatus(studio.values);
   const count = workflowOrder.filter(step => status[step] !== 'pending').length;
+  const saveState = studio.draftStatus || 'idle';
   const title = String(studio.coachProjectName || studio.values.projectName || '내 프로젝트').trim();
   const icon = String(studio.values.productName || title || 'AX').trim().slice(0, 1);
   const stage = current ? workflowSteps[current].label.replace(/^\d+\.\s*/, '') : '작업 안내';
@@ -33,6 +34,11 @@ function ProjectOverview() {
           <span style={{ width: `${(count / workflowOrder.length) * 100}%` }} />
         </div>
       </div>
+      <span className={`ax-workspace-save-status is-${saveState}`} role="status" aria-live="polite">
+        {saveState === 'saved' ? '✓ 저장됨' :
+          saveState === 'saving' ? '저장 중…' :
+          saveState === 'error' ? '저장 실패 · 다시 저장' : ''}
+      </span>
     </div>
   );
 }
@@ -77,9 +83,6 @@ function HeaderActions() {
           </svg>
           {state === 'saving' ? '저장 중' : state === 'error' ? '다시 저장' : '저장'}
         </button>
-        <span className={`ax-workspace-save-status is-${state}`} role="status" aria-live="polite">
-          {state === 'saved' ? '저장됨' : state === 'error' ? '저장 실패' : ''}
-        </span>
       </div>
       <button type="button" className="ax-workspace-header-button ax-workspace-share"
         onClick={() => studio.navigate('share')} aria-label="프로젝트 공유 화면으로 이동">
