@@ -611,6 +611,10 @@ export function WorkspaceSidebar({ variant = 'default' }: WorkspaceSidebarProps)
                 <DesignText className="ax-33060fb906">{'성과 확인'}</DesignText>
               </DesignLink>
           ) : null}
+          <DesignLink className="ax-detail-sidebar-action" data-name="상세페이지 제작 메뉴"
+            interaction={{ type: 'navigate', screen: 'detail_page' }}>
+            <span aria-hidden="true">▧</span><span>상세페이지 제작</span>
+          </DesignLink>
         </DesignNode>
         <DesignNode className={props.className37} data-name="Container:align">
           <DesignNode className={props.className38} data-name="Container">
