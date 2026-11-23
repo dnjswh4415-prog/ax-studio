@@ -157,8 +157,10 @@ async function viewportOnly(page) {
     assert.ok(dockedHost.right<=dockedDrawer.left+1,'desktop coach remains beside workspace');
     assert.ok(dockedHost.width<baseHost.width,'docked coach takes its own space');
     assert.ok(Math.abs(baseSave.height-dockedSave.height)<1,'save button keeps physical height');
-    assert.equal(await page.locator('.ax-entry-root').evaluate(el=>getComputedStyle(el).transform),'none',
-      'workspace is not scaled when coach docks');
+    const effectiveScale=await page.locator('.ax-entry-root').evaluate(el=>
+      el.getBoundingClientRect().width/el.offsetWidth);
+    assert.ok(Math.abs(effectiveScale-1)<0.01,
+      'workspace has a 1:1 CSS-pixel scale when coach docks');
     const saveStatus=page.locator('.ax-workspace-project .ax-workspace-save-status');
     assert.equal(await saveStatus.count(),1,'save indicator belongs with project status');
     assert.equal(await page.locator('.ax-workspace-header-actions .ax-workspace-save-status').count(),0,
