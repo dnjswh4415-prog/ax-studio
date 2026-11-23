@@ -50,6 +50,8 @@ export default function DetailPageWizard() {
   const [png, setPng] = useState('');
   const fileInputs = useRef<Array<HTMLInputElement | null>>([]);
   const lastSavedRef = useRef('');
+  const latestDraftRef = useRef<DetailDraft>(EMPTY_DETAIL_DRAFT);
+  latestDraftRef.current = draft;
   const actor = nameFromSession();
 
   // The project list is always fetched from the authenticated API, not demo data.
@@ -106,7 +108,8 @@ export default function DetailPageWizard() {
     const timer = window.setTimeout(() => {
       void saveDetailDraft(projectId, draft).then(() => {
         lastSavedRef.current = snapshot;
-        if (snapshot === JSON.stringify(draft)) setDirty(false);
+        // A previous save must not mark a newer, unsaved revision as clean.
+        if (snapshot === JSON.stringify(latestDraftRef.current)) setDirty(false);
       }).catch(err => setError(err instanceof Error ? err.message : '임시저장에 실패했어요.'));
     }, 850);
     return () => window.clearTimeout(timer);
