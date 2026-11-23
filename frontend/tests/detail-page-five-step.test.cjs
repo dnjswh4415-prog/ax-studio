@@ -49,7 +49,8 @@ test('manual fallback copies existing handmade-mug project fields only', () => {
   assert.equal(result.aiGenerated, false);
   assert.equal(result.headline, '핸드메이드 머그컵');
   assert.match(result.sections.map(s => s.body).join(' '), /직접 빚은 도자기 컵/);
-  assert.match(result.sections.map(s => s.body).join(' '), /22,000원/);
+  assert.match(result.facts.map(f => f.value).join(' '), /22,000원/);
+  assert.match(result.facts.map(f => f.label).join(' '), /소재|사용·관리 방법/);
   assert.doesNotMatch(result.sections.map(s => s.body).join(' '), /할인|인증|한정판/);
   assert.ok(result.sections.length >= 2);
 });
@@ -78,7 +79,10 @@ test('PNG is created locally with canvas, not an external image generator', () =
   const packageJson = JSON.parse(read('package.json'));
   assert.match(canvas, /canvas\.toDataURL\('image\/png'\)/);
   assert.match(canvas, /drawImage/);
-  assert.match(canvas, /detail\.sections|content\.sections/);
+  assert.match(canvas, /copy\.sections/);
+  assert.match(canvas, /PRODUCT INFORMATION/);
+  assert.match(canvas, /factRows/);
+  assert.match(canvas, /measureTextBlock/);
   assert.ok(!packageJson.dependencies.polotno);
   assert.ok(!packageJson.dependencies['html-to-image']);
 });
@@ -90,4 +94,16 @@ test('product page AI uses strict Responses JSON schema instead of prose coach f
   assert.match(writer, /additionalProperties/);
   assert.match(writer, /store", false/);
   assert.match(service, /ai\.write\(context, instruction\)/);
+});
+
+test('five left menu items have normal-flow layout even on work screens', () => {
+  const sidebar=read('src/components/WorkspaceSidebar.tsx');
+  const styles=read('src/ax-workspace-fixes.css');
+  for (const label of ['홈','작업 목록','상세페이지 제작','결과물 모음','성과 확인']) {
+    assert.ok(sidebar.includes("label:'"+label+"'"));
+  }
+  assert.match(styles, /\.ax-sidebar-navigation > \.ax-sidebar-nav-item/);
+  assert.match(styles, /position:relative!important/);
+  assert.match(styles, /flex-direction:column!important/);
+  assert.match(sidebar, /ax-sidebar-nav-item/);
 });
