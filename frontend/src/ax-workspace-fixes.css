@@ -174,3 +174,14 @@
 .ax-entry-root [data-ax-draft-slot="true"] .ax-header-return-to-work:hover{background:#f5e4dc!important;}
 .ax-entry-root [data-ax-status="review"]{border-color:#d8a185!important;background:#fffaf6!important;}
 .ax-entry-root [data-ax-status="review"] [data-name="Details"]{color:#9a512f!important;}
+
+/* Secondary tool in the existing Figma-exported left menu. */
+.ax-entry-root .ax-detail-sidebar-action {
+  display:flex!important;align-items:center;gap:10px;
+  min-height:43px;width:100%;padding:11px 13px;box-sizing:border-box;
+  text-align:left;border-radius:9px;color:#745f54;font-size:12px;
+  font-weight:650;text-decoration:none;cursor:pointer;
+}
+.ax-entry-root .ax-detail-sidebar-action:hover {
+  background:#f5eae3;color:#a6533b;
+}
