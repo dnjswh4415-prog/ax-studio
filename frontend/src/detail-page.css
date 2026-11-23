@@ -192,6 +192,15 @@
 .ax-entry-root.ax-detail-screen .ax-detail-pill{align-self:flex-start;background:#f5e8df;color:#a6533b;padding:7px 10px;border-radius:30px;font-size:10px;font-weight:800}
 .ax-entry-root.ax-detail-screen .ax-detail-result-side h2{font-size:22px;line-height:1.4;margin:0}
 .ax-entry-root.ax-detail-screen .ax-detail-result-side>p{font-size:12px;line-height:1.7;color:#85786f;margin:0}
+.ax-entry-root.ax-detail-screen .ax-detail-fact-count {
+  display:flex;align-items:center;gap:9px;flex-wrap:wrap;
+}
+.ax-entry-root.ax-detail-screen .ax-detail-fact-count span {
+  display:inline-flex;align-items:center;gap:6px;
+  padding:8px 10px;background:#f7f0ea;border-radius:8px;
+  color:#806b5e;font-size:11px;
+}
+.ax-entry-root.ax-detail-screen .ax-detail-fact-count b { color:#a6533b; }
 .ax-entry-root.ax-detail-screen .ax-detail-section-list{display:flex;flex-direction:column;gap:0;border-top:1px solid #eee4de;border-bottom:1px solid #eee4de}
 .ax-entry-root.ax-detail-screen .ax-detail-section-list>div{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #f1ebe6;font-size:12px}
 .ax-entry-root.ax-detail-screen .ax-detail-section-list>div:last-child{border:0}
