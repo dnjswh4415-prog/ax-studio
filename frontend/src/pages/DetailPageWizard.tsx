@@ -19,6 +19,7 @@ const styleOptions: Array<{ key: DetailStyle; title: string; summary: string }> 
   { key: 'premium', title: '프리미엄', summary: '깊은 톤과 절제된 표현' },
 ];
 const launchKey = 'ax_detail_page_open_project';
+const versionLaunchKey = 'ax_detail_open_version';
 
 function txt(value: unknown): string {
   return value === undefined || value === null ? '' : String(value).trim();
@@ -86,13 +87,22 @@ export default function DetailPageWizard() {
     setDirty(false);
     setPng('');
     void Promise.all([loadDetailDraft(projectId), listDetailVersions(projectId)])
-      .then(([stored, existing]) => {
+      .then(async ([stored, existing]) => {
         if (!alive) return;
         const next = stored && Array.isArray(stored.photos) &&
           ['minimal','warm','premium'].includes(stored.style) ? stored : { ...EMPTY_DETAIL_DRAFT };
         setDraft(next);
         lastSavedRef.current = JSON.stringify(next);
         setVersions(existing);
+        const requestedVersion = Number(sessionStorage.getItem(versionLaunchKey));
+        if (Number.isSafeInteger(requestedVersion) &&
+          requestedVersion > 0 && existing.some(item => item.id === requestedVersion)) {
+          sessionStorage.removeItem(versionLaunchKey);
+          const saved = await loadDetailVersion(projectId, requestedVersion);
+          if (alive && saved.result && saved.photos.length) {
+            setDraft(saved); setStep(5); setDirty(false);
+          }
+        }
       })
       .catch(err => {
         if (alive) setError(err instanceof Error ? err.message : '상세페이지 작업을 불러오지 못했어요.');
