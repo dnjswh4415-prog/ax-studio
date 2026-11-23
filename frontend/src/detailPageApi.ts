@@ -62,8 +62,18 @@ export async function loadDetailDraft(projectId: number): Promise<DetailDraft | 
   const result = await request<{ exists: boolean; content?: DetailDraft }>(projectId, '/draft');
   return result.exists && result.content ? result.content : null;
 }
+// Serialize autosaves for each project: a stale write must never overtake a
+// newer image or AI-generated result.
+const pendingDetailDrafts = new Map<number, Promise<{ saved: boolean }>>();
 export function saveDetailDraft(projectId: number, draft: DetailDraft): Promise<{ saved: boolean }> {
-  return request(projectId, '/draft', { method: 'PUT', data: draft });
+  const previous = pendingDetailDrafts.get(projectId) || Promise.resolve({ saved: true });
+  const current = previous.catch(() => ({ saved: false })).then(() =>
+    request<{ saved: boolean }>(projectId, '/draft', { method: 'PUT', data: draft }));
+  pendingDetailDrafts.set(projectId, current);
+  void current.finally(() => {
+    if (pendingDetailDrafts.get(projectId) === current) pendingDetailDrafts.delete(projectId);
+  }).catch(() => {});
+  return current;
 }
 export function generateDetailCopy(projectId: number, options: {
   style: DetailStyle; focus: string[]; notes: string;
