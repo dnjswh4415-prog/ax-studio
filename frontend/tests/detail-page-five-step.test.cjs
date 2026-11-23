@@ -82,3 +82,12 @@ test('PNG is created locally with canvas, not an external image generator', () =
   assert.ok(!packageJson.dependencies.polotno);
   assert.ok(!packageJson.dependencies['html-to-image']);
 });
+
+test('product page AI uses strict Responses JSON schema instead of prose coach formatting', () => {
+  const writer = java('service/AxDetailPageAiWriter.java');
+  const service = java('service/AxDetailPageService.java');
+  assert.match(writer, /json_schema/);
+  assert.match(writer, /additionalProperties/);
+  assert.match(writer, /store", false/);
+  assert.match(service, /ai\.write\(context, instruction\)/);
+});
