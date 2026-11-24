@@ -38,7 +38,14 @@ function campaignPrompt(result: NonNullable<DetailDraft['result']>, role: Campai
     detail:'Close-up of genuine visible product material, label or craftsmanship.',
     mood:'Refined brand atmosphere and complementary lighting, consistent with hero image.'
   };
-  return (role==='hero'?plan?.heroPrompt:role==='story'?plan?.storyPrompt:role==='detail'?plan?.detailPrompt:plan?.moodPrompt)||defaults[role];
+  const brief=(role==='hero'?plan?.heroPrompt:role==='story'?plan?.storyPrompt:role==='detail'?plan?.detailPrompt:plan?.moodPrompt)||defaults[role];
+  const art=role==='hero'?plan?.cover:result.sections.find(s=>s.imageRole===role)?.visual;
+  return brief+(art?.composition==='overlay'?' Leave the '+art.anchor+' 35 percent clear of product and props, as a clean readable copy-safe zone. No text.':'');
+}
+function campaignReferences(result: NonNullable<DetailDraft['result']>, photos: DetailDraft['photos']): string[] {
+  const slots=result.design?.productPhotoSlots;
+  const picked=Array.isArray(slots)?slots.filter(i=>Number.isInteger(i)&&i>=0&&i<photos.length).map(i=>photos[i].data):[];
+  return picked.length?Array.from(new Set(picked)):photos.map(photo=>photo.data);
 }
 const launchKey = 'ax_detail_page_open_project';
 const versionLaunchKey = 'ax_detail_open_version';
@@ -233,14 +240,14 @@ export default function DetailPageWizard() {
       lastSavedRef.current = JSON.stringify(updated);
       setDraft(updated);
       setDirty(false);
-      setNotice('GPT-6.2 기획 완료. 광고 이미지 4장을 순서대로 제작해요.');
+      setNotice('GPT-6.2 지면 디자인 완료. 광고 이미지 4장을 순서대로 제작해요.');
       let working = updated;
       for (const [index,role] of campaignRoles.entries()) {
         setNotice('광고 이미지 '+(index+1)+'/4 · '+campaignLabels[role]+' 제작 중');
         try {
           const asset = await generateCampaignImage(projectId, role,
             campaignPrompt(result,role),
-            productPhotos.map(photo=>photo.data));
+            campaignReferences(result,productPhotos));
           working={...working,result:{...working.result,campaignImages:[...(working.result.campaignImages||[]),asset]}};
           await saveDetailDraft(projectId,working);
           lastSavedRef.current=JSON.stringify(working);
@@ -263,7 +270,7 @@ export default function DetailPageWizard() {
     if (!projectId || busy || !draft.result?.aiGenerated || !productPhotos.length) return;
     setBusy(true); setError(''); setNotice('학교 이미지 AI에서 광고 사진을 생성하고 있어요.');
     try {
-      const asset = await generateCampaignImage(projectId,role,campaignPrompt(draft.result,role),productPhotos.map(photo=>photo.data));
+      const asset = await generateCampaignImage(projectId,role,campaignPrompt(draft.result,role),campaignReferences(draft.result,productPhotos));
       const updated={...draft,result:{...draft.result,campaignImages:[...(draft.result.campaignImages||[]).filter(item=>item.role!==role),asset]}};
       await saveDetailDraft(projectId,updated);
       lastSavedRef.current=JSON.stringify(updated);
@@ -501,7 +508,7 @@ export default function DetailPageWizard() {
             </label>
             <div className="ax-detail-tip">
               <strong>더 풍부한 상세페이지를 제작해요</strong>
-              <p>학교 GPT-6.2가 상품 사진을 분석하고 구매 설득 흐름을 설계해요. 이미지 AI는 대표·사용 장면·디테일·브랜드 무드 4종의 광고 컷을 제작합니다. 사진은 학교 Gateway로 전송되며 기획 1회와 이미지 최대 4회에 학교 크레딧이 사용됩니다.</p>
+              <p>학교 GPT-6.2가 상품 사진을 선별하고 섹션별 지면과 타이포그래피를 설계해요. 이미지 AI는 대표·사용 장면·디테일·브랜드 무드 4종의 광고 컷을 제작합니다. 사진은 학교 Gateway로 전송되며 기획 1회와 이미지 최대 4회에 학교 크레딧이 사용됩니다.</p>
             </div>
             <div className="ax-detail-actions">
               <button type="button" onClick={back} disabled={busy} className="ax-detail-secondary">← 이전 단계</button>
