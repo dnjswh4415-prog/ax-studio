@@ -102,6 +102,10 @@ export function generateDetailCopy(projectId: number, options: {
 export function generateCampaignImage(projectId: number, role: CampaignImage['role'], prompt: string, photos: string[]): Promise<CampaignImage> {
   return request(projectId, '/images', {method:'POST',data:{role,prompt,photos}});
 }
+export type DetailReview = { verdict: 'ready' | 'revise'; summary: string; issues: string[] };
+export function reviewDetailPage(projectId:number,screenshots:string[],reference:string):Promise<DetailReview>{
+  return request(projectId,'/review',{method:'POST',data:{screenshots,reference}});
+}
 export function listDetailVersions(projectId: number): Promise<DetailVersion[]> {
   return request(projectId, '/versions');
 }
