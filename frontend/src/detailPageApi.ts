@@ -3,9 +3,11 @@ import type { StudioValues } from './interaction';
 export type DetailStyle = 'minimal' | 'warm' | 'premium';
 export type DetailLayout = 'auto' | 'photo' | 'editorial' | 'feature' | 'gallery';
 export type DetailBlock = 'full' | 'split' | 'quote' | 'point';
-export type DetailSection = { title: string; body: string; imageSlot: number; presentation?: DetailBlock };
-export type DetailDesign = { heroSlot: number; heroMode: 'wide' | 'split' | 'poster'; accent: string; paper: string; ink: string; rationale: string; heroPrompt?: string; storyPrompt?: string };
-export type CampaignImage = { role: 'hero' | 'story'; data: string };
+export type CampaignRole = 'hero' | 'story' | 'detail' | 'mood';
+export type SectionPurpose = 'benefit' | 'use' | 'detail' | 'brand';
+export type DetailSection = { title: string; body: string; imageSlot: number; presentation?: DetailBlock; purpose?: SectionPurpose; imageRole?: Exclude<CampaignRole,'hero'> | 'none' };
+export type DetailDesign = { heroSlot: number; heroMode: 'wide' | 'split' | 'poster'; accent: string; paper: string; ink: string; rationale: string; heroPrompt?: string; storyPrompt?: string; detailPrompt?: string; moodPrompt?: string };
+export type CampaignImage = { role: CampaignRole; data: string };
 export type DetailFact = { label: string; value: string };
 export type DetailCopy = {
   headline: string;
@@ -16,6 +18,7 @@ export type DetailCopy = {
   layout?: Exclude<DetailLayout, 'auto'>;
   design?: DetailDesign;
   campaignImages?: CampaignImage[];
+  engineVersion?: number;
   aiGenerated: boolean;
 };
 export type DetailPhoto = { name: string; data: string };
