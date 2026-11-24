@@ -131,3 +131,10 @@
 .v4-page .v4-spec dt{font-size:17px;font-weight:700;color:var(--text-accent)}
 .v4-page .v4-spec dd{font-size:20px;line-height:1.55;white-space:pre-wrap}
 .v4-page .v4-footer{font-size:18px;font-weight:650;text-align:center;padding:28px 24px}
+
+/* Prevent orphan words in short Korean advertising headlines. */
+.v4-page .v4-copy h1,.v4-page .v4-copy h2{text-wrap:balance;overflow-wrap:break-word}
+.v4-page .v4-copy h1{font-size:54px}
+.v4-page .v4-cover.v4-inset .v4-copy{padding-bottom:28px}
+.v4-page .v4-overlay .v4-copy h1{font-size:50px}
+.v4-page .v4-split .v4-copy h1{font-size:34px}
