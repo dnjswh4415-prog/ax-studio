@@ -871,7 +871,7 @@ export default function StudioFlow({
           <WorkflowFooterNav />
         </main>
       </div>
-      {sessionStorage.getItem('ax_access_token') && screen !== 'home' && !detailScreen && <button type="button" className="ax-logout-button ax-global-logout" onClick={logoutSession}>↪ 로그아웃</button>}
+      {sessionStorage.getItem('ax_access_token') && !['landing','login','login_error','login_visible','signup','signup_agreed','signup_error','forgot','reset_sent'].includes(screen) && screen !== 'home' && !detailScreen && <button type="button" className="ax-logout-button ax-global-logout" onClick={logoutSession}>↪ 로그아웃</button>}
       {coachVisible && (
         <aside className="ax-coach-drawer" role="complementary" aria-label="AX 코치 채팅">
           <AXCoachPanel />
