@@ -251,10 +251,11 @@ public class AxDetailPageService {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "프로젝트를 찾을 수 없어요.");
         Map<String, Object> context = new LinkedHashMap<>(projects.getFirst());
         context.values().removeIf(value -> value == null);
-        String length = options.length()==null ? "standard" : options.length();
+        String length = options.length()==null ? "extended" : options.length();
         if(!List.of("standard","extended").contains(length))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"상세페이지 길이 설정을 확인해주세요.");
         int maxSections = length.equals("extended") ? 16 : 10;
+        int targetSections = length.equals("extended") ? 12 : 7;
         Map<String,String> evidence = new LinkedHashMap<>();
         Map<String,String> labels = new LinkedHashMap<>(Map.ofEntries(
                 Map.entry("project_description","상품 소개"), Map.entry("material","소재"),
@@ -291,6 +292,7 @@ public class AxDetailPageService {
         context.put("evidenceLabels",labels);
         context.put("length",length);
         context.put("maxSections",maxSections);
+        context.put("targetSections",targetSections);
         context.put("style", options.style());
         context.put("layoutPreference", requestedLayout);
         context.put("photoCount", photoCount);
@@ -308,8 +310,8 @@ public class AxDetailPageService {
                 typography는 editorial(세리프 제목), modern(산세리프), soft(부드러운 제목) 중 상품에 맞게 선택하고, motif는 line/curve/none 중 선택하세요. closing은 사실에 근거한 짧은 브랜드 마무리 문구(최대 36자), 필요 없으면 빈 문자열입니다.
                 모바일 쇼핑몰 상세페이지에 맞게 사진 중심으로 기획합니다.
                 headline 8~24자, subheading 12~45자, 섹션 제목 4~18자,
-                body는 20~65자 정도의 구체적이고 읽기 쉬운 한두 문장으로 작성하고, 정보가 충분하면 standard는 본문 7~10개, extended는 12~16개를 목표로 하세요. 정보가 부족하면 줄이되 missingInformation에 필요한 추가 정보(최대 5개)를 알려주세요. maxSections를 넘지 마세요.
-                내용이 적으면 반복 문장을 추가하지 마세요. 각 지면은 서로 다른 구매 질문에 답해야 합니다.
+                body는 핵심 한 줄로 끝내지 말고, 근거가 충분한 story, detail, brand 섹션은 2~3개의 구체적인 문장(최대 220자), 그 외에는 30~100자 정도로 작성하세요. overlay는 1문장만 허용합니다. 먼저 구매 전 질문 목록을 내부적으로 정리하고, 제공된 각 근거를 빠짐없이 활용하여 standard는 본문 7~10개, extended는 12~16개를 목표로 하세요. 정보가 부족하면 줄이되 missingInformation에 필요한 추가 정보(최대 5개)를 알려주세요. maxSections를 넘지 마세요.
+                실제 제품 설명, 차별점, 감각 정보, 사용 상황, 제작 의도, 관리, 규격, 추천 대상과 추가 입력 정보 중 있는 항목을 먼저 검토하세요. 향수의 경우 향의 이름만 반복하지 말고 확인된 향 정보와 제조/구성 정보를 별도로 다루세요. 내용이 적으면 반복 문장을 추가하지 마세요. 각 지면은 서로 다른 구매 질문에 답해야 합니다.
                 category는 실제 상품에 맞게 fragrance/beauty/food/craft/fashion/electronics/living/other 중 고르세요.
                 향수는 향의 인상, 실제 용량, 사용 맥락, 제작 의도, 확인된 노트/성분만. 화장품은 실제 제형, 사용법, 확인된 성분·시험만. 식품은 확인된 원료, 풍미, 조리/보관. 공예는 소재와 제작 의도·구성. 패션은 실제 소재·핏·크기. 전자/생활은 기능·규격·사용법을 중심으로 합니다.
                 module은 story/benefits/steps/faq/specs/recommend/sensory/zoom/quote/comparison 중 선택하세요. benefits는 특징 요약, steps는 제공된 사용법, faq는 실제 정보 질문, specs는 규격, recommend는 대상과 상황, sensory는 감각, zoom은 디테일, quote는 브랜드 메시지, comparison은 실제 확인된 두 특징을 나란히 보여줍니다. 경쟁사 비교나 우월성 수치를 만들지 마세요.
@@ -359,7 +361,7 @@ public class AxDetailPageService {
                 String body = section.path("body").asText("").strip();
                 int imageSlot = section.path("imageSlot").asInt(-1);
                 if (title.isBlank() || title.length() > 30 || body.isBlank() ||
-                        body.length() > 130 || imageSlot < -1 || imageSlot >= photoCount ||
+                        body.length() > 240 || imageSlot < -1 || imageSlot >= photoCount ||
                         title.contains("<") || title.contains(">") || body.contains("<") || body.contains(">"))
                     throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "AI 섹션 형식이 올바르지 않아요.");
                 if ((title+" "+body).matches("(?is).*(배송비|택배비|운송비|배송 안내|shipping fee).*")) continue;
@@ -429,7 +431,9 @@ public class AxDetailPageService {
             art.put("motif", choice(design.path("motif").asText(""), List.of("line","curve","none"), "line"));
             art.put("typography", choice(design.path("typography").asText(""), List.of("editorial","modern","soft"), "modern"));
             art.put("closing", bounded(design.path("closing").asText(""),36));
-            art.put("category",choice(design.path("category").asText(""),List.of("fragrance","beauty","food","craft","fashion","electronics","living","other"),"other"));
+            String category=choice(design.path("category").asText(""),List.of("fragrance","beauty","food","craft","fashion","electronics","living","other"),"other");
+            art.put("category",category);
+            art.put("coverage",AxDetailPageCoverage.complete(sections,evidence,labels,targetSections,maxSections,category));
             List<String> missing=new ArrayList<>();
             for(JsonNode item:design.path("missingInformation")){String value=bounded(item.asText("").strip(),100);if(!value.isBlank())missing.add(value);if(missing.size()>=5)break;}
             art.put("missingInformation",missing);
@@ -438,7 +442,7 @@ public class AxDetailPageService {
             return Map.of("headline", headline, "subheading", subheading, "sections", sections, "design", art,
                     "facts", facts, "layout", layout,
                     "brandName", String.valueOf(context.getOrDefault("brand_name", "")),
-                    "aiGenerated", true, "engineVersion", 5, "imageRoles", imageRoles);
+                    "aiGenerated", true, "engineVersion", 6, "imageRoles", imageRoles);
         } catch (ResponseStatusException ex) { throw ex; }
 catch (Exception ex) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
