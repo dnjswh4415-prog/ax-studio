@@ -291,3 +291,23 @@ test('V5 preserves more than five sections and renders distinct fact-backed modu
   assert.match(read('src/detailPageCanvas.ts'),/measured\+size>4800/);
   assert.match(read('src/pages/DetailPageWizard.tsx'),/기획안 승인/);
 });
+
+test('V6 adds real retail purchase summary and source-only editorial detail',()=>{
+  const {buildDetailPageHtml}=loadTsSource('detailPageTemplate');
+  const evidence=[{key:'dimensions',label:'크기·규격',value:'15mL'},{key:'material',label:'소재',value:'유리 용기'}];
+  const sections=[{title:'크기와 구성 한눈에',body:'15mL',imageSlot:-1,module:'measure',sourceOnly:true,evidence},
+    {title:'제작 이야기',body:'자체 제작',imageSlot:-1,module:'factstory',sourceOnly:true,evidence:[{key:'extra_1',label:'제작',value:'자체 제작'}]},
+    {title:'사용 안내',body:'한 번 분사',imageSlot:-1,module:'guide',sourceOnly:true,evidence:[{key:'usage_instructions',label:'사용 안내',value:'한 번 분사'}]}];
+  const draft={style:'warm',photos:[{name:'product',data:'data:image/jpeg;base64,AAAA'}],result:{
+    engineVersion:6,aiGenerated:true,headline:'시그니처 향수',subheading:'달콤한 시트러스',sections,
+    facts:[{label:'제품명',value:'시그니처 향수'},{label:'판매 가격',value:'25,000원'},{label:'크기·규격',value:'15mL'},{label:'배송비',value:'3,000원'}]}};
+  const html=buildDetailPageHtml(draft,'향수');
+  assert.match(html,/v6-page/);
+  assert.match(html,/v6-purchase/);
+  assert.match(html,/v6-metric-large/);
+  assert.match(html,/v6-source-list/);
+  assert.ok(html.indexOf('25,000원')<html.indexOf('크기와 구성 한눈에'));
+  assert.doesNotMatch(html,/배송비|3,000원/);
+  assert.match(java('service/AxDetailPageService.java'),/AxDetailPageCoverage\.complete/);
+  assert.match(read('src/pages/DetailPageWizard.tsx'),/coverage\.shortfall/);
+});
