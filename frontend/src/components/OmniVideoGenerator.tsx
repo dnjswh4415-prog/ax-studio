@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { YouTubeScene } from '../youtubeStoryboard';
-import { downloadOmniVideo, generateOmniVideo, getOmniConfig, getOmniVideoJob,
-  latestOmniVideo, saveOmniVideo, type OmniVideoConfig, type OmniVideoJob } from '../omniVideoApi';
+import { downloadOmniVideo, getOmniConfig, getOmniVideoJob,
+  latestOmniVideo, saveOmniVideo, latestProduction, generateProduction, getProduction, retryProduction, downloadProduction, type OmniVideoConfig, type OmniVideoJob } from '../omniVideoApi';
+import { defaultTargetSeconds, buildClipPrompts } from '../videoProduction';
 
 type Brief = {
   brand: string; product: string; topic: string;
@@ -10,16 +11,16 @@ type Brief = {
 type Props = {
   brief: Brief;
   scenes: YouTubeScene[];
+  plannedLength: string;
   video: File | null;
   referencePhoto?: File | null;
-  onVideoReady: (file: File) => void;
+  onVideoReady: (file: File | null) => void;
   onJobState?: (status: 'processing' | 'completed' | 'failed', saved: boolean) => void;
 };
 
 function defaultPrompt(brief: Brief, scenes: YouTubeScene[]): string {
   return [
-    '15초짜리 실제 제품 사진 기반 홍보 영상.',
-    '구성안이 15초보다 길더라도 각 장면의 핵심만 압축하여 총 15초 이내로 재구성할 것.',
+    '실제 제품 사진 기반 홍보 영상. 공통 연출 원칙을 각 클립에 적용할 것.',
     '제품: ' + brief.product,
     '브랜드: ' + brief.brand,
     '영상 주제: ' + brief.topic,
@@ -34,11 +35,15 @@ function defaultPrompt(brief: Brief, scenes: YouTubeScene[]): string {
   ].filter(Boolean).join('\n').slice(0, 4000);
 }
 
-export default function OmniVideoGenerator({ brief, scenes, video, referencePhoto, onVideoReady, onJobState }: Props) {
+export default function OmniVideoGenerator({ brief, scenes, plannedLength, video, referencePhoto, onVideoReady, onJobState }: Props) {
   const [photos, setPhotos] = useState<File[]>(() => referencePhoto ? [referencePhoto] : []);
   const [previews, setPreviews] = useState<string[]>([]);
   const [videoPreviewUrl, setVideoPreviewUrl] = useState('');
   const [lead, setLead] = useState(0);
+  const [targetSeconds,setTargetSeconds]=useState(()=>defaultTargetSeconds(plannedLength));
+  useEffect(()=>setTargetSeconds(defaultTargetSeconds(plannedLength)),[plannedLength]);
+  const [jobKind,setJobKind]=useState<'single'|'production'>('single');
+  const [pollVersion,setPollVersion]=useState(0);
   const [aspect, setAspect] = useState<'16:9' | '9:16'>('16:9');
   const [mood, setMood] = useState('잔잔한 감성');
   const [prompt, setPrompt] = useState(() => defaultPrompt(brief, scenes));
@@ -76,10 +81,11 @@ export default function OmniVideoGenerator({ brief, scenes, video, referencePhot
 
   useEffect(() => {
     let alive = true;
-    void Promise.all([getOmniConfig(), latestOmniVideo()]).then(([settings, latest]) => {
+    void Promise.all([getOmniConfig(), latestProduction()]).then(async ([settings, production]) => {
+      const latest=production.found?production:await latestOmniVideo();
       if (!alive) return;
       setConfig(settings);
-      if (latest.found && latest.jobId) setJobId(latest.jobId);
+      if (latest.found && latest.jobId) {setJobKind(production.found?'production':'single');setJobId(latest.jobId);}
     }).catch(e => { if (alive) setError(e instanceof Error ? e.message : 'AI 영상 API 상태를 확인할 수 없어요.'); });
     return () => { alive = false; };
   }, []);
@@ -95,11 +101,11 @@ export default function OmniVideoGenerator({ brief, scenes, video, referencePhot
     if (!job || !jobId || job.status !== 'completed' || !job.saved || video || loadingVideo) return;
     void bringSavedVideo(jobId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [job?.status, job?.saved, jobId]);
+  }, [job?.status, job?.saved, jobId,jobKind]);
 
   const bringSavedVideo = async (id: number) => {
     setLoadingVideo(true); setError('');
-    try { onVideoReady(await downloadOmniVideo(id)); }
+    try { onVideoReady(await (jobKind==='production'?downloadProduction(id,job?.durationSeconds??targetSeconds):downloadOmniVideo(id))); }
     catch (e) { setError(e instanceof Error ? e.message : '완성된 MP4를 불러오지 못했어요.'); }
     finally { setLoadingVideo(false); }
   };
@@ -108,15 +114,18 @@ export default function OmniVideoGenerator({ brief, scenes, video, referencePhot
     if (!jobId) return;
     let alive = true;
     let done = false;
+    let inFlight=false;
     const poll = async () => {
+      if(inFlight || !alive || done)return;
+      inFlight=true;
       try {
-        const next = await getOmniVideoJob(jobId);
+        const next = await (jobKind==='production'?getProduction(jobId):getOmniVideoJob(jobId));
         if (!alive) return;
         setJob(next);
         if (next.status !== 'processing') done = true;
       } catch (e) {
         if (alive) setError(e instanceof Error ? e.message : '영상 생성 상태 조회 실패');
-      }
+      } finally {inFlight=false;}
     };
     void poll();
     const interval = window.setInterval(() => {
@@ -124,7 +133,7 @@ export default function OmniVideoGenerator({ brief, scenes, video, referencePhot
       void poll();
     }, 10_000);
     return () => { alive = false; window.clearInterval(interval); };
-  }, [jobId]);
+  }, [jobId,jobKind,pollVersion]);
 
   const addPhotos = (items: FileList | null) => {
     if (!items) return;
@@ -144,13 +153,13 @@ export default function OmniVideoGenerator({ brief, scenes, video, referencePhot
     if (!prompt.trim() || prompt.length > 4000) {
       setError('연출 설명은 1~4,000자로 입력해주세요.'); return;
     }
-    if (!window.confirm((config?.resolution || '1080p') + ' · ' + config?.durationSeconds +
-      '초 영상을 생성할까요? 학교 계정의 AI 크레딧이 차감될 수 있어요.')) return;
+    if (!window.confirm(targetSeconds+'초 영상 · '+targetSeconds/15+'개 클립을 순서대로 생성할까요? 학교 AI 크레딧이 차감될 수 있어요.')) return;
     setWaiting(true); setError('');
     try {
-      const result = await generateOmniVideo(photos[lead],
-        (prompt.trim() + '\n영상 무드: ' + mood).slice(0,4000), aspect);
-      setJob(result); setJobId(result.id);
+      const result = await generateProduction(photos[lead],targetSeconds,aspect,
+        buildClipPrompts(('영상 무드: '+mood+'\n'+prompt.trim()),scenes,targetSeconds));
+      onVideoReady(null);
+      setJobKind('production');setJob(result);setJobId(result.id);setPollVersion(v=>v+1);
     } catch (e) {
       setError(e instanceof Error ? e.message : '영상 생성 요청 실패');
     } finally { setWaiting(false); }
@@ -158,7 +167,7 @@ export default function OmniVideoGenerator({ brief, scenes, video, referencePhot
   const bringVideo = async () => {
     if (!jobId || job?.status !== 'completed' || !job.saved || loadingVideo) return;
     setLoadingVideo(true); setError('');
-    try { onVideoReady(await downloadOmniVideo(jobId)); }
+    try { onVideoReady(await (jobKind==='production'?downloadProduction(jobId,job?.durationSeconds??targetSeconds):downloadOmniVideo(jobId))); }
     catch (e) { setError(e instanceof Error ? e.message : '완성된 영상을 가져오지 못했어요.'); }
     finally { setLoadingVideo(false); }
   };
@@ -167,11 +176,18 @@ export default function OmniVideoGenerator({ brief, scenes, video, referencePhot
   const refreshFailure = async () => {
     if (!jobId || refreshing) return;
     setRefreshing(true); setError('');
-    try { setJob(await getOmniVideoJob(jobId, true)); }
+    try { setJob(await (jobKind==='production'?getProduction(jobId):getOmniVideoJob(jobId,true))); }
     catch (e) { setError(e instanceof Error ? e.message : '기존 작업 상태를 다시 조회할 수 없습니다.'); }
     finally { setRefreshing(false); }
   };
 
+  const resumeProduction = async () => {
+    if(!jobId||jobKind!=='production'||waiting||!window.confirm('완료된 클립은 유지하고 실패 지점부터 다시 시도할까요? 실패한 생성 요청은 새 AI 호출이 발생할 수 있어요.'))return;
+    setWaiting(true);setError('');
+    try {setJob(await retryProduction(jobId));setPollVersion(v=>v+1);}
+    catch(e){setError(e instanceof Error?e.message:'재시도 실패');}
+    finally{setWaiting(false);}
+  };
   const storeVideo = async () => {
     if (!jobId || job?.status !== 'completed' || savingVideo) return;
     setSavingVideo(true); setError('');
@@ -213,7 +229,13 @@ export default function OmniVideoGenerator({ brief, scenes, video, referencePhot
 
     <div className="ax-yt-card ax-yt-form">
       <h2>2. 영상 설정</h2>
-      <div className="ax-omni-specs"><strong>학교 AI 영상 모델</strong><span>{config?.resolution || '설정 확인 중'}</span><span>{config?.durationSeconds ?? 15}초 고정</span></div>
+      <div className="ax-omni-specs"><strong>학교 AI 영상 모델</strong><span>{config?.resolution || '설정 확인 중'}</span><span>15초 단위 · 최대 3분</span></div>
+      <label>최종 영상 길이
+        <select value={targetSeconds} disabled={waiting||job?.status==='processing'} onChange={e=>setTargetSeconds(Number(e.target.value))}>
+          {(plannedLength==='1~3분'?[60,90,120,150,180]:[defaultTargetSeconds(plannedLength)]).map(s=><option key={s} value={s}>{s<60?s+'초':Math.floor(s/60)+'분'+(s%60?' '+s%60+'초':'')}</option>)}
+        </select>
+      </label>
+      <p className="ax-yt-muted">{targetSeconds/15}개 클립을 자동 생성·병합합니다. 이번 버전은 음성 없이 제작됩니다.</p>
       <label>영상 비율
         <select value={aspect} onChange={event => setAspect(event.target.value === '9:16' ? '9:16' : '16:9')}>
           <option value="16:9">16:9 · 일반 유튜브</option>
@@ -233,12 +255,12 @@ export default function OmniVideoGenerator({ brief, scenes, video, referencePhot
       <button type="button" className="ax-yt-secondary"
         onClick={() => {setPromptEdited(false);setPrompt(defaultPrompt(brief, scenes));}}>최신 구성안·프로젝트 정보로 연출 다시 작성</button>
       <div className="ax-yt-note">{config?.message || '학교 AI API 설정을 확인하는 중이에요.'}
-        <p>입력한 장면 설명과 1~4단계 정보를 프롬프트에 포함합니다. 실제 영상 모델은 대표 사진 1장만 받으며, 장면별 이미지를 자동 검색하거나 별도 생성·편집하지는 않습니다. 영상 생성 시 크레딧이 차감될 수 있어요.</p>
+        <p>입력한 장면 설명과 1~4단계 정보를 프롬프트에 포함합니다. 첫 클립은 대표 사진, 이후 클립은 앞 영상의 끝 프레임을 사용해 연속 제작합니다. 상품 외형이 완벽히 유지되는 것은 아니며, 생성 시 크레딧이 차감될 수 있어요.</p>
       </div>
       <button type="button" className="ax-yt-primary"
         disabled={!config?.enabled || !photos.length || waiting || job?.status === 'processing' || !prompt.trim()}
         onClick={() => { void start(); }}>
-        {waiting ? '생성 요청 중...' : `AI 영상 생성 · ${config?.durationSeconds ?? 15}초 / ${config?.resolution || '설정 확인 중'}`}
+        {waiting ? '생성 요청 중...' : `AI 영상 생성 · ${targetSeconds}초 / ${config?.resolution || '설정 확인 중'}`}
       </button>
     </div>
 
@@ -246,6 +268,7 @@ export default function OmniVideoGenerator({ brief, scenes, video, referencePhot
       <h2>3. AI 생성 결과 확인 및 파일 받기</h2>
       {job && <div className="ax-omni-job-status">
         <p><strong>내 작업 번호 #{job.id}</strong> · {job.resolution} / {job.durationSeconds}초</p>
+        {job.clips && <div><p>클립 {job.completedClips??0}/{job.totalClips??job.clips.length} 완료 · {job.phase==='merging'?'최종 병합 중':'순차 제작'}</p><ol>{job.clips.map(c=><li key={c.sequence}>장면 {c.sequence} · {c.status==='completed'?'완료':c.status==='failed'?'실패':c.status==='queued'?'대기':'생성 중'}</li>)}</ol></div>}
         {job.model && <p>학교 모델: <code>{job.model}</code></p>}
         {job.operationId && <p>Gateway 작업 ID: <code>{job.operationId}</code></p>}
         {job.providerStatus && <p>Gateway 응답 상태: <strong>{job.providerStatus}</strong></p>}
@@ -257,9 +280,9 @@ export default function OmniVideoGenerator({ brief, scenes, video, referencePhot
           <strong>Gateway/저장 오류:</strong> {job.errorMessage}</p>}
       </div>}
       {job?.status === 'processing' && <p className="ax-omni-working" role="status">
-        영상을 만들고 있어요. 완료될 때까지 서버의 기존 작업을 10초마다 확인합니다.
-        장면별 완료율이나 남은 시간은 Gateway에서 제공하지 않아 표시하지 않습니다.
+        영상을 만들고 있어요. 서버는 순차 생성과 병합을 진행하며, 화면은 10초마다 실제 상태를 확인합니다.
       </p>}
+      {jobKind==='production' && job?.status==='failed' && <button type="button" className="ax-yt-primary" disabled={waiting} onClick={()=>{void resumeProduction();}}>실패 지점부터 다시 제작</button>}
       {job?.status === 'failed' && <>
         <p className="ax-yt-muted">새 영상을 생성하지 않고 기존 작업의 실패 원인을 다시 확인할 수 있어요.</p>
         <button type="button" className="ax-yt-secondary" disabled={refreshing}

@@ -404,7 +404,7 @@ export default function SnsYoutubePage() {
                       <button type="button" key={option} className={length===option?'selected':''}
                         onClick={()=>set('youtubePlannedLength',option)}>{option}</button>)}
                   </div>
-                  <div className="ax-yt-length-note">선택한 길이는 영상 구성안 기준이에요. AI 직접 생성은 1회 최대 15초이며, 더 긴 영상은 별도 편집이 필요해요.</div>
+                  <div className="ax-yt-length-note">15초 단위로 순차 생성한 뒤 자동 병합해요. 1~3분을 선택하면 제작 화면에서 최종 길이를 설정할 수 있어요.</div>
                   <label>영상에서 이루고 싶은 목표</label>
                   <div className="ax-yt-pills">{['댓글 참여','상품 보기','구독 유도','할인 안내'].map(goal=>
                     <button type="button" key={goal} className={objective===goal?'selected':''}
@@ -505,7 +505,7 @@ export default function SnsYoutubePage() {
                 <div className="ax-yt-coach-main">
                   <div className="ax-yt-card ax-yt-transferred-scenes">
                     <h2>넘겨 준 구성안</h2>
-                    <div className="ax-yt-format-pills"><span>가로 16:9 · 세로 9:16</span><span>AI 직접 생성 15초</span></div>
+                    <div className="ax-yt-format-pills"><span>가로 16:9 · 세로 9:16</span><span>AI 자동 제작 최대 3분</span></div>
                     {scenes.map((scene,i)=><div className="ax-yt-scene-summary" key={i}>
                       <b>{i+1}</b><div><strong>{scene.title}</strong><p>{scene.direction}</p></div><small>{scene.time}</small>
                     </div>)}
@@ -534,7 +534,7 @@ export default function SnsYoutubePage() {
                     brief={{brand,product,topic,audience:v(values,'targetCustomer'),
                       differentiation:v(values,'differentiation'),
                       style:v(values,'brandConcept',v(values,'brandSlogan',v(values,'slogan')))}}
-                    scenes={scenes} video={video} onVideoReady={setVideo}
+                    scenes={scenes} plannedLength={length} video={video} onVideoReady={setVideo}
                     onJobState={(status,saved)=>{
                       setYoutubeJobStatus(status);setYoutubeVideoSaved(saved);
                       const next=status==='processing'?'making':status==='completed'&&saved?'complete':null;
