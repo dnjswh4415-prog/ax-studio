@@ -138,7 +138,7 @@ public class AxDetailPageService {
             JsonNode result = node.path("result");
             if (photos.isEmpty() || !result.isObject() ||
                     result.path("headline").asText("").isBlank() ||
-                    !result.path("sections").isArray() || result.path("sections").size() < 2)
+                    !result.path("sections").isArray())
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "완성된 상세페이지를 저장할 수 없어요.");
         }
         String serialized = json.writeValueAsString(node);
@@ -183,7 +183,7 @@ public class AxDetailPageService {
         context.put("style", options.style());
         context.put("layoutPreference", requestedLayout);
         context.put("photoCount", photoCount);
-        context.put("focus", options.focus());
+        context.put("focus", options.focus().stream().filter(item -> !item.contains("배송")).toList());
         context.put("creatorNotes", options.notes() == null ? "" : options.notes().strip());
         String instruction = """
                 사용자가 이미 작성해 저장한 상품 정보를 바탕으로 상품 상세페이지의 텍스트 구조를 만드세요.
@@ -194,7 +194,7 @@ public class AxDetailPageService {
                  "layout":"photo","sections":[{"title":"짧은 소제목","body":"핵심 한두 문장","imageSlot":0}]}
                 모바일 쇼핑몰 상세페이지에 맞게 사진 중심으로 기획합니다.
                 headline 8~28자, subheading 12~55자, 섹션 제목 4~20자,
-                body는 15~65자 정도로 짧게 작성하고 2~5개 섹션만 선택하세요.
+                body는 15~65자 정도로 짧게 작성하고 1~5개 섹션만 선택하세요.
                 내용이 적으면 반복 문장을 추가하지 마세요.
                 layout은 photo(사진 강조), editorial(브랜드 이야기), feature(특징 요약),
                 gallery(사진 갤러리) 중 하나입니다. layoutPreference가 auto이면
@@ -212,7 +212,7 @@ public class AxDetailPageService {
             String subheading = generated.path("subheading").asText("").strip();
             JsonNode array = generated.path("sections");
             if (headline.isBlank() || headline.length() > 40 || subheading.isBlank() ||
-                    subheading.length() > 80 || !array.isArray() || array.size() < 2 || array.size() > 5)
+                    subheading.length() > 80 || !array.isArray() || array.size() < 1 || array.size() > 5)
                 throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "AI 문구 형식이 올바르지 않아요.");
             List<Map<String, Object>> sections = new ArrayList<>();
             for (JsonNode section : array) {
@@ -223,7 +223,8 @@ public class AxDetailPageService {
                         body.length() > 100 || imageSlot < -1 || imageSlot >= photoCount ||
                         title.contains("<") || title.contains(">") || body.contains("<") || body.contains(">"))
                     throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "AI 섹션 형식이 올바르지 않아요.");
-                sections.add(Map.of("title", title, "body", body, "imageSlot", imageSlot));
+                if (!(title + " " + body).matches("(?is).*?(배송비|택배비|운송비|배송 안내|shipping fee).*"))
+                    sections.add(Map.of("title", title, "body", body, "imageSlot", imageSlot));
             }
             if (headline.contains("<") || headline.contains(">") ||
                     subheading.contains("<") || subheading.contains(">"))
