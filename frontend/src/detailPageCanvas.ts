@@ -28,6 +28,22 @@ export async function renderDetailPagePng(draft: DetailDraft, project: string): 
   try {
     await Promise.all(Array.from(page.querySelectorAll('img')).map(img=>img.decode()));
     if (document.fonts?.ready) await document.fonts.ready;
+    // Match the two original-photo widths to their intrinsic ratios, not fixed boxes.
+    for(const row of page.querySelectorAll<HTMLElement>('.v4-original-row')) {
+      const figures=Array.from(row.querySelectorAll<HTMLElement>('figure'));
+      if(figures.length===2) for(const figure of figures) {
+        const img=figure.querySelector('img')!;
+        figure.style.flex=String(img.naturalWidth/img.naturalHeight)+' 1 0px';
+      }
+    }
+    // A provider may ignore the requested aspect ratio or copy-safe zone.
+    // Never squeeze copy on top of a short photo: fall back to a separate panel.
+    for(const board of page.querySelectorAll<HTMLElement>('.v4-overlay')) {
+      const picture=board.querySelector('figure');
+      const copy=board.querySelector('.v4-copy');
+      if(!picture||!copy||picture.getBoundingClientRect().height<330||
+          copy.getBoundingClientRect().height>picture.getBoundingClientRect().height*.52) board.classList.add('v4-overflow');
+    }
     // Fail export if an image has been squeezed into a padded fixed-height box.
     // Validate the measured DOM rather than relying only on stylesheet text.
     for (const image of page.querySelectorAll<HTMLImageElement>('img')) {
