@@ -55,6 +55,13 @@ public class AxDetailPageAiWriter {
 
     public String write(Map<String, Object> context, String instructions, List<String> photos) {
         requireConfigured();
+        Map<String, Object> visual = Map.of("type", "object", "additionalProperties", false,
+                "properties", Map.of(
+                        "composition", Map.of("type", "string", "enum", List.of("overlay","inset","split","stack","statement")),
+                        "tone", Map.of("type", "string", "enum", List.of("paper","ink","accent","soft")),
+                        "anchor", Map.of("type", "string", "enum", List.of("top","bottom")),
+                        "align", Map.of("type", "string", "enum", List.of("left","center"))),
+                "required", List.of("composition","tone","anchor","align"));
         Map<String, Object> section = Map.of(
                 "type", "object",
                 "properties", Map.of(
@@ -63,26 +70,33 @@ public class AxDetailPageAiWriter {
                         "imageSlot", Map.of("type", "integer"),
                         "presentation", Map.of("type", "string", "enum", List.of("full", "split", "quote", "point")),
                         "purpose", Map.of("type", "string", "enum", List.of("benefit", "use", "detail", "brand")),
-                        "imageRole", Map.of("type", "string", "enum", List.of("story", "detail", "mood", "none"))),
-                "required", List.of("title", "body", "imageSlot", "presentation", "purpose", "imageRole"),
+                        "imageRole", Map.of("type", "string", "enum", List.of("story", "detail", "mood", "none")),
+                        "visual", visual),
+                "required", List.of("title", "body", "imageSlot", "presentation", "purpose", "imageRole", "visual"),
                 "additionalProperties", false);
         Map<String, Object> properties = new LinkedHashMap<>();
         properties.put("headline", Map.of("type", "string"));
         properties.put("subheading", Map.of("type", "string"));
         properties.put("layout", Map.of("type", "string", "enum", List.of("photo", "editorial", "feature", "gallery")));
         properties.put("design", Map.of("type", "object", "additionalProperties", false,
-                "properties", Map.of(
-                        "heroSlot", Map.of("type", "integer"),
-                        "heroMode", Map.of("type", "string", "enum", List.of("wide", "split", "poster")),
-                        "accent", Map.of("type", "string"),
-                        "paper", Map.of("type", "string"),
-                        "ink", Map.of("type", "string"),
-                        "rationale", Map.of("type", "string"),
-                        "heroPrompt", Map.of("type", "string"),
-                        "storyPrompt", Map.of("type", "string"),
-                        "detailPrompt", Map.of("type", "string"),
-                        "moodPrompt", Map.of("type", "string")),
-                "required", List.of("heroSlot", "heroMode", "accent", "paper", "ink", "rationale", "heroPrompt", "storyPrompt", "detailPrompt", "moodPrompt")));
+                "properties", Map.ofEntries(
+                        Map.entry("heroSlot", Map.of("type","integer")),
+                        Map.entry("heroMode", Map.of("type","string","enum",List.of("wide","split","poster"))),
+                        Map.entry("accent", Map.of("type","string")),
+                        Map.entry("paper", Map.of("type","string")),
+                        Map.entry("ink", Map.of("type","string")),
+                        Map.entry("rationale", Map.of("type","string")),
+                        Map.entry("heroPrompt", Map.of("type","string")),
+                        Map.entry("storyPrompt", Map.of("type","string")),
+                        Map.entry("detailPrompt", Map.of("type","string")),
+                        Map.entry("moodPrompt", Map.of("type","string")),
+                        Map.entry("cover", visual),
+                        Map.entry("productPhotoSlots", Map.of("type","array","items",Map.of("type","integer"))),
+                        Map.entry("galleryPhotoSlots", Map.of("type","array","items",Map.of("type","integer"))),
+                        Map.entry("motif", Map.of("type","string","enum",List.of("line","curve","none"))),
+                        Map.entry("typography", Map.of("type","string","enum",List.of("editorial","modern","soft"))),
+                        Map.entry("closing", Map.of("type","string"))),
+                "required", List.of("heroSlot","heroMode","accent","paper","ink","rationale","heroPrompt","storyPrompt","detailPrompt","moodPrompt","cover","productPhotoSlots","galleryPhotoSlots","motif","typography","closing")));
         properties.put("sections", Map.of("type", "array", "items", section));
         Map<String, Object> schema = Map.of(
                 "type", "object",
