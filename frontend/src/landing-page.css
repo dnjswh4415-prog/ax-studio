@@ -160,3 +160,8 @@
  .ax-entry-root .ax-landing-section-head h2{font-size:29px}
 }
 @media(prefers-reduced-motion:reduce){.ax-entry-root .ax-landing-marquee-track{animation:none}.ax-entry-root .ax-landing-scroll{scroll-behavior:auto}}
+
+/* Same brand proportions as the authenticated home and auth headers. */
+.ax-landing-brand{gap:10px!important}
+.ax-landing-brand .ax-landing-brand-mark{width:34px!important;height:34px!important;flex:0 0 34px;border-radius:11px!important;font-size:13px!important;font-weight:800!important;line-height:1!important}
+.ax-landing-brand>strong{font-size:23px!important;font-weight:800!important;line-height:1.05!important;letter-spacing:-.6px!important}
