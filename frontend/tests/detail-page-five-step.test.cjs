@@ -71,7 +71,7 @@ test('photos and drafts require authenticated owned-project endpoints and are ve
   assert.match(service, /owner\.requireOwner\(projectId, userId\)/);
   assert.match(service, /DETAIL_PAGE_DRAFT/);
   assert.match(service, /DETAIL_PAGE_VERSION/);
-  assert.match(service, /MAX_CONTENT_CHARS|5_500_000/);
+  assert.match(service, /MAX_CONTENT_CHARS|6_800_000/);
   assert.match(service, /FROM ax_projects p/);
   assert.match(controller, /@GetMapping\("\/versions\/\{versionId\}"\)/);
   assert.match(controller, /@PutMapping\("\/draft"\)/);
@@ -120,7 +120,7 @@ test('product page AI uses strict Responses JSON schema instead of prose coach f
   assert.match(service, /ai\.write\(context, instruction, photos\)/);
   assert.match(writer, /input_image/);
   assert.match(writer, /heroSlot/);
-  assert.match(writer, /gpt-6-sol/);
+  assert.match(writer, /gpt-6\.2-sol/);
 });
 
 test('five left menu items have normal-flow layout even on work screens', () => {
@@ -155,7 +155,7 @@ test('five photos appear exactly once in all four compositions; delivery fee sta
   });
   assert.equal(new Set(outputs).size,4);
   assert.match(java('service/AxDetailPageService.java'),/photos\.size\(\) > 5/);
-  assert.match(read('nginx.conf'),/client_max_body_size 6m/);
+  assert.match(read('nginx.conf'),/client_max_body_size 8m/);
 });
 
 test('AI visual plan changes hero and block composition while validating colors',()=>{
@@ -177,4 +177,30 @@ test('AI visual plan changes hero and block composition while validating colors'
   assert.equal((html.match(/<img /g)||[]).length,5);
   const bad=buildDetailPageHtml({...draft,result:{...draft.result,design:{...draft.result.design,paper:'url(bad)'}}},'머그컵');
   assert.doesNotMatch(bad,/url\(bad\)/);
+});
+
+test('campaign output uses generated and original photos, with honest labeling',()=>{
+  const {buildDetailPageHtml}=loadTsSource('detailPageTemplate');
+  const original={name:'original',data:'data:image/jpeg;base64,AAAA'};
+  const draft={style:'minimal',layout:'auto',photos:[original],result:{
+    headline:'핸드메이드 머그컵',subheading:'하루의 한 잔',sections:[],aiGenerated:true,
+    campaignImages:[{role:'hero',data:'data:image/jpeg;base64,BBBB'},{role:'story',data:'data:image/jpeg;base64,CCCC'}],
+    facts:[{label:'소재',value:'도자기'}]
+  }};
+  const html=buildDetailPageHtml(draft,'머그컵');
+  assert.match(html,/ppa-campaign-hero/);
+  assert.match(html,/ppa-campaign-story/);
+  assert.match(html,/AI 연출 이미지/);
+  for(const data of ['AAAA','BBBB','CCCC'])assert.ok(html.includes('base64,'+data));
+  assert.doesNotMatch(buildDetailPageHtml({...draft,result:{...draft.result,campaignImages:[{role:'hero',data:'https://example.com/image'}]}},'머그컵'),/example\.com/);
+});
+test('school gateway credentials and Google image edit contract',()=>{
+  const service=java('service/AxDetailPageImageService.java');
+  const config=fs.readFileSync(path.join(__dirname,'../../src/main/resources/application.yml'),'utf8');
+  assert.match(config,/openai-api-key: \$\{SCHOOL_AI_API_KEY:/);
+  assert.match(config,/SCHOOL_AI_TEXT_MODEL:gpt-6\.2-sol/);
+  assert.match(config,/SCHOOL_AI_IMAGE_MODEL:gemini-nano-banana-2\.1/);
+  assert.match(service,/"input_images",refs/);
+  assert.match(service,/path\("data"\)\.path\(0\)\.path\("url"\)/);
+  assert.match(java('controller/AxDetailPageController.java'),/@PostMapping\("\/images"\)/);
 });
