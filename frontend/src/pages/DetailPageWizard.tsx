@@ -3,7 +3,7 @@ import type { CSSProperties } from 'react';
 import { StudioContext } from '../interaction';
 import { activeProjectId, listAxProjects, type AxProjectSummary } from '../workspaceApi';
 import { EMPTY_DETAIL_DRAFT, basicDetailCopy, compressDetailPhoto,
-  generateDetailCopy, listDetailVersions, loadDetailDraft, loadDetailVersion,
+  generateDetailCopy, generateCampaignImage, listDetailVersions, loadDetailDraft, loadDetailVersion,
   saveDetailDraft, saveDetailVersion, type DetailDraft, type DetailStyle, type DetailLayout,
   type DetailVersion } from '../detailPageApi';
 import { renderDetailPagePng } from '../detailPageCanvas';
@@ -221,10 +221,46 @@ export default function DetailPageWizard() {
       setDraft(updated);
       setDirty(false);
       setStep(5);
-      setNotice('실제 AI 문구 생성을 완료했어요. 게시 전 반드시 내용을 확인해주세요.');
+      setNotice('GPT-6.2 기획 완료. 학교 Google AI에서 광고 이미지 2장을 만들어요.');
+      let working = updated;
+      for (const role of ['hero','story'] as const) {
+        try {
+          const asset = await generateCampaignImage(projectId, role,
+            (role==='hero'?result.design?.heroPrompt:result.design?.storyPrompt) ||
+            (role==='hero'?'Premium product photography with studio lighting.':'Editorial product photograph, a different angle.'),
+            draft.photos.map(photo=>photo.data));
+          working={...working,result:{...working.result,campaignImages:[...(working.result.campaignImages||[]),asset]}};
+          await saveDetailDraft(projectId,working);
+          lastSavedRef.current=JSON.stringify(working);
+          setDraft(working); setDirty(false);
+        } catch (imageError) {
+          setError('일부 광고 이미지 제작 실패: '+(imageError instanceof Error?imageError.message:'학교 AI 오류')+' · 결과 화면에서 해당 이미지만 다시 생성할 수 있어요.');
+          break;
+        }
+      }
+      setNotice(working.result.campaignImages?.length===2
+        ?'광고 이미지 2장과 상세페이지를 만들었어요. 실제 상품과 일치하는지 확인해주세요.'
+        :'기획은 저장되었어요. 부족한 광고 이미지는 결과 화면에서 다시 생성할 수 있어요.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'AI 구성에 실패했어요.');
     } finally { setBusy(false); }
+  }
+
+  async function regenerateCampaign(role: 'hero'|'story') {
+    if (!projectId || busy || !draft.result?.aiGenerated || !draft.photos.length) return;
+    setBusy(true); setError(''); setNotice('학교 Google AI에서 광고 사진을 생성하고 있어요.');
+    try {
+      const prompt = role==='hero' ? draft.result.design?.heroPrompt : draft.result.design?.storyPrompt;
+      const asset = await generateCampaignImage(projectId,role,prompt || (role==='hero'
+        ? 'Premium studio product photography with generous space and brand-coherent lighting.'
+        : 'Authentic product photograph in a simple tasteful setting.'),draft.photos.map(photo=>photo.data));
+      const updated={...draft,result:{...draft.result,campaignImages:[...(draft.result.campaignImages||[]).filter(item=>item.role!==role),asset]}};
+      await saveDetailDraft(projectId,updated);
+      lastSavedRef.current=JSON.stringify(updated);
+      setDraft(updated);setDirty(false);
+      setNotice('광고 이미지 생성 완료. 원본 제품의 형태, 색상, 라벨과 일치하는지 확인해주세요.');
+    } catch(err) {setError(err instanceof Error?err.message:'광고 이미지 생성 실패');}
+    finally{setBusy(false);}
   }
 
   function createBasicPreview() {
@@ -452,7 +488,7 @@ export default function DetailPageWizard() {
             </label>
             <div className="ax-detail-tip">
               <strong>더 풍부한 상세페이지를 제작해요</strong>
-              <p>AI가 실제 상품 사진과 저장된 정보를 함께 분석해 대표 사진, 색상, 사진 배치와 짧은 문구를 설계해요. 등록한 사진은 AI API에 전송되며 이미지 분석 사용량이 발생합니다.</p>
+              <p>학교 GPT-6.2가 상품 사진을 분석해 기획하고, Google 이미지 AI가 대표 광고 컷과 추가 연출 컷을 각각 제작해요. 등록한 사진은 학교 Gateway에 전송됩니다. 기획과 이미지 2회에 학교 크레딧이 사용됩니다.</p>
             </div>
             <div className="ax-detail-actions">
               <button type="button" onClick={back} disabled={busy} className="ax-detail-secondary">← 이전 단계</button>
@@ -461,7 +497,7 @@ export default function DetailPageWizard() {
                   onClick={createBasicPreview}>기본 구성으로 미리보기</button>
                 <button type="button" className="ax-detail-primary" disabled={busy}
                   onClick={() => { void createAiCopy(); }}>
-                  {busy ? 'AI 사진 분석 및 디자인 중...' : '✦ AI 상세페이지 제작하기 →'}
+                  {busy ? '학교 AI 기획 및 광고 이미지 생성 중...' : '✦ AI 상세페이지 제작하기 →'}
                 </button>
               </div>
             </div>
@@ -493,6 +529,19 @@ export default function DetailPageWizard() {
                     <span>{section.title}</span>
                   </div>)}
                 </div>
+                {draft.result?.aiGenerated && <div className="ax-detail-note"><strong>AI 광고 이미지 · 학교 크레딧 사용</strong>
+                  <p>생성 이미지는 실제 제품과 비교해 주세요. 원본 사진은 아래 상품 갤러리에 유지됩니다.</p>
+                  <div className="ax-detail-focus">
+                    {(['hero','story'] as const).map(role=><button type="button" key={role} disabled={busy}
+                      className="ax-detail-layout-choice" onClick={()=>{void regenerateCampaign(role);}}>
+                      {role==='hero'?'대표 광고 컷':'추가 연출 컷'} {draft.result?.campaignImages?.some(a=>a.role===role)?'다시 생성':'생성'}
+                    </button>)}
+                  </div>
+                  <button type="button" disabled={busy||!draft.result.campaignImages?.length}
+                    className="ax-detail-secondary full" onClick={()=>{setDraft(prev=>({...prev,result:prev.result?{...prev.result,campaignImages:[]}:null}));setDirty(true);}}>
+                    광고 이미지 제외하고 원본 사진 사용
+                  </button>
+                </div>}
                 <div className="ax-detail-note"><strong>다른 구성으로 보기 (AI 추가 호출 없음)</strong>
                   <div className="ax-detail-focus">
                     {resolvedLayouts.map(item=><button type="button" key={item.key} disabled={busy}
