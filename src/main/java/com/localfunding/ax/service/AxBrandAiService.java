@@ -60,7 +60,7 @@ public class AxBrandAiService {
 
     public AxBrandAiService(JdbcTemplate jdbc, JsonMapper mapper, AxCoachContext coachContext,
             @Value("${ax.coach.openai-api-key:}") String apiKey,
-            @Value("${ax.coach.model:gpt-5.6-sol}") String model,
+            @Value("${ax.coach.model:gpt-6-sol}") String model,
             @Value("${ax.coach.responses-url:https://api.openai.com/v1/responses}") URI endpoint,
             @Value("${ax.coach.read-timeout-ms:20000}") int timeoutMs) {
         this.jdbc = jdbc;
