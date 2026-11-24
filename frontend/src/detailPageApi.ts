@@ -2,7 +2,9 @@ import type { StudioValues } from './interaction';
 
 export type DetailStyle = 'minimal' | 'warm' | 'premium';
 export type DetailLayout = 'auto' | 'photo' | 'editorial' | 'feature' | 'gallery';
-export type DetailSection = { title: string; body: string; imageSlot: number };
+export type DetailBlock = 'full' | 'split' | 'quote' | 'point';
+export type DetailSection = { title: string; body: string; imageSlot: number; presentation?: DetailBlock };
+export type DetailDesign = { heroSlot: number; heroMode: 'wide' | 'split' | 'poster'; accent: string; paper: string; ink: string; rationale: string };
 export type DetailFact = { label: string; value: string };
 export type DetailCopy = {
   headline: string;
@@ -11,6 +13,7 @@ export type DetailCopy = {
   facts?: DetailFact[];
   brandName?: string;
   layout?: Exclude<DetailLayout, 'auto'>;
+  design?: DetailDesign;
   aiGenerated: boolean;
 };
 export type DetailPhoto = { name: string; data: string };
@@ -83,7 +86,7 @@ export function saveDetailDraft(projectId: number, draft: DetailDraft): Promise<
   return current;
 }
 export function generateDetailCopy(projectId: number, options: {
-  style: DetailStyle; focus: string[]; notes: string; layout?: DetailLayout; photoCount?: number;
+  style: DetailStyle; focus: string[]; notes: string; layout?: DetailLayout; photoCount?: number; photos?: string[];
 }): Promise<DetailCopy> {
   return request(projectId, '/generate', { method: 'POST', data: options });
 }
