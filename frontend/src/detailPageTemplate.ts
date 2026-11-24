@@ -1,4 +1,4 @@
-import type { DetailDraft, DetailLayout, CampaignRole } from './detailPageApi';
+import type { DetailDraft, DetailLayout, CampaignRole, ArtDirection } from './detailPageApi';
 
 /** V3: an editorial page with real content, intrinsic-size photos and controlled
  * AI art direction. No fixed-height contain boxes, arbitrary HTML or external URLs. */
@@ -38,6 +38,7 @@ function photo(src:string,label:string,cls:string,generated=false):string {
 }
 export function buildDetailPageHtml(draft: DetailDraft, projectName: string): string {
   const result=draft.result;
+  if (result?.engineVersion === 4) return buildArtboards(draft,projectName);
   if (!result) throw new Error('상세페이지 문구를 먼저 생성해주세요.');
   const photos=draft.photos.filter(p=>p&&!p.excluded&&safePhoto(p.data)).slice(0,5).map(p=>p.data);
   if (!photos.length) throw new Error('상품 사진이 필요해요.');
@@ -109,4 +110,80 @@ export function buildDetailPageHtml(draft: DetailDraft, projectName: string): st
   const body=layout==='gallery'?gallery+blocks+interludes:layout==='feature'?blocks+interludes+gallery:blocks+interludes+gallery;
   return '<article class="ppa-page v3-page ppa-'+style+' ppa-layout-'+layout+'" lang="ko"'+palette+'>'+header+highlights+body+specs+
     '<footer class="v3-footer"><span>'+escape(brand)+'</span><span>PRODUCT COLLECTION</span></footer></article>';
+}
+
+/** V4 artboards. Layout is chosen per section rather than for the page as a whole. */
+function buildArtboards(draft: DetailDraft, projectName: string): string {
+  const result=draft.result!;
+  const plan=result.design;
+  const layout=resolveDetailLayout(draft);
+  const originals=draft.photos.filter(p=>p&&!p.excluded&&safePhoto(p.data)).slice(0,5).map(p=>p.data);
+  if(!originals.length)throw new Error('상품 사진이 필요해요.');
+  const slots=(values:number[]|undefined,limit:number)=>(Array.isArray(values)?values:[]).filter((i,n,all)=>Number.isInteger(i)&&i>=0&&i<originals.length&&all.indexOf(i)===n).slice(0,limit);
+  const selected=slots(plan?.productPhotoSlots,5);
+  const product=selected.length?selected:originals.map((_,i)=>i);
+  const primary=product.includes(plan?.heroSlot??-1)?plan!.heroSlot:product[0];
+  const gallerySlots=slots(plan?.galleryPhotoSlots,2).filter(i=>product.includes(i));
+  const gallery=gallerySlots.length?gallerySlots:[primary];
+  const brand=result.brandName?.trim()||projectName||'상품 소개';
+  const style=['minimal','warm','premium'].includes(draft.style)?draft.style:'minimal';
+  const base=style==='premium'?['#202622','#fff9ee','#d5bb8d']:style==='warm'?['#fff8ee','#3e2921','#99512b']:['#faf9f5','#202820','#51654e'];
+  const paper=plan&&color(plan.paper)&&color(plan.ink)&&contrast(plan.paper,plan.ink)>=4.5?plan.paper:base[0];
+  const ink=plan&&color(plan.paper)&&color(plan.ink)&&contrast(plan.paper,plan.ink)>=4.5?plan.ink:base[1];
+  const accent=plan&&color(plan.accent)?plan.accent:base[2];
+  const soft=blend(paper,ink,.055);
+  const onAccent=contrast(accent,'#ffffff')>=4.5?'#ffffff':'#111111';
+  const onInk=contrast(ink,'#ffffff')>=4.5?'#ffffff':'#111111';
+  const textAccent=contrast(paper,accent)>=4.5?accent:ink;
+  const palette=' style="--paper:'+paper+';--ink:'+ink+';--accent:'+accent+';--muted:'+blend(ink,paper,.12)+';--panel:'+soft+';--line:'+blend(paper,ink,.20)+';--text-accent:'+textAccent+';--on-accent:'+onAccent+';--on-ink:'+onInk+'"';
+  const typography=['editorial','modern','soft'].includes(plan?.typography||'')?plan!.typography:'modern';
+  const motif=['line','curve','none'].includes(plan?.motif||'')?plan!.motif:'line';
+  const assets=new Map<CampaignRole,string>();
+  for(const asset of result.campaignImages||[])if(asset&&roles.includes(asset.role)&&safePhoto(asset.data)&&!assets.has(asset.role))assets.set(asset.role,asset.data);
+  const used=new Set<CampaignRole>();
+  const take=(role:CampaignRole|undefined)=>{
+    if(!role||used.has(role)||!assets.has(role))return '';
+    used.add(role);
+    return photo(assets.get(role)!,'AI '+roleNames[role]+' 이미지','v4-visual',true);
+  };
+  const text=(value:string|undefined)=>typeof value==='string'&&!shipping.test(value)?escape(value):'';
+  const visual=(v:ArtDirection|undefined,fallback:ArtDirection):ArtDirection=>({
+    composition:v&&['overlay','inset','split','stack','statement'].includes(v.composition)?v.composition:fallback.composition,
+    tone:v&&['paper','ink','accent','soft'].includes(v.tone)?v.tone:fallback.tone,
+    anchor:v?.anchor==='top'?'top':fallback.anchor,
+    align:v?.align==='center'?'center':v?.align==='left'?'left':fallback.align
+  });
+  const board=(className:string,art:ArtDirection,visualHtml:string,copy:string)=>{
+    let composition=visualHtml?art.composition:'statement';
+    if(composition==='statement'&&visualHtml)composition='stack';
+    const markup='<div class="v4-copy">'+copy+'</div>';
+    return '<section class="v4-board '+className+' v4-'+composition+' v4-tone-'+art.tone+' v4-anchor-'+art.anchor+' v4-align-'+art.align+'">'+
+      (art.anchor==='top'&&composition!=='overlay'?markup+visualHtml:visualHtml+markup)+'</section>';
+  };
+  let cover=visual(plan?.cover,{composition:'inset',tone:'paper',anchor:'top',align:'left'});
+  if(layout==='gallery')cover={...cover,composition:'stack',anchor:'bottom'};
+  if(layout==='feature')cover={...cover,composition:'inset',anchor:'top'};
+  if(layout==='editorial')cover={...cover,composition:'overlay'};
+  const hero=take('hero')||photo(originals[primary],'실제 상품 사진','v4-visual');
+  const heroCopy='<div class="v4-brand">'+escape(brand)+'</div><h1>'+(text(result.headline)||escape(projectName))+'</h1>'+(text(result.subheading)?'<p>'+text(result.subheading)+'</p>':'')+'<div class="v4-motif" aria-hidden="true"></div>';
+  const coverHtml=board('v4-cover',cover,hero,heroCopy);
+  const sections=(result.sections||[]).filter(s=>s&&s.title?.trim()&&s.body?.trim()&&!shipping.test(s.title+' '+s.body)).slice(0,5);
+  const sectionHtml=sections.map((s,i)=>{
+    const role=s.imageRole&&s.imageRole!=='none'?s.imageRole:undefined;
+    const picture=take(role);
+    let art=visual(s.visual,{composition:i%2===0?'inset':'stack',tone:i%2===0?'paper':'soft',anchor:i%2===0?'bottom':'top',align:'left'});
+    if(layout==='feature'&&picture)art={...art,composition:'inset',anchor:'top'};
+    if(layout==='gallery'&&picture)art={...art,composition:'stack',anchor:'bottom'};
+    const copy='<div class="v4-motif" aria-hidden="true"></div><h2>'+text(s.title)+'</h2><p>'+text(s.body)+'</p>';
+    return board('v4-story',art,picture,copy);
+  }).join('');
+  // Missing or unassigned AI imagery does not create empty advertising sections.
+  // Only show an unassigned campaign photo as a deliberate closing visual, not an endless gallery.
+  const unused=take('mood')||take('story')||take('detail');
+  const closing=text(plan?.closing);
+  const ending=closing?board('v4-ending',{composition:unused?'overlay':'statement',tone:'ink',anchor:'bottom',align:'center'},unused,'<h2>'+closing+'</h2>'):'';
+  const galleryHtml='<section class="v4-trust"><div class="v4-small-title">실제 상품 확인</div><div class="v4-original-row">'+gallery.map(i=>photo(originals[i],'실제 상품 사진','v4-original')).join('')+'</div></section>';
+  const facts=(result.facts||[]).filter(f=>f&&f.label?.trim()&&f.value?.trim()&&!/배송|운송|택배|shipping/i.test(f.label));
+  const specs=facts.length?'<section class="v4-spec"><h2>상품 정보</h2><dl>'+facts.map(f=>'<div><dt>'+escape(f.label)+'</dt><dd>'+escape(f.value)+'</dd></div>').join('')+'</dl></section>':'';
+  return '<article class="ppa-page v4-page ppa-'+style+' ppa-layout-'+layout+' v4-type-'+typography+' v4-motif-'+motif+'" lang="ko"'+palette+'>'+coverHtml+sectionHtml+ending+galleryHtml+specs+'<footer class="v4-footer">'+escape(brand)+'</footer></article>';
 }
