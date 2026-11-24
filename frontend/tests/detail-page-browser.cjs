@@ -72,7 +72,7 @@ async function ready() {
           {title:'도자기 컵의 매력',body:'직접 빚은 도자기 컵입니다.',imageSlot:0},
           {title:'넓은 손잡이',body:'넓은 손잡이가 특징입니다.',imageSlot:0},
           {title:'사용 방법',body:'부드러운 스펀지로 세척하세요.',imageSlot:0},
-        ],aiGenerated:true
+        ],facts:[{label:'소재',value:'도자기'},{label:'판매 가격',value:'22,000원'}],brandName:'머그 스튜디오',aiGenerated:true
       }});
       if(p.endsWith('/detail-page/versions')) {
         if(method==='POST') {
@@ -95,7 +95,14 @@ async function ready() {
     assert.ok(await page.getByText('직접 빚은 도자기 컵').count());
     await page.getByRole('button',{name:/정보 확인하고 다음/}).click();
     await page.getByRole('heading',{name:'실제 상품 사진을 등록해 주세요'}).waitFor();
-    const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/kq0AAAAASUVORK5CYII=','base64');
+    // A distinctive colored product-photo fixture lets us test actual pixels,
+    // not only whether the SVG-to-PNG encoder returned a non-empty URL.
+    const png=Buffer.from(await page.evaluate(()=>{
+      const canvas=document.createElement('canvas'); canvas.width=400;canvas.height=400;
+      const ctx=canvas.getContext('2d');
+      ctx.fillStyle='#ef0080';ctx.fillRect(0,0,400,400);
+      return canvas.toDataURL('image/png').split(',')[1];
+    }),'base64');
     await page.locator('.ax-detail-photo-card input[type=file]').first().setInputFiles({
       name:'mug.png',mimeType:'image/png',buffer:png,
     });
@@ -106,6 +113,23 @@ async function ready() {
     await page.getByRole('heading',{name:'상세페이지를 확인해 주세요'}).waitFor();
     await page.locator('.ax-detail-preview img').first().waitFor({timeout:30000});
     assert.ok((await page.locator('.ax-detail-preview img').first().getAttribute('src')).startsWith('data:image/png;base64,'));
+    const rendered=await page.locator('.ax-detail-preview img').first().evaluate(async img=>{
+      await img.decode();
+      const canvas=document.createElement('canvas');
+      canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
+      const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0);
+      const pixels=ctx.getImageData(0,0,canvas.width,Math.min(canvas.height,1600)).data;
+      let productPixels=0,darkPixels=0;
+      for(let i=0;i<pixels.length;i+=16){
+        if(pixels[i]>190 && pixels[i+1]<55 && pixels[i+2]>65 && pixels[i+2]<180) productPixels++;
+        if(pixels[i]<110 && pixels[i+1]<110 && pixels[i+2]<110) darkPixels++;
+      }
+      return {width:canvas.width,height:canvas.height,productPixels,darkPixels};
+    });
+    assert.equal(rendered.width,1340,'2x 670px output');
+    assert.ok(rendered.height>2000,'long-form detail image');
+    assert.ok(rendered.productPixels>10000,'actual product photo appears in output');
+    assert.ok(rendered.darkPixels>1000,'actual text appears in output');
     await page.getByRole('button',{name:'결과물 모음에 저장하기'}).click();
     await page.getByText(/결과물 #1 저장 완료/).waitFor();
     assert.equal(versions.length,1);
