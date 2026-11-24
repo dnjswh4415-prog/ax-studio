@@ -74,17 +74,37 @@ test('photos and drafts require authenticated owned-project endpoints and are ve
   assert.match(controller, /@PostMapping\("\/generate"\)/);
 });
 
-test('PNG is created locally with canvas, not an external image generator', () => {
-  const canvas = read('src/detailPageCanvas.ts');
-  const packageJson = JSON.parse(read('package.json'));
-  assert.match(canvas, /canvas\.toDataURL\('image\/png'\)/);
-  assert.match(canvas, /drawImage/);
-  assert.match(canvas, /copy\.sections/);
-  assert.match(canvas, /PRODUCT INFORMATION/);
-  assert.match(canvas, /factRows/);
-  assert.match(canvas, /measureTextBlock/);
-  assert.ok(!packageJson.dependencies.polotno);
-  assert.ok(!packageJson.dependencies['html-to-image']);
+test('HTML/CSS template adapts photo count and escapes user data', () => {
+  const {buildDetailPageHtml,DETAIL_PAGE_WIDTH}=loadTsSource('detailPageTemplate');
+  const photo={name:'test',data:'data:image/jpeg;base64,AAAA'};
+  const draft={style:'warm',photos:[photo],result:{
+    headline:'<script>상품</script>',subheading:'제품 소개',
+    sections:[{title:'특징',body:'실제 설명',imageSlot:0}],
+    facts:[{label:'소재',value:'도자기'},{label:'판매 가격',value:'22,000원'}],
+  }};
+  const single=buildDetailPageHtml(draft,'머그컵');
+  assert.equal(DETAIL_PAGE_WIDTH,670);
+  assert.match(single,/ppa-solo/);
+  assert.doesNotMatch(single,/<script>/);
+  assert.match(single,/&lt;script&gt;/);
+  assert.match(single,/PRODUCT INFORMATION/);
+  assert.equal((single.match(/<img /g)||[]).length,1);
+  const duo=buildDetailPageHtml({...draft,photos:[photo,photo]},'머그컵');
+  assert.match(duo,/ppa-duo/);
+  assert.equal((duo.match(/<img /g)||[]).length,2);
+  assert.doesNotMatch(buildDetailPageHtml({...draft,result:{...draft.result,facts:[]}},'상품'),/ppa-spec/);
+  assert.throws(()=>buildDetailPageHtml({...draft,photos:[{data:'https://example.com/img'}]},'상품'));
+});
+
+test('PNG rasterizes measured self-contained HTML/CSS at 2x without Python', () => {
+  const capture = read('src/detailPageCanvas.ts');
+  assert.match(capture,/buildDetailPageHtml/);
+  assert.match(capture,/XMLSerializer/);
+  assert.match(capture,/foreignObject/);
+  assert.match(capture,/canvas\.width = width \* 2/);
+  assert.match(capture,/canvas\.toDataURL\('image\/png'\)/);
+  assert.match(capture,/getBoundingClientRect/);
+  assert.match(read('src/detailPageTemplate.css'),/ppa-summary-card/);
 });
 
 test('product page AI uses strict Responses JSON schema instead of prose coach formatting', () => {
