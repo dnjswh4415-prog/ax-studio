@@ -260,6 +260,18 @@ async function viewportOnly(page) {
     assert.equal(await page.evaluate(()=>sessionStorage.getItem('ax_active_project_1')),'987');
     await page.getByRole('button',{name:'← 홈으로'}).click();
     await page.locator('.ax-home-page').waitFor();
+    const logout=page.getByRole('button',{name:/로그아웃/});
+    await logout.waitFor();
+    page.once('dialog',dialog=>dialog.dismiss());
+    await logout.click();
+    assert.ok(await page.evaluate(()=>!!sessionStorage.getItem('ax_access_token')),'cancel retains login');
+    page.once('dialog',dialog=>dialog.accept());
+    await logout.click();
+    await page.waitForURL('**/login');
+    assert.deepEqual(await page.evaluate(()=>['ax_access_token','ax_token_type','ax_user','ax_active_project_1'].map(k=>sessionStorage.getItem(k))),[null,null,null,null]);
+    assert.equal(await page.getByRole('button',{name:/로그아웃/}).count(),0,'login page has no logout');
+    await page.goto(origin+'/detail_page');
+    await page.waitForURL('**/login');
     assert.deepEqual(browserErrors,[],'no client runtime exceptions');
     console.log('Chromium layout, stage return and autosave checks passed.');
   } finally {
