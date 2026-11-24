@@ -38,7 +38,7 @@ public class AxDetailPageAiWriter {
     public AxDetailPageAiWriter(JsonMapper json,
             @Value("${ax.coach.openai-api-key:}") String apiKey,
             @Value("${ax.coach.model:gpt-6.2-sol}") String model,
-            @Value("${ax.coach.responses-url:https://factchat-cloud.mindlogic.ai/v1/gateway/responses/}") URI endpoint,
+            @Value("${ax.coach.responses-url:https://api.baze.co/v1/gateway/responses/}") URI endpoint,
             @Value("${school-ai.text-max-output-tokens:6000}") int maxOutputTokens) {
         this.json = json;
         this.apiKey = apiKey == null ? "" : apiKey.strip();
@@ -61,8 +61,10 @@ public class AxDetailPageAiWriter {
                         "title", Map.of("type", "string"),
                         "body", Map.of("type", "string"),
                         "imageSlot", Map.of("type", "integer"),
-                        "presentation", Map.of("type", "string", "enum", List.of("full", "split", "quote", "point"))),
-                "required", List.of("title", "body", "imageSlot", "presentation"),
+                        "presentation", Map.of("type", "string", "enum", List.of("full", "split", "quote", "point")),
+                        "purpose", Map.of("type", "string", "enum", List.of("benefit", "use", "detail", "brand")),
+                        "imageRole", Map.of("type", "string", "enum", List.of("story", "detail", "mood", "none"))),
+                "required", List.of("title", "body", "imageSlot", "presentation", "purpose", "imageRole"),
                 "additionalProperties", false);
         Map<String, Object> properties = new LinkedHashMap<>();
         properties.put("headline", Map.of("type", "string"));
@@ -77,8 +79,10 @@ public class AxDetailPageAiWriter {
                         "ink", Map.of("type", "string"),
                         "rationale", Map.of("type", "string"),
                         "heroPrompt", Map.of("type", "string"),
-                        "storyPrompt", Map.of("type", "string")),
-                "required", List.of("heroSlot", "heroMode", "accent", "paper", "ink", "rationale", "heroPrompt", "storyPrompt")));
+                        "storyPrompt", Map.of("type", "string"),
+                        "detailPrompt", Map.of("type", "string"),
+                        "moodPrompt", Map.of("type", "string")),
+                "required", List.of("heroSlot", "heroMode", "accent", "paper", "ink", "rationale", "heroPrompt", "storyPrompt", "detailPrompt", "moodPrompt")));
         properties.put("sections", Map.of("type", "array", "items", section));
         Map<String, Object> schema = Map.of(
                 "type", "object",
