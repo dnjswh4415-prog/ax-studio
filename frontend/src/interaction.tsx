@@ -33,6 +33,7 @@ export interface StudioContextValue {
   screen: string;
   chat?: ReturnType<typeof useCoachChat>;
   coachProjectName?: string;
+  registerCoachWriting?: (screen:string,projectId:number,writing:StudioValues)=>()=>void;
   draftStatus?: 'idle' | 'saving' | 'saved' | 'error';
   values: StudioValues;
   setValue: (key: string, value: string | number | boolean) => void;
