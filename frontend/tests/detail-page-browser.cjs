@@ -68,7 +68,10 @@ async function ready() {
       }
       if(p.endsWith('/detail-page/generate') && method==='POST') {
         aiCalls++;
-        assert.equal(JSON.parse(route.request().postData()).photoCount,5);
+        const payload=JSON.parse(route.request().postData());
+        assert.equal(payload.photoCount,5);
+        assert.equal(payload.photos.length,5);
+        assert.ok(payload.photos.every(p=>p.startsWith('data:image/jpeg;base64,')));
         return route.fulfill({json:{
         headline:'손으로 빚은 핸드메이드 머그컵',
         subheading:'따뜻한 일상을 위한 나만의 도자기 컵',
@@ -76,7 +79,7 @@ async function ready() {
           {title:'도자기 컵의 매력',body:'직접 빚은 도자기 컵입니다.',imageSlot:0},
           {title:'넓은 손잡이',body:'넓은 손잡이가 특징입니다.',imageSlot:0},
           {title:'사용 방법',body:'부드러운 스펀지로 세척하세요.',imageSlot:0},
-        ],facts:[{label:'소재',value:'도자기'},{label:'판매 가격',value:'22,000원'}],brandName:'머그 스튜디오',layout:'photo',aiGenerated:true
+        ],facts:[{label:'소재',value:'도자기'},{label:'판매 가격',value:'22,000원'}],brandName:'머그 스튜디오',layout:'photo',design:{heroSlot:2,heroMode:'wide',accent:'#795747',paper:'#FAF7F2',ink:'#27231F',rationale:'상품 색상을 강조'},aiGenerated:true
       }});
       }
       if(p.endsWith('/detail-page/versions')) {
@@ -149,7 +152,7 @@ async function ready() {
     assert.equal(versions.length,1);
     assert.equal(versions[0].content.photos.length,5);
     assert.equal(versions[0].content.layout,'gallery');
-    await page.locator('.ax-detail-sidebar nav button').filter({hasText:'결과물 모음'}).click();
+    await page.locator('.ax-shared-workspace-menu nav button').filter({hasText:'결과물 모음'}).click();
     await page.locator('.ax-detail-results-panel').waitFor();
     await page.locator('.ax-detail-results-list button').first().click();
     await page.getByRole('heading',{name:'상세페이지를 확인해 주세요'}).waitFor({timeout:15000});
