@@ -40,6 +40,8 @@ async function ready() {
     const versions = [];
     let aiCalls = 0, imageCalls = 0;
     const seenRoles=[];
+    const coachRequests=[];
+    const coachMessages=[];
     page.route('**/api/**',async route=>{
       const url = new URL(route.request().url());
       const p = url.pathname;
@@ -112,11 +114,23 @@ async function ready() {
       }
       if(p.endsWith('/detail-page/versions/1')) return route.fulfill({json:{content:versions[0].content}});
       if(p.endsWith('/draft')) return route.fulfill({status:404,body:'{}'});
-      if(p.endsWith('/coach')) return route.fulfill({json:{messages:[],before:null}});
+      if(p.endsWith('/coach')){
+        if(method==='POST'){
+          const payload=JSON.parse(route.request().postData()||'{}');coachRequests.push(payload);
+          const messages=[{id:coachMessages.length+1,role:'user',content:payload.message},{id:coachMessages.length+2,role:'assistant',content:'현재 상품 정보를 확인했어요.'}];
+          coachMessages.push(...messages);
+          return route.fulfill({status:200,contentType:'application/x-ndjson',body:JSON.stringify({type:'done',messages})+'\n'});
+        }
+        return route.fulfill({json:{messages:coachMessages,before:null}});
+      }
       return route.fulfill({json:[]});
     });
     await page.goto(origin+'/tests/.detail-fixture.html');
     await page.getByRole('heading',{name:'어떤 상품의 상세페이지를 만들까요?'}).waitFor();
+    await page.getByRole('button',{name:'AX 코치 열기',exact:true}).click();
+    await page.locator('.ax-coach-drawer').waitFor();
+    assert.equal(await page.locator('.ax-coach-form button').isDisabled(),true,'select project before sending');
+    await page.locator('.ax-coach-drawer button').filter({hasText:'닫기'}).first().click();
     await page.locator('.ax-detail-project-card').first().click();
     await page.getByRole('button',{name:/선택한 프로젝트로 시작하기/}).click();
     await page.getByRole('heading',{name:'상품 정보를 확인해 주세요'}).waitFor();
@@ -171,6 +185,19 @@ async function ready() {
     assert.ok(rendered.height>2000,'long-form detail image');
     assert.ok(rendered.productPixels>10000,'actual product photo appears in output');
     assert.ok(rendered.darkPixels>1000,'actual text appears in output');
+    await page.setViewportSize({width:1700,height:900});
+    await page.getByRole('button',{name:'AX 코치 열기',exact:true}).click();
+    await page.locator('.ax-coach-drawer').waitFor();
+    await page.getByRole('textbox',{name:'AX 코치에게 질문'}).fill('현재 상세페이지 카피를 검토해 주세요.');
+    await page.locator('.ax-coach-form button').click();
+    await page.getByText('현재 상품 정보를 확인했어요.',{exact:true}).waitFor();
+    assert.equal(coachRequests.at(-1).screen,'detail_page');
+    assert.equal(coachRequests.at(-1).writing.detailHeadline,'손으로 빚은 핸드메이드 머그컵');
+    assert.equal(coachRequests.at(-1).writing.detailPhotoCount,5);
+    assert.ok(!JSON.stringify(coachRequests.at(-1).writing).includes('base64,'));
+    assert.equal(await page.locator('.ax-coach-apply').count(),0,'detail advice must not call unsupported field apply');
+    await page.locator('.ax-coach-drawer button').filter({hasText:'닫기'}).first().click();
+    await page.getByRole('heading',{name:'상세페이지를 확인해 주세요'}).waitFor();
     assert.equal(aiCalls,1);
     assert.equal(imageCalls,6,'six individual image requests');
     assert.deepEqual(seenRoles,['hero','story','detail','mood','benefit','scale']);
@@ -179,7 +206,7 @@ async function ready() {
     await page.locator('.ax-detail-preview img').first().waitFor({timeout:30000});
     assert.notEqual(await page.locator('.ax-detail-preview img').first().getAttribute('src'),firstImage,'layout produces different PNG');
     assert.equal(aiCalls,1,'layout switches do not request AI');
-    assert.equal(imageCalls,4,'layout switches do not request image AI');
+    assert.equal(imageCalls,6,'layout switches do not request image AI');
     await page.getByRole('button',{name:'결과물 모음에 저장하기'}).click();
     await page.getByText(/결과물 #1 저장 완료/).waitFor();
     assert.equal(versions.length,1);
@@ -188,6 +215,16 @@ async function ready() {
     assert.equal(versions[0].content.layout,'gallery');
     await page.locator('.ax-shared-workspace-menu nav button').filter({hasText:'결과물 모음'}).click();
     await page.locator('.ax-detail-results-panel').waitFor();
+    await page.locator('.ax-detail-results-list button').first().waitFor();
+    await page.getByRole('button',{name:'AX 코치 열기',exact:true}).click();
+    await page.locator('.ax-coach-drawer').waitFor();
+    await page.getByRole('textbox',{name:'AX 코치에게 질문'}).fill('저장된 결과물은 무엇인가요?');
+    await page.locator('.ax-coach-form button').click();
+    await page.waitForFunction(()=>document.querySelectorAll('.ax-coach-assistant').length>=2);
+    assert.equal(coachRequests.at(-1).screen,'document');
+    assert.equal(coachRequests.at(-1).writing.detailSavedCount,1);
+    assert.match(coachRequests.at(-1).writing.detailSavedTitles,/핸드메이드 머그컵/);
+    await page.locator('.ax-coach-drawer button').filter({hasText:'닫기'}).first().click();
     await page.locator('.ax-detail-results-list button').first().click();
     await page.getByRole('heading',{name:'상세페이지를 확인해 주세요'}).waitFor({timeout:15000});
     await page.locator('.ax-detail-preview img').first().waitFor({timeout:30000});
