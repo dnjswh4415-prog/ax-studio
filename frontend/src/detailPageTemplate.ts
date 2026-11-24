@@ -76,7 +76,8 @@ export function buildDetailPageHtml(draft: DetailDraft, projectName: string): st
   const subheading=result.subheading?.trim()&&!shipping.test(result.subheading)?'<p>'+escape(result.subheading)+'</p>':'';
   const copy='<div class="v3-hero-copy"><div class="v3-eyebrow">'+escape(brand)+'</div><h1>'+headline+'</h1>'+subheading+'</div>';
   const identity='<div class="v3-masthead"><span>'+escape(brand)+'</span><span>PRODUCT EDITION</span></div>';
-  const header='<header class="v3-hero">'+identity+(layout==='editorial'||layout==='feature'?copy+hero:hero+copy)+'</header>';
+  const heroMode=plan?.heroMode;
+  const header='<header class="v3-hero'+(layout==='editorial'&&heroMode==='split'?' v3-hero-pair':'')+'">'+identity+(layout==='editorial'||layout==='feature'||(layout==='photo'&&heroMode==='poster')?copy+hero:hero+copy)+'</header>';
   const specHighlights=facts.filter(f=>['소재','크기·규격','구성','제품 구성'].includes(f.label)&&f.value.length<=32).slice(0,3);
   const highlights=specHighlights.length?'<div class="v3-essentials">'+specHighlights.map(f=>'<div><span>'+escape(f.label)+'</span><strong>'+escape(f.value)+'</strong></div>').join('')+'</div>':'';
   const blocks=sections.map((s,i)=>{
@@ -84,9 +85,9 @@ export function buildDetailPageHtml(draft: DetailDraft, projectName: string): st
     const role=s.imageRole;
     const associated=role&&role!=='none'&&roles.includes(role)?campaignPhoto(role,'v3-section-photo'):'';
     // Legacy plans had no role, so pair their second image with a real use/benefit section.
-    const legacy=!result.engineVersion&&i===0?campaignPhoto('story','v3-section-photo'):'';
+    const legacy=!associated&&!result.engineVersion&&i===0?campaignPhoto('story','v3-section-photo'):'';
     const slot=Number(s.imageSlot);
-    const canUse=Number.isInteger(slot)&&slot>=0&&slot<photos.length&&!used.has(slot);
+    const canUse=!campaign.has('hero')&&Number.isInteger(slot)&&slot>=0&&slot<photos.length&&!used.has(slot);
     const visual=associated||legacy||(canUse&&s.presentation!=='quote'&&s.presentation!=='point'?raw(slot,'v3-section-photo'):'');
     let variant='statement';
     if(visual){
