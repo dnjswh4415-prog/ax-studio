@@ -1,5 +1,6 @@
 import { activeProjectId } from './workspaceApi';
 
+export type VideoVisualMode = 'photo_preserve'|'ai_motion';
 export type OmniVideoStatus = 'processing' | 'completed' | 'failed';
 export interface OmniVideoConfig {
   enabled: boolean;
@@ -25,6 +26,7 @@ export interface OmniVideoJob {
   clips?: {sequence:number;status:string;durationSeconds?:number;photoNumber?:number}[];
   completedClips?: number;
   totalClips?: number;
+  visualMode?: VideoVisualMode;
 }
 const root = () => {
   const token = sessionStorage.getItem('ax_access_token');
@@ -79,10 +81,10 @@ export const latestProduction = () => api<{found:boolean;jobId?:number}>('/produ
 export const getProduction = (id:number) => api<OmniVideoJob>('/productions/'+id);
 export const retryProduction = (id:number) => api<OmniVideoJob>('/productions/'+id+'/retry',{method:'POST'});
 export const remergeProduction = (id:number) => api<OmniVideoJob>('/productions/'+id+'/remerge',{method:'POST'});
-export function generateProduction(photos:File[],durationSeconds:number,aspectRatio:'16:9'|'9:16',prompts:string[]) {
+export function generateProduction(photos:File[],durationSeconds:number,aspectRatio:'16:9'|'9:16',prompts:string[],visualMode:VideoVisualMode='photo_preserve') {
   const form=new FormData();
   photos.forEach(photo=>form.append('photos',photo));form.set('durationSeconds',String(durationSeconds));
-  form.set('aspectRatio',aspectRatio);form.set('prompts',JSON.stringify(prompts));
+  form.set('aspectRatio',aspectRatio);form.set('prompts',JSON.stringify(prompts));form.set('visualMode',visualMode);
   return api<OmniVideoJob>('/productions',{method:'POST',body:form});
 }
 export async function downloadProduction(id:number,seconds:number):Promise<File> {

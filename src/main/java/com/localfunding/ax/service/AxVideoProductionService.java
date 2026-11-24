@@ -78,7 +78,8 @@ public class AxVideoProductionService {
     }
     private static String referenceSuffix(int photoIndex) { return photoIndex==0?"-ref.jpg":"-ref-"+(photoIndex+1)+".jpg"; }
     @Transactional
-    public Map<String,Object> start(long projectId,Long userId,List<MultipartFile> photos,int seconds,String aspect,List<String> prompts) {
+    public Map<String,Object> start(long projectId,Long userId,List<MultipartFile> photos,int seconds,String aspect,List<String> prompts,String visualMode) {
+        if (!List.of("photo_preserve","ai_motion").contains(visualMode)) throw bad("영상 제작 방식을 확인해주세요.");
         auth.requireOwner(projectId,userId);
         if (photos==null) throw bad("제품 사진을 등록해주세요.");
         List<Integer> durations=clipDurations(seconds,photos.size());
@@ -110,6 +111,7 @@ public class AxVideoProductionService {
                 s.setLong(1,projectId); s.setLong(2,userId); s.setInt(3,seconds); s.setString(4,aspect); s.setString(5,prefix); return s;
             },holder);
             long id=Objects.requireNonNull(holder.getKey()).longValue();
+            jdbc.update("INSERT INTO ax_video_visual_modes(production_id,visual_mode) VALUES (?,?)",id,visualMode);
             for (int i=0;i<count;i++) {
                 jdbc.update("INSERT INTO ax_video_production_clips(production_id,sequence_number,prompt,status) VALUES (?,?,?,'queued')",id,i+1,prompts.get(i));
                 jdbc.update("INSERT INTO ax_video_clip_references(production_id,sequence_number,photo_index,duration_seconds) VALUES (?,?,?,?)",id,i+1,i%photos.size(),durations.get(i));
@@ -127,13 +129,16 @@ public class AxVideoProductionService {
         return query("WHERE ax_project_id=? AND user_id=? ORDER BY id DESC LIMIT 1",projectId,userId).stream().findFirst()
                 .<Map<String,Object>>map(p->Map.of("found",true,"jobId",p.id())).orElseGet(()->Map.of("found",false));
     }
+    private String visualMode(long id) {
+        return jdbc.queryForList("SELECT visual_mode FROM ax_video_visual_modes WHERE production_id=?",String.class,id).stream().findFirst().orElse("ai_motion");
+    }
     private Map<String,Object> view(Production p) {
         List<Clip> clips=clips(p.id());
         long done=clips.stream().filter(c->"completed".equals(c.status())).count();
         boolean saved="completed".equals(p.status())&&Files.isRegularFile(file(p,"-final.mp4"));
         Map<String,Object> result=new LinkedHashMap<>();
         result.put("id",p.id()); result.put("durationSeconds",p.seconds()); result.put("resolution","1080p");
-        result.put("model",MODEL); result.put("saved",saved);
+        result.put("model",MODEL); result.put("saved",saved); result.put("visualMode",visualMode(p.id()));
         result.put("status","queued".equals(p.status())?"processing":("completed".equals(p.status())&&!saved?"failed":p.status()));
         result.put("phase",saved?"completed":("failed".equals(result.get("status"))?"failed":done==clips.size()?"merging":"generating"));
         result.put("clips",clips.stream().map(c->Map.of("sequence",c.sequence(),"status",c.status(),"durationSeconds",c.seconds(),"photoNumber",c.photoIndex()==null?0:c.photoIndex()+1)).toList());
@@ -256,7 +261,12 @@ public class AxVideoProductionService {
         }
         List<Path> inputs=new ArrayList<>();
         for (Clip c:list) inputs.add(omni.savedPath(p.projectId(),p.userId(),Objects.requireNonNull(c.jobId())));
-        ffmpeg.merge(inputs,list.stream().map(Clip::seconds).toList(),p.aspect(),file(p,"-final.mp4"));
+        List<Integer> durations=list.stream().map(Clip::seconds).toList();
+        if ("photo_preserve".equals(visualMode(p.id()))) {
+            List<Path> photos=new ArrayList<>();
+            for (Clip c:list) photos.add(file(p,referenceSuffix(Objects.requireNonNull(c.photoIndex()))));
+            ffmpeg.mergeWithOriginalPhotos(inputs,photos,durations,p.aspect(),file(p,"-final.mp4"));
+        } else ffmpeg.merge(inputs,durations,p.aspect(),file(p,"-final.mp4"));
         jdbc.update("UPDATE ax_video_productions SET status='completed',error_message=NULL WHERE id=?",p.id());
     }
 }

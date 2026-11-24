@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { YouTubeScene } from '../youtubeStoryboard';
 import { downloadOmniVideo, getOmniConfig, getOmniVideoJob,
-  latestOmniVideo, saveOmniVideo, latestProduction, generateProduction, getProduction, retryProduction, remergeProduction, downloadProduction, type OmniVideoConfig, type OmniVideoJob } from '../omniVideoApi';
+  latestOmniVideo, saveOmniVideo, latestProduction, generateProduction, getProduction, retryProduction, remergeProduction, downloadProduction, type OmniVideoConfig, type OmniVideoJob, type VideoVisualMode } from '../omniVideoApi';
 import { defaultTargetSeconds, buildClipPrompts, clipPlan } from '../videoProduction';
 
 type Brief = {
@@ -46,6 +46,7 @@ export default function OmniVideoGenerator({ brief, scenes, plannedLength, video
   const [pollVersion,setPollVersion]=useState(0);
   const [aspect, setAspect] = useState<'16:9' | '9:16'>('16:9');
   const [mood, setMood] = useState('잔잔한 감성');
+  const [visualMode,setVisualMode]=useState<VideoVisualMode>('photo_preserve');
   const [prompt, setPrompt] = useState(() => defaultPrompt(brief, scenes));
   const [promptEdited, setPromptEdited] = useState(false);
   const sceneFingerprint = JSON.stringify(scenes);
@@ -158,7 +159,7 @@ export default function OmniVideoGenerator({ brief, scenes, plannedLength, video
     try {
       const orderedPhotos=[photos[lead],...photos.filter((_,i)=>i!==lead)];
       const result = await generateProduction(orderedPhotos,targetSeconds,aspect,
-        buildClipPrompts(('영상 무드: '+mood+'\n'+prompt.trim()),scenes.slice(0, 6),targetSeconds,orderedPhotos.length));
+        buildClipPrompts(('영상 무드: '+mood+'\n'+prompt.trim()),scenes.slice(0, 6),targetSeconds,orderedPhotos.length,visualMode),visualMode);
       onVideoReady(null);
       setJobKind('production');setJob(result);setJobId(result.id);setPollVersion(v=>v+1);
     } catch (e) {
@@ -255,6 +256,12 @@ export default function OmniVideoGenerator({ brief, scenes, plannedLength, video
           <option value="9:16">9:16 · 쇼츠</option>
         </select>
       </label>
+      <label>영상 제작 방식</label>
+      <div className="ax-yt-pills">
+        <button type="button" className={visualMode==='photo_preserve'?'selected':''} aria-pressed={visualMode==='photo_preserve'} disabled={waiting||job?.status==='processing'} onClick={()=>setVisualMode('photo_preserve')}>상품 원본 보존 (추천)</button>
+        <button type="button" className={visualMode==='ai_motion'?'selected':''} aria-pressed={visualMode==='ai_motion'} disabled={waiting||job?.status==='processing'} onClick={()=>setVisualMode('ai_motion')}>AI 움직임 영상</button>
+      </div>
+      <p className="ax-yt-muted">{visualMode==='photo_preserve'?'실제 사진을 최종 화면으로 사용해 부드럽게 확대·축소하고 Gemini 원본 음성을 합칩니다. 사진 속 제품명과 디자인을 AI가 다시 그리지 않습니다. 실제 촬영처럼 제품이 움직이는 영상은 아닙니다.':'Gemini가 원본 사진을 참고해 실제 움직임을 생성합니다. 상품 외형이나 라벨이 달라질 수 있습니다.'}</p>
       <label>영상 무드</label>
       <div className="ax-yt-pills">
         {['잔잔한 감성','밝고 경쾌한','미니멀','차분한 프리미엄'].map(option=>
@@ -282,6 +289,7 @@ export default function OmniVideoGenerator({ brief, scenes, plannedLength, video
       {job && <div className="ax-omni-job-status">
         <p><strong>내 작업 번호 #{job.id}</strong> · {job.resolution} / {job.durationSeconds}초</p>
         {job.clips && <div><p>클립 {job.completedClips??0}/{job.totalClips??job.clips.length} 완료 · {job.phase==='merging'?'최종 병합 중':'순차 제작'}</p><ol>{job.clips.map(c=><li key={c.sequence}>장면 {c.sequence}{c.durationSeconds?' · '+c.durationSeconds+'초':''}{c.photoNumber?' · 원본 사진 '+c.photoNumber:''} · {c.status==='completed'?'완료':c.status==='failed'?'실패':c.status==='queued'?'대기':'생성 중'}</li>)}</ol></div>}
+        {job.visualMode && <p>제작 방식: {job.visualMode==='photo_preserve'?'상품 원본 보존':'AI 움직임 영상'}</p>}
         {job.model && <p>학교 모델: <code>{job.model}</code></p>}
         {job.operationId && <p>Gateway 작업 ID: <code>{job.operationId}</code></p>}
         {job.providerStatus && <p>Gateway 응답 상태: <strong>{job.providerStatus}</strong></p>}

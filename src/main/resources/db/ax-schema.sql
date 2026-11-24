@@ -205,6 +205,12 @@ CREATE TABLE IF NOT EXISTS ax_video_clip_references (
   CONSTRAINT fk_ax_video_clip_ref_production FOREIGN KEY(production_id) REFERENCES ax_video_productions(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS ax_video_visual_modes (
+  production_id BIGINT PRIMARY KEY,
+  visual_mode VARCHAR(24) NOT NULL,
+  CONSTRAINT fk_ax_video_visual_mode_production FOREIGN KEY(production_id) REFERENCES ax_video_productions(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS ax_ai_video_job_results (
   job_id BIGINT NOT NULL PRIMARY KEY,
   provider_status VARCHAR(50) NULL,

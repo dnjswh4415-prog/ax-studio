@@ -23,7 +23,8 @@ public class AxVideoProductionController {
     public Map<String,Object> start(@PathVariable long projectId,@AuthenticationPrincipal Long userId,
             @RequestPart(value="photos",required=false) List<MultipartFile> photos,
             @RequestPart(value="photo",required=false) MultipartFile photo,@RequestParam int durationSeconds,
-            @RequestParam(defaultValue="16:9") String aspectRatio,@RequestParam String prompts) {
+            @RequestParam(defaultValue="16:9") String aspectRatio,@RequestParam String prompts,
+            @RequestParam(defaultValue="ai_motion") String visualMode) {
         if (prompts.length()>60000) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"장면 설명이 너무 길어요.");
         List<String> list;
         try {
@@ -35,7 +36,7 @@ public class AxVideoProductionController {
                 list.add(item.asText());
             }
         } catch (Exception ex) { throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"장면 설명 형식이 올바르지 않아요."); }
-        return service.start(projectId,userId,photos!=null&&!photos.isEmpty()?photos:photo!=null?List.of(photo):List.of(),durationSeconds,aspectRatio,list);
+        return service.start(projectId,userId,photos!=null&&!photos.isEmpty()?photos:photo!=null?List.of(photo):List.of(),durationSeconds,aspectRatio,list,visualMode);
     }
     @GetMapping("/latest")
     public Map<String,Object> latest(@PathVariable long projectId,@AuthenticationPrincipal Long userId) {

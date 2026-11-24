@@ -71,6 +71,13 @@ public class AxVideoFfmpegService {
         merge(inputs,Collections.nCopies(inputs.size(),15),aspect,output);
     }
     void merge(List<Path> inputs,List<Integer> durations,String aspect,Path output) throws IOException,InterruptedException {
+        assemble(inputs,List.of(),durations,aspect,output);
+    }
+    void mergeWithOriginalPhotos(List<Path> inputs,List<Path> photos,List<Integer> durations,String aspect,Path output) throws IOException,InterruptedException {
+        if(photos.size()!=inputs.size()||photos.stream().anyMatch(p->!Files.isRegularFile(p))) throw new IOException("원본 상품 사진을 찾을 수 없어요.");
+        assemble(inputs,photos,durations,aspect,output);
+    }
+    private void assemble(List<Path> inputs,List<Path> photos,List<Integer> durations,String aspect,Path output) throws IOException,InterruptedException {
         if (inputs.isEmpty() || inputs.size()>12 || durations.size()!=inputs.size() || durations.stream().anyMatch(s->s<3||s>15)) throw new IOException("영상 장면 수 또는 길이가 올바르지 않아요.");
         String size = "9:16".equals(aspect) ? "1080:1920" : "1920:1080";
         Path work = Files.createTempDirectory(output.getParent(), "merge-");
@@ -88,8 +95,24 @@ public class AxVideoFfmpegService {
                 boolean originalAudio=hasAudio(input);
                 List<String> args=new ArrayList<>(List.of("-hide_banner","-loglevel","error","-nostdin","-y","-i",input.toString()));
                 if (!originalAudio) args.addAll(List.of("-f","lavfi","-i","anullsrc=r=48000:cl=stereo"));
+                String videoMap="0:v:0";
+                if (!photos.isEmpty()) {
+                    int photoInput=originalAudio?1:2;
+                    args.addAll(List.of("-i",photos.get(i).toString()));
+                    videoMap=photoInput+":v:0";
+                    // Keep the full original image visible: animate scale on a padded canvas.
+                    // No generative frames, morphing, product replacement or label re-rendering.
+                    String w="9:16".equals(aspect)?"1080":"1920";
+                    String h="9:16".equals(aspect)?"1920":"1080";
+                    int frames=target*30;
+                    filter="scale="+w+":"+h+":force_original_aspect_ratio=decrease:force_divisible_by=2,"+
+                        "pad="+w+":"+h+":(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,"+
+                        "zoompan=z='1+0.035*on/"+Math.max(1,frames-1)+"':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d="+frames+":s="+w+"x"+h+":fps=30,setsar=1";
+                    // 4% safety border ensures the product/photo edges stay visible while zooming.
+                    filter="scale="+(Integer.parseInt(w)*96/100/2*2)+":"+(Integer.parseInt(h)*96/100/2*2)+":force_original_aspect_ratio=decrease:force_divisible_by=2,"+filter.substring(filter.indexOf("pad="));
+                }
                 // PCM intermediate avoids AAC encoder priming/padding accumulating at every cut.
-                args.addAll(List.of("-map","0:v:0","-map",originalAudio?"0:a:0":"1:a:0",
+                args.addAll(List.of("-map",videoMap,"-map",originalAudio?"0:a:0":"1:a:0",
                         "-filter_threads","2","-vf",filter,
                         "-af","aresample=48000:async=1:first_pts=0,apad,atrim=duration="+target,
                         "-t",String.valueOf(target),"-c:v","libx264","-preset","fast","-crf","18",

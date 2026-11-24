@@ -26,5 +26,7 @@ test('scene sequence and original photo identity instructions are preserved',()=
   assert.match(clips[0],/장면0.*장면1/);
   assert.match(clips[1],/장면2.*장면3.*장면4/);
   assert.match(clips[1],/원본 상품 사진/);
+  assert.match(buildClipPrompts('공통',scenes,30,2,'photo_preserve')[0],/최종 화면은 등록 사진/);
+  assert.match(buildClipPrompts('공통',scenes,30,2,'ai_motion')[0],/한 번의 느리고 안정적인/);
   assert.ok(buildClipPrompts('x'.repeat(5000),scenes,180,5).every(p=>p.length<=3500));
 });
