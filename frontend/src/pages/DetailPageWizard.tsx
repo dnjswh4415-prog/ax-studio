@@ -220,7 +220,6 @@ export default function DetailPageWizard() {
       lastSavedRef.current = JSON.stringify(updated);
       setDraft(updated);
       setDirty(false);
-      setStep(5);
       setNotice('GPT-6.2 기획 완료. 학교 Google AI에서 광고 이미지 2장을 만들어요.');
       let working = updated;
       for (const role of ['hero','story'] as const) {
@@ -238,6 +237,7 @@ export default function DetailPageWizard() {
           break;
         }
       }
+      setStep(5);
       setNotice(working.result.campaignImages?.length===2
         ?'광고 이미지 2장과 상세페이지를 만들었어요. 실제 상품과 일치하는지 확인해주세요.'
         :'기획은 저장되었어요. 부족한 광고 이미지는 결과 화면에서 다시 생성할 수 있어요.');
