@@ -17,8 +17,8 @@ function ProjectOverview() {
   const status = workflowStatus(studio.values);
   const count = workflowOrder.filter(step => status[step] !== 'pending').length;
   const saveState = studio.draftStatus || 'idle';
-  const title = String(studio.coachProjectName || studio.values.projectName || '내 프로젝트').trim();
-  const stage = current ? workflowSteps[current].label.replace(/^\d+\.\s*/, '') : '작업 안내';
+  const title = String(studio.values.projectName || '').trim() || studio.coachProjectName?.trim() || '내 프로젝트';
+  const stage = current ? workflowSteps[current].label.replace(/^\d+\.\s*/, '') : studio.screen === 'setup' ? '준비 상태 입력' : studio.screen.startsWith('document') ? '결과물 확인' : studio.screen === 'analytics' ? '성과 확인' : studio.screen === 'share' ? '프로젝트 공유' : '작업 안내';
 
   return (
     <div className="ax-workspace-project">
