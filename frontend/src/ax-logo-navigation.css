@@ -5,6 +5,4 @@
   border-radius: 6px;
 }
 
-.ax-global-logout{position:fixed;left:18px;bottom:16px;z-index:1200;border:1px solid #ded6ce;border-radius:8px;background:#fff;color:#6d6158;padding:9px 14px;font:600 12px/1.4 'Asta Sans',sans-serif;cursor:pointer;box-shadow:0 2px 6px #0000000a}
-.ax-global-logout:hover{color:#a6533b;background:#f7eee8}
 .ax-logout-button:focus-visible{outline:2px solid #a6533b;outline-offset:3px}
