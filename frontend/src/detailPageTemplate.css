@@ -219,3 +219,31 @@
 .v6-page .v6-sensory-facts span,.v6-page .v6-detail-facts span{display:block;font-size:17px;font-weight:650;margin-bottom:7px;opacity:.85}
 .v6-page .v6-sensory-facts strong,.v6-page .v6-detail-facts strong{display:block;font-size:23px;line-height:1.45}
 .v6-page .v4-overlay .v6-sensory-facts,.v6-page .v4-overlay .v6-detail-facts{display:none}
+
+/* V7 visual-first retail: fewer boards, no decorative dash/card repetition.
+   Long product facts stay readable and are never clipped. */
+.v7-page .v4-cover .v4-copy{padding:35px 37px 39px}
+.v7-page .v4-cover.v4-inset{padding:0}
+.v7-page .v4-cover.v4-inset .v4-copy{padding:35px 37px 39px}
+.v7-page .v4-cover .v4-motif{display:none}
+.v7-page .v4-cover .v4-copy h1{font-size:59px;line-height:1.16;letter-spacing:-1.4px}
+.v7-page .v4-cover.v4-overlay .v4-copy h1{font-size:48px}
+.v7-page .v4-cover.v4-split .v4-copy h1{font-size:34px}
+.v7-page .v4-cover .v4-copy p{font-size:24px;line-height:1.5}
+.v7-page .v5-module .v4-copy{padding:37px 38px 42px}
+.v7-page .v5-module .v4-copy h2{font-size:44px;line-height:1.22;letter-spacing:-1.2px}
+.v7-page .v5-module .v4-copy p{font-size:24px;line-height:1.55;margin-top:14px}
+.v7-page .v4-statement .v4-copy{padding:33px 38px}
+.v7-page .v6-source-list{margin-top:18px}
+.v7-page .v6-source-item{padding:12px 0}
+.v7-page .v6-source-item h3{font-size:17px;margin-bottom:4px}
+.v7-page .v6-source-item p{margin:0;font-size:22px}
+.v7-page .v7-feature-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 24px;margin-top:24px}
+.v7-page .v7-feature-list>div{min-width:0;border-top:2px solid currentColor;padding:14px 0 0}
+.v7-page .v7-feature-list>div:only-child{grid-column:1/-1}
+.v7-page .v7-feature-list span{display:block;font-size:17px;opacity:.85;margin-bottom:8px;font-weight:600}
+.v7-page .v7-feature-list strong{display:block;font-size:27px;line-height:1.4;white-space:pre-wrap}
+.v7-page .v6-detail-facts,.v7-page .v6-sensory-facts{margin-top:19px}
+.v7-page .v4-trust{padding:31px 37px}
+.v7-page .v4-spec{padding:33px 37px}
+.v7-page .v4-spec dd{font-size:20px;line-height:1.55}
