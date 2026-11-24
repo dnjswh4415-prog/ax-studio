@@ -179,3 +179,36 @@
 .v5-page .v4-split .v4-copy p{font-size:22px}
 .v5-page .v4-split .v4-copy{padding:30px 24px}
 .v5-page .v4-trust{padding-top:45px}
+
+/* V6 retail editorial. Real purchase information gets its own visual hierarchy.
+   Existing V1–V5 saved work retains its earlier layout. */
+.v6-page .v6-purchase{padding:37px 42px 40px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--paper)}
+.v6-page .v6-purchase-name{font-size:27px;font-weight:700;letter-spacing:-.55px;line-height:1.3}
+.v6-page .v6-price{display:flex;align-items:baseline;justify-content:space-between;gap:14px;margin:19px 0 24px}
+.v6-page .v6-price span{font-size:18px;font-weight:600;color:var(--text-accent)}
+.v6-page .v6-price strong{font-size:43px;line-height:1.15;letter-spacing:-1.8px}
+.v6-page .v6-purchase-specs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding-top:22px;border-top:1px solid var(--line)}
+.v6-page .v6-purchase-specs div{min-width:0}
+.v6-page .v6-purchase-specs span{display:block;font-size:17px;color:var(--text-accent);margin-bottom:6px}
+.v6-page .v6-purchase-specs strong{font-size:24px;font-weight:700;line-height:1.45}
+.v6-page .v6-source-list{margin-top:29px}
+.v6-page .v6-source-item{padding:23px 0;border-top:1px solid currentColor;border-color:color-mix(in srgb,currentColor 24%,transparent)}
+.v6-page .v6-source-item h3{font-size:19px;font-weight:700;letter-spacing:.2px;margin:0 0 12px}
+.v6-page .v6-source-item p{font-size:25px;line-height:1.65;white-space:pre-wrap;margin:0}
+.v6-page .v5-factstory .v4-copy{padding:65px 47px}
+.v6-page .v5-guide .v6-source-list{border-left:3px solid currentColor;padding-left:24px}
+.v6-page .v5-guide .v6-source-item:first-child{border:0;padding-top:0}
+.v6-page .v6-metric-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:29px}
+.v6-page .v6-metric{display:flex;flex-direction:column;min-width:0;padding:25px 24px;border:1px solid var(--line);background:var(--panel)}
+.v6-page .v6-metric span{font-size:18px;color:var(--text-accent);font-weight:700;margin-bottom:12px}
+.v6-page .v6-metric strong{font-size:27px;line-height:1.4;white-space:pre-wrap}
+.v6-page .v6-metric-large{grid-column:1/-1;background:var(--ink);color:var(--on-ink);border:0;padding:32px}
+.v6-page .v6-metric-large span{color:inherit;font-size:19px}
+.v6-page .v6-metric-large strong{font-size:64px;font-weight:750;letter-spacing:-2px}
+.v6-page .v5-module .v4-copy p{font-size:25px;line-height:1.62}
+.v6-page .v4-split .v4-copy p{font-size:22px}
+.v6-page .v5-feature p,.v6-page .v5-faq-list p{font-size:23px}
+.v6-page .v4-cover .v4-copy h1{font-size:56px}
+.v6-page .v4-cover.v4-overlay .v4-copy h1{font-size:50px}
+.v6-page .v4-cover.v4-split .v4-copy h1{font-size:35px}
+.v6-page .v5-steps .v5-step-list>div:has(>p:only-child){padding-left:0}
