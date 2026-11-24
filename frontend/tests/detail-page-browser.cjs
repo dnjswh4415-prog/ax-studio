@@ -39,6 +39,7 @@ async function ready() {
     let draft = null;
     const versions = [];
     let aiCalls = 0, imageCalls = 0;
+    const seenRoles=[];
     page.route('**/api/**',async route=>{
       const url = new URL(route.request().url());
       const p = url.pathname;
@@ -76,18 +77,26 @@ async function ready() {
         headline:'손으로 빚은 핸드메이드 머그컵',
         subheading:'따뜻한 일상을 위한 나만의 도자기 컵',
         sections:[
-          {title:'도자기 컵의 매력',body:'직접 빚은 도자기 컵입니다.',imageSlot:0},
-          {title:'넓은 손잡이',body:'넓은 손잡이가 특징입니다.',imageSlot:0},
-          {title:'사용 방법',body:'부드러운 스펀지로 세척하세요.',imageSlot:0},
-        ],facts:[{label:'소재',value:'도자기'},{label:'판매 가격',value:'22,000원'}],brandName:'머그 스튜디오',layout:'photo',design:{heroSlot:2,heroMode:'wide',accent:'#795747',paper:'#FAF7F2',ink:'#27231F',rationale:'상품 색상을 강조'},aiGenerated:true
+          {title:'도자기 컵의 매력',body:'직접 빚은 도자기 컵입니다.',imageSlot:0,purpose:'brand',imageRole:'mood',presentation:'full'},
+          {title:'넓은 손잡이',body:'넓은 손잡이가 특징입니다.',imageSlot:0,purpose:'detail',imageRole:'detail',presentation:'split'},
+          {title:'사용 방법',body:'부드러운 스펀지로 세척하세요.',imageSlot:0,purpose:'use',imageRole:'story',presentation:'full'},
+        ],facts:[{label:'소재',value:'도자기'},{label:'판매 가격',value:'22,000원'}],brandName:'머그 스튜디오',layout:'photo',design:{heroSlot:2,heroMode:'wide',accent:'#795747',paper:'#FAF7F2',ink:'#27231F',rationale:'상품 색상을 강조'},aiGenerated:true,engineVersion:3
       }});
       }
       if(p.endsWith('/detail-page/images') && method==='POST') {
         imageCalls++;
         const payload=JSON.parse(route.request().postData());
         assert.equal(payload.photos.length,5);
-        assert.ok(['hero','story'].includes(payload.role));
-        return route.fulfill({json:{role:payload.role,data:payload.photos[0]}});
+        assert.ok(['hero','story','detail','mood'].includes(payload.role));
+        seenRoles.push(payload.role);
+        const image=await page.evaluate(role=>{
+          const dimensions={hero:[600,400],story:[400,600],detail:[400,400],mood:[640,360]};
+          const canvas=document.createElement('canvas');
+          [canvas.width,canvas.height]=dimensions[role];
+          const ctx=canvas.getContext('2d');ctx.fillStyle='#ef0080';ctx.fillRect(0,0,canvas.width,canvas.height);
+          return canvas.toDataURL('image/jpeg',.9);
+        },payload.role);
+        return route.fulfill({json:{role:payload.role,data:image}});
       }
       if(p.endsWith('/detail-page/versions')) {
         if(method==='POST') {
@@ -145,22 +154,29 @@ async function ready() {
       return {width:canvas.width,height:canvas.height,productPixels,darkPixels};
     });
     assert.equal(rendered.width,1340,'2x 670px output');
+    const edgeCheck=await page.locator('.ax-detail-preview img').first().evaluate(async img=>{
+      await img.decode();const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;
+      const ctx=c.getContext('2d');ctx.drawImage(img,0,0);
+      return [10,Math.floor(c.width/2),c.width-11].map(x=>[...ctx.getImageData(x,260,1,1).data]);
+    });
+    assert.ok(edgeCheck.every(p=>p[0]>190&&p[1]<55&&p[2]>65),'hero covers left, center, right with no matte side bars');
     assert.ok(rendered.height>2000,'long-form detail image');
     assert.ok(rendered.productPixels>10000,'actual product photo appears in output');
     assert.ok(rendered.darkPixels>1000,'actual text appears in output');
     assert.equal(aiCalls,1);
-    assert.equal(imageCalls,2,'two Google image requests');
+    assert.equal(imageCalls,4,'four individual image requests');
+    assert.deepEqual(seenRoles,['hero','story','detail','mood']);
     const firstImage=await page.locator('.ax-detail-preview img').first().getAttribute('src');
     await page.getByRole('button',{name:'갤러리',exact:true}).click();
     await page.locator('.ax-detail-preview img').first().waitFor({timeout:30000});
     assert.notEqual(await page.locator('.ax-detail-preview img').first().getAttribute('src'),firstImage,'layout produces different PNG');
     assert.equal(aiCalls,1,'layout switches do not request AI');
-    assert.equal(imageCalls,2,'layout switches do not request image AI');
+    assert.equal(imageCalls,4,'layout switches do not request image AI');
     await page.getByRole('button',{name:'결과물 모음에 저장하기'}).click();
     await page.getByText(/결과물 #1 저장 완료/).waitFor();
     assert.equal(versions.length,1);
     assert.equal(versions[0].content.photos.length,5);
-    assert.equal(versions[0].content.result.campaignImages.length,2);
+    assert.equal(versions[0].content.result.campaignImages.length,4);
     assert.equal(versions[0].content.layout,'gallery');
     await page.locator('.ax-shared-workspace-menu nav button').filter({hasText:'결과물 모음'}).click();
     await page.locator('.ax-detail-results-panel').waitFor();
