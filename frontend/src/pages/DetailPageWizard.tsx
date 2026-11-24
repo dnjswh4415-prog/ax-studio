@@ -213,6 +213,7 @@ export default function DetailPageWizard() {
       const result = await generateDetailCopy(projectId, {
         style: draft.style, focus: draft.focus, notes: draft.notes,
         layout: draft.layout || 'auto', photoCount: draft.photos.length,
+        photos: draft.photos.map(photo=>photo.data),
       });
       const updated = { ...draft, result };
       await saveDetailDraft(projectId, updated);
@@ -451,7 +452,7 @@ export default function DetailPageWizard() {
             </label>
             <div className="ax-detail-tip">
               <strong>더 풍부한 상세페이지를 제작해요</strong>
-              <p>실제 상품 정보와 사진 수를 바탕으로 1~5개 핵심 섹션을 추천해요. 짧은 문구와 큰 사진 중심으로 구성하며 소재·규격·가격은 별도 정보표에 표시해요. 배송비는 상세 이미지에서 제외합니다.</p>
+              <p>AI가 실제 상품 사진과 저장된 정보를 함께 분석해 대표 사진, 색상, 사진 배치와 짧은 문구를 설계해요. 등록한 사진은 AI API에 전송되며 이미지 분석 사용량이 발생합니다.</p>
             </div>
             <div className="ax-detail-actions">
               <button type="button" onClick={back} disabled={busy} className="ax-detail-secondary">← 이전 단계</button>
@@ -460,7 +461,7 @@ export default function DetailPageWizard() {
                   onClick={createBasicPreview}>기본 구성으로 미리보기</button>
                 <button type="button" className="ax-detail-primary" disabled={busy}
                   onClick={() => { void createAiCopy(); }}>
-                  {busy ? 'AI 문구 생성 중...' : '✦ AI 상세페이지 제작하기 →'}
+                  {busy ? 'AI 사진 분석 및 디자인 중...' : '✦ AI 상세페이지 제작하기 →'}
                 </button>
               </div>
             </div>
@@ -478,9 +479,10 @@ export default function DetailPageWizard() {
                   <div role="status">상세페이지 이미지를 준비하는 중...</div>}
               </div>
               <div className="ax-detail-result-side">
-                <span className="ax-detail-pill">{draft.result?.aiGenerated ? 'AI 작성 문구' : '기본 템플릿 문구'}</span>
+                <span className="ax-detail-pill">{draft.result?.aiGenerated ? 'AI 디자인 · 문구' : '기본 템플릿 문구'}</span>
                 <h2>{draft.result?.headline || '상세페이지'}</h2>
                 <p>{draft.result?.subheading}</p>
+                {draft.result?.design?.rationale && <div className="ax-detail-note"><strong>AI 디자인 방향</strong><p>{draft.result.design.rationale}</p></div>}
                 <div className="ax-detail-fact-count">
                   <span>구성 섹션 <b>{draft.result?.sections.length ?? 0}개</b></span>
                   <span>확인된 상품 정보 <b>{draft.result?.facts?.length ?? 0}개</b></span>
