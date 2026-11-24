@@ -77,16 +77,16 @@ async function ready() {
         headline:'손으로 빚은 핸드메이드 머그컵',
         subheading:'따뜻한 일상을 위한 나만의 도자기 컵',
         sections:[
-          {title:'도자기 컵의 매력',body:'직접 빚은 도자기 컵입니다.',imageSlot:0,purpose:'brand',imageRole:'mood',presentation:'full'},
-          {title:'넓은 손잡이',body:'넓은 손잡이가 특징입니다.',imageSlot:0,purpose:'detail',imageRole:'detail',presentation:'split'},
-          {title:'사용 방법',body:'부드러운 스펀지로 세척하세요.',imageSlot:0,purpose:'use',imageRole:'story',presentation:'full'},
-        ],facts:[{label:'소재',value:'도자기'},{label:'판매 가격',value:'22,000원'}],brandName:'머그 스튜디오',layout:'photo',design:{heroSlot:2,heroMode:'wide',accent:'#795747',paper:'#FAF7F2',ink:'#27231F',rationale:'상품 색상을 강조'},aiGenerated:true,engineVersion:3
+          {title:'도자기 컵의 매력',body:'직접 빚은 도자기 컵입니다.',imageSlot:0,purpose:'brand',imageRole:'mood',presentation:'full',visual:{composition:'overlay',tone:'ink',anchor:'bottom',align:'center'}},
+          {title:'넓은 손잡이',body:'넓은 손잡이가 특징입니다.',imageSlot:0,purpose:'detail',imageRole:'detail',presentation:'split',visual:{composition:'split',tone:'soft',anchor:'top',align:'left'}},
+          {title:'사용 방법',body:'부드러운 스펀지로 세척하세요.',imageSlot:0,purpose:'use',imageRole:'story',presentation:'full',visual:{composition:'inset',tone:'paper',anchor:'top',align:'left'}},
+        ],facts:[{label:'소재',value:'도자기'},{label:'판매 가격',value:'22,000원'}],brandName:'머그 스튜디오',layout:'photo',design:{heroSlot:2,heroMode:'wide',accent:'#795747',paper:'#FAF7F2',ink:'#27231F',rationale:'상품 색상을 강조',cover:{composition:'overlay',tone:'ink',anchor:'bottom',align:'left'},productPhotoSlots:[0,1,2,3],galleryPhotoSlots:[0,2],typography:'editorial',motif:'line',closing:''},aiGenerated:true,engineVersion:4
       }});
       }
       if(p.endsWith('/detail-page/images') && method==='POST') {
         imageCalls++;
         const payload=JSON.parse(route.request().postData());
-        assert.equal(payload.photos.length,5);
+        assert.equal(payload.photos.length,4);
         assert.ok(['hero','story','detail','mood'].includes(payload.role));
         seenRoles.push(payload.role);
         const image=await page.evaluate(role=>{
