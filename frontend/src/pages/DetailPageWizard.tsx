@@ -9,6 +9,7 @@ import { EMPTY_DETAIL_DRAFT, basicDetailCopy, compressDetailPhoto,
 import { renderDetailPagePng } from '../detailPageCanvas';
 import { resolveDetailLayout } from '../detailPageTemplate';
 import '../detail-page.css';
+import WorkspaceMenu from '../components/WorkspaceMenu';
 
 type Step = 1 | 2 | 3 | 4 | 5;
 const steps = ['프로젝트 선택', '상품 정보 확인', '상품 사진 등록', '구성·스타일 선택', '결과 확인'];
@@ -524,25 +525,15 @@ export default function DetailPageWizard() {
   );
 
   return <div className="ax-detail-page">
-    <aside className="ax-detail-sidebar">
-      <div className="ax-detail-brand" onClick={() => studio?.navigate('home')} role="button" tabIndex={0}
-        onKeyDown={e => { if (e.key === 'Enter') studio?.navigate('home'); }}>
-        <span>AX</span><strong>AX<br/>Studio</strong>
-      </div>
-      <div className="ax-detail-user"><small>WORKSPACE</small><strong>{actor}님의 작업 공간</strong>
-        <p>아이디어가 판매가 되는 곳</p></div>
-      <nav aria-label="워크스페이스 메뉴">
-        <button type="button" onClick={() => studio?.navigate('home')}>⌂ <span>홈</span></button>
-        <button type="button" onClick={() => projectId
-          ? studio?.navigate('plan') : studio?.navigate('home')}>☷ <span>작업 목록</span></button>
-        <button type="button" className="active" onClick={() => setStep(1)}>▧ <span>상세페이지 제작</span></button>
-        <button type="button" onClick={() => projectId
-          ? studio?.navigate('document') : studio?.navigate('home')}>▤ <span>결과물 모음</span></button>
-        <button type="button" onClick={() => projectId
-          ? studio?.navigate('analytics') : studio?.navigate('home')}>⌁ <span>성과 확인</span></button>
-      </nav>
-      <div className="ax-detail-profile"><span>{actor.slice(0,1)}</span><div><strong>{actor}님</strong><small>개인 워크스페이스</small></div></div>
-    </aside>
+    <WorkspaceMenu name={actor} active="detail_page"
+      count={projects.length?projects.filter(p=>!p.fullyCompleted && !['COMPLETE','COMPLETED','DONE'].includes(p.status.toUpperCase())).length:undefined}
+      onNavigate={menu=>{
+        if(menu==='detail_page') {setStep(1);return;}
+        if(menu==='home') {studio?.navigate('home');return;}
+        const target=projects.find(p=>p.id===projectId)||projects[0];
+        if(target) studio?.openProject?.(target,menu);
+        else studio?.navigate('home');
+      }}/>
     <main className="ax-detail-content" style={{ '--ax-detail-step': step } as CSSProperties}>
       {content}
     </main>
