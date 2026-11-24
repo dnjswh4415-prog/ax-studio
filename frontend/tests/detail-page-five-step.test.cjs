@@ -30,7 +30,9 @@ test('a real project selection leads into all five independent detail-page scree
   assert.match(ui, /generateDetailCopy\(projectId/);
   assert.match(ui, /saveDetailVersion\(projectId/);
   assert.match(ui, /createBasicPreview/);
-  assert.match(home, /studio\?\.navigate\('detail_page'\)/);
+  assert.match(home, /<WorkspaceMenu/);
+  assert.match(ui, /<WorkspaceMenu/);
+  assert.match(read('src/components/WorkspaceMenu.tsx'), /key:'detail_page'/);
   assert.match(routing, /detail_page: \{ page: 'DetailPageWizard'/);
   assert.match(host, /const detailScreen = screen === 'detail_page'/);
   assert.match(host, /screen !== 'home' && !detailScreen/);
@@ -115,7 +117,10 @@ test('product page AI uses strict Responses JSON schema instead of prose coach f
   assert.match(writer, /json_schema/);
   assert.match(writer, /additionalProperties/);
   assert.match(writer, /store", false/);
-  assert.match(service, /ai\.write\(context, instruction\)/);
+  assert.match(service, /ai\.write\(context, instruction, photos\)/);
+  assert.match(writer, /input_image/);
+  assert.match(writer, /heroSlot/);
+  assert.match(writer, /gpt-6-sol/);
 });
 
 test('five left menu items have normal-flow layout even on work screens', () => {
@@ -151,4 +156,25 @@ test('five photos appear exactly once in all four compositions; delivery fee sta
   assert.equal(new Set(outputs).size,4);
   assert.match(java('service/AxDetailPageService.java'),/photos\.size\(\) > 5/);
   assert.match(read('nginx.conf'),/client_max_body_size 6m/);
+});
+
+test('AI visual plan changes hero and block composition while validating colors',()=>{
+  const {buildDetailPageHtml}=loadTsSource('detailPageTemplate');
+  const photos=Array.from({length:5},(_,i)=>({name:'p'+i,data:'data:image/jpeg;base64,'+'A'.repeat(4*(i+1))}));
+  const draft={style:'minimal',layout:'auto',photos,result:{
+    headline:'머그컵',subheading:'하루의 한 잔',layout:'photo',
+    design:{heroSlot:3,heroMode:'split',accent:'#795747',paper:'#FAF7F2',ink:'#27231F',rationale:'구도와 색상'},
+    sections:[{title:'손잡이',body:'넓은 손잡이',imageSlot:2,presentation:'split'},
+      {title:'제작 이야기',body:'수제 도자기',imageSlot:-1,presentation:'quote'}],
+  }};
+  const html=buildDetailPageHtml(draft,'머그컵');
+  assert.match(html,/ppa-ai-directed/);
+  assert.match(html,/ppa-hero-split/);
+  assert.match(html,/ppa-block-split/);
+  assert.match(html,/ppa-block-quote/);
+  assert.match(html,/--paper:#FAF7F2/);
+  assert.equal(html.match(/src="([^"]+)"/)[1],photos[3].data);
+  assert.equal((html.match(/<img /g)||[]).length,5);
+  const bad=buildDetailPageHtml({...draft,result:{...draft.result,design:{...draft.result.design,paper:'url(bad)'}}},'머그컵');
+  assert.doesNotMatch(bad,/url\(bad\)/);
 });
