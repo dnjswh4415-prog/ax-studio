@@ -47,6 +47,9 @@ export function buildDetailPageHtml(draft: DetailDraft, projectName: string): st
       ';--muted:'+blend(plan.ink,plan.paper,.22)+';--panel:'+blend(plan.paper,plan.ink,.055)+
       ';--line:'+blend(plan.paper,plan.ink,.18)+';--photo:'+blend(plan.paper,plan.ink,.075)+'"';
   }
+  const campaign = (result.campaignImages||[]).filter(a=>a && safePhoto(a.data));
+  const heroAsset = campaign.find(a=>a.role==='hero');
+  const storyAsset = campaign.find(a=>a.role==='story');
   const brand = result.brandName?.trim() || projectName || '상품 소개';
   // Also suppress shipping fees from versions created before this change.
   const facts = (result.facts || []).filter(f => f && f.label?.trim() && f.value?.trim() &&
@@ -63,7 +66,10 @@ export function buildDetailPageHtml(draft: DetailDraft, projectName: string): st
   const heroCopy = '<div class="ppa-hero-copy"><h1>'+escape(result.headline)+'</h1>'+
     (result.subheading?.trim()?'<p>'+escape(result.subheading)+'</p>':'')+'</div>';
   let heroPhotos: string;
-  if (!heroMode && layout === 'gallery' && photos.length > 1) {
+  if (heroAsset) {
+    heroPhotos = '<figure class="ppa-campaign-hero">'+image(heroAsset.data,'AI 연출 대표 상품 사진')+
+      '<figcaption>AI 연출 이미지</figcaption></figure>';
+  } else if (!heroMode && layout === 'gallery' && photos.length > 1) {
     heroPhotos = '<div class="ppa-hero-mosaic"><div class="ppa-mosaic-primary">'+shot(primary,'대표 상품 사진')+'</div>'+
       '<div class="ppa-mosaic-side">'+photos.slice(1,3).map((_,i)=>'<div>'+shot(i+1)+'</div>').join('')+'</div></div>';
   } else if (!heroMode && layout === 'editorial' && photos.length > 1) {
@@ -89,14 +95,17 @@ export function buildDetailPageHtml(draft: DetailDraft, projectName: string): st
   const story = storyCards ? '<section class="ppa-story-group"><div class="ppa-story-heading"><div class="ppa-kicker">'+
     (layout==='editorial'?'ABOUT THE PRODUCT':'PRODUCT POINTS')+'</div><h2>'+
     (layout==='editorial'?'상품에 담긴 이야기':'이 상품의 매력')+'</h2></div><div class="ppa-stories">'+storyCards+'</div></section>' : '';
+  const campaignStory = storyAsset ? '<figure class="ppa-campaign-story">'+image(storyAsset.data,'AI 연출 상품 사진')+
+    '<figcaption>AI 연출 이미지</figcaption></figure>' : '';
   const remaining = photos.map((p,i)=>used.has(i)?'':'<div>'+shot(i)+'</div>').filter(Boolean);
   const gallery = remaining.length ? '<section class="ppa-gallery"><div class="ppa-kicker">PRODUCT GALLERY</div>'+
     '<h2>상품의 실제 모습</h2><div class="ppa-gallery-grid ppa-gallery-'+remaining.length+'">'+remaining.join('')+'</div></section>' : '';
   const spec = facts.length ? '<section class="ppa-spec"><div class="ppa-kicker">PRODUCT INFORMATION</div>'+
     '<h2>상품 정보</h2><dl>'+facts.map(f=>'<div><dt>'+escape(f.label)+'</dt><dd>'+escape(f.value)+'</dd></div>').join('')+'</dl></section>' : '';
   // Each composition changes both the order of sections and the structure of the hero.
-  const hero = '<header class="ppa-hero">'+masthead+(heroMode?'<div class="ppa-ai-hero ppa-hero-'+heroMode+'">'+(heroMode==='poster'?heroCopy+heroPhotos:heroPhotos+heroCopy)+'</div>':(layout==='editorial'||layout==='feature'?heroCopy+heroPhotos:heroPhotos+heroCopy))+'</header>';
-  const main = layout==='gallery' ? gallery+summary+story : layout==='feature' ? story+gallery+summary : summary+story+gallery;
-  return '<article class="ppa-page ppa-'+style+' ppa-layout-'+layout+(plan?' ppa-ai-directed':'')+'" lang="ko"'+palette+'>'+hero+main+spec+
+  const hero = '<header class="ppa-hero">'+masthead+(heroAsset ? '<div class="ppa-campaign-intro">'+
+    (layout==='editorial'||layout==='feature'?heroCopy+heroPhotos:heroPhotos+heroCopy)+'</div>' : heroMode?'<div class="ppa-ai-hero ppa-hero-'+heroMode+'">'+(heroMode==='poster'?heroCopy+heroPhotos:heroPhotos+heroCopy)+'</div>':(layout==='editorial'||layout==='feature'?heroCopy+heroPhotos:heroPhotos+heroCopy))+'</header>';
+  const main = layout==='gallery' ? gallery+campaignStory+story+summary : layout==='feature' ? story+campaignStory+gallery+summary : summary+campaignStory+story+gallery;
+  return '<article class="ppa-page ppa-'+style+' ppa-layout-'+layout+(plan?' ppa-ai-directed':'')+(campaign.length?' ppa-campaign-page':'')+'" lang="ko"'+palette+'>'+hero+main+spec+
     '<footer class="ppa-footer"><strong>'+escape(brand)+'</strong></footer></article>';
 }
