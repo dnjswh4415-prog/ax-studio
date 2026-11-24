@@ -248,12 +248,45 @@ async function viewportOnly(page) {
     await page.locator('.ax-shared-workspace-menu nav button').filter({hasText:'작업 목록'}).click();
     await page.locator('[data-name="Navigation - 워크스페이스"] .ax-sidebar-nav-item').first().waitFor();
     await viewportOnly(page);
+    // Preparation and auxiliary project screens must not fall back to the
+    // legacy Figma header. The same toolbar is used for every stage variant.
+    for(const width of [1700,1280,900]){
+      await page.setViewportSize({width,height:900});
+      let baseline;
+      for(const screen of ['setup','plan','product','target','brand','naming','pricing','shipping','sns_channel','sns_youtube','document','share','analytics']){
+        await page.goto(origin+'/tests/.layout-fixture.html?screen='+screen);
+        const header=page.locator('.ax-workspace-header');
+        await header.waitFor();
+        await page.locator('.ax-shared-workspace-menu').waitFor();
+        assert.equal(await header.count(),1,screen+' has exactly one shared project header');
+        assert.equal(await page.locator('.ax-entry-root [data-name="Header"]').count(),0,screen+' has no legacy toolbar');
+        const geometry=await header.evaluate(el=>{
+          const r=e=>{const b=e.getBoundingClientRect();return [b.x,b.y,b.width,b.height];};
+          return [r(el),...['.ax-workspace-project-icon','.ax-header-coach-toggle','.ax-draft-save-button','.ax-workspace-share'].map(q=>r(el.querySelector(q)))];
+        });
+        if(!baseline)baseline=geometry;
+        else geometry.forEach((g,i)=>g.forEach((v,j)=>assert.ok(Math.abs(v-baseline[i][j])<=2,
+          screen+' shared header geometry '+i+'/'+j+' at '+width)));
+        assert.equal(await header.locator('.ax-workspace-project-icon').innerText(),'');
+        assert.equal(await header.locator('.ax-workspace-project-icon svg').count(),1);
+        assert.ok(await header.locator('.ax-draft-save-button').isVisible());
+        if(screen==='setup'){
+          assert.equal(await page.locator('.ax-global-stage-bar').count(),0,'preparation does not bypass required setup');
+          const field=page.locator('#ax-project-name');
+          await field.fill('공통 헤더 테스트');
+          assert.equal(await header.locator('.ax-workspace-project-copy strong').innerText(),'공통 헤더 테스트');
+          assert.ok((await header.locator('.ax-workspace-project-copy').innerText()).includes('준비 상태 입력'));
+          const form=await rect(page,'.ax-setup-readable [data-name="Page 3 / Main"]');
+          assert.ok(form.top >= geometry[0][1]+geometry[0][3]-1,'preparation form starts below the toolbar');
+        }
+      }
+    }
     // Home is the canonical sidebar: every work page must keep the same
     // measured width, brand, menu positions and bottom logout coordinates.
     for(const width of [1700,1280,900]){
       await page.setViewportSize({width,height:900});
       let baseline;
-      for(const screen of ['home','detail_page','plan','product','shipping','document','analytics']){
+      for(const screen of ['home','detail_page','setup','plan','product','shipping','document','analytics']){
         await page.goto(origin+'/tests/.layout-fixture.html?screen='+screen);
         const side=page.locator('.ax-shared-workspace-menu');
         await side.waitFor();
