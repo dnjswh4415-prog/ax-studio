@@ -1,4 +1,3 @@
-import { logoutSession } from './sessionGuard';
 'use client';
 import { fieldKey, normalizeValues, isSensitiveField, projectValues, hydrateMissingFields } from './fields';
 import { saveAxGoal } from './goalApi';
@@ -23,7 +22,7 @@ import { workflowStatus, firstIncompletePrerequisite } from './workflowStatus';
 import { applyWorkflowEdit, applyStageConfirmation, impactedStagesForEdit, removeReviewStep } from './workflowEdits';
 import { restoreWorkspaceValues } from './workspaceRestore';
 import { applyCoachPatch } from './coachApply';
-import { useState, useRef, useEffect, Suspense } from 'react';
+import { useState, useRef, useEffect, Suspense, type CSSProperties } from 'react';
 import { screenRoutes, pageComponents, type StudioScreen } from './routing';
 import './ax-layout-fixes.css';
 import './setup-ui-fixes.css';
@@ -142,10 +141,17 @@ export default function StudioFlow({
   const availableWidth = Math.max(1, viewport.width - (coachDocked ? 382 : 0));
   const designWidth = meta.width;
   const fluidWorkspace = workspaceScreen && availableWidth >= 1050;
-  const scale = landing || detailScreen || !fit || fluidWorkspace ? 1
+  const homeScreen=screen==='home';
+  const publicScreen=['landing','login','login_error','login_visible','signup','signup_agreed','signup_error','forgot','reset_sent'].includes(screen);
+  const legacySidebar=!publicScreen&&!homeScreen&&!detailScreen&&meta.width>=1700;
+  // Native Home/Detail use the exact same 200px sidebar. Legacy layouts retain
+  // their original design dimensions, but only the task area is scaled.
+  const scale = landing || homeScreen || detailScreen || !fit || fluidWorkspace ? 1
+    : legacySidebar ? Math.min(1, Math.max(1,availableWidth-200)/(designWidth-200))
     : Math.min(1, availableWidth / designWidth);
-  const canvasWidth = landing || detailScreen || fluidWorkspace ? availableWidth
-    : Math.max(designWidth, availableWidth / scale);
+  const canvasWidth = landing || homeScreen || detailScreen || fluidWorkspace ? availableWidth
+    : Math.max(designWidth, legacySidebar?200+(availableWidth-200)/scale:availableWidth/scale);
+  const sidebarOffset=legacySidebar?200*(1-scale):0;
   const canvasHeight = viewportScreen ? viewport.height / scale : meta.height;
   useEffect(() => {
     const onResize = () => setViewport({
@@ -830,9 +836,10 @@ export default function StudioFlow({
             height: canvasHeight,
             position: 'relative',
             overflow: 'hidden',
-            transform: landing ? 'none' : `scale(${scale})`,
+            transform: landing ? 'none' : `translateX(${sidebarOffset}px) scale(${scale})`,
+            '--ax-auth-unit': `${1/scale}px`,
             transformOrigin: 'top left',
-          }}
+          } as CSSProperties}
           onClickCapture={(e) => handleAXPageClick(e, {
             screen,
             onNavigate: (next) => navigate(next),
@@ -871,7 +878,6 @@ export default function StudioFlow({
           <WorkflowFooterNav />
         </main>
       </div>
-      {sessionStorage.getItem('ax_access_token') && !['landing','login','login_error','login_visible','signup','signup_agreed','signup_error','forgot','reset_sent'].includes(screen) && screen !== 'home' && !detailScreen && <button type="button" className="ax-logout-button ax-global-logout" onClick={logoutSession}>↪ 로그아웃</button>}
       {coachVisible && (
         <aside className="ax-coach-drawer" role="complementary" aria-label="AX 코치 채팅">
           <AXCoachPanel />
