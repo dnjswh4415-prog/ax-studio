@@ -13,10 +13,11 @@
 .ax-entry-root.ax-home-screen .ax-home-scroll{height:auto!important;flex:1 1 0;min-height:0;overflow:auto!important;}
 
 .ax-entry-root.ax-workspace-screen{
-  --ax-rails-end:148px;
+  --ax-rails-end:84px;
   --ax-footer-reserve:0px;
   background:#fdfcfb;
 }
+.ax-entry-root.ax-workspace-screen:has(> .ax-global-stage-bar){--ax-rails-end:148px;}
 .ax-entry-root.ax-workspace-screen:has(> .ax-global-substep){--ax-rails-end:188px;}
 .ax-entry-root.ax-workspace-screen:has(> .ax-workflow-bottom-nav){--ax-footer-reserve:74px;}
 .ax-entry-root.ax-workspace-screen > .ax-global-stage-bar{
@@ -251,3 +252,17 @@
 .ax-entry-root .ax-a527449903>.ax-4c3c5ac993{flex:1 1 0!important;min-width:0!important;width:auto!important;overflow:visible!important;background:transparent!important}
 .ax-entry-root .ax-a527449903>.ax-4c3c5ac993>*{width:auto!important;max-width:100%!important;white-space:normal!important;overflow-wrap:anywhere}
 .ax-entry-root .ax-a527449903>.ax-2e9f829509{position:relative!important;inset:auto!important;transform:none!important;margin-left:auto!important;flex:0 0 auto!important;min-width:90px;align-self:center;white-space:nowrap}
+
+/* Preparation uses an older layout container rather than the stage workspace.
+   Keep the same header band and independently scroll the preparation form. */
+.ax-entry-root.ax-workspace-screen.ax-setup-screen .ax-setup-readable>[data-name="Entry layout"]{
+  position:absolute!important;left:200px!important;right:0!important;top:84px!important;bottom:0!important;
+  width:calc(100% - 200px)!important;height:auto!important;min-height:0!important;overflow:hidden!important
+}
+.ax-entry-root.ax-workspace-screen.ax-setup-screen [data-name="Page 3 / Main"]{
+  flex:1 1 0!important;width:100%!important;min-width:0!important;height:100%!important;min-height:0!important;
+  padding:28px 32px 36px!important;box-sizing:border-box!important;overflow-y:auto!important;
+}
+.ax-entry-root.ax-workspace-screen.ax-setup-screen [data-name="Form"]{
+  max-width:1200px;margin-inline:auto;
+}
