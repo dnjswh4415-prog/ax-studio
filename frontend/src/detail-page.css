@@ -259,3 +259,9 @@
 .ax-entry-root.ax-detail-screen .ax-detail-layout-choice[aria-pressed=true] {border-color:#a6533b;color:#a6533b;background:#fbf0e9}
 .ax-entry-root.ax-detail-screen .ax-detail-note .ax-detail-focus {margin-top:9px}
 .ax-entry-root.ax-detail-screen .ax-detail-note .ax-detail-layout-choice {padding:9px 10px}
+
+.ax-entry-root.ax-detail-screen .ax-detail-exclude-photo{display:flex;align-items:center;gap:5px;font-size:10px;line-height:1.35;color:#77685f;cursor:pointer}
+.ax-entry-root.ax-detail-screen .ax-detail-campaign-card{display:flex;flex:1 1 42%;min-width:0;flex-direction:column;gap:6px;padding:8px;border:1px solid #e5dcd4;border-radius:8px;background:#fff}
+.ax-entry-root.ax-detail-screen .ax-detail-campaign-card img{display:block;width:100%;height:auto;max-height:150px;object-fit:contain;background:white;border-radius:4px}
+.ax-entry-root.ax-detail-screen .ax-detail-campaign-card strong{font-size:11px;line-height:1.5}
+.ax-entry-root.ax-detail-screen .ax-detail-campaign-card button{font-size:11px}
