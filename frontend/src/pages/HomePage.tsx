@@ -2,6 +2,7 @@ import { useContext, useEffect, useMemo, useState } from 'react';
 import { StudioContext } from '../interaction';
 import { activeProjectId, deleteAxProject, listAxProjects, type AxProjectSummary } from '../workspaceApi';
 import './home-page.css';
+import WorkspaceMenu from '../components/WorkspaceMenu';
 import heroPhoto from '../assets/ax-home-hero-photo.png';
 
 const TOTAL_STAGES = 5;
@@ -120,20 +121,8 @@ export default function HomePage({ variant: _variant = 'home' }: { variant?: str
 
   return (
     <div className="ax-home-page" data-name="홈 · 로그인 후 (고도화)">
-      <aside className="ax-home-sidebar" aria-label="주 메뉴">
-        <button type="button" className="ax-home-logo" onClick={() => studio?.navigate('home')} aria-label="AX Studio 홈">
-          <span className="ax-home-mark">AX</span><span className="ax-home-wordmark">AX<br/>Studio</span>
-        </button>
-        <div className="ax-home-workspace"><span>WORKSPACE</span><strong>{name}님의 작업 공간</strong><small>1인 창작자의 첫 판매 준비</small></div>
-        <nav className="ax-home-nav">
-          <button type="button" className="active" onClick={() => studio?.navigate('home')}><span aria-hidden="true">⌂</span>홈</button>
-          <button type="button" onClick={() => openMenu('plan')}><span aria-hidden="true">☷</span>작업 목록{hasProjects && <em>{inProgressCount}</em>}</button>
-          <button type="button" onClick={() => studio?.navigate('detail_page')}><span aria-hidden="true">▧</span>상세페이지 제작</button>
-          <button type="button" onClick={() => openMenu('document')}><span aria-hidden="true">▤</span>결과물 모음</button>
-          <button type="button" onClick={() => openMenu('analytics')}><span aria-hidden="true">⌁</span>성과 확인</button>
-        </nav>
-        <div className="ax-home-person"><span className="ax-home-avatar">{name.slice(0, 1)}</span><span><strong>{name}님</strong><small>개인 워크스페이스</small></span></div>
-      </aside>
+      <WorkspaceMenu name={name} active="home" count={hasProjects?inProgressCount:undefined}
+        onNavigate={menu=>menu==='home'||menu==='detail_page'?studio?.navigate(menu):openMenu(menu)}/>
       <div className="ax-home-content">
         <header className="ax-home-topbar"><strong>홈</strong></header>
         <div className="ax-home-scroll">
