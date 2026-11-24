@@ -4,7 +4,8 @@ export type DetailStyle = 'minimal' | 'warm' | 'premium';
 export type DetailLayout = 'auto' | 'photo' | 'editorial' | 'feature' | 'gallery';
 export type DetailBlock = 'full' | 'split' | 'quote' | 'point';
 export type DetailSection = { title: string; body: string; imageSlot: number; presentation?: DetailBlock };
-export type DetailDesign = { heroSlot: number; heroMode: 'wide' | 'split' | 'poster'; accent: string; paper: string; ink: string; rationale: string };
+export type DetailDesign = { heroSlot: number; heroMode: 'wide' | 'split' | 'poster'; accent: string; paper: string; ink: string; rationale: string; heroPrompt?: string; storyPrompt?: string };
+export type CampaignImage = { role: 'hero' | 'story'; data: string };
 export type DetailFact = { label: string; value: string };
 export type DetailCopy = {
   headline: string;
@@ -14,6 +15,7 @@ export type DetailCopy = {
   brandName?: string;
   layout?: Exclude<DetailLayout, 'auto'>;
   design?: DetailDesign;
+  campaignImages?: CampaignImage[];
   aiGenerated: boolean;
 };
 export type DetailPhoto = { name: string; data: string };
@@ -89,6 +91,9 @@ export function generateDetailCopy(projectId: number, options: {
   style: DetailStyle; focus: string[]; notes: string; layout?: DetailLayout; photoCount?: number; photos?: string[];
 }): Promise<DetailCopy> {
   return request(projectId, '/generate', { method: 'POST', data: options });
+}
+export function generateCampaignImage(projectId: number, role: CampaignImage['role'], prompt: string, photos: string[]): Promise<CampaignImage> {
+  return request(projectId, '/images', {method:'POST',data:{role,prompt,photos}});
 }
 export function listDetailVersions(projectId: number): Promise<DetailVersion[]> {
   return request(projectId, '/versions');
