@@ -62,11 +62,12 @@ public class AxDetailPageAiWriter {
         Map<String, Object> properties = new LinkedHashMap<>();
         properties.put("headline", Map.of("type", "string"));
         properties.put("subheading", Map.of("type", "string"));
+        properties.put("layout", Map.of("type", "string", "enum", List.of("photo", "editorial", "feature", "gallery")));
         properties.put("sections", Map.of("type", "array", "items", section));
         Map<String, Object> schema = Map.of(
                 "type", "object",
                 "properties", properties,
-                "required", List.of("headline", "subheading", "sections"),
+                "required", List.of("headline", "subheading", "layout", "sections"),
                 "additionalProperties", false);
 
         try {
@@ -80,7 +81,7 @@ public class AxDetailPageAiWriter {
                             "name", "ax_detail_page_copy",
                             "strict", true,
                             "schema", schema)),
-                    "max_output_tokens", 3600,
+                    "max_output_tokens", 2400,
                     "store", false);
             HttpRequest request = HttpRequest.newBuilder(endpoint)
                     .timeout(Duration.ofSeconds(85))
