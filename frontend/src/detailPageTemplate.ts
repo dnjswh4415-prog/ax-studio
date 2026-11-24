@@ -150,7 +150,7 @@ function buildArtboards(draft: DetailDraft, projectName: string): string {
   const visual=(v:ArtDirection|undefined,fallback:ArtDirection):ArtDirection=>({
     composition:v&&['overlay','inset','split','stack','statement'].includes(v.composition)?v.composition:fallback.composition,
     tone:v&&['paper','ink','accent','soft'].includes(v.tone)?v.tone:fallback.tone,
-    anchor:v?.anchor==='top'?'top':fallback.anchor,
+    anchor:v?.anchor==='top'||v?.anchor==='bottom'?v.anchor:fallback.anchor,
     align:v?.align==='center'?'center':v?.align==='left'?'left':fallback.align
   });
   const board=(className:string,art:ArtDirection,visualHtml:string,copy:string)=>{
@@ -163,7 +163,7 @@ function buildArtboards(draft: DetailDraft, projectName: string): string {
   let cover=visual(plan?.cover,{composition:'inset',tone:'paper',anchor:'top',align:'left'});
   if(layout==='gallery')cover={...cover,composition:'stack',anchor:'bottom'};
   if(layout==='feature')cover={...cover,composition:'inset',anchor:'top'};
-  if(layout==='editorial')cover={...cover,composition:'overlay'};
+  if(layout==='editorial'&&draft.layout==='editorial'&&result.layout!=='editorial')cover={...cover,composition:'inset'};
   const hero=take('hero')||photo(originals[primary],'실제 상품 사진','v4-visual');
   const heroCopy='<div class="v4-brand">'+escape(brand)+'</div><h1>'+(text(result.headline)||escape(projectName))+'</h1>'+(text(result.subheading)?'<p>'+text(result.subheading)+'</p>':'')+'<div class="v4-motif" aria-hidden="true"></div>';
   const coverHtml=board('v4-cover',cover,hero,heroCopy);
@@ -179,9 +179,9 @@ function buildArtboards(draft: DetailDraft, projectName: string): string {
   }).join('');
   // Missing or unassigned AI imagery does not create empty advertising sections.
   // Only show an unassigned campaign photo as a deliberate closing visual, not an endless gallery.
-  const unused=take('mood')||take('story')||take('detail');
   const closing=text(plan?.closing);
-  const ending=closing?board('v4-ending',{composition:unused?'overlay':'statement',tone:'ink',anchor:'bottom',align:'center'},unused,'<h2>'+closing+'</h2>'):'';
+  const unused=closing?(take('mood')||take('story')||take('detail')):'';
+  const ending=closing?board('v4-ending',{composition:unused?'stack':'statement',tone:'ink',anchor:'bottom',align:'center'},unused,'<h2>'+closing+'</h2>'):'';
   const galleryHtml='<section class="v4-trust"><div class="v4-small-title">실제 상품 확인</div><div class="v4-original-row">'+gallery.map(i=>photo(originals[i],'실제 상품 사진','v4-original')).join('')+'</div></section>';
   const facts=(result.facts||[]).filter(f=>f&&f.label?.trim()&&f.value?.trim()&&!/배송|운송|택배|shipping/i.test(f.label));
   const specs=facts.length?'<section class="v4-spec"><h2>상품 정보</h2><dl>'+facts.map(f=>'<div><dt>'+escape(f.label)+'</dt><dd>'+escape(f.value)+'</dd></div>').join('')+'</dl></section>':'';
