@@ -39,7 +39,7 @@ public class AxDetailPageAiWriter {
             @Value("${ax.coach.openai-api-key:}") String apiKey,
             @Value("${ax.coach.model:gpt-6.2-sol}") String model,
             @Value("${ax.coach.responses-url:https://api.baze.co/v1/gateway/responses/}") URI endpoint,
-            @Value("${school-ai.text-max-output-tokens:6000}") int maxOutputTokens) {
+            @Value("${school-ai.text-max-output-tokens:10000}") int maxOutputTokens) {
         this.json = json;
         this.apiKey = apiKey == null ? "" : apiKey.strip();
         this.model = model == null ? "" : model.strip();
@@ -70,9 +70,11 @@ public class AxDetailPageAiWriter {
                         "imageSlot", Map.of("type", "integer"),
                         "presentation", Map.of("type", "string", "enum", List.of("full", "split", "quote", "point")),
                         "purpose", Map.of("type", "string", "enum", List.of("benefit", "use", "detail", "brand")),
-                        "imageRole", Map.of("type", "string", "enum", List.of("story", "detail", "mood", "none")),
-                        "visual", visual),
-                "required", List.of("title", "body", "imageSlot", "presentation", "purpose", "imageRole", "visual"),
+                        "imageRole", Map.of("type", "string", "enum", List.of("story", "detail", "mood", "benefit", "scale", "routine", "finish", "none")),
+                        "visual", visual,
+                        "module", Map.of("type","string","enum",List.of("story","benefits","steps","faq","specs","recommend","sensory","zoom","quote","comparison")),
+                        "evidenceKeys", Map.of("type","array","items",Map.of("type","string"))),
+                "required", List.of("title", "body", "imageSlot", "presentation", "purpose", "imageRole", "visual", "module", "evidenceKeys"),
                 "additionalProperties", false);
         Map<String, Object> properties = new LinkedHashMap<>();
         properties.put("headline", Map.of("type", "string"));
@@ -95,8 +97,14 @@ public class AxDetailPageAiWriter {
                         Map.entry("galleryPhotoSlots", Map.of("type","array","items",Map.of("type","integer"))),
                         Map.entry("motif", Map.of("type","string","enum",List.of("line","curve","none"))),
                         Map.entry("typography", Map.of("type","string","enum",List.of("editorial","modern","soft"))),
-                        Map.entry("closing", Map.of("type","string"))),
-                "required", List.of("heroSlot","heroMode","accent","paper","ink","rationale","heroPrompt","storyPrompt","detailPrompt","moodPrompt","cover","productPhotoSlots","galleryPhotoSlots","motif","typography","closing")));
+                        Map.entry("closing", Map.of("type","string")),
+                        Map.entry("benefitPrompt",Map.of("type","string")),
+                        Map.entry("scalePrompt",Map.of("type","string")),
+                        Map.entry("routinePrompt",Map.of("type","string")),
+                        Map.entry("finishPrompt",Map.of("type","string")),
+                        Map.entry("category",Map.of("type","string","enum",List.of("fragrance","beauty","food","craft","fashion","electronics","living","other"))),
+                        Map.entry("missingInformation",Map.of("type","array","items",Map.of("type","string")))),
+                "required", List.of("heroSlot","heroMode","accent","paper","ink","rationale","heroPrompt","storyPrompt","detailPrompt","moodPrompt","cover","productPhotoSlots","galleryPhotoSlots","motif","typography","closing","benefitPrompt","scalePrompt","routinePrompt","finishPrompt","category","missingInformation")));
         properties.put("sections", Map.of("type", "array", "items", section));
         Map<String, Object> schema = Map.of(
                 "type", "object",
@@ -145,7 +153,7 @@ public class AxDetailPageAiWriter {
                             "strict", true,
                             "schema", schema)),
                     "max_output_tokens", maxOutputTokens,
-                    "reasoning", Map.of("effort", "low"),
+                    "reasoning", Map.of("effort", "medium"),
                     "store", false);
             HttpRequest request = HttpRequest.newBuilder(endpoint)
                     .timeout(Duration.ofSeconds(85))
