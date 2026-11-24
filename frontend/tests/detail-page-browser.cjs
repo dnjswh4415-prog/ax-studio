@@ -80,17 +80,21 @@ async function ready() {
           {title:'도자기 컵의 매력',body:'직접 빚은 도자기 컵입니다.',imageSlot:0,purpose:'brand',imageRole:'mood',presentation:'full',visual:{composition:'overlay',tone:'ink',anchor:'bottom',align:'center'}},
           {title:'넓은 손잡이',body:'넓은 손잡이가 특징입니다.',imageSlot:0,purpose:'detail',imageRole:'detail',presentation:'split',visual:{composition:'split',tone:'soft',anchor:'top',align:'left'}},
           {title:'사용 방법',body:'부드러운 스펀지로 세척하세요.',imageSlot:0,purpose:'use',imageRole:'story',presentation:'full',visual:{composition:'inset',tone:'paper',anchor:'top',align:'left'}},
-        ],facts:[{label:'소재',value:'도자기'},{label:'판매 가격',value:'22,000원'}],brandName:'머그 스튜디오',layout:'photo',design:{heroSlot:2,heroMode:'wide',accent:'#795747',paper:'#FAF7F2',ink:'#27231F',rationale:'상품 색상을 강조',cover:{composition:'overlay',tone:'ink',anchor:'bottom',align:'left'},productPhotoSlots:[0,1,2,3],galleryPhotoSlots:[0,2],typography:'editorial',motif:'line',closing:''},aiGenerated:true,engineVersion:4
+          {title:'재료의 특징',body:'도자기로 제작했어요.',imageRole:'benefit',module:'benefits',evidence:[{key:'material',label:'소재',value:'도자기'}]},
+          {title:'실제 상품 크기',body:'제품을 확인해 주세요.',imageRole:'scale',module:'zoom',evidence:[{key:'material',label:'소재',value:'도자기'}]},
+          {title:'관리 안내',body:'세척 방법을 확인하세요.',imageRole:'none',module:'steps',evidence:[{key:'usage_instructions',label:'사용 방법',value:'부드러운 스펀지로 세척'}]},
+          {title:'궁금한 점',body:'제품의 실제 소재를 확인하세요.',imageRole:'none',module:'faq',evidence:[{key:'material',label:'소재',value:'도자기'}]},
+        ],facts:[{label:'소재',value:'도자기'},{label:'판매 가격',value:'22,000원'}],brandName:'머그 스튜디오',layout:'photo',design:{heroSlot:2,heroMode:'wide',accent:'#795747',paper:'#FAF7F2',ink:'#27231F',rationale:'상품 색상을 강조',cover:{composition:'overlay',tone:'ink',anchor:'bottom',align:'left'},productPhotoSlots:[0,1,2,3],galleryPhotoSlots:[0,2],typography:'editorial',motif:'line',closing:''},aiGenerated:true,engineVersion:5,imageRoles:['hero','story','detail','mood','benefit','scale']
       }});
       }
       if(p.endsWith('/detail-page/images') && method==='POST') {
         imageCalls++;
         const payload=JSON.parse(route.request().postData());
-        assert.equal(payload.photos.length,4);
-        assert.ok(['hero','story','detail','mood'].includes(payload.role));
+        assert.ok(payload.photos.length>=1&&payload.photos.length<=4);
+        assert.ok(['hero','story','detail','mood','benefit','scale'].includes(payload.role));
         seenRoles.push(payload.role);
         const image=await page.evaluate(role=>{
-          const dimensions={hero:[600,400],story:[400,600],detail:[400,400],mood:[640,360]};
+          const dimensions={hero:[600,400],story:[400,600],detail:[400,400],mood:[640,360],benefit:[400,400],scale:[400,400]};
           const canvas=document.createElement('canvas');
           [canvas.width,canvas.height]=dimensions[role];
           const ctx=canvas.getContext('2d');ctx.fillStyle='#ef0080';ctx.fillRect(0,0,canvas.width,canvas.height);
@@ -136,7 +140,11 @@ async function ready() {
     assert.equal(await page.locator('.ax-detail-photo-card img').count(),5);
     await page.getByRole('button',{name:/사진 등록 완료/}).click();
     await page.getByRole('heading',{name:'어떤 분위기로 제작할까요?'}).waitFor();
-    await page.getByRole('button',{name:/AI 상세페이지 제작하기/}).click();
+    await page.getByRole('button',{name:/AI 상세페이지 기획하기/}).click();
+    const approval=page.getByRole('button',{name:/기획안 승인/});
+    await approval.waitFor();
+    assert.equal(imageCalls,0,'no image charge before approval');
+    await approval.click();
     await page.getByRole('heading',{name:'상세페이지를 확인해 주세요'}).waitFor();
     await page.locator('.ax-detail-preview img').first().waitFor({timeout:30000});
     assert.ok((await page.locator('.ax-detail-preview img').first().getAttribute('src')).startsWith('data:image/png;base64,'));
@@ -164,8 +172,8 @@ async function ready() {
     assert.ok(rendered.productPixels>10000,'actual product photo appears in output');
     assert.ok(rendered.darkPixels>1000,'actual text appears in output');
     assert.equal(aiCalls,1);
-    assert.equal(imageCalls,4,'four individual image requests');
-    assert.deepEqual(seenRoles,['hero','story','detail','mood']);
+    assert.equal(imageCalls,6,'six individual image requests');
+    assert.deepEqual(seenRoles,['hero','story','detail','mood','benefit','scale']);
     const firstImage=await page.locator('.ax-detail-preview img').first().getAttribute('src');
     await page.getByRole('button',{name:'갤러리',exact:true}).click();
     await page.locator('.ax-detail-preview img').first().waitFor({timeout:30000});
@@ -176,7 +184,7 @@ async function ready() {
     await page.getByText(/결과물 #1 저장 완료/).waitFor();
     assert.equal(versions.length,1);
     assert.equal(versions[0].content.photos.length,5);
-    assert.equal(versions[0].content.result.campaignImages.length,4);
+    assert.equal(versions[0].content.result.campaignImages.length,6);
     assert.equal(versions[0].content.layout,'gallery');
     await page.locator('.ax-shared-workspace-menu nav button').filter({hasText:'결과물 모음'}).click();
     await page.locator('.ax-detail-results-panel').waitFor();
