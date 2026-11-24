@@ -28,17 +28,20 @@ const styleOptions: Array<{ key: DetailStyle; title: string; summary: string }> 
   { key: 'warm', title: '감성', summary: '따뜻한 색감과 이야기 중심' },
   { key: 'premium', title: '프리미엄', summary: '깊은 톤과 절제된 표현' },
 ];
-const campaignRoles: CampaignRole[] = ['hero','story','detail','mood'];
-const campaignLabels: Record<CampaignRole,string> = {hero:'대표 광고 컷',story:'사용 장면 컷',detail:'상품 디테일 컷',mood:'브랜드 무드 컷'};
+const campaignRoles: CampaignRole[] = ['hero','story','detail','mood','benefit','scale','routine','finish'];
+const defaultRoles:CampaignRole[]=['hero','story','detail','mood'];
+function plannedRoles(result:NonNullable<DetailDraft['result']>):CampaignRole[]{return result.engineVersion===5?campaignRoles.filter(role=>result.imageRoles?.includes(role)||role==='hero'):defaultRoles;}
+const campaignLabels: Record<CampaignRole,string> = {hero:'대표 광고 컷',story:'사용 장면 컷',detail:'상품 디테일 컷',mood:'브랜드 무드 컷',benefit:'특징 강조 컷',scale:'크기·구성 컷',routine:'추가 사용 장면',finish:'마무리 광고 컷'};
 function campaignPrompt(result: NonNullable<DetailDraft['result']>, role: CampaignRole): string {
   const plan = result.design;
   const defaults: Record<CampaignRole,string> = {
     hero:'Signature commercial photograph, strong recognizable product and premium lighting.',
     story:'Natural product use context, clean editorial composition and distinct perspective.',
     detail:'Close-up of genuine visible product material, label or craftsmanship.',
-    mood:'Refined brand atmosphere and complementary lighting, consistent with hero image.'
+    mood:'Refined brand atmosphere and complementary lighting, consistent with hero image.',
+    benefit:'Show a verified visible product feature.',scale:'Show real product scale in context.',routine:'Distinct authentic use moment.',finish:'Closing campaign photograph with faithful product.'
   };
-  const brief=(role==='hero'?plan?.heroPrompt:role==='story'?plan?.storyPrompt:role==='detail'?plan?.detailPrompt:plan?.moodPrompt)||defaults[role];
+  const brief=(plan?.[role+'Prompt' as 'heroPrompt'|'storyPrompt'|'detailPrompt'|'moodPrompt'|'benefitPrompt'|'scalePrompt'|'routinePrompt'|'finishPrompt'])||defaults[role];
   const art=role==='hero'?plan?.cover:result.sections.find(s=>s.imageRole===role)?.visual;
   return brief+(art?.composition==='overlay'?' Leave the '+art.anchor+' 35 percent clear of product and props, as a clean readable copy-safe zone. No text.':'');
 }
@@ -74,6 +77,7 @@ export default function DetailPageWizard() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  const [selectedRoles,setSelectedRoles]=useState<CampaignRole[]|null>(null);
   const [dirty, setDirty] = useState(false);
   const [draft, setDraft] = useState<DetailDraft>(EMPTY_DETAIL_DRAFT);
   const [versions, setVersions] = useState<DetailVersion[]>([]);
@@ -188,6 +192,7 @@ export default function DetailPageWizard() {
   ], [values]);
 
   function mutate(change: Partial<DetailDraft>) {
+    setSelectedRoles(null);
     setDraft(prev => ({ ...prev, ...change, result: null }));
     setDirty(true);
     setError('');
@@ -233,7 +238,7 @@ export default function DetailPageWizard() {
     setBusy(true); setError(''); setNotice('');
     try {
       const result = await generateDetailCopy(projectId, {
-        style: draft.style, focus: draft.focus, notes: draft.notes,
+        style: draft.style, length: draft.length||'standard', focus: draft.focus, notes: draft.notes,
         layout: draft.layout || 'auto', photoCount: productPhotos.length,
         photos: productPhotos.map(photo=>photo.data),
       });
@@ -242,30 +247,36 @@ export default function DetailPageWizard() {
       lastSavedRef.current = JSON.stringify(updated);
       setDraft(updated);
       setDirty(false);
-      setNotice('GPT-6.2 지면 디자인 완료. 광고 이미지 4장을 순서대로 제작해요.');
-      let working = updated;
-      for (const [index,role] of campaignRoles.entries()) {
-        setNotice('광고 이미지 '+(index+1)+'/4 · '+campaignLabels[role]+' 제작 중');
-        try {
-          const asset = await generateCampaignImage(projectId, role,
-            campaignPrompt(result,role),
-            campaignReferences(result,productPhotos));
-          working={...working,result:{...working.result,campaignImages:[...(working.result.campaignImages||[]),asset]}};
-          await saveDetailDraft(projectId,working);
-          lastSavedRef.current=JSON.stringify(working);
-          setDraft(working); setDirty(false);
-        } catch (imageError) {
-          setError('일부 광고 이미지 제작 실패: '+(imageError instanceof Error?imageError.message:'학교 AI 오류')+' · 결과 화면에서 해당 이미지만 다시 생성할 수 있어요.');
+      setSelectedRoles(plannedRoles(result));
+      setNotice('기획안이 준비됐어요. 지면 순서와 광고 이미지 수를 확인한 후 제작해 주세요.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'AI 구성에 실패했어요.');
+    } finally { setBusy(false); }
+  }
+
+  async function createCampaign(){
+    if(!projectId||busy||!draft.result||!productPhotos.length)return;
+    const result=draft.result;
+    const chosen=(selectedRoles||plannedRoles(result)).filter(role=>plannedRoles(result).includes(role));
+    let working=draft;
+    setBusy(true);setError('');
+    try {
+      const remaining=chosen.filter(role=>!working.result?.campaignImages?.some(a=>a.role===role));
+      for(const [index,role] of remaining.entries()){
+        setNotice('광고 이미지 '+(index+1)+'/'+remaining.length+' · '+campaignLabels[role]+' 제작 중');
+        try{
+          const asset=await generateCampaignImage(projectId,role,campaignPrompt(result,role),campaignReferences(result,productPhotos));
+          const next={...working,result:{...result,campaignImages:[...(working.result?.campaignImages||[]),asset]}};
+          await saveDetailDraft(projectId,next);
+          working=next;lastSavedRef.current=JSON.stringify(next);setDraft(next);setDirty(false);
+        }catch(err){
+          setError('일부 광고 이미지 제작 실패: '+(err instanceof Error?err.message:'학교 AI 오류')+' · 결과에서 해당 이미지부터 다시 생성해 주세요.');
           break;
         }
       }
       setStep(5);
-      setNotice(working.result.campaignImages?.length===4
-        ?'광고 이미지 4장과 상세페이지를 만들었어요. 실제 상품과 일치하는지 확인해주세요.'
-        :'기획은 저장되었어요. 부족한 광고 이미지는 결과 화면에서 다시 생성할 수 있어요.');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'AI 구성에 실패했어요.');
-    } finally { setBusy(false); }
+      setNotice('상세페이지를 준비했어요. 생성된 사진과 실제 상품 정보가 일치하는지 확인해 주세요.');
+    }finally{setBusy(false);}
   }
 
   async function regenerateCampaign(role: CampaignRole) {
@@ -486,7 +497,7 @@ export default function DetailPageWizard() {
             <h2 className="ax-detail-label">디자인 스타일</h2>
             <div className="ax-detail-style-grid">
               {styleOptions.map(item => <button key={item.key} type="button" aria-pressed={draft.style === item.key}
-                onClick={() => chooseStyle(item.key)}
+                disabled={busy} onClick={() => chooseStyle(item.key)}
                 className={'ax-detail-style-card style-' + item.key +
                   (draft.style === item.key ? ' selected' : '')}>
                 <span className="ax-detail-style-art">
@@ -506,10 +517,18 @@ export default function DetailPageWizard() {
                 <strong>{item.title}</strong><small>{item.summary}</small>
               </button>)}
             </div>
+            <h2 className="ax-detail-label">상세페이지 길이</h2>
+            <div className="ax-detail-focus">
+              {(['standard','extended'] as const).map(length=><button key={length} type="button" disabled={busy}
+                aria-pressed={(draft.length||'standard')===length}
+                className={'ax-detail-layout-choice'+((draft.length||'standard')===length?' selected':'')}
+                onClick={()=>mutate({length})}><strong>{length==='standard'?'일반형':'확장형'}</strong>
+                <small>{length==='standard'?'전체 10~14개 지면 목표 · 이미지 최대 6장':'전체 15~20개 지면 목표 · 이미지 최대 8장'}</small></button>)}
+            </div>
             <h2 className="ax-detail-label">강조하고 싶은 내용</h2>
             <div className="ax-detail-focus">
               {focusOptions.map(option => <label key={option}>
-                <input type="checkbox" checked={draft.focus.includes(option)}
+                <input type="checkbox" disabled={busy} checked={draft.focus.includes(option)}
                   onChange={e => mutate({ focus: e.target.checked
                     ? [...draft.focus, option] : draft.focus.filter(f => f !== option) })}/>
                 {option}
@@ -517,12 +536,23 @@ export default function DetailPageWizard() {
             </div>
             <label className="ax-detail-notes-label">AI에게 추가로 알려줄 내용 (선택)
               <textarea maxLength={500} rows={3} placeholder="예: 브랜드의 따뜻한 분위기를 강조해 주세요. 실제 작성되지 않은 제품 효과나 할인은 사용하지 마세요."
-                value={draft.notes} onChange={e => mutate({ notes: e.target.value })}/>
+                disabled={busy} value={draft.notes} onChange={e => mutate({ notes: e.target.value })}/>
             </label>
             <div className="ax-detail-tip">
               <strong>더 풍부한 상세페이지를 제작해요</strong>
-              <p>학교 GPT-6.2가 상품 사진을 선별하고 섹션별 지면과 타이포그래피를 설계해요. 이미지 AI는 대표·사용 장면·디테일·브랜드 무드 4종의 광고 컷을 제작합니다. 사진은 학교 Gateway로 전송되며 기획 1회와 이미지 최대 4회에 학교 크레딧이 사용됩니다.</p>
+              <p>GPT-6.2가 상품 유형별 구매 질문과 근거 정보를 연결해 기획안을 먼저 만들어요. 기획안을 확인하고 광고 이미지 수를 선택할 수 있습니다. 사진은 학교 Gateway로 전송되며 기획과 선택한 이미지 생성마다 학교 크레딧이 사용돼요. 상품 정보가 부족하면 억지로 길게 만들지 않아요.</p>
             </div>
+            {draft.result?.aiGenerated&&<div className="ax-detail-plan">
+              <h2>AI 기획안 · 본문 {draft.result.sections.length}개</h2>
+              <p>{draft.result.headline}</p><ol>{draft.result.sections.map((section,i)=><li key={i}><strong>{section.title}</strong><small>{section.body}</small></li>)}</ol>
+              {!!draft.result.design?.missingInformation?.length&&<div className="ax-detail-note"><strong>추가하면 좋은 실제 상품 정보</strong>{draft.result.design.missingInformation.map((item,i)=><p key={i}>{item}</p>)}</div>}
+              <h3>광고 이미지 선택</h3>
+              <div className="ax-detail-focus">{plannedRoles(draft.result).map(role=><label key={role}>
+                <input type="checkbox" disabled={busy} checked={(selectedRoles||plannedRoles(draft.result!)).includes(role)}
+                  onChange={e=>{const checked=e.target.checked;setSelectedRoles(old=>{const current=old||plannedRoles(draft.result!);return checked?[...current,role]:current.filter(r=>r!==role);});}}/>{campaignLabels[role]}</label>)}</div>
+              <p>선택한 이미지: {(selectedRoles||plannedRoles(draft.result)).length}장 · 이미지별 크레딧 사용</p>
+              <button type="button" disabled={busy} className="ax-detail-primary full" onClick={()=>{void createCampaign();}}>기획안 승인 · 상세페이지 제작하기</button>
+            </div>}
             <div className="ax-detail-actions">
               <button type="button" onClick={back} disabled={busy} className="ax-detail-secondary">← 이전 단계</button>
               <div className="ax-detail-actions-right">
@@ -530,7 +560,7 @@ export default function DetailPageWizard() {
                   onClick={createBasicPreview}>기본 구성으로 미리보기</button>
                 <button type="button" className="ax-detail-primary" disabled={busy}
                   onClick={() => { void createAiCopy(); }}>
-                  {busy ? '학교 AI 기획 및 광고 이미지 생성 중...' : '✦ AI 상세페이지 제작하기 →'}
+                  {busy ? '학교 AI 작업 중...' : '✦ AI 상세페이지 기획하기 →'}
                 </button>
               </div>
             </div>
@@ -565,7 +595,7 @@ export default function DetailPageWizard() {
                 {draft.result?.aiGenerated && <div className="ax-detail-note"><strong>AI 광고 이미지 · 학교 크레딧 사용</strong>
                   <p>생성 이미지는 실제 제품과 비교해 주세요. 원본 사진은 결과물에도 유지됩니다.</p>
                   <div className="ax-detail-focus">
-                    {campaignRoles.map(role=>{
+                    {plannedRoles(draft.result!).map(role=>{
                       const asset=draft.result?.campaignImages?.find(a=>a.role===role);
                       return <div className="ax-detail-campaign-card" key={role}>
                         {asset&&<img src={asset.data} alt={campaignLabels[role]}/>}
