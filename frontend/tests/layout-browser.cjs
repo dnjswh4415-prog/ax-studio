@@ -348,6 +348,34 @@ async function viewportOnly(page) {
     assert.equal(await page.getByRole('button',{name:/로그아웃/}).count(),0,'login page has no logout');
     await page.goto(origin+'/detail_page');
     await page.waitForURL('**/login');
+
+    // Brand navigates to the public index without ending the authenticated session.
+    for (const screen of ['home','detail_page','document']) {
+      await page.goto(origin+'/tests/.layout-fixture.html?screen='+screen);
+      await page.getByRole('button',{name:'AX Studio 서비스 소개로 이동'}).click();
+      await page.waitForURL(origin+'/');
+      await page.locator('.ax-landing-hero').waitFor();
+      assert.equal(await page.evaluate(()=>sessionStorage.getItem('ax_access_token')),'layout-test-only');
+      assert.equal(await page.evaluate(()=>sessionStorage.getItem('ax_active_project_1')),'1');
+      await page.getByRole('button',{name:'내 작업 공간'}).click();
+      await page.locator('.ax-home-page').waitFor();
+      await page.waitForURL('**/home');
+    }
+    await page.getByRole('button',{name:'AX Studio 서비스 소개로 이동'}).click();
+    await page.locator('.ax-landing-hero').waitFor();
+    const indexLogout=page.getByRole('button',{name:'로그아웃',exact:true});
+    await indexLogout.waitFor();
+    page.once('dialog',dialog=>dialog.dismiss());
+    await indexLogout.click();
+    assert.ok(await page.evaluate(()=>!!sessionStorage.getItem('ax_access_token')),'index logout cancel retains login');
+    page.once('dialog',dialog=>dialog.accept());
+    await indexLogout.click();
+    await page.waitForURL('**/login');
+    assert.deepEqual(await page.evaluate(()=>['ax_access_token','ax_token_type','ax_user','ax_active_project_1'].map(k=>sessionStorage.getItem(k))),[null,null,null,null]);
+    await page.goto(origin+'/');
+    await page.locator('.ax-landing-hero').waitFor();
+    assert.equal(await page.getByRole('button',{name:'로그아웃',exact:true}).count(),0,'public index has no logout');
+    await page.getByRole('button',{name:'로그인',exact:true}).waitFor();
     assert.deepEqual(browserErrors,[],'no client runtime exceptions');
     console.log('Chromium layout, stage return and autosave checks passed.');
   } finally {

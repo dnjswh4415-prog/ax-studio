@@ -1,3 +1,5 @@
+import { useContext } from 'react';
+import { StudioContext } from '../interaction';
 import '../pages/home-page.css';
 import { logoutSession } from '../sessionGuard';
 
@@ -13,8 +15,9 @@ const items: {key:Menu; icon:string; label:string}[] = [
 ];
 /** The original home sidebar, shared unchanged by the detail builder. */
 export default function WorkspaceMenu({name,active,count,fixed=false,onNavigate}:Props) {
+  const studio=useContext(StudioContext);
   return <aside className={"ax-home-sidebar ax-shared-workspace-menu"+(fixed?" ax-fixed-workspace-sidebar":"")} aria-label="주 메뉴">
-    <button type="button" className="ax-home-logo" onClick={()=>onNavigate('home')} aria-label="AX Studio 홈">
+    <button type="button" className="ax-home-logo" onClick={()=>studio?.navigate('landing')} aria-label="AX Studio 서비스 소개로 이동">
       <span className="ax-home-mark">AX</span><span className="ax-home-wordmark">AX<br/>Studio</span>
     </button>
     <div className="ax-home-workspace"><span>WORKSPACE</span><strong>{name}님의 작업 공간</strong><small>1인 창작자의 첫 판매 준비</small></div>
