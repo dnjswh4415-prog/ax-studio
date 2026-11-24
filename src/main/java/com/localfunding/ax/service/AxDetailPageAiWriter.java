@@ -72,8 +72,10 @@ public class AxDetailPageAiWriter {
                         "accent", Map.of("type", "string"),
                         "paper", Map.of("type", "string"),
                         "ink", Map.of("type", "string"),
-                        "rationale", Map.of("type", "string")),
-                "required", List.of("heroSlot", "heroMode", "accent", "paper", "ink", "rationale")));
+                        "rationale", Map.of("type", "string"),
+                        "heroPrompt", Map.of("type", "string"),
+                        "storyPrompt", Map.of("type", "string")),
+                "required", List.of("heroSlot", "heroMode", "accent", "paper", "ink", "rationale", "heroPrompt", "storyPrompt")));
         properties.put("sections", Map.of("type", "array", "items", section));
         Map<String, Object> schema = Map.of(
                 "type", "object",
@@ -98,12 +100,13 @@ public class AxDetailPageAiWriter {
                             "name", "ax_detail_page_copy",
                             "strict", true,
                             "schema", schema)),
-                    "max_output_tokens", 4000,
+                    "max_output_tokens", 12000,
                     "store", false);
             HttpRequest request = HttpRequest.newBuilder(endpoint)
                     .timeout(Duration.ofSeconds(85))
                     .header("Authorization", "Bearer " + apiKey)
                     .header("Content-Type", "application/json")
+                    .header("User-Agent", "AX-Studio/2.0")
                     .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(payload),
                             StandardCharsets.UTF_8))
                     .build();
