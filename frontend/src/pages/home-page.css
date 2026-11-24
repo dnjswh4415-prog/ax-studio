@@ -327,3 +327,7 @@
 .ax-entry-root .ax-home-project-card.is-completed:hover{
   border-color:#b6d9cc
 }
+
+.ax-entry-root .ax-shared-workspace-menu{box-sizing:border-box;flex:0 0 200px;width:200px;min-height:0;height:100%;overflow-y:auto;overflow-x:hidden;font-family:inherit}
+.ax-entry-root .ax-shared-workspace-menu .ax-home-person{flex-shrink:0}
+.ax-entry-root .ax-shared-workspace-menu .ax-home-nav{flex-shrink:0}
