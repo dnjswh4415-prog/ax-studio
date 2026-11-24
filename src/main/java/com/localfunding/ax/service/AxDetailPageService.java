@@ -143,6 +143,32 @@ public class AxDetailPageService {
                 composition + "\n" + (request.prompt() == null ? "" : request.prompt()), request.photos(), aspect));
     }
 
+    public record ReviewRequest(List<String> screenshots, String reference) {}
+
+    public Map<String,Object> review(long projectId, Long userId, ReviewRequest request) {
+        requireOwner(projectId,userId);
+        if(request==null||request.screenshots()==null||request.screenshots().isEmpty()||
+                request.screenshots().size()>4||request.screenshots().stream().anyMatch(p->!reviewImage(p))||
+                !reviewImage(request.reference()))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"검수 이미지 형식 또는 용량을 확인해주세요.");
+        List<String> images=new ArrayList<>(request.screenshots());
+        images.add(request.reference());
+        JsonNode review=json.readTree(ai.review(Map.of("pageSlices",request.screenshots().size(),
+                "referenceIndex",images.size()-1),images));
+        List<String> issues=new ArrayList<>();
+        if(review.path("issues").isArray()) for(JsonNode issue:review.path("issues")) {
+            String value=bounded(issue.asText("").strip(),160);
+            if(!value.isBlank()) issues.add(value);
+            if(issues.size()>=4)break;
+        }
+        return Map.of("verdict",choice(review.path("verdict").asText(""),List.of("ready","revise"),"revise"),
+                "summary",bounded(review.path("summary").asText(""),220),"issues",issues);
+    }
+
+    private static boolean reviewImage(String p) {
+        return p!=null&&p.length()<=1_000_000&&p.matches("^data:image/jpeg;base64,[A-Za-z0-9+/=]+$");
+    }
+
     private String checkedContent(JsonNode node, boolean finalVersion) {
         if (node == null || !node.isObject() ||
                 !List.of("minimal", "warm", "premium").contains(node.path("style").asText("")))
