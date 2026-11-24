@@ -68,3 +68,10 @@
 .ppa-layout-gallery .v3-hero-copy{padding:36px 34px}
 .ppa-layout-gallery .v3-original-grid{gap:6px}
 .ppa-layout-gallery .v3-gallery{padding:34px 18px}
+
+/* The split hero is reserved for the editorial composition. No fixed photo height. */
+.v3-hero-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);align-items:center;background:var(--panel)}
+.v3-hero-pair .v3-masthead{grid-column:1/-1;background:var(--paper)}
+.v3-hero-pair .v3-hero-copy{padding:26px 25px}
+.v3-hero-pair .v3-hero-copy h1{font-size:35px;letter-spacing:-1.5px}
+.v3-hero-pair .v3-hero-copy p{font-size:19px}
