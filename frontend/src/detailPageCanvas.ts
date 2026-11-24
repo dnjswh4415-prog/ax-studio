@@ -86,3 +86,26 @@ export async function renderDetailPagePng(draft: DetailDraft, project: string): 
     host.remove();
   }
 }
+
+/** Review the actual exported pixels, not HTML or the original text brief. */
+export async function detailReviewSlices(png:string):Promise<string[]>{
+  const image=new Image();image.src=png;await image.decode();
+  const width=Math.min(670,image.naturalWidth);
+  const count=Math.min(4,Math.max(1,Math.ceil(image.naturalHeight/image.naturalWidth)));
+  const result:string[]=[];
+  for(let i=0;i<count;i++){
+    const top=Math.floor(image.naturalHeight*i/count);
+    const end=Math.floor(image.naturalHeight*(i+1)/count);
+    const canvas=document.createElement('canvas');
+    const scale=Math.min(width/image.naturalWidth,1400/(end-top));
+    canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));
+    canvas.height=Math.max(1,Math.round((end-top)*scale));
+    const ctx=canvas.getContext('2d');
+    if(!ctx)throw new Error('검수 이미지를 만들지 못했어요.');
+    ctx.drawImage(image,0,top,image.naturalWidth,end-top,0,0,canvas.width,canvas.height);
+    const data=canvas.toDataURL('image/jpeg',.82);
+    if(data.length>1_000_000)throw new Error('검수 이미지가 너무 커요.');
+    result.push(data);
+  }
+  return result;
+}
