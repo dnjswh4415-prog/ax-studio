@@ -1,3 +1,4 @@
+import { logoutSession } from './sessionGuard';
 'use client';
 import { fieldKey, normalizeValues, isSensitiveField, projectValues, hydrateMissingFields } from './fields';
 import { saveAxGoal } from './goalApi';
@@ -870,6 +871,7 @@ export default function StudioFlow({
           <WorkflowFooterNav />
         </main>
       </div>
+      {sessionStorage.getItem('ax_access_token') && screen !== 'home' && !detailScreen && <button type="button" className="ax-logout-button ax-global-logout" onClick={logoutSession}>↪ 로그아웃</button>}
       {coachVisible && (
         <aside className="ax-coach-drawer" role="complementary" aria-label="AX 코치 채팅">
           <AXCoachPanel />
