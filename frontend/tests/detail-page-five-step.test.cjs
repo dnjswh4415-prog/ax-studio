@@ -26,7 +26,7 @@ test('a real project selection leads into all five independent detail-page scree
     '구성·스타일 선택', '결과 확인']) assert.ok(ui.includes(label));
   assert.match(ui, /listAxProjects\(\)/);
   assert.match(ui, /studio\?\.openProject\?\.\(selected, 'detail_page'\)/);
-  assert.match(ui, /renderDetailPagePng\(draft/);
+  assert.match(ui, /renderDetailPageParts\(draft/);
   assert.match(ui, /generateDetailCopy\(projectId/);
   assert.match(ui, /saveDetailVersion\(projectId/);
   assert.match(ui, /createBasicPreview/);
@@ -71,7 +71,7 @@ test('photos and drafts require authenticated owned-project endpoints and are ve
   assert.match(service, /owner\.requireOwner\(projectId, userId\)/);
   assert.match(service, /DETAIL_PAGE_DRAFT/);
   assert.match(service, /DETAIL_PAGE_VERSION/);
-  assert.match(service, /MAX_CONTENT_CHARS|8_000_000/);
+  assert.match(service, /MAX_CONTENT_CHARS|10_500_000/);
   assert.match(service, /FROM ax_projects p/);
   assert.match(controller, /@GetMapping\("\/versions\/\{versionId\}"\)/);
   assert.match(controller, /@PutMapping\("\/draft"\)/);
@@ -155,7 +155,7 @@ test('five photos appear exactly once in all four compositions; delivery fee sta
   });
   assert.equal(new Set(outputs).size,4);
   assert.match(java('service/AxDetailPageService.java'),/photos\.size\(\) > 5/);
-  assert.match(read('nginx.conf'),/client_max_body_size 9m/);
+  assert.match(read('nginx.conf'),/client_max_body_size 12m/);
 });
 
 test('AI visual plan changes hero and block composition while validating colors',()=>{
@@ -264,4 +264,30 @@ test('V4 builds distinct artboards, excludes documents and keeps verified facts'
   assert.match(read('src/detailPageCanvas.ts'),/v4-overflow/);
   assert.match(read('src/detailPageCanvas.ts'),/naturalWidth\/img.naturalHeight/);
   assert.match(read('src/pages/DetailPageWizard.tsx'),/campaignReferences\(result,productPhotos\)/);
+});
+
+
+test('V5 preserves more than five sections and renders distinct fact-backed modules',()=>{
+  const {buildDetailPageHtml}=loadTsSource('detailPageTemplate');
+  const evidence=[{key:'dimensions',label:'크기·규격',value:'15mL'},{key:'material',label:'소재',value:'유리 용기'}];
+  const modules=['story','benefits','sensory','zoom','steps','faq','specs','recommend','quote','comparison'];
+  const sections=modules.map((module,i)=>({module,title:'구성 '+i,body:'확인된 설명 '+i,imageSlot:-1,
+    evidence:module==='steps'?[{key:'usage_instructions',label:'사용 방법',value:'1. 뚜껑을 엽니다.\n2. 안내에 따라 사용합니다.'}]:
+      module==='recommend'?[{key:'target_customer',label:'추천 대상',value:'시트러스 향을 좋아하는 분'}]:evidence}));
+  const draft={style:'warm',length:'standard',layout:'auto',photos:[{name:'product',data:'data:image/jpeg;base64,AAAA'}],
+    result:{engineVersion:5,aiGenerated:true,headline:'향수',subheading:'시트러스',sections,
+      facts:[{label:'판매 가격',value:'25,000원'},{label:'배송비',value:'3,000원'}]}};
+  const html=buildDetailPageHtml(draft,'향수');
+  assert.equal((html.match(/v4-story v5-module/g)||[]).length,10);
+  for(const module of modules)assert.ok(html.includes('v5-'+module),module);
+  assert.match(html,/v5-step-list/);
+  assert.match(html,/v5-faq-list/);
+  assert.match(html,/v5-feature-grid/);
+  assert.match(html,/15mL/);
+  assert.match(html,/25,000원/);
+  assert.doesNotMatch(html,/배송비|3,000원/);
+  assert.match(java('service/AxDetailPageService.java'),/evidence\.containsKey\(id\)/);
+  assert.match(java('service/AxDetailPageService.java'),/campaign.size\(\) > 8/);
+  assert.match(read('src/detailPageCanvas.ts'),/measured\+size>4800/);
+  assert.match(read('src/pages/DetailPageWizard.tsx'),/기획안 승인/);
 });
