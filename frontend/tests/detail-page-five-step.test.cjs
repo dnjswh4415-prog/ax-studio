@@ -71,7 +71,7 @@ test('photos and drafts require authenticated owned-project endpoints and are ve
   assert.match(service, /owner\.requireOwner\(projectId, userId\)/);
   assert.match(service, /DETAIL_PAGE_DRAFT/);
   assert.match(service, /DETAIL_PAGE_VERSION/);
-  assert.match(service, /MAX_CONTENT_CHARS|6_800_000/);
+  assert.match(service, /MAX_CONTENT_CHARS|8_000_000/);
   assert.match(service, /FROM ax_projects p/);
   assert.match(controller, /@GetMapping\("\/versions\/\{versionId\}"\)/);
   assert.match(controller, /@PutMapping\("\/draft"\)/);
@@ -88,15 +88,15 @@ test('HTML/CSS template adapts photo count and escapes user data', () => {
   }};
   const single=buildDetailPageHtml(draft,'머그컵');
   assert.equal(DETAIL_PAGE_WIDTH,670);
-  assert.match(single,/ppa-solo/);
+  assert.match(single,/v3-original-hero/);
   assert.doesNotMatch(single,/<script>/);
   assert.match(single,/&lt;script&gt;/);
   assert.match(single,/PRODUCT INFORMATION/);
   assert.equal((single.match(/<img /g)||[]).length,1);
   const duo=buildDetailPageHtml({...draft,layout:'editorial',photos:[photo,photo]},'머그컵');
-  assert.match(duo,/ppa-duo/);
+  assert.match(duo,/v3-page/);
   assert.equal((duo.match(/<img /g)||[]).length,2);
-  assert.doesNotMatch(buildDetailPageHtml({...draft,result:{...draft.result,facts:[]}},'상품'),/ppa-spec/);
+  assert.doesNotMatch(buildDetailPageHtml({...draft,result:{...draft.result,facts:[]}},'상품'),/v3-spec/);
   assert.throws(()=>buildDetailPageHtml({...draft,photos:[{data:'https://example.com/img'}]},'상품'));
 });
 
@@ -108,7 +108,7 @@ test('PNG rasterizes measured self-contained HTML/CSS at 2x without Python', () 
   assert.match(capture,/canvas\.width = width \* 2/);
   assert.match(capture,/canvas\.toDataURL\('image\/png'\)/);
   assert.match(capture,/getBoundingClientRect/);
-  assert.match(read('src/detailPageTemplate.css'),/ppa-summary-card/);
+  assert.match(read('src/detailPageTemplate.css'),/v3-essentials/);
 });
 
 test('product page AI uses strict Responses JSON schema instead of prose coach formatting', () => {
@@ -155,7 +155,7 @@ test('five photos appear exactly once in all four compositions; delivery fee sta
   });
   assert.equal(new Set(outputs).size,4);
   assert.match(java('service/AxDetailPageService.java'),/photos\.size\(\) > 5/);
-  assert.match(read('nginx.conf'),/client_max_body_size 8m/);
+  assert.match(read('nginx.conf'),/client_max_body_size 9m/);
 });
 
 test('AI visual plan changes hero and block composition while validating colors',()=>{
@@ -168,10 +168,9 @@ test('AI visual plan changes hero and block composition while validating colors'
       {title:'제작 이야기',body:'수제 도자기',imageSlot:-1,presentation:'quote'}],
   }};
   const html=buildDetailPageHtml(draft,'머그컵');
-  assert.match(html,/ppa-ai-directed/);
-  assert.match(html,/ppa-hero-split/);
-  assert.match(html,/ppa-block-split/);
-  assert.match(html,/ppa-block-quote/);
+  assert.match(html,/v3-page/);
+  assert.match(html,/v3-split/);
+  assert.match(html,/v3-statement/);
   assert.match(html,/--paper:#FAF7F2/);
   assert.equal(html.match(/src="([^"]+)"/)[1],photos[3].data);
   assert.equal((html.match(/<img /g)||[]).length,5);
@@ -188,8 +187,8 @@ test('campaign output uses generated and original photos, with honest labeling',
     facts:[{label:'소재',value:'도자기'}]
   }};
   const html=buildDetailPageHtml(draft,'머그컵');
-  assert.match(html,/ppa-campaign-hero/);
-  assert.match(html,/ppa-campaign-story/);
+  assert.match(html,/v3-campaign-hero/);
+  assert.match(html,/v3-extra-story/);
   assert.match(html,/AI 연출 이미지/);
   for(const data of ['AAAA','BBBB','CCCC'])assert.ok(html.includes('base64,'+data));
   assert.doesNotMatch(buildDetailPageHtml({...draft,result:{...draft.result,campaignImages:[{role:'hero',data:'https://example.com/image'}]}},'머그컵'),/example\.com/);
@@ -199,8 +198,30 @@ test('school gateway credentials and Google image edit contract',()=>{
   const config=fs.readFileSync(path.join(__dirname,'../../src/main/resources/application.yml'),'utf8');
   assert.match(config,/openai-api-key: \$\{SCHOOL_AI_API_KEY:/);
   assert.match(config,/SCHOOL_AI_TEXT_MODEL:gpt-6\.2-sol/);
-  assert.match(config,/SCHOOL_AI_IMAGE_MODEL:gemini-nano-banana-2\.1/);
+  assert.match(config,/SCHOOL_AI_IMAGE_MODEL:gpt-image-2\.5-sunburst/);
   assert.match(service,/"input_images",refs/);
   assert.match(service,/path\("data"\)\.path\(0\)\.path\("url"\)/);
   assert.match(java('controller/AxDetailPageController.java'),/@PostMapping\("\/images"\)/);
+});
+
+test('V3 links four individual campaign assets to their intended stories and keeps originals',()=>{
+  const {buildDetailPageHtml}=loadTsSource('detailPageTemplate');
+  const photos=Array.from({length:5},(_,i)=>({name:'p'+i,data:'data:image/jpeg;base64,'+'A'.repeat(4*(i+1))}));
+  const campaignImages=['hero','story','detail','mood'].map((role,i)=>({role,data:'data:image/jpeg;base64,'+'B'.repeat(4*(i+1))}));
+  const result={headline:'오늘의 향',subheading:'하루를 여는 향',engineVersion:3,aiGenerated:true,layout:'photo',campaignImages,
+    sections:[{title:'사용 장면',body:'책상 위의 향수',purpose:'use',imageSlot:0,imageRole:'story',presentation:'full'},
+      {title:'용기 디테일',body:'유리병',purpose:'detail',imageSlot:1,imageRole:'detail',presentation:'split'},
+      {title:'브랜드 이야기',body:'가벼운 일상의 향',purpose:'brand',imageSlot:2,imageRole:'mood',presentation:'full'}],
+    facts:[{label:'판매 가격',value:'25,000원'}]};
+  const html=buildDetailPageHtml({style:'warm',layout:'auto',photos,result},'향수');
+  assert.equal((html.match(/<img /g)||[]).length,9);
+  for(const asset of [...photos,...campaignImages])assert.equal(html.split('src="'+asset.data+'"').length-1,1);
+  assert.match(html,/v3-purpose-use/);
+  assert.match(html,/v3-purpose-detail/);
+  assert.match(html,/v3-purpose-brand/);
+  assert.match(html,/v3-original-grid/);
+  assert.equal((html.match(/AI 연출 이미지/g)||[]).length,4);
+  assert.match(read('src/detailPageTemplate.css'),/height:auto;max-width:100%;object-fit:cover/);
+  assert.doesNotMatch(read('src/detailPageTemplate.css'),/object-fit:\s*contain/);
+  assert.match(read('src/detailPageCanvas.ts'),/Math.abs\(frame.height-rect.height\)>2/);
 });
