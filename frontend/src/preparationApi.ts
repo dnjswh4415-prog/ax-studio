@@ -22,7 +22,7 @@ function credentials(requestedProjectId?: number): { token: string; projectId: n
   const raw = sessionStorage.getItem(`ax_active_project_${user.id}`);
   const projectId = requestedProjectId ?? Number(raw);
   if (!Number.isSafeInteger(projectId) || projectId <= 0) {
-    throw new Error('선택된 AX 프로젝트가 없습니다. 목표 선택 화면에서 다시 시작해주세요.');
+    throw new Error('선택된 AX 프로젝트가 없습니다. 홈에서 새 프로젝트를 시작해주세요.');
   }
   return { token, projectId };
 }
