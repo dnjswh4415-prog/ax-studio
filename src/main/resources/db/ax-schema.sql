@@ -168,6 +168,49 @@ CREATE TABLE IF NOT EXISTS ax_ai_video_jobs (
 
 -- Gemini Omni 생성 결과/실패 원인. 기존 ax_ai_video_jobs를 ALTER 하지 않아도 적용됩니다.
 -- 완료 MP4는 DB가 아닌 서버 비공개 폴더에 보관하고 파일명만 기록합니다.
+CREATE TABLE IF NOT EXISTS ax_video_productions (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  ax_project_id BIGINT NOT NULL,
+  user_id BIGINT NOT NULL,
+  target_duration INT NOT NULL,
+  aspect_ratio VARCHAR(10) NOT NULL,
+  storage_prefix CHAR(36) NOT NULL UNIQUE,
+  status VARCHAR(30) NOT NULL DEFAULT 'queued',
+  error_message VARCHAR(1200) NULL,
+  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  INDEX idx_ax_production_project(ax_project_id,user_id,id),
+  CONSTRAINT fk_ax_production_project FOREIGN KEY(ax_project_id) REFERENCES ax_projects(id),
+  CONSTRAINT fk_ax_production_user FOREIGN KEY(user_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS ax_video_production_clips (
+  production_id BIGINT NOT NULL,
+  sequence_number INT NOT NULL,
+  video_job_id BIGINT NULL,
+  prompt TEXT NOT NULL,
+  status VARCHAR(30) NOT NULL DEFAULT 'queued',
+  PRIMARY KEY(production_id,sequence_number),
+  CONSTRAINT fk_ax_clip_production FOREIGN KEY(production_id) REFERENCES ax_video_productions(id),
+  CONSTRAINT fk_ax_clip_video FOREIGN KEY(video_job_id) REFERENCES ax_ai_video_jobs(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Per-clip original reference and variable duration. Older productions have no rows here.
+CREATE TABLE IF NOT EXISTS ax_video_clip_references (
+  production_id BIGINT NOT NULL,
+  sequence_number INT NOT NULL,
+  photo_index INT NOT NULL,
+  duration_seconds INT NOT NULL,
+  PRIMARY KEY(production_id,sequence_number),
+  CONSTRAINT fk_ax_video_clip_ref_production FOREIGN KEY(production_id) REFERENCES ax_video_productions(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS ax_video_visual_modes (
+  production_id BIGINT PRIMARY KEY,
+  visual_mode VARCHAR(24) NOT NULL,
+  CONSTRAINT fk_ax_video_visual_mode_production FOREIGN KEY(production_id) REFERENCES ax_video_productions(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS ax_ai_video_job_results (
   job_id BIGINT NOT NULL PRIMARY KEY,
   provider_status VARCHAR(50) NULL,
