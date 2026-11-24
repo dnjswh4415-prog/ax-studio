@@ -38,12 +38,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 2000;
+  z-index: 500;
 }
 .ax-overlay-dialog {
-  max-height: calc(100dvh - 40px);
-  overflow: auto;
-  overscroll-behavior: contain;
   border-radius: 16px;
   box-shadow: 0 16px 60px #302d2a30;
 }

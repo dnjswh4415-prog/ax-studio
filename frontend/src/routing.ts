@@ -320,9 +320,3 @@ export const screenRoutes = {
   },
 } as const;
 export type StudioScreen = keyof typeof screenRoutes;
-
-/** Pages that share the sidebar, project header, task scrollport and coach. */
-export function usesWorkspaceLayout(screen:string):boolean {
-  const route=screenRoutes[screen as StudioScreen];
-  return Boolean(route&&!['LandingPage','HomePage','LoginPage','SignupPage','PasswordPage','ConfirmationDialog','NumberKeypad'].includes(route.page));
-}

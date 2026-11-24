@@ -110,7 +110,8 @@ instagram:
   token-encryption-key: ${INSTAGRAM_TOKEN_ENCRYPTION_KEY:}
   media-public-origin: ${INSTAGRAM_MEDIA_PUBLIC_ORIGIN:}
   storage-dir: ${INSTAGRAM_STORAGE_DIR:instagram-private}
-  publishing-enabled: ${INSTAGRAM_PUBLISHING_ENABLED:false}
+  webhook-verify-token: ${INSTAGRAM_WEBHOOK_VERIFY_TOKEN:}
+  automation-enabled: ${INSTAGRAM_AUTOMATION_ENABLED:false}
 
 # School Multi AI / FactChat API Gateway (secrets only in local .env, never Git)
 school-ai:

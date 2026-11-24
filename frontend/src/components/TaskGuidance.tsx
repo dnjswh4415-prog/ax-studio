@@ -91,7 +91,7 @@ export interface TaskGuidanceProps {
 export function TaskGuidance({ variant = 'default' }: TaskGuidanceProps) {
   const props = appearances[variant] || appearances.default;
   return (
-    <DesignNode className={`${props.className} ax-task-guidance`} data-name="B / 단계별 작업 가이드">
+    <DesignNode className={props.className} data-name="B / 단계별 작업 가이드">
       <DesignNode className={props.className2} data-name="현재 작업의 기준">
         <DesignText className={props.className3}>{props.content}</DesignText>
         <DesignText className={props.className4}>{props.content2}</DesignText>

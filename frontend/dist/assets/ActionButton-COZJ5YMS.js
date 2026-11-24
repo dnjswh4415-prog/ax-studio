@@ -1,1 +1,0 @@
-import{S as e,g as t,h as n,v as r}from"./index-BpxEFD0f.js";var i=e();function a({as:e=`button`,label:a,labelClassName:o,...s}){let c=(0,i.jsx)(r,{className:o,children:a});return e===`link`?(0,i.jsx)(t,{...s,children:c}):(0,i.jsx)(n,{...s,children:c})}export{a as t};

@@ -9,7 +9,7 @@ function load(fetch,token='qa-token'){
 test('approved publication preserves idempotency, schedule, account and immutable snapshot in request',async()=>{
  let sent;
  const api=load(async(url,options)=>{sent={url,...options};return {ok:true,status:202,json:async()=>({id:'job-1',status:'QUEUED'})};});
- const body={accountId:4,assetIds:['asset-1'],caption:'캡션',snapshot:{title:'입력 제목'},approved:true,idempotencyKey:'request-once',scheduledAt:'2026-12-01T03:00:00Z',collaborators:['qa_creator'],userTags:[{cardIndex:0,username:'qa_person',x:0.5,y:0.5}]};
+ const body={accountId:4,assetIds:['asset-1'],caption:'캡션',snapshot:{title:'입력 제목'},approved:true,idempotencyKey:'request-once',scheduledAt:'2026-12-01T03:00:00Z',mediaType:'REELS'};
  const result=await api.createInstagramPublication(12,body);
  assert.equal(result.status,'QUEUED');assert.equal(sent.url,'/api/ax/projects/12/instagram/publications');
  assert.deepEqual(JSON.parse(sent.body),body);assert.equal(sent.headers.Authorization,'Bearer qa-token');

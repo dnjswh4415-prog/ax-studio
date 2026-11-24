@@ -53,7 +53,7 @@ html, body, #root, .ax-entry-root, .ax-entry-root *,
 .ax-coach-drawer .ax-coach-header h2 { font-size:16px; margin-right:auto; font-weight:800; }
 .ax-coach-drawer .ax-coach-header .ax-coach-header-info { display:flex; flex-direction:column; }
 .ax-coach-drawer .ax-coach-header .ax-coach-header-info small{font-size:10px;color:#65a086;}
-.ax-coach-drawer .ax-coach-header img { width:38px; height:38px; flex:none; padding:8px; }
+.ax-coach-drawer .ax-coach-header img { width:38px; height:38px; }
 .ax-coach-drawer .ax-coach-header>button { padding:6px 10px; font-size:12px; }
 .ax-coach-drawer .ax-coach-project { margin:0 14px 9px; padding:12px; border-radius:11px; gap:4px 10px;
   background:#f8f5f2; }
@@ -66,11 +66,11 @@ html, body, #root, .ax-entry-root, .ax-entry-root *,
 .ax-coach-drawer .ax-coach-assistant { max-width:100%; }
 .ax-coach-drawer .ax-coach-message strong { font-weight:800; }
 .ax-coach-drawer .ax-coach-message p { margin:6px 0 0; line-height:1.7; }
-.ax-coach-drawer .ax-coach-recommendation { flex-shrink:0; min-width:0; display:flex; flex-direction:column; align-items:stretch;
+.ax-coach-drawer .ax-coach-recommendation { display:flex; flex-direction:column; align-items:stretch;
   margin:0 14px 10px; border:1px solid #ede5df; border-radius:12px; padding:10px; background:#faf8f6; }
 .ax-coach-drawer .ax-coach-recommendation>span{ font-size:10px; color:#88766e; }
 .ax-coach-drawer .ax-coach-recommendation>div{display:flex;align-items:center;justify-content:space-between;gap:8px;}
-.ax-coach-drawer .ax-coach-recommendation strong{font-size:12px;min-width:0;overflow-wrap:anywhere;}
+.ax-coach-drawer .ax-coach-recommendation strong{font-size:12px;}
 .ax-coach-drawer .ax-coach-recommendation button{background:#f4e7df; font-size:11px;}
 .ax-coach-drawer .ax-coach-prompts{border-top:1px solid #f0e9e3;font-size:11px;}
 .ax-coach-drawer .ax-coach-form { flex-shrink:0; border-top:1px solid #eee8e3; padding:12px; gap:8px; }

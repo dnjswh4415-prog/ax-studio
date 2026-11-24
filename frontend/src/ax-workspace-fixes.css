@@ -17,14 +17,6 @@
   --ax-footer-reserve:0px;
   background:#fdfcfb;
 }
-.ax-entry-root.ax-workspace-screen:not(:has(> .ax-global-stage-bar)){--ax-rails-end:84px;}
-.ax-entry-root.ax-workspace-screen [data-name="Sidebar"]{
-  height:100%;min-height:0;max-height:100%;
-}
-.ax-entry-root.ax-workspace-screen .ax-workspace-user{
-  top:auto;bottom:20px;height:73px;
-}
-.ax-entry-root.ax-workspace-screen .ax-workspace-user > [data-name="Container"]{top:0;}
 .ax-entry-root.ax-workspace-screen:has(> .ax-global-substep){--ax-rails-end:188px;}
 .ax-entry-root.ax-workspace-screen:has(> .ax-workflow-bottom-nav){--ax-footer-reserve:74px;}
 .ax-entry-root.ax-workspace-screen > .ax-global-stage-bar{
@@ -42,8 +34,7 @@
 }
 /* The task area has an explicit top and bottom. Neither the rail nor footer
    is allowed to cover its contents. */
-.ax-entry-root.ax-workspace-screen [data-name="Workspace"],
-.ax-entry-root.ax-workspace-screen [data-name="Entry layout"]{
+.ax-entry-root.ax-workspace-screen [data-name="Workspace"]{
   /* Responsive work area: the 200px left navigation stays fixed, but the
      Figma-exported 1509px width must never overflow when the coach is docked. */
   left:200px!important;
@@ -69,7 +60,7 @@
 }
 /* Figma uses fixed boxes and clipped flex items; let the heading and its
    children take their full natural height before the next item is laid out. */
-.ax-entry-root.ax-workspace-screen [data-name="Task content"] > *{flex-shrink:0;max-width:100%;}
+.ax-entry-root.ax-workspace-screen [data-name="Task content"] > *{flex-shrink:0!important;max-width:100%;}
 .ax-entry-root.ax-workspace-screen [data-name="Task heading"]{
   height:auto!important;min-height:fit-content!important;overflow:visible!important;width:100%!important;
 }
@@ -85,14 +76,6 @@
 .ax-entry-root.ax-workspace-screen [data-name="AI panel outer spacing"],
 .ax-entry-root.ax-workspace-screen [data-name="Page 3 / Coach area"]{
   display:none!important;width:0!important;min-width:0!important;flex:0 0 0!important;
-}
-/* Entry steps use a different exported wrapper but the same sidebar/header. */
-.ax-entry-root.ax-workspace-screen [data-name="Page 3 / Main"]{
-  flex:1 1 0;min-width:0;width:100%;height:100%;min-height:0;
-  overflow:auto;padding:28px 32px 36px;box-sizing:border-box;
-}
-.ax-entry-root.ax-workspace-screen [data-name="Page 3 / Main"] > [data-name="Form"]{
-  width:100%;max-width:973px;min-width:0;
 }
 /* The SNS content is part of the same scrollport, not another scrollbar. */
 .ax-entry-root.ax-workspace-screen.ax-screen-sns .ax-yt-screen{
@@ -191,77 +174,3 @@
 .ax-entry-root [data-ax-draft-slot="true"] .ax-header-return-to-work:hover{background:#f5e4dc!important;}
 .ax-entry-root [data-ax-status="review"]{border-color:#d8a185!important;background:#fffaf6!important;}
 .ax-entry-root [data-ax-status="review"] [data-name="Details"]{color:#9a512f!important;}
-
-/* Shared component widths follow their column, not the exported 973px canvas. */
-.ax-entry-root.ax-workspace-screen [data-name="Field row"]{
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;
-}
-.ax-entry-root.ax-workspace-screen .ax-form-field{
-  min-width:0;max-width:100%;width:100%;
-}
-.ax-entry-root.ax-workspace-screen .ax-form-field > *{
-  min-width:0;max-width:100%;width:100%;
-}
-.ax-entry-root.ax-workspace-screen .ax-form-field :is(input,textarea){max-width:100%;min-width:0;}
-.ax-entry-root.ax-workspace-screen .ax-task-guidance{
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
-  min-width:0;width:100%;height:auto;overflow:visible;
-}
-.ax-entry-root.ax-workspace-screen .ax-task-guidance > *{
-  width:auto;min-width:0;height:auto;overflow:visible;
-}
-.ax-entry-root.ax-workspace-screen .ax-task-guidance p{
-  width:auto;max-width:100%;white-space:normal;overflow-wrap:anywhere;
-}
-.ax-entry-root.ax-workspace-screen .ax-task-list-row [data-name="Details"]{
-  flex:1 1 0;min-width:0;width:auto;
-}
-.ax-entry-root.ax-workspace-screen .ax-task-list-row [data-name="Details"] > *{
-  width:100%;white-space:normal;overflow-wrap:anywhere;
-}
-
-/* Restore exported multi-column rows without retaining their old pixel widths. */
-.ax-entry-root.ax-workspace-screen [data-name="Photo slots"]{
-  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible;
-}
-.ax-entry-root.ax-workspace-screen [data-name="Photo slots"] > *{width:auto;min-width:0;}
-.ax-entry-root.ax-workspace-screen [data-name="Photo slots"] p{max-width:100%;white-space:normal;}
-.ax-entry-root.ax-workspace-screen [data-name="Photo slots"] img{object-fit:contain;}
-.ax-entry-root.ax-workspace-screen [data-name^="Row /"] > [data-name="Details"]{
-  flex:1 1 0;min-width:0;width:auto;
-}
-.ax-entry-root.ax-workspace-screen [data-name^="Row /"] > [data-name="Details"] > *{
-  width:100%;white-space:normal;overflow-wrap:anywhere;
-}
-.ax-entry-root.ax-workspace-screen [data-name^="포함 항목 /"] > *{flex:1 1 0;min-width:0;width:auto;white-space:normal;}
-.ax-entry-root.ax-workspace-screen [data-name="추가 작업 연결"]{flex-wrap:wrap;}
-.ax-entry-root.ax-workspace-screen [data-name="Metrics"]{
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;
-}
-.ax-entry-root.ax-workspace-screen [data-name="Metrics"] > *{min-width:0;width:auto;}
-/* A4 keeps its physical preview width; the viewer scrolls instead of cropping
-   its right edge at the Figma export's fixed left:166px offset. */
-.ax-entry-root.ax-workspace-screen [data-name="스크롤 가능한 문서 보기"]{
-  flex:1 1 0;min-height:260px;height:auto;max-height:650px;
-  overflow:auto;padding:20px;scrollbar-gutter:stable;
-}
-.ax-entry-root.ax-workspace-screen [data-name="A4 판매 준비서"]{
-  position:relative;left:auto;top:auto;margin:0 auto;flex:none;
-}
-
-.ax-entry-root.ax-workspace-screen :is([data-name="Media and shipping"],[data-name="Copy comparison"]){
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;
-}
-.ax-entry-root.ax-workspace-screen :is([data-name="Media and shipping"],[data-name="Copy comparison"],[data-name="Metrics"]) > *{
-  min-width:0;width:auto;
-}
-.ax-entry-root.ax-workspace-screen :is([data-name="Media and shipping"],[data-name="Copy comparison"],[data-name="Metrics"]) :is(p,[data-name="Heading"]){
-  min-width:0;max-width:100%;width:auto;white-space:normal;overflow-wrap:anywhere;
-}
-.ax-entry-root.ax-workspace-screen [data-name="문서 도구"]{flex-wrap:wrap;}
-.ax-entry-root.ax-workspace-screen [data-name="문서 도구"] > p{flex:1 1 auto;min-width:0;width:auto;white-space:normal;}
-.ax-entry-root.ax-workspace-screen [data-name="장·장면·섹션 넘기기"] > button{flex:1 1 0;min-width:0;width:auto;}
-
-.ax-entry-root.ax-workspace-screen :is([data-name="Media and shipping"],[data-name="Copy comparison"]) > * > div{
-  min-width:0;max-width:100%;width:100%;
-}

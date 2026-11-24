@@ -17,18 +17,11 @@
   gap: 10px;
   padding: 16px;
   border-bottom: 1px solid #e5dfd8;
-  flex-shrink: 0;
 }
 
 .ax-coach-header img {
   width: 30px;
   height: 30px;
-  flex: none;
-  padding: 6px;
-  box-sizing: border-box;
-  border-radius: 50%;
-  background: #a6533b;
-  object-fit: contain;
 }
 
 .ax-coach-header h2 {
@@ -100,7 +93,6 @@
   display: flex;
   flex: 1 1 auto;
   min-height: 0;
-  min-width: 0;
   flex-direction: column;
   align-items: stretch;
   gap: 14px;

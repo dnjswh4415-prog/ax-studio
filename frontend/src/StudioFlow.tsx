@@ -17,14 +17,13 @@ import { WorkspaceHeader } from './components/WorkspaceHeader';
 import { AXCoachPanel } from './components/AXCoachPanel';
 import { WorkflowFooterNav } from './components/WorkflowFooterNav';
 import './ax-unified-coach-ui.css';
-import './auth-session.css';
 import { workflowSteps, workflowStepForScreen, workflowOrder, type WorkflowStep } from './workflow';
 import { workflowStatus, firstIncompletePrerequisite } from './workflowStatus';
 import { applyWorkflowEdit, applyStageConfirmation, impactedStagesForEdit, removeReviewStep } from './workflowEdits';
 import { restoreWorkspaceValues } from './workspaceRestore';
 import { applyCoachPatch } from './coachApply';
 import { useState, useRef, useEffect, Suspense } from 'react';
-import { screenRoutes, pageComponents, usesWorkspaceLayout, type StudioScreen } from './routing';
+import { screenRoutes, pageComponents, type StudioScreen } from './routing';
 import './ax-layout-fixes.css';
 import './setup-ui-fixes.css';
 import manifest from './screen-manifest.json';
@@ -126,24 +125,23 @@ export default function StudioFlow({
   }));
   const meta = screenMeta[screen];
   const landing = screen === 'landing';
-  const authScreen = /^(login|signup|forgot|reset_sent)(_|$)/.test(screen);
-  // Every page with the workspace sidebar uses the same geometry, including
-  // onboarding, previews and documents. Route variants must not fall back to
-  // a separately scaled Figma canvas.
-  const workspaceScreen = usesWorkspaceLayout(screen);
-  const viewportScreen = landing || workspaceScreen || screen === 'home' || authScreen;
+  const workspaceScreen = Boolean(workflowStepForScreen(screen) || screen === 'plan');
+  const viewportScreen = landing || workspaceScreen || screen === 'home';
   // Only real work screens reserve space for the non-modal coach.
   const coachVisible = workspaceScreen && chat.open;
-  // Reserve the existing 360px coach plus its gutters at every desktop size.
-  // Below the desktop minimum, scroll the task canvas instead of scaling text
-  // or placing the coach over the content.
-  const coachDocked = coachVisible;
+  // Keep the workspace at real CSS-pixel scale when the coach opens.
+  // Previously the 1709px Figma canvas shrank to fit the remaining width,
+  // making every stage/header/button abruptly smaller (e.g. 1709 -> 1327).
+  // Dock only when the remaining task area is comfortably usable.
+  const coachDocked = coachVisible && viewport.width >= 1500;
   const availableWidth = Math.max(1, viewport.width - (coachDocked ? 382 : 0));
   const designWidth = meta.width;
-  const scale = viewportScreen || !fit ? 1 : Math.min(1, availableWidth / designWidth);
-  const minimumWidth = workspaceScreen ? 860 : authScreen ? 1232 : screen === 'home' ? 1050 : 0;
-  const canvasWidth = viewportScreen ? Math.max(minimumWidth, availableWidth) : designWidth;
-  const canvasHeight = viewportScreen ? viewport.height : meta.height;
+  const fluidWorkspace = workspaceScreen && availableWidth >= 1050;
+  const scale = landing || !fit || fluidWorkspace ? 1
+    : Math.min(1, availableWidth / designWidth);
+  const canvasWidth = landing || fluidWorkspace ? availableWidth
+    : Math.max(designWidth, availableWidth / scale);
+  const canvasHeight = viewportScreen ? viewport.height / scale : meta.height;
   useEffect(() => {
     const onResize = () => setViewport({
       width: window.innerWidth,
@@ -818,22 +816,19 @@ export default function StudioFlow({
         style={{
           width: coachDocked ? 'calc(100% - 382px)' : '100%',
           height: viewport.height,
-          overflowX: 'auto',
-          overflowY: authScreen ? 'auto' : viewportScreen ? 'hidden' : 'auto',
+          overflow: viewportScreen ? 'hidden' : 'auto',
         }}
       >
         <main
-          className={`ax-entry-root ${screen.startsWith('sns_') ? 'ax-screen-sns' : ''}${screen === 'sns_instagram' ? ' ax-instagram-screen' : ''}${workspaceScreen ? ' ax-workspace-screen' : ''}${landing ? ' ax-landing-screen' : ''}${screen === 'home' ? ' ax-home-screen' : ''}${authScreen ? ' ax-auth-screen' : ''}`}
+          className={`ax-entry-root ${screen.startsWith('sns_') ? 'ax-screen-sns' : ''}${screen === 'sns_instagram' ? ' ax-instagram-screen' : ''}${workspaceScreen ? ' ax-workspace-screen' : ''}${landing ? ' ax-landing-screen' : ''}${screen === 'home' ? ' ax-home-screen' : ''}`}
           data-ax-sns-channel={String(values.snsChannel ?? '')}
           aria-busy={busy}
           style={{
-            width: authScreen ? '100%' : canvasWidth,
-            minWidth: authScreen ? 1232 : undefined,
-            height: authScreen ? 'auto' : canvasHeight,
-            minHeight: authScreen ? viewport.height : undefined,
+            width: canvasWidth,
+            height: canvasHeight,
             position: 'relative',
-            overflow: authScreen ? 'visible' : 'hidden',
-            transform: scale === 1 ? 'none' : `scale(${scale})`,
+            overflow: 'hidden',
+            transform: landing ? 'none' : `scale(${scale})`,
             transformOrigin: 'top left',
           }}
           onClickCapture={(e) => handleAXPageClick(e, {

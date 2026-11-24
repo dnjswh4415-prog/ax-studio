@@ -222,7 +222,7 @@ export function FormField({
     />
   );
   return (
-    <DesignNode className={`${props.className} ax-form-field`} data-name={props.name}>
+    <DesignNode className={props.className} data-name={props.name}>
       <DesignText className={props.className2}>{props.content}</DesignText>
       <DesignNode className={props.className3} data-name={props.name2}>
         {props.showcontent ? control(props.className4) : null}

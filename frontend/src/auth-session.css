@@ -11,16 +11,3 @@
   font: 500 12px/1.55 'Noto Sans KR', sans-serif;
   overflow-wrap: anywhere;
 }
-
-/* Authentication has no 200px workspace sidebar. Keep its original two-column
-   cards and typography, but let the page own its width and vertical scroll. */
-.ax-entry-root.ax-auth-screen { min-height:100vh; }
-.ax-entry-root.ax-auth-screen > [data-name] { min-height:100%;height:auto; }
-.ax-entry-root.ax-auth-screen [data-name="Global header"] { width:100%; }
-.ax-entry-root.ax-auth-screen [data-name="Entry layout"] {
-  width:100%;height:auto;min-height:calc(100vh - 72px);
-  padding:64px 32px;align-items:flex-start;overflow:visible;
-}
-.ax-entry-root.ax-auth-screen [data-name="AX/Entry/인증 소개"] {
-  height:auto;min-height:701px;
-}
