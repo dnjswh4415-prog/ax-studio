@@ -7,6 +7,7 @@ import { EMPTY_DETAIL_DRAFT, basicDetailCopy, compressDetailPhoto,
   saveDetailDraft, saveDetailVersion, type DetailDraft, type DetailStyle, type DetailLayout,
   type DetailVersion } from '../detailPageApi';
 import { renderDetailPagePng } from '../detailPageCanvas';
+import { resolveDetailLayout } from '../detailPageTemplate';
 import '../detail-page.css';
 
 type Step = 1 | 2 | 3 | 4 | 5;
@@ -449,7 +450,7 @@ export default function DetailPageWizard() {
             </label>
             <div className="ax-detail-tip">
               <strong>더 풍부한 상세페이지를 제작해요</strong>
-              <p>실제 상품 정보와 사진 수를 바탕으로 2~5개 핵심 섹션을 추천해요. 짧은 문구와 큰 사진 중심으로 구성하며 소재·규격·가격은 별도 정보표에 표시해요. 배송비는 상세 이미지에서 제외합니다.</p>
+              <p>실제 상품 정보와 사진 수를 바탕으로 1~5개 핵심 섹션을 추천해요. 짧은 문구와 큰 사진 중심으로 구성하며 소재·규격·가격은 별도 정보표에 표시해요. 배송비는 상세 이미지에서 제외합니다.</p>
             </div>
             <div className="ax-detail-actions">
               <button type="button" onClick={back} disabled={busy} className="ax-detail-secondary">← 이전 단계</button>
@@ -492,7 +493,7 @@ export default function DetailPageWizard() {
                 <div className="ax-detail-note"><strong>다른 구성으로 보기 (AI 추가 호출 없음)</strong>
                   <div className="ax-detail-focus">
                     {resolvedLayouts.map(item=><button type="button" key={item.key} disabled={busy}
-                      aria-pressed={(draft.layout && draft.layout!=='auto'?draft.layout:draft.result?.layout||'photo')===item.key}
+                      aria-pressed={resolveDetailLayout(draft)===item.key}
                       className="ax-detail-layout-choice"
                       onClick={()=>{setDraft(prev=>({...prev,layout:item.key}));setDirty(true);setPng('');}}>
                       {item.title}
