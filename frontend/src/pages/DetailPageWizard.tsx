@@ -30,7 +30,7 @@ const styleOptions: Array<{ key: DetailStyle; title: string; summary: string }> 
 ];
 const campaignRoles: CampaignRole[] = ['hero','story','detail','mood','benefit','scale','routine','finish'];
 const defaultRoles:CampaignRole[]=['hero','story','detail','mood'];
-function plannedRoles(result:NonNullable<DetailDraft['result']>):CampaignRole[]{return result.engineVersion===5?campaignRoles.filter(role=>result.imageRoles?.includes(role)||role==='hero'):defaultRoles;}
+function plannedRoles(result:NonNullable<DetailDraft['result']>):CampaignRole[]{return (result.engineVersion??0)>=5?campaignRoles.filter(role=>result.imageRoles?.includes(role)||role==='hero'):defaultRoles;}
 const campaignLabels: Record<CampaignRole,string> = {hero:'대표 광고 컷',story:'사용 장면 컷',detail:'상품 디테일 컷',mood:'브랜드 무드 컷',benefit:'특징 강조 컷',scale:'크기·구성 컷',routine:'추가 사용 장면',finish:'마무리 광고 컷'};
 function campaignPrompt(result: NonNullable<DetailDraft['result']>, role: CampaignRole): string {
   const plan = result.design;
@@ -242,7 +242,7 @@ export default function DetailPageWizard() {
     setBusy(true); setError(''); setNotice('');
     try {
       const result = await generateDetailCopy(projectId, {
-        style: draft.style, length: draft.length||'standard', extraFacts: draft.extraFacts||'', focus: draft.focus, notes: draft.notes,
+        style: draft.style, length: draft.length||'extended', extraFacts: draft.extraFacts||'', focus: draft.focus, notes: draft.notes,
         layout: draft.layout || 'auto', photoCount: productPhotos.length,
         photos: productPhotos.map(photo=>photo.data),
       });
@@ -524,8 +524,8 @@ export default function DetailPageWizard() {
             <h2 className="ax-detail-label">상세페이지 길이</h2>
             <div className="ax-detail-focus">
               {(['standard','extended'] as const).map(length=><button key={length} type="button" disabled={busy}
-                aria-pressed={(draft.length||'standard')===length}
-                className={'ax-detail-layout-choice'+((draft.length||'standard')===length?' selected':'')}
+                aria-pressed={(draft.length||'extended')===length}
+                className={'ax-detail-layout-choice'+((draft.length||'extended')===length?' selected':'')}
                 onClick={()=>mutate({length})}><strong>{length==='standard'?'일반형':'확장형'}</strong>
                 <small>{length==='standard'?'전체 10~14개 지면 목표 · 이미지 최대 6장':'전체 15~20개 지면 목표 · 이미지 최대 8장'}</small></button>)}
             </div>
@@ -554,6 +554,7 @@ export default function DetailPageWizard() {
             </div>
             {draft.result?.aiGenerated&&<div className="ax-detail-plan">
               <h2>AI 기획안 · 본문 {draft.result.sections.length}개</h2>
+              {draft.result.design?.coverage&&<div className="ax-detail-note"><strong>기획 충실도 · {draft.result.design.coverage.actual}/{draft.result.design.coverage.target}개 목표</strong><p>입력 정보 {draft.result.design.coverage.coveredFacts}/{draft.result.design.coverage.availableFacts}개 활용 · 누락된 정보로 보완한 지면 {draft.result.design.coverage.addedSections.length}개</p>{draft.result.design.coverage.shortfall&&<p>현재 입력으로는 목표 길이를 채우기 어려워요. 아래 추가 정보 항목을 확인하고 필요한 사실을 입력한 다음 다시 기획하거나 현재 기획안으로 진행할 수 있어요.</p>}</div>}
               <p>{draft.result.headline}</p><ol>{draft.result.sections.map((section,i)=><li key={i}><strong>{section.title}</strong><small>{section.body}</small></li>)}</ol>
               {!!draft.result.design?.missingInformation?.length&&<div className="ax-detail-note"><strong>추가하면 좋은 실제 상품 정보</strong>{draft.result.design.missingInformation.map((item,i)=><p key={i}>{item}</p>)}</div>}
               <h3>광고 이미지 선택</h3>
