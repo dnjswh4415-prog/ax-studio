@@ -676,7 +676,7 @@ export default function DetailPageWizard() {
 
   return <div className="ax-detail-page">
     <WorkspaceMenu name={actor} active="detail_page"
-      count={projects.length?projects.filter(p=>!p.fullyCompleted && !['COMPLETE','COMPLETED','DONE'].includes(p.status.toUpperCase())).length:undefined}
+      count={projects.length?projects.filter(p=>typeof p.fullyCompleted==='boolean'?!p.fullyCompleted:!['COMPLETE','COMPLETED','DONE'].includes(p.status.toUpperCase())).length:undefined}
       onNavigate={menu=>{
         if(busy){setNotice('현재 제작 중인 작업을 마친 후 이동할 수 있어요.');return;}
         if(menu==='detail_page') {setStep(1);return;}
