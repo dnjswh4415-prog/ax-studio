@@ -237,3 +237,31 @@ test('V3 excludes reference documents without deleting them from the draft',()=>
   assert.equal(draft.photos.length,2);
   assert.match(read('src/pages/DetailPageWizard.tsx'),/productPhotos\.map\(photo=>photo\.data\)/);
 });
+
+test('V4 builds distinct artboards, excludes documents and keeps verified facts',()=>{
+  const {buildDetailPageHtml}=loadTsSource('detailPageTemplate');
+  const photos=Array.from({length:5},(_,i)=>({name:'p'+i,data:'data:image/jpeg;base64,'+'A'.repeat(4*(i+1))}));
+  const campaignImages=['hero','story','detail','mood'].map((role,i)=>({role,data:'data:image/jpeg;base64,'+'B'.repeat(4*(i+1))}));
+  const visual=(composition,tone,anchor='bottom')=>({composition,tone,anchor,align:'left'});
+  const result={headline:'나만의 상큼한 시작',subheading:'책상 위 작은 향수',engineVersion:4,aiGenerated:true,layout:'photo',campaignImages,
+    design:{heroSlot:0,paper:'#fff8ee',ink:'#392820',accent:'#a34e24',typography:'editorial',motif:'curve',
+      cover:visual('overlay','ink'),productPhotoSlots:[0,1,2,3],galleryPhotoSlots:[0,2,4],closing:'나의 하루를 여는 향'},
+    sections:[{title:'책을 펴기 전',body:'가볍게 한 번 분사해 보세요.',purpose:'use',imageRole:'story',visual:visual('inset','paper','top')},
+      {title:'손 안의 작은 용기',body:'15mL 유리 용기.',purpose:'detail',imageRole:'detail',visual:visual('split','soft')}],
+    facts:[{label:'판매 가격',value:'25,000원'},{label:'배송비',value:'3,000원'}]};
+  const html=buildDetailPageHtml({style:'warm',layout:'auto',photos,result},'향수');
+  assert.match(html,/v4-cover v4-overlay/);
+  assert.match(html,/v4-story v4-inset/);
+  assert.match(html,/v4-story v4-split/);
+  assert.match(html,/v4-type-editorial/);
+  assert.match(html,/v4-ending v4-stack/);
+  assert.equal((html.match(/AI 연출 이미지/g)||[]).length,4);
+  assert.equal((html.match(/v4-original"/g)||[]).length,2);
+  assert.doesNotMatch(html,new RegExp('base64,'+photos[4].data.split(',')[1]+'"'));
+  assert.match(html,/25,000원/);
+  assert.doesNotMatch(html,/배송비|3,000원/);
+  assert.doesNotMatch(html,/PRODUCT EDITION|IN YOUR DAY|ORIGINAL PHOTOGRAPHS/);
+  assert.match(read('src/detailPageCanvas.ts'),/v4-overflow/);
+  assert.match(read('src/detailPageCanvas.ts'),/naturalWidth\/img.naturalHeight/);
+  assert.match(read('src/pages/DetailPageWizard.tsx'),/campaignReferences\(result,productPhotos\)/);
+});
