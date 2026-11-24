@@ -1,7 +1,7 @@
 name: AX 코치 UI 및 추천 적용 테스트
 on:
   push:
-    branches: [feature/coach-drawer-asta-stage-apply-20261121]
+    branches: [feature/coach-drawer-asta-stage-apply-20261121, feature/detail-page-v3-quality-engine-20261124]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -36,4 +36,4 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: maven
-      - run: mvn -B -ntp '-Dtest=AxCoachSuggestionServiceTest,AxProjectProgressTest' test
+      - run: mvn -B -ntp '-Dtest=AxCoachSuggestionServiceTest,AxProjectProgressTest,AxDetailPageCoverageTest' test
