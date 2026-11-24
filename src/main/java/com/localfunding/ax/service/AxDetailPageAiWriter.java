@@ -33,15 +33,18 @@ public class AxDetailPageAiWriter {
     private final String apiKey;
     private final String model;
     private final URI endpoint;
+    private final int maxOutputTokens;
 
     public AxDetailPageAiWriter(JsonMapper json,
             @Value("${ax.coach.openai-api-key:}") String apiKey,
             @Value("${ax.coach.model:gpt-6.2-sol}") String model,
-            @Value("${ax.coach.responses-url:https://factchat-cloud.mindlogic.ai/v1/gateway/responses/}") URI endpoint) {
+            @Value("${ax.coach.responses-url:https://factchat-cloud.mindlogic.ai/v1/gateway/responses/}") URI endpoint,
+            @Value("${school-ai.text-max-output-tokens:6000}") int maxOutputTokens) {
         this.json = json;
-        this.apiKey = apiKey;
-        this.model = model;
+        this.apiKey = apiKey == null ? "" : apiKey.strip();
+        this.model = model == null ? "" : model.strip();
         this.endpoint = endpoint;
+        this.maxOutputTokens = Math.max(1024, Math.min(16000, maxOutputTokens));
     }
 
     public void requireConfigured() {
@@ -100,7 +103,8 @@ public class AxDetailPageAiWriter {
                             "name", "ax_detail_page_copy",
                             "strict", true,
                             "schema", schema)),
-                    "max_output_tokens", 12000,
+                    "max_output_tokens", maxOutputTokens,
+                    "reasoning", Map.of("effort", "low"),
                     "store", false);
             HttpRequest request = HttpRequest.newBuilder(endpoint)
                     .timeout(Duration.ofSeconds(85))
@@ -113,14 +117,15 @@ public class AxDetailPageAiWriter {
             HttpResponse<String> response = http.send(request,
                     HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             if (response.statusCode() != 200) {
-                log.warn("Detail-page JSON generation returned HTTP {}", response.statusCode());
-                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
-                        "AI 상세페이지 문구를 생성하지 못했어요. 기본 구성으로 미리볼 수 있어요.");
+                throw gatewayFailure(response.statusCode(), response.body());
             }
             JsonNode root = json.readTree(response.body());
             if (!"completed".equals(root.path("status").asText())) {
+                String status = safeCode(root.path("status").asText(""));
+                String reason = safeCode(root.path("incomplete_details").path("reason").asText(""));
+                log.warn("Detail-page AI incomplete: model={}, status={}, reason={}", safeCode(model), status, reason);
                 throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
-                        "AI 생성이 완료되지 않았어요. 다시 시도해주세요.");
+                        "학교 AI 기획 미완료 (status=" + status + ", reason=" + reason + "). 출력 토큰 설정을 확인해주세요.");
             }
             for (JsonNode output : root.path("output")) {
                 for (JsonNode part : output.path("content")) {
@@ -132,6 +137,10 @@ public class AxDetailPageAiWriter {
             }
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "AI 응답이 비어 있어요.");
         } catch (ResponseStatusException ex) { throw ex; }
+        catch (java.net.http.HttpTimeoutException ex) {
+            log.warn("Detail-page school AI timeout: model={}", safeCode(model));
+            throw new ResponseStatusException(HttpStatus.GATEWAY_TIMEOUT, "학교 AI 기획 요청 시간이 초과됐어요.", ex);
+        }
         catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "AI 생성 요청이 중단됐어요.", ex);
@@ -140,5 +149,36 @@ public class AxDetailPageAiWriter {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
                     "AI 상세페이지 제작에 실패했어요. 다시 시도하거나 기본 구성을 선택해주세요.", ex);
         }
+    }
+    // Do not expose upstream free-form bodies: they may echo private prompts,
+    // images, credentials or provider internals. Report status and safe codes only.
+    private ResponseStatusException gatewayFailure(int status, String body) {
+        String code = "-";
+        try {
+            JsonNode root = json.readTree(body);
+            code = safeCode(root.path("error").path("code").asText(""));
+            if ("-".equals(code)) code = safeCode(root.path("detail").path("code").asText(""));
+            if ("-".equals(code)) code = safeCode(root.path("error").path("type").asText(""));
+        } catch (Exception ignored) { /* Non-JSON upstream error */ }
+        log.warn("Detail-page school AI rejected: upstream HTTP {}, code={}, model={}, maxOutputTokens={}",
+                status, code, safeCode(model), maxOutputTokens);
+        String hint = switch (status) {
+            case 400 -> "모델의 요청 형식 및 이미지/구조화 출력 지원을 확인해주세요.";
+            case 401 -> "SCHOOL_AI_API_KEY 인증을 확인해주세요.";
+            case 402 -> "학교 크레딧 잔액 및 요청 예상 비용을 확인해주세요.";
+            case 403 -> "학교 조직의 API 및 모델 사용 권한을 확인해주세요.";
+            case 404 -> "학교 Gateway 모델 ID 및 Responses URL을 확인해주세요.";
+            case 413 -> "상품 사진 요청 용량을 줄여주세요.";
+            case 429 -> "학교 AI 호출 제한에 도달했어요.";
+            default -> "학교 AI Gateway의 상태를 확인해주세요.";
+        };
+        return new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                "학교 AI 기획 요청 실패 (Gateway HTTP " + status + ", code=" + code + "). " + hint);
+    }
+
+    private String safeCode(String value) {
+        if (value == null || value.isBlank() || (!apiKey.isBlank() && value.contains(apiKey))
+                || !value.matches("[A-Za-z0-9_.-]{1,64}")) return "-";
+        return value;
     }
 }
