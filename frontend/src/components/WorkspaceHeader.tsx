@@ -18,12 +18,11 @@ function ProjectOverview() {
   const count = workflowOrder.filter(step => status[step] !== 'pending').length;
   const saveState = studio.draftStatus || 'idle';
   const title = String(studio.coachProjectName || studio.values.projectName || '내 프로젝트').trim();
-  const icon = String(studio.values.productName || title || 'AX').trim().slice(0, 1);
   const stage = current ? workflowSteps[current].label.replace(/^\d+\.\s*/, '') : '작업 안내';
 
   return (
     <div className="ax-workspace-project">
-      <div className="ax-workspace-project-icon" aria-hidden="true">{icon}</div>
+      <div className="ax-workspace-project-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 7 12 3l8 4v10l-8 4-8-4V7Zm0 0 8 4 8-4m-8 4v10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg></div>
       <div className="ax-workspace-project-copy">
         <strong title={title}>{title}</strong>
         <span>{stage} 진행 중</span>
