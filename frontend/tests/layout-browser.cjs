@@ -57,10 +57,16 @@ async function viewportOnly(page) {
     const page=await browser.newPage({viewport:{width:1920,height:900}});
     const browserErrors=[];
     const savedDrafts=[];
+    const createdProjects=[];
     page.on('pageerror',error=>browserErrors.push(error.message));
     // Expected 404s for an empty draft are network errors, not React crashes.
     await page.route('**/api/**',async route=>{
       const url=new URL(route.request().url());
+      if(url.pathname==='/api/ax/projects/goal' && route.request().method()==='POST') {
+        createdProjects.push(JSON.parse(route.request().postData()||'{}'));
+        return route.fulfill({json:{projectId:987,goalType:'ONLINE_FUNDING',status:'DRAFT'}});
+      }
+      if(url.pathname.endsWith('/preparation') && route.request().method()==='GET') return route.fulfill({status:204,body:''});
       if(url.pathname.endsWith('/draft') && route.request().method()==='PUT') {
         savedDrafts.push(JSON.parse(route.request().postData() || '{}'));
         return route.fulfill({status:204,body:''});
@@ -242,6 +248,18 @@ async function viewportOnly(page) {
     await page.locator('.ax-detail-sidebar nav button').filter({hasText:'작업 목록'}).click();
     await page.locator('[data-name="Navigation - 워크스페이스"] .ax-sidebar-nav-item').first().waitFor();
     await viewportOnly(page);
+    // Starting from Home creates a fresh DB project and skips the retired sales choice.
+    await page.goto(origin+'/tests/.layout-fixture.html?screen=home');
+    await page.getByRole('button',{name:/첫 프로젝트 만들기/}).first().click();
+    await page.locator('#ax-project-name').waitFor();
+    assert.ok(page.url().endsWith('/setup'),'new project opens the preparation form directly');
+    assert.equal(createdProjects.length,1,'exactly one project created');
+    assert.equal(createdProjects[0].projectId,null,'must not update previously active project');
+    assert.equal(createdProjects[0].salesChannel,'ONLINE_STORE','internal compatibility default');
+    assert.equal(await page.locator('#ax-project-name').inputValue(),'','new project has empty inputs');
+    assert.equal(await page.evaluate(()=>sessionStorage.getItem('ax_active_project_1')),'987');
+    await page.getByRole('button',{name:'← 홈으로'}).click();
+    await page.locator('.ax-home-page').waitFor();
     assert.deepEqual(browserErrors,[],'no client runtime exceptions');
     console.log('Chromium layout, stage return and autosave checks passed.');
   } finally {
