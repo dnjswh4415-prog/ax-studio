@@ -28,7 +28,7 @@ export function buildDetailPageHtml(draft: DetailDraft, projectName: string): st
     !/배송|운송|택배|shipping/i.test(f.label));
   const sections = result.sections.filter(s => s && s.title?.trim() && s.body?.trim() &&
     !/배송비|택배비|운송비|배송 안내|shipping fee/i.test(s.title+' '+s.body)).slice(0,5);
-  const badges = facts.filter(f => ['소재','크기·규격','구성','제품 구성'].includes(f.label)).slice(0,3);
+  const badges = facts.filter(f => ['소재','크기·규격','구성','제품 구성'].includes(f.label) && f.value.length<=45).slice(0,3);
   const used = new Set<number>();
   const shot = (i:number, label='상품 사진') => {
     used.add(i);
