@@ -39,7 +39,7 @@ function photo(src:string,label:string,cls:string,generated=false):string {
 export function buildDetailPageHtml(draft: DetailDraft, projectName: string): string {
   const result=draft.result;
   if (!result) throw new Error('상세페이지 문구를 먼저 생성해주세요.');
-  const photos=draft.photos.filter(p=>p&&safePhoto(p.data)).slice(0,5).map(p=>p.data);
+  const photos=draft.photos.filter(p=>p&&!p.excluded&&safePhoto(p.data)).slice(0,5).map(p=>p.data);
   if (!photos.length) throw new Error('상품 사진이 필요해요.');
   const style=['minimal','warm','premium'].includes(draft.style)?draft.style:'minimal';
   const layout=resolveDetailLayout(draft);
