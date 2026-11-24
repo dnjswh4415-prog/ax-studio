@@ -35,10 +35,9 @@ import static org.mockito.ArgumentMatchers.*;
 @EnabledIfEnvironmentVariable(named="AX_INSTAGRAM_TEST",matches="true")
 class InstagramAutomationIntegrationTest {
  @Autowired JdbcTemplate db;@Autowired UserService users;@Autowired AxGoalService goals;@Autowired AxProjectDeletionService deletion;
- @Autowired InstagramAssets assets;@Autowired InstagramPublications publications;@Autowired InstagramWebhooks webhooks;
- @Autowired InstagramInsights insights;@Autowired InstagramTokenCipher cipher;@Autowired JsonMapper json;
+ @Autowired InstagramAssets assets;@Autowired InstagramPublications publications;
+ @Autowired InstagramTokenCipher cipher;@Autowired JsonMapper json;
  @MockitoBean InstagramMetaClient meta;
- @MockitoBean InstagramVideoValidator videoValidator;
  @MockitoBean com.localfunding.ax.service.AxCoachOpenAi ai;
  @Autowired InstagramGeneration generation;
  @org.springframework.boot.test.web.server.LocalServerPort int port;
@@ -85,14 +84,10 @@ class InstagramAutomationIntegrationTest {
    var unapproved=request(3,null);
    assertThrows(ResponseStatusException.class,()->publications.create(project,user,new InstagramPublications.Request(account,unapproved.assetIds(),"",unapproved.snapshot(),unapproved.idempotencyKey(),false,null)));
  }
- @Test void reelsUseVideoContainerAndSameApprovalPipeline() throws Exception {
-   when(videoValidator.validate(any())).thenReturn(new InstagramVideoValidator.Video(720,1280,4));
+ @Test void reelsAreOutsideThePrototypeAndRejected() throws Exception {
    byte[] mp4=new byte[]{0,0,0,12,'f','t','y','p','i','s','o','m'};
-   String video=String.valueOf(assets.upload(project,user,new MockMultipartFile("file","reel.mp4","video/mp4",mp4)).get("id"));
-   var body=new InstagramPublications.Request(account,List.of(video),"릴스 캡션",json.createObjectNode(),UUID.randomUUID().toString(),true,null,"REELS");
-   String id=String.valueOf(publications.create(project,user,body).get("id"));publications.tick();
-   assertEquals("PUBLISHED",publications.get(project,user,id).get("status"));
-   verify(meta).post(eq("123456789/media"),anyString(),argThat(map->"REELS".equals(map.get("media_type"))&&map.containsKey("video_url")&&!map.containsKey("image_url")));
+   assertThrows(ResponseStatusException.class,()->assets.upload(project,user,new MockMultipartFile("file","reel.mp4","video/mp4",mp4)));
+   assertThrows(ResponseStatusException.class,()->publications.create(project,user,new InstagramPublications.Request(account,List.of(asset),"릴스 캡션",json.createObjectNode(),UUID.randomUUID().toString(),true,null,"REELS")));
  }
  @Test void simultaneousDuplicateRequestsCreateOnlyOneJob() throws Exception {
    var body=request(3,null);
@@ -128,15 +123,10 @@ class InstagramAutomationIntegrationTest {
    assertEquals("PUBLISHED",publications.get(project,user,id).get("status"));
    verify(meta,times(1)).post(eq("123456789/media_publish"),anyString(),anyMap());
  }
- @Test void webhookHttpVerificationAndSignatureFailures() throws Exception {
-   var client=java.net.http.HttpClient.newHttpClient();String root="http://localhost:"+port;
-   var good=client.send(java.net.http.HttpRequest.newBuilder(java.net.URI.create(root+"/api/instagram/webhook?hub.mode=subscribe&hub.verify_token=test-verify&hub.challenge=1234")).build(),java.net.http.HttpResponse.BodyHandlers.ofString());
-   assertEquals(200,good.statusCode());assertEquals("1234",good.body());
-   var bad=client.send(java.net.http.HttpRequest.newBuilder(java.net.URI.create(root+"/api/instagram/webhook")).header("Content-Type","application/json").POST(java.net.http.HttpRequest.BodyPublishers.ofString("{}" )).build(),java.net.http.HttpResponse.BodyHandlers.ofString());
-   assertEquals(403,bad.statusCode());assertTrue(bad.body().contains("PERMISSION_DENIED"));
-   byte[] body="{\"object\":\"instagram\",\"entry\":[]}".getBytes(StandardCharsets.UTF_8);
-   var accepted=client.send(java.net.http.HttpRequest.newBuilder(java.net.URI.create(root+"/api/instagram/webhook")).header("Content-Type","application/json").header("X-Hub-Signature-256",signature(body)).POST(java.net.http.HttpRequest.BodyPublishers.ofByteArray(body)).build(),java.net.http.HttpResponse.BodyHandlers.ofString());
-   assertEquals(200,accepted.statusCode());
+ @Test void prototypeDoesNotExposeWebhookAutomation() throws Exception {
+   var client=java.net.http.HttpClient.newHttpClient();
+   var response=client.send(java.net.http.HttpRequest.newBuilder(java.net.URI.create("http://localhost:"+port+"/api/instagram/webhook?hub.mode=subscribe")).build(),java.net.http.HttpResponse.BodyHandlers.ofString());
+   assertEquals(404,response.statusCode());
  }
  @Test void ambiguousPublishNeverRetries() {
    when(meta.post(eq("123456789/media_publish"),anyString(),anyMap())).thenThrow(new ResponseStatusException(HttpStatus.BAD_GATEWAY,"transport failed"));
@@ -153,39 +143,6 @@ class InstagramAutomationIntegrationTest {
    assertThrows(ResponseStatusException.class,()->assets.upload(project,user,new MockMultipartFile("file","bad.png","image/png",new byte[]{1,2,3})));
    assertThrows(ResponseStatusException.class,()->assets.requireOwned(project,user+1000,asset));
  }
- @Test void webhookSignatureDeduplicationAndCommentReply() throws Exception {
-   webhooks.saveRules(project,user,account,new InstagramWebhooks.Rules(true,true,"안내","안녕하세요. 확인된 상품 정보는 프로젝트에서 확인해 주세요.",true));
-   String payload="{\"object\":\"instagram\",\"entry\":[{\"id\":\"123456789\",\"time\":"+Instant.now().getEpochSecond()+",\"changes\":[{\"field\":\"comments\",\"value\":{\"id\":\"888\",\"from\":{\"id\":\"444\"},\"text\":\"안내 부탁해요\"}}]}]}";
-   byte[] body=payload.getBytes(StandardCharsets.UTF_8);String signature=signature(body);
-   assertThrows(ResponseStatusException.class,()->webhooks.receive(body,"sha256="+"0".repeat(64)));
-   webhooks.receive(body,signature);webhooks.receive(body,signature);
-   assertEquals(1,db.queryForObject("SELECT COUNT(*) FROM ax_instagram_events WHERE connection_id=?",Integer.class,account));
-   webhooks.tick();webhooks.tick();verify(meta,times(1)).post(eq("888/replies"),anyString(),anyMap());
-   assertEquals("SENT",webhooks.events(project,user,account).getFirst().get("status"));
- }
- @Test void dmEchoAndExpiredWindowDoNotSend() throws Exception {
-   webhooks.saveRules(project,user,account,new InstagramWebhooks.Rules(false,true,"안내","안내 응답",true));
-   long old=Instant.now().minusSeconds(90000).toEpochMilli();
-   String payload="{\"object\":\"instagram\",\"entry\":[{\"id\":\"123456789\",\"messaging\":[{\"sender\":{\"id\":\"444\"},\"recipient\":{\"id\":\"123456789\"},\"timestamp\":"+old+",\"message\":{\"mid\":\"old-mid\",\"text\":\"안내\"}},{\"message\":{\"mid\":\"echo-mid\",\"is_echo\":true}}]}]}";
-   byte[] body=payload.getBytes(StandardCharsets.UTF_8);webhooks.receive(body,signature(body));webhooks.tick();
-   verify(meta,never()).post(eq("123456789/messages"),anyString(),anyMap());
-   assertEquals("SKIPPED",webhooks.events(project,user,account).getFirst().get("status"));
- }
- @Test void dmReplySendsOnceAndPreventsRepeatedRecipientResponses() throws Exception {
-   webhooks.saveRules(project,user,account,new InstagramWebhooks.Rules(false,true,"안내","안내 응답",true));
-   for(String mid:List.of("first-mid","second-mid")){
-     String payload="{\"object\":\"instagram\",\"entry\":[{\"id\":\"123456789\",\"messaging\":[{\"sender\":{\"id\":\"444\"},\"recipient\":{\"id\":\"123456789\"},\"timestamp\":"+Instant.now().toEpochMilli()+",\"message\":{\"mid\":\""+mid+"\",\"text\":\"안내\"}}]}]}";
-     byte[] body=payload.getBytes(StandardCharsets.UTF_8);webhooks.receive(body,signature(body));webhooks.receive(body,signature(body));webhooks.tick();
-   }
-   verify(meta,times(1)).post(eq("123456789/messages"),anyString(),anyMap());
-   assertEquals(1,db.queryForObject("SELECT COUNT(*) FROM ax_instagram_events WHERE connection_id=? AND status='SENT'",Integer.class,account));
-   assertEquals(1,db.queryForObject("SELECT COUNT(*) FROM ax_instagram_events WHERE connection_id=? AND status='SKIPPED'",Integer.class,account));
- }
- @Test void feedAndInsightsArePersisted() {
-   insights.syncAccount(new InstagramAccess.Account(account,project,user,"123456789","qa_account","fixture-token"));
-   var cached=insights.cached(project,user,account);assertEquals(1,((List<?>)cached.get("items")).size());
-   assertEquals(1,db.queryForObject("SELECT COUNT(*) FROM ax_instagram_media_cache WHERE connection_id=? AND insights IS NOT NULL",Integer.class,account));
- }
  @Test void aiPlansValidateCountsPreserveHistoryAndReuseRequestKeys() throws Exception {
    for(int count:new int[]{3,5,7}){
      var result=json.createObjectNode();var cards=result.putArray("cards");
@@ -201,5 +158,50 @@ class InstagramAutomationIntegrationTest {
    }
    assertEquals(3,db.queryForObject("SELECT COUNT(*) FROM ax_instagram_generation_jobs WHERE ax_project_id=? AND status='COMPLETED'",Integer.class,project));
  }
- static String signature(byte[] body)throws Exception{var mac=Mac.getInstance("HmacSHA256");mac.init(new SecretKeySpec("test-secret".getBytes(StandardCharsets.UTF_8),"HmacSHA256"));return "sha256="+HexFormat.of().formatHex(mac.doFinal(body));}
+ @Test void sourcePhotosPersistWithOwnershipAndReplacement() throws Exception {
+   var buffer=new ByteArrayOutputStream();ImageIO.write(new BufferedImage(360,1200,BufferedImage.TYPE_INT_RGB),"png",buffer);
+   var file=new MockMultipartFile("file","portrait.png","image/png",buffer.toByteArray());
+   assertThrows(ResponseStatusException.class,()->assets.upload(project,user,file));
+   String source=String.valueOf(assets.upload(project,user,file,true,null).get("id"));
+   assertEquals(1,assets.sources(project,user).size());assertTrue(java.nio.file.Files.exists(assets.sourcePath(project,user,source)));
+   assertThrows(ResponseStatusException.class,()->assets.sourcePath(project,user+1000,source));
+   String replacement=String.valueOf(assets.upload(project,user,file,true,source).get("id"));
+   assertEquals(1,assets.sources(project,user).size());assertThrows(ResponseStatusException.class,()->assets.sourcePath(project,user,source));
+   assets.removeSource(project,user,replacement);assertTrue(assets.sources(project,user).isEmpty());
+ }
+ @Test void peopleArePlacedOnTheSupportedContainers() {
+   var body=new InstagramPublications.Request(account,Collections.nCopies(3,asset),"입력 캡션",json.createObjectNode(),UUID.randomUUID().toString(),true,null,"IMAGE",List.of("person.name"),List.of("co.creator"));
+   String id=String.valueOf(publications.create(project,user,body).get("id"));publications.tick();
+   assertEquals("PUBLISHED",publications.get(project,user,id).get("status"));
+   verify(meta).post(eq("123456789/media"),anyString(),argThat(value->value.containsKey("user_tags")&&String.valueOf(value.get("user_tags")).contains("person.name")&&Boolean.TRUE.equals(value.get("is_carousel_item"))));
+   verify(meta).post(eq("123456789/media"),anyString(),argThat(value->"CAROUSEL".equals(value.get("media_type"))&&String.valueOf(value.get("collaborators")).contains("co.creator")));
+ }
+ @Test void cancelledGenerationDoesNotRunOrOverwriteInputs() throws Exception {
+   String id=String.valueOf(generation.create(project,user,new InstagramGeneration.Request(3,"제품 소개 글","저장 유도",json.createObjectNode(),UUID.randomUUID().toString())).get("id"));
+   assertEquals("CANCELLED",generation.cancel(project,user,id).get("status"));generation.tick();
+   assertEquals("CANCELLED",generation.get(project,user,id).get("status"));verify(ai,never()).generate(anyString(),anyList(),anyString(),any(),anyInt());
+ }
+ @Test void captionSuggestionsPreserveFactsAndReuseRequestKeys() throws Exception {
+   db.update("UPDATE ax_projects SET title=? WHERE id=?","검증 프로젝트 고유명",project);
+   when(ai.generate(anyString(),anyList(),anyString(),any(),anyInt())).thenReturn(new com.localfunding.ax.service.AxCoachOpenAi.Reply("{\"captions\":[\"확인된 첫 문구\",\"확인된 두 번째 문구\"]}","mock-caption",12,24));
+   var request=new InstagramGeneration.CaptionRequest("기존 캡션","감성적으로",UUID.randomUUID().toString());
+   assertEquals(2,generation.reviseCaption(project,user,request).path("captions").size());
+   assertEquals(2,generation.reviseCaption(project,user,request).path("captions").size());
+   verify(ai,times(1)).generate(contains("검증 프로젝트 고유명"),anyList(),contains("기존 캡션"),any(),anyInt());
+   assertThrows(ResponseStatusException.class,()->generation.reviseCaption(project,user+1000,request));
+   assertEquals(12,db.queryForObject("SELECT input_tokens FROM ax_instagram_generation_jobs WHERE ax_project_id=?",Integer.class,project));
+ }
+
+ @Test void sourceLimitAllowsReplacementButRejectsSixthPhoto() throws Exception {
+   var buffer=new ByteArrayOutputStream();ImageIO.write(new BufferedImage(500,700,BufferedImage.TYPE_INT_RGB),"png",buffer);
+   var file=new MockMultipartFile("file","portrait.png","image/png",buffer.toByteArray());
+   String first="";for(int i=0;i<5;i++){String id=String.valueOf(assets.upload(project,user,file,true,null).get("id"));if(i==0)first=id;}
+   assertThrows(ResponseStatusException.class,()->assets.upload(project,user,file,true,null));
+   assets.upload(project,user,file,true,first);assertEquals(5,assets.sources(project,user).size());
+ }
+ @Test void invalidCardRevisionNeverChangesTheOriginalDraft() throws Exception {
+   when(ai.generate(anyString(),anyList(),anyString(),any(),anyInt())).thenReturn(new com.localfunding.ax.service.AxCoachOpenAi.Reply("{\"captions\":[\""+"긴".repeat(61)+"\",\"정상 문구\"]}","mock-caption",12,24));
+   assertThrows(ResponseStatusException.class,()->generation.reviseCaption(project,user,new InstagramGeneration.CaptionRequest("기존 카드 문구","담백하게",UUID.randomUUID().toString(),"card")));
+   assertEquals("FAILED",db.queryForObject("SELECT status FROM ax_instagram_generation_jobs WHERE ax_project_id=?",String.class,project));
+ }
 }

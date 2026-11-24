@@ -14,29 +14,30 @@ public class InstagramAutomationController {
     private final java.util.concurrent.ScheduledExecutorService events=java.util.concurrent.Executors.newScheduledThreadPool(2,
             Thread.ofPlatform().daemon().name("instagram-progress-",0).factory());
     private final InstagramAssets assets;private final InstagramAccess access;private final InstagramPublications publications;
-    private final InstagramInsights insights;private final InstagramWebhooks webhooks;
     private final InstagramGeneration generation;
-    public InstagramAutomationController(InstagramAssets assets,InstagramAccess access,InstagramPublications publications,InstagramInsights insights,InstagramWebhooks webhooks,InstagramGeneration generation) {
-        this.assets=assets;this.access=access;this.publications=publications;this.insights=insights;this.webhooks=webhooks;
+    public InstagramAutomationController(InstagramAssets assets,InstagramAccess access,InstagramPublications publications,InstagramGeneration generation) {
+        this.assets=assets;this.access=access;this.publications=publications;
         this.generation=generation;
     }
     @PostMapping(value="/api/ax/projects/{project}/instagram/assets",consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<?> upload(@PathVariable long project,@AuthenticationPrincipal Long user,@RequestPart("file") MultipartFile file) throws IOException {
-        return ResponseEntity.status(HttpStatus.CREATED).body(assets.upload(project,user,file));
+    public ResponseEntity<?> upload(@PathVariable long project,@AuthenticationPrincipal Long user,@RequestPart("file") MultipartFile file,@RequestParam(defaultValue="false") boolean source,@RequestParam(required=false) String replace) throws IOException {
+        return ResponseEntity.status(HttpStatus.CREATED).body(assets.upload(project,user,file,source,replace));
     }
+    @GetMapping("/api/ax/projects/{project}/instagram/assets")
+    public List<Map<String,Object>> sources(@PathVariable long project,@AuthenticationPrincipal Long user){return assets.sources(project,user);}
+    @GetMapping("/api/ax/projects/{project}/instagram/assets/{id}/file")
+    public ResponseEntity<org.springframework.core.io.Resource> source(@PathVariable long project,@AuthenticationPrincipal Long user,@PathVariable String id) throws IOException {
+        var path=assets.sourcePath(project,user,id);
+        return ResponseEntity.ok().contentType(path.toString().endsWith(".png")?MediaType.IMAGE_PNG:MediaType.IMAGE_JPEG).cacheControl(CacheControl.noStore()).header("X-Content-Type-Options","nosniff")
+            .body(new org.springframework.core.io.FileSystemResource(path));
+    }
+    @DeleteMapping("/api/ax/projects/{project}/instagram/assets/{id}")
+    public ResponseEntity<Void> deleteSource(@PathVariable long project,@AuthenticationPrincipal Long user,@PathVariable String id) throws IOException {assets.removeSource(project,user,id);return ResponseEntity.noContent().build();}
     @GetMapping("/api/instagram/media/{id}")
     public ResponseEntity<org.springframework.core.io.Resource> media(@PathVariable String id,@RequestParam long expires,@RequestParam String signature) throws IOException {
         var path=assets.signedPath(id,expires,signature);
         return ResponseEntity.ok().contentType(path.toString().endsWith(".mp4")?MediaType.valueOf("video/mp4"):MediaType.IMAGE_JPEG).cacheControl(CacheControl.noStore())
                 .header("X-Content-Type-Options","nosniff").body(new org.springframework.core.io.FileSystemResource(path));
-    }
-    @GetMapping(value="/api/instagram/webhook",produces=MediaType.TEXT_PLAIN_VALUE)
-    public String verify(@RequestParam(name="hub.mode",required=false) String mode,
-                         @RequestParam(name="hub.verify_token",required=false) String token,
-                         @RequestParam(name="hub.challenge",required=false) String challenge) {return webhooks.verify(mode,token,challenge);}
-    @PostMapping("/api/instagram/webhook")
-    public Map<String,Boolean> receive(HttpServletRequest request,@RequestHeader(name="X-Hub-Signature-256",required=false) String signature) throws IOException {
-        byte[] body=request.getInputStream().readNBytes(262145);webhooks.receive(body,signature);return Map.of("received",true);
     }
     @GetMapping("/api/ax/projects/{project}/instagram/accounts/{account}/capabilities")
     public Map<String,Object> capabilities(@PathVariable long project,@AuthenticationPrincipal Long user,@PathVariable long account) {return access.capabilities(project,user,account);}
@@ -44,6 +45,10 @@ public class InstagramAutomationController {
     public ResponseEntity<?> generate(@PathVariable long project,@AuthenticationPrincipal Long user,@RequestBody InstagramGeneration.Request request) {return ResponseEntity.accepted().body(generation.create(project,user,request));}
     @GetMapping("/api/ax/projects/{project}/instagram/generation-jobs/{id}")
     public Map<String,Object> generation(@PathVariable long project,@AuthenticationPrincipal Long user,@PathVariable String id) {return generation.get(project,user,id);}
+    @PostMapping("/api/ax/projects/{project}/instagram/generation-jobs/{id}/cancel")
+    public Map<String,Object> cancelGeneration(@PathVariable long project,@AuthenticationPrincipal Long user,@PathVariable String id) {return generation.cancel(project,user,id);}
+    @PostMapping("/api/ax/projects/{project}/instagram/caption-revisions")
+    public tools.jackson.databind.JsonNode caption(@PathVariable long project,@AuthenticationPrincipal Long user,@RequestBody InstagramGeneration.CaptionRequest request) {return generation.reviseCaption(project,user,request);}
     @PostMapping("/api/ax/projects/{project}/instagram/publications")
     public ResponseEntity<?> create(@PathVariable long project,@AuthenticationPrincipal Long user,@RequestBody InstagramPublications.Request body) {
         return ResponseEntity.accepted().body(publications.create(project,user,body));
@@ -72,16 +77,6 @@ public class InstagramAutomationController {
     public Map<String,Object> retry(@PathVariable long project,@AuthenticationPrincipal Long user,@PathVariable String id) {return publications.retry(project,user,id);}
     @PostMapping("/api/ax/projects/{project}/instagram/publications/{id}/reconcile")
     public Map<String,Object> reconcile(@PathVariable long project,@AuthenticationPrincipal Long user,@PathVariable String id) {return publications.reconcile(project,user,id);}
-    @GetMapping("/api/ax/projects/{project}/instagram/accounts/{account}/media")
-    public Map<String,Object> cached(@PathVariable long project,@AuthenticationPrincipal Long user,@PathVariable long account) {return insights.cached(project,user,account);}
-    @PostMapping("/api/ax/projects/{project}/instagram/accounts/{account}/sync")
-    public ResponseEntity<?> sync(@PathVariable long project,@AuthenticationPrincipal Long user,@PathVariable long account) {return ResponseEntity.accepted().body(insights.sync(project,user,account));}
-    @GetMapping("/api/ax/projects/{project}/instagram/accounts/{account}/rules")
-    public Map<String,Object> rules(@PathVariable long project,@AuthenticationPrincipal Long user,@PathVariable long account) {return webhooks.rules(project,user,account);}
-    @PutMapping("/api/ax/projects/{project}/instagram/accounts/{account}/rules")
-    public Map<String,Object> rules(@PathVariable long project,@AuthenticationPrincipal Long user,@PathVariable long account,@RequestBody InstagramWebhooks.Rules rules) {return webhooks.saveRules(project,user,account,rules);}
-    @GetMapping("/api/ax/projects/{project}/instagram/accounts/{account}/events")
-    public List<Map<String,Object>> events(@PathVariable long project,@AuthenticationPrincipal Long user,@PathVariable long account) {return webhooks.events(project,user,account);}
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<?> error(ResponseStatusException error) {
         int status=error.getStatusCode().value();String code=switch(status){case 401->"TOKEN_EXPIRED";case 403->"PERMISSION_DENIED";case 409->"CONFLICT";case 429->"RATE_LIMIT";case 503->"NOT_CONFIGURED";default->"INSTAGRAM_REQUEST_FAILED";};

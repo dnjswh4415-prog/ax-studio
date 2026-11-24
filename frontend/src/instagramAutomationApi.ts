@@ -6,16 +6,14 @@ export interface InstagramPublication {
   mediaType:'IMAGE'|'REELS';
 }
 export interface InstagramCapabilities {
-  accountId:number;username:string;permissions:string[];serverEnabled:boolean;publish:boolean;comments:boolean;
-  messages:boolean;insights:boolean;userTags:boolean;collaborators:boolean;
+  accountId:number;username:string;permissions:string[];serverEnabled:boolean;publish:boolean;
+  userTags:boolean;collaborators:boolean;
 }
-export interface PublicationRequest {accountId:number;assetIds:string[];caption:string;snapshot:unknown;idempotencyKey:string;approved:true;scheduledAt:string|null;mediaType:'IMAGE'|'REELS'}
-export interface AutomationRules {comment_enabled:boolean|number;dm_enabled:boolean|number;keyword:string;reply_text:string}
-export interface CachedMedia {items:{media:{id:string;caption?:string;permalink?:string;media_url?:string;media_type?:string;like_count?:number;comments_count?:number};insights:unknown;insightsError:string|null}[];sync:{synced_at:string;error_message:string|null;insights:string|null}[]}
-export interface AutomationEvent {id:string;event_type:string;event_text:string;status:string;response_text:string|null;error_message:string|null;occurred_at:string}
-export interface InstagramGenerationJob {id:string;status:'QUEUED'|'PROCESSING'|'COMPLETED'|'FAILED';errorMessage:string|null;
+export interface PublicationRequest {accountId:number;assetIds:string[];caption:string;snapshot:unknown;idempotencyKey:string;approved:true;scheduledAt:string|null;mediaType:'IMAGE';userTags?:string[];collaborators?:string[]}
+export interface InstagramGenerationJob {id:string;status:'QUEUED'|'PROCESSING'|'COMPLETED'|'FAILED'|'CANCELLED';errorMessage:string|null;
  configuration:{count:number;format:string;goal:string};
  result:{cards:{role:string;title:string;body:string;imagePrompt:string}[];caption:string;coaching:string;needsConfirmation:string[]}|null;inputTokens:number|null;outputTokens:number|null;model:string|null}
+export class InstagramApiError extends Error { constructor(message:string,public code:string,public status:number){super(message);} }
 export async function instagramAutomationRequest<T>(project:number,path:string,method='GET',body?:unknown):Promise<T> {
   const token=sessionStorage.getItem('ax_access_token');
   if(!token || !Number.isSafeInteger(project) || project<=0)throw new Error('로그인 후 프로젝트를 열어 주세요.');
@@ -26,7 +24,7 @@ export async function instagramAutomationRequest<T>(project:number,path:string,m
       body:body===undefined?undefined:multipart?body:JSON.stringify(body),signal:AbortSignal.timeout(multipart?180000:45000)});
     handleProtectedUnauthorized(response.status,token);
     const result=await response.json().catch(()=>null);
-    if(!response.ok)throw new Error(result?.message || `Instagram 요청 실패 (HTTP ${response.status})`);
+    if(!response.ok)throw new InstagramApiError(result?.message || `Instagram 요청 실패 (HTTP ${response.status})`,result?.code||'INSTAGRAM_REQUEST_FAILED',response.status);
     return result as T;
   }catch(error){
     if(error instanceof DOMException && error.name==='TimeoutError')throw new Error('응답 대기 시간이 지났습니다. 게시 이력에서 접수 여부를 확인한 뒤 같은 요청을 다시 확인해 주세요.');
@@ -36,6 +34,13 @@ export async function instagramAutomationRequest<T>(project:number,path:string,m
 export const listInstagramPublications=(p:number)=>instagramAutomationRequest<InstagramPublication[]>(p,'publications');
 export const createInstagramPublication=(p:number,body:PublicationRequest)=>instagramAutomationRequest<InstagramPublication>(p,'publications','POST',body);
 export async function uploadInstagramAsset(project:number,blob:Blob,index:number):Promise<string>{
-  const form=new FormData();form.append('file',blob,blob.type==='video/mp4'?'reel.mp4':`card-${index+1}.png`);
+  const form=new FormData();form.append('file',blob,`card-${index+1}.png`);
   const result=await instagramAutomationRequest<{id:string}>(project,'assets','POST',form);return result.id;
+}
+export async function loadInstagramSourceBlob(project:number,id:string):Promise<Blob>{
+  const token=sessionStorage.getItem('ax_access_token');
+  const response=await fetch(`/api/ax/projects/${project}/instagram/assets/${encodeURIComponent(id)}/file`,{headers:{Authorization:`Bearer ${token}`},cache:'no-store',signal:AbortSignal.timeout(45000)});
+  handleProtectedUnauthorized(response.status,token);
+  if(!response.ok)throw new Error('저장된 프로젝트 이미지를 불러오지 못했어요. 다시 시도해 주세요.');
+  return response.blob();
 }

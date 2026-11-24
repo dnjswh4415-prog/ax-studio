@@ -20,17 +20,27 @@ import java.util.*;
 
 @Service
 public class InstagramAssets {
-    private final JdbcTemplate db; private final InstagramAccess access; private final Environment env; private final InstagramVideoValidator videos;
-    public InstagramAssets(JdbcTemplate db, InstagramAccess access, Environment env,InstagramVideoValidator videos) { this.db=db;this.access=access;this.env=env;this.videos=videos; }
+    private final JdbcTemplate db; private final InstagramAccess access; private final Environment env;
+    public InstagramAssets(JdbcTemplate db, InstagramAccess access, Environment env) { this.db=db;this.access=access;this.env=env; }
     private Path root() throws IOException {
         Path root=Path.of(env.getProperty("instagram.storage-dir","instagram-private")).toAbsolutePath().normalize();
         Files.createDirectories(root); return root;
     }
     public Map<String,Object> upload(long project, Long user, MultipartFile file) throws IOException {
+        return upload(project,user,file,false);
+    }
+    public Map<String,Object> upload(long project,Long user,MultipartFile file,boolean sourceImage) throws IOException {
+        return upload(project,user,file,sourceImage,null);
+    }
+    @org.springframework.transaction.annotation.Transactional
+    public Map<String,Object> upload(long project,Long user,MultipartFile file,boolean sourceImage,String replace) throws IOException {
         access.owner(project,user);
+        if(sourceImage){db.queryForList("SELECT id FROM ax_projects WHERE id=? FOR UPDATE",project);if(replace!=null)sourcePath(project,user,replace);}
+        if(sourceImage&&replace==null&&db.queryForObject("SELECT COUNT(*) FROM ax_instagram_assets WHERE ax_project_id=? AND user_id=? AND storage_name LIKE 'source-%'",Integer.class,project,user)>=5)
+            throw InstagramPublications.fail(HttpStatus.BAD_REQUEST,"이미지는 최대 5장까지 저장할 수 있습니다.");
         if(db.queryForObject("SELECT COUNT(*) FROM ax_instagram_assets WHERE ax_project_id=? AND created_at>CURRENT_TIMESTAMP(6)-INTERVAL 1 DAY",Integer.class,project)>=100)
-            throw InstagramPublications.fail(HttpStatus.TOO_MANY_REQUESTS,"프로젝트별 하루 이미지·영상 저장 한도(100개)에 도달했습니다.");
-        if("video/mp4".equals(file.getContentType()))return uploadVideo(project,user,file);
+            throw InstagramPublications.fail(HttpStatus.TOO_MANY_REQUESTS,"프로젝트별 하루 이미지 저장 한도(100개)에 도달했습니다.");
+        if("video/mp4".equals(file.getContentType()))throw InstagramMetaClient.failure(HttpStatus.BAD_REQUEST,"JPG·PNG 이미지 업로드만 지원합니다.");
         if(file.isEmpty() || file.getSize()>10*1024*1024 || !Set.of("image/png","image/jpeg").contains(Objects.toString(file.getContentType(),"")))
             throw InstagramMetaClient.failure(HttpStatus.BAD_REQUEST,"JPG·PNG 이미지를 10MB 이하로 올려 주세요.");
         byte[] bytes=file.getBytes();
@@ -45,7 +55,7 @@ public class InstagramAssets {
             var reader=readers.next();
             try {
                 reader.setInput(input); int width=reader.getWidth(0),height=reader.getHeight(0);
-                if(width<320 || width>1440 || height<1 || (long)width*height>10_000_000L || (double)width/height<.8 || (double)width/height>1.91)
+                if(width<1||height<1||(long)width*height>20_000_000L||!sourceImage&&(width<320||width>1440||(double)width/height<.8||(double)width/height>1.91))
                     throw InstagramMetaClient.failure(HttpStatus.BAD_REQUEST,"게시 이미지는 너비 320~1440px, 비율 4:5~1.91:1로 준비해 주세요.");
                 source=reader.read(0);
             } finally { reader.dispose(); }
@@ -54,35 +64,43 @@ public class InstagramAssets {
         var rgb=new BufferedImage(source.getWidth(),source.getHeight(),BufferedImage.TYPE_INT_RGB);
         var graphics=rgb.createGraphics(); graphics.setColor(Color.WHITE);graphics.fillRect(0,0,rgb.getWidth(),rgb.getHeight());
         graphics.drawImage(source,0,0,null);graphics.dispose();source.flush();
-        String id=UUID.randomUUID().toString(),name=id+".jpg"; Path target=root().resolve(name);
+        String id=UUID.randomUUID().toString(),name=(sourceImage?"source-":"")+id+(sourceImage&&png?".png":".jpg"); Path target=root().resolve(name);
         try {
-            if(!ImageIO.write(rgb,"jpg",target.toFile()) || Files.size(target)>8*1024*1024) throw new IOException("JPEG too large");
+            if(sourceImage)Files.write(target,bytes);else if(!ImageIO.write(rgb,"jpg",target.toFile()) || Files.size(target)>8*1024*1024) throw new IOException("JPEG too large");
             db.update("INSERT INTO ax_instagram_assets(id,ax_project_id,user_id,storage_name,width,height) VALUES(?,?,?,?,?,?)",
                     id,project,user,name,rgb.getWidth(),rgb.getHeight());
         } catch(Exception ex) { Files.deleteIfExists(target); throw ex; }
         finally { rgb.flush(); }
-        return Map.of("id",id,"width",rgb.getWidth(),"height",rgb.getHeight(),"mimeType","image/jpeg");
+        if(sourceImage&&replace!=null)removeSource(project,user,replace);
+        return Map.of("id",id,"width",rgb.getWidth(),"height",rgb.getHeight(),"mimeType",sourceImage&&png?"image/png":"image/jpeg");
     }
     public void requireOwned(long project, Long user, String id) {
         if(id==null || !id.matches("[a-f0-9-]{36}") || db.queryForList("SELECT id FROM ax_instagram_assets WHERE id=? AND ax_project_id=? AND user_id=?",id,project,user).isEmpty())
             throw InstagramMetaClient.failure(HttpStatus.NOT_FOUND,"프로젝트 이미지를 찾을 수 없습니다.");
     }
-    private Map<String,Object> uploadVideo(long project,Long user,MultipartFile file) throws IOException {
-        if(file.isEmpty()||file.getSize()>1024L*1024*1024)throw InstagramPublications.fail(HttpStatus.BAD_REQUEST,"릴스 MP4 파일은 1GB 이하로 준비해 주세요.");
-        try(var stream=file.getInputStream()) {
-            byte[] header=stream.readNBytes(12);
-            if(header.length<12||header[4]!='f'||header[5]!='t'||header[6]!='y'||header[7]!='p')throw InstagramPublications.fail(HttpStatus.BAD_REQUEST,"실제 MP4 파일 형식이 아닙니다.");
-        }
-        String id=UUID.randomUUID().toString();Path path=root().resolve(id+".mp4");
-        try {
-            file.transferTo(path);var video=videos.validate(path);
-            db.update("INSERT INTO ax_instagram_assets(id,ax_project_id,user_id,storage_name,width,height) VALUES(?,?,?,?,?,?)",id,project,user,id+".mp4",video.width(),video.height());
-            return Map.of("id",id,"width",video.width(),"height",video.height(),"duration",video.duration(),"mimeType","video/mp4");
-        }catch(Exception ex){Files.deleteIfExists(path);throw ex;}
+    public java.util.List<Map<String,Object>> sources(long project,Long user) {
+        access.owner(project,user);
+        return db.queryForList("SELECT id,width,height FROM ax_instagram_assets WHERE ax_project_id=? AND user_id=? AND storage_name LIKE 'source-%' ORDER BY created_at,id",project,user);
+    }
+    public Path sourcePath(long project,Long user,String id) throws IOException {
+        access.owner(project,user);requireOwned(project,user,id);
+        String stored=db.queryForObject("SELECT storage_name FROM ax_instagram_assets WHERE id=?",String.class,id);
+        if(!Set.of("source-"+id+".jpg","source-"+id+".png").contains(stored))throw InstagramPublications.fail(HttpStatus.NOT_FOUND,"원본 이미지를 찾을 수 없습니다.");
+        return root().resolve(stored);
+    }
+    public void removeSource(long project,Long user,String id) throws IOException {
+        Path path=sourcePath(project,user,id);
+        db.update("DELETE FROM ax_instagram_assets WHERE id=? AND ax_project_id=? AND user_id=?",id,project,user);
+        Files.deleteIfExists(path);
     }
     public boolean isVideo(String id) {
         var rows=db.queryForList("SELECT storage_name FROM ax_instagram_assets WHERE id=?",String.class,id);
         return !rows.isEmpty()&&rows.getFirst().endsWith(".mp4");
+    }
+    public void requirePublishable(long project,Long user,String id) {
+        requireOwned(project,user,id);
+        String stored=db.queryForObject("SELECT storage_name FROM ax_instagram_assets WHERE id=?",String.class,id);
+        if(!(id+".jpg").equals(stored))throw InstagramPublications.fail(HttpStatus.BAD_REQUEST,"원본 사진은 카드 이미지로 완성한 뒤 게시해 주세요.");
     }
     public String publicUrl(String id) {
         String origin=env.getProperty("instagram.media-public-origin","");

@@ -1,14 +1,14 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "AX Studio Instagram Automation",
-    "version": "1.0.0",
-    "description": "기존 Unified Login 재사용. 화면 호출 순서: assets 업로드 → publications 승인 접수 → 상태 GET/SSE. 서버 재시작 후 publications 재조회. 댓글·DM 자동 응답은 승인한 키워드 규칙, DM 24시간, 시간당 한도와 중복 방지를 적용. 피드/인사이트는 sync 접수 후 media 재조회. 실제 Meta 앱 권한·라이브 설정·웹훅 등록은 별도."
+    "title": "AX Studio Instagram",
+    "version": "1.1.0",
+    "description": "LF Instagram 화면 전용 API. 연결/건너뛰기 → 형식·제목·설명·이미지 저장 → 3/5/7장 생성 작업 → 카드·캡션 검토 → 최종 승인 후 즉시/예약 게시. 계정 없이 PNG 카드와 캡션은 브라우저에서 ZIP으로 내려받습니다. 기존 프로젝트 draft와 branding API를 재사용합니다."
   },
   "paths": {
     "/api/ax/projects/{project}/instagram/publications": {
       "post": {
-        "summary": "최종 승인한 이미지·Carousel·릴스의 즉시/예약 게시 접수",
+        "summary": "최종 승인한 이미지/Carousel의 즉시·예약 게시 접수",
         "parameters": [
           {
             "name": "project",
@@ -378,7 +378,7 @@
     },
     "/api/ax/projects/{project}/instagram/assets": {
       "post": {
-        "summary": "JPG/PNG 10MB 또는 MP4 1GB; multipart file. 게시 이미지는 JPEG 변환",
+        "summary": "JPG/PNG 업로드: 파일당 10MB, 원본 최대 5장·20MP",
         "parameters": [
           {
             "name": "project",
@@ -387,6 +387,24 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "입력 사진은 true. 게시용 렌더링 카드는 false (JPEG 변환)"
+          },
+          {
+            "name": "replace",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "기존 원본 ID를 교체하며 5장 제한 유지"
           }
         ],
         "security": [
@@ -437,6 +455,50 @@
                 }
               }
             }
+          }
+        }
+      },
+      "get": {
+        "summary": "프로젝트에 저장한 원본 이미지 조회 (id,width,height)",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "성공"
+          },
+          "400": {
+            "description": "입력 오류"
+          },
+          "403": {
+            "description": "프로젝트 접근 금지"
+          },
+          "404": {
+            "description": "대상 없음"
+          },
+          "409": {
+            "description": "변경 충돌 또는 Instagram 재연결 필요"
+          },
+          "429": {
+            "description": "생성/게시 제한"
+          },
+          "502": {
+            "description": "외부 API 오류, 기존 내용 유지"
+          },
+          "503": {
+            "description": "서버 설정 필요"
           }
         }
       }
@@ -491,392 +553,6 @@
           },
           "503": {
             "description": "서버 설정 미완료"
-          }
-        }
-      }
-    },
-    "/api/ax/projects/{project}/instagram/accounts/{account}/media": {
-      "get": {
-        "summary": "캐시된 피드와 인사이트; 새로고침 후 유지",
-        "parameters": [
-          {
-            "name": "project",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
-            "name": "account",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer"
-            }
-          }
-        ],
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "성공 또는 현재 상태"
-          },
-          "202": {
-            "description": "DB에 저장한 비동기 작업 접수"
-          },
-          "400": {
-            "description": "입력·승인·이미지 규격 오류"
-          },
-          "403": {
-            "description": "권한 또는 웹훅 서명 오류"
-          },
-          "404": {
-            "description": "프로젝트·계정·작업 접근 불가"
-          },
-          "409": {
-            "description": "중복·상태 충돌 또는 Instagram 재연결 필요"
-          },
-          "429": {
-            "description": "사용량 한도"
-          },
-          "503": {
-            "description": "서버 설정 미완료"
-          }
-        }
-      }
-    },
-    "/api/ax/projects/{project}/instagram/accounts/{account}/sync": {
-      "post": {
-        "summary": "피드·인사이트 백그라운드 동기화",
-        "parameters": [
-          {
-            "name": "project",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
-            "name": "account",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer"
-            }
-          }
-        ],
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "성공 또는 현재 상태"
-          },
-          "202": {
-            "description": "DB에 저장한 비동기 작업 접수"
-          },
-          "400": {
-            "description": "입력·승인·이미지 규격 오류"
-          },
-          "403": {
-            "description": "권한 또는 웹훅 서명 오류"
-          },
-          "404": {
-            "description": "프로젝트·계정·작업 접근 불가"
-          },
-          "409": {
-            "description": "중복·상태 충돌 또는 Instagram 재연결 필요"
-          },
-          "429": {
-            "description": "사용량 한도"
-          },
-          "503": {
-            "description": "서버 설정 미완료"
-          }
-        }
-      }
-    },
-    "/api/ax/projects/{project}/instagram/accounts/{account}/rules": {
-      "get": {
-        "summary": "댓글·DM 자동 응답 규칙",
-        "parameters": [
-          {
-            "name": "project",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
-            "name": "account",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer"
-            }
-          }
-        ],
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "성공 또는 현재 상태"
-          },
-          "202": {
-            "description": "DB에 저장한 비동기 작업 접수"
-          },
-          "400": {
-            "description": "입력·승인·이미지 규격 오류"
-          },
-          "403": {
-            "description": "권한 또는 웹훅 서명 오류"
-          },
-          "404": {
-            "description": "프로젝트·계정·작업 접근 불가"
-          },
-          "409": {
-            "description": "중복·상태 충돌 또는 Instagram 재연결 필요"
-          },
-          "429": {
-            "description": "사용량 한도"
-          },
-          "503": {
-            "description": "서버 설정 미완료"
-          }
-        }
-      },
-      "put": {
-        "summary": "키워드 응답 규칙 승인·저장; 계정 웹훅 구독",
-        "parameters": [
-          {
-            "name": "project",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
-            "name": "account",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer"
-            }
-          }
-        ],
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "성공 또는 현재 상태"
-          },
-          "202": {
-            "description": "DB에 저장한 비동기 작업 접수"
-          },
-          "400": {
-            "description": "입력·승인·이미지 규격 오류"
-          },
-          "403": {
-            "description": "권한 또는 웹훅 서명 오류"
-          },
-          "404": {
-            "description": "프로젝트·계정·작업 접근 불가"
-          },
-          "409": {
-            "description": "중복·상태 충돌 또는 Instagram 재연결 필요"
-          },
-          "429": {
-            "description": "사용량 한도"
-          },
-          "503": {
-            "description": "서버 설정 미완료"
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Rules"
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/ax/projects/{project}/instagram/accounts/{account}/events": {
-      "get": {
-        "summary": "최근 댓글·DM 수신·발송 이력",
-        "parameters": [
-          {
-            "name": "project",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
-            "name": "account",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer"
-            }
-          }
-        ],
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "성공 또는 현재 상태"
-          },
-          "202": {
-            "description": "DB에 저장한 비동기 작업 접수"
-          },
-          "400": {
-            "description": "입력·승인·이미지 규격 오류"
-          },
-          "403": {
-            "description": "권한 또는 웹훅 서명 오류"
-          },
-          "404": {
-            "description": "프로젝트·계정·작업 접근 불가"
-          },
-          "409": {
-            "description": "중복·상태 충돌 또는 Instagram 재연결 필요"
-          },
-          "429": {
-            "description": "사용량 한도"
-          },
-          "503": {
-            "description": "서버 설정 미완료"
-          }
-        }
-      }
-    },
-    "/api/instagram/webhook": {
-      "get": {
-        "summary": "hub.mode, hub.verify_token 검증 후 hub.challenge 그대로 반환",
-        "parameters": [
-          {
-            "name": "hub.mode",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "hub.verify_token",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "hub.challenge",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "security": [],
-        "responses": {
-          "200": {
-            "description": "성공 또는 현재 상태"
-          },
-          "202": {
-            "description": "DB에 저장한 비동기 작업 접수"
-          },
-          "400": {
-            "description": "입력·승인·이미지 규격 오류"
-          },
-          "403": {
-            "description": "권한 또는 웹훅 서명 오류"
-          },
-          "404": {
-            "description": "프로젝트·계정·작업 접근 불가"
-          },
-          "409": {
-            "description": "중복·상태 충돌 또는 Instagram 재연결 필요"
-          },
-          "429": {
-            "description": "사용량 한도"
-          },
-          "503": {
-            "description": "서버 설정 미완료"
-          }
-        }
-      },
-      "post": {
-        "summary": "X-Hub-Signature-256 원본 바디 HMAC 검증 후 중복 방지 저장",
-        "parameters": [
-          {
-            "name": "X-Hub-Signature-256",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "security": [],
-        "responses": {
-          "200": {
-            "description": "성공 또는 현재 상태"
-          },
-          "202": {
-            "description": "DB에 저장한 비동기 작업 접수"
-          },
-          "400": {
-            "description": "입력·승인·이미지 규격 오류"
-          },
-          "403": {
-            "description": "권한 또는 웹훅 서명 오류"
-          },
-          "404": {
-            "description": "프로젝트·계정·작업 접근 불가"
-          },
-          "409": {
-            "description": "중복·상태 충돌 또는 Instagram 재연결 필요"
-          },
-          "429": {
-            "description": "사용량 한도"
-          },
-          "503": {
-            "description": "서버 설정 미완료"
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object"
-              }
-            }
           }
         }
       }
@@ -1010,6 +686,253 @@
           }
         }
       }
+    },
+    "/api/ax/projects/{project}/instagram/assets/{id}": {
+      "delete": {
+        "summary": "원본 사진 삭제, 소유권 확인",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "성공"
+          },
+          "204": {
+            "description": "삭제 완료"
+          },
+          "400": {
+            "description": "입력 오류"
+          },
+          "403": {
+            "description": "프로젝트 접근 금지"
+          },
+          "404": {
+            "description": "대상 없음"
+          },
+          "409": {
+            "description": "변경 충돌 또는 Instagram 재연결 필요"
+          },
+          "429": {
+            "description": "생성/게시 제한"
+          },
+          "502": {
+            "description": "외부 API 오류, 기존 내용 유지"
+          },
+          "503": {
+            "description": "서버 설정 필요"
+          }
+        }
+      }
+    },
+    "/api/ax/projects/{project}/instagram/assets/{id}/file": {
+      "get": {
+        "summary": "인증된 원본 사진 조회 (image/png 또는 image/jpeg)",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "성공"
+          },
+          "400": {
+            "description": "입력 오류"
+          },
+          "403": {
+            "description": "프로젝트 접근 금지"
+          },
+          "404": {
+            "description": "대상 없음"
+          },
+          "409": {
+            "description": "변경 충돌 또는 Instagram 재연결 필요"
+          },
+          "429": {
+            "description": "생성/게시 제한"
+          },
+          "502": {
+            "description": "외부 API 오류, 기존 내용 유지"
+          },
+          "503": {
+            "description": "서버 설정 필요"
+          }
+        }
+      }
+    },
+    "/api/ax/projects/{project}/instagram/generation-jobs/{id}/cancel": {
+      "post": {
+        "summary": "대기/진행 생성 취소. 늦은 응답은 적용하지 않음",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "성공"
+          },
+          "400": {
+            "description": "입력 오류"
+          },
+          "403": {
+            "description": "프로젝트 접근 금지"
+          },
+          "404": {
+            "description": "대상 없음"
+          },
+          "409": {
+            "description": "변경 충돌 또는 Instagram 재연결 필요"
+          },
+          "429": {
+            "description": "생성/게시 제한"
+          },
+          "502": {
+            "description": "외부 API 오류, 기존 내용 유지"
+          },
+          "503": {
+            "description": "서버 설정 필요"
+          }
+        }
+      }
+    },
+    "/api/ax/projects/{project}/instagram/caption-revisions": {
+      "post": {
+        "summary": "프로젝트 사실을 반영한 문구 후보 2개. 승인 전 원문 보존",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaptionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "후보 반환 (카드 본문 60자 / 캡션 2200자)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "captions"
+                  ],
+                  "properties": {
+                    "captions": {
+                      "type": "array",
+                      "minItems": 2,
+                      "maxItems": 2,
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "captions": [
+                    "첫 번째 제안",
+                    "두 번째 제안"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "입력 오류"
+          },
+          "403": {
+            "description": "프로젝트 접근 금지"
+          },
+          "404": {
+            "description": "대상 없음"
+          },
+          "409": {
+            "description": "변경 충돌 또는 Instagram 재연결 필요"
+          },
+          "429": {
+            "description": "생성/게시 제한"
+          },
+          "502": {
+            "description": "외부 API 오류, 기존 내용 유지"
+          },
+          "503": {
+            "description": "서버 설정 필요"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1070,39 +993,28 @@
           "mediaType": {
             "type": "string",
             "enum": [
-              "IMAGE",
-              "REELS"
+              "IMAGE"
             ],
             "default": "IMAGE"
-          }
-        }
-      },
-      "Rules": {
-        "type": "object",
-        "required": [
-          "commentEnabled",
-          "dmEnabled",
-          "keyword",
-          "replyText",
-          "approved"
-        ],
-        "properties": {
-          "commentEnabled": {
-            "type": "boolean"
           },
-          "dmEnabled": {
-            "type": "boolean"
+          "userTags": {
+            "type": "array",
+            "maxItems": 20,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._]{1,30}$"
+            },
+            "description": "첫 카드 중앙에 태그. 실제 계정 제한은 Meta에서 검증"
           },
-          "keyword": {
-            "type": "string",
-            "maxLength": 80
-          },
-          "replyText": {
-            "type": "string",
-            "description": "UTF-8 기준 1000바이트 이하"
-          },
-          "approved": {
-            "type": "boolean"
+          "collaborators": {
+            "type": "array",
+            "maxItems": 3,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._]{1,30}$"
+            }
           }
         }
       },
@@ -1149,6 +1061,43 @@
             "maxLength": 80
           }
         }
+      },
+      "CaptionRequest": {
+        "type": "object",
+        "required": [
+          "caption",
+          "style",
+          "idempotencyKey"
+        ],
+        "properties": {
+          "caption": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2200
+          },
+          "style": {
+            "type": "string",
+            "enum": [
+              "담백하게",
+              "감성적으로",
+              "짧고 굵게",
+              "친근하게"
+            ]
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 80
+          },
+          "target": {
+            "type": "string",
+            "enum": [
+              "caption",
+              "card"
+            ],
+            "default": "caption"
+          }
+        }
       }
     }
   },
@@ -1160,22 +1109,39 @@
       "INSTAGRAM_CONFIG_ID"
     ],
     "redirect": "HTTPS origin + /api/instagram/oauth/callback",
-    "webhook": "same HTTPS origin + /api/instagram/webhook",
-    "verifyToken": "INSTAGRAM_WEBHOOK_VERIFY_TOKEN in server .env; choose the identical value in Meta dashboard",
-    "webhookFields": [
-      "comments",
-      "messages"
-    ],
     "permissions": [
       "instagram_basic",
-      "instagram_content_publish",
-      "instagram_manage_comments",
-      "instagram_manage_messages",
-      "instagram_manage_insights"
+      "instagram_content_publish"
     ],
-    "production": "Meta live mode, required access levels and business verification must be checked; local automated tests use mocks",
-    "automation": "INSTAGRAM_AUTOMATION_ENABLED=true enables workers; each publication and response rule still needs explicit user approval",
-    "token": "Unified Login SUAT expiration follows config; no legacy 60-day fb_exchange_token refresh is assumed",
-    "images": "No AI image provider is configured. Image prompts are recommendations; uploaded product images are used."
+    "production": "Meta 앱/계정 권한 확인 필요. 자동화 테스트의 Meta 응답은 Mock.",
+    "token": "Unified Login SUAT 수명은 앱 구성에 따름. 서버 암호화 저장.",
+    "media": "외부 Meta가 접근 가능한 HTTPS URL의 최종 JPEG (서버 서명 URL)",
+    "userSearch": "일반 사용자 전체 검색 API 없음. 정확한 사용자 이름 입력.",
+    "images": "사용자 업로드 이미지를 사용. 별도 이미지 생성 기능 없음."
+  },
+  "x-screen-api-sequence": {
+    "connect": [
+      "기존 /api/ax/projects/{project}/instagram/status",
+      "기존 OAuth start/callback 또는 연결 없이 계속"
+    ],
+    "content": [
+      "기존 branding GET",
+      "assets?source=true POST",
+      "기존 draft 저장: 제목/설명/이미지 ID 순서"
+    ],
+    "settings": [
+      "contents/generate POST",
+      "generation-jobs/{id} GET, 필요 시 cancel POST"
+    ],
+    "review": [
+      "기존 draft 저장: 카드 순서/문구/캡션/계정/태그",
+      "caption-revisions POST → 사용하기 클릭 후 draft 저장"
+    ],
+    "publish": [
+      "assets POST (렌더링 카드)",
+      "publications POST approved=true",
+      "publications/{id} GET 또는 events SSE",
+      "실패 retry / 불확실 reconcile / 예약 schedule DELETE"
+    ]
   }
 }

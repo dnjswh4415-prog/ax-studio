@@ -5,7 +5,7 @@ export const instagramGoals = ['저장 유도', '댓글 참여', '상품 보기'
 export interface InstagramCard {
   id: string; role: string; title: string; body: string; imageId: string;
 }
-export interface InstagramImage { id: string; name: string; blob: Blob; width: number; height: number }
+export interface InstagramImage { id: string; name: string; blob: Blob; width: number; height: number; serverStored?: boolean }
 export function instagramExportIssues(cards: InstagramCard[], images: InstagramImage[]): string[] {
   if (!cards.length) return ['카드를 먼저 구성해 주세요.'];
   const issues: string[] = [];
@@ -18,7 +18,7 @@ export function instagramExportIssues(cards: InstagramCard[], images: InstagramI
 export function readCards(value: unknown): InstagramCard[] {
   try {
     const items: unknown = JSON.parse(String(value || '[]'));
-    if (!Array.isArray(items) || ![3, 5, 7].includes(items.length)) return [];
+    if (!Array.isArray(items) || items.length<1 || items.length>7) return [];
     return items.every(c => c && typeof c === 'object' &&
       ['id', 'role', 'title', 'body', 'imageId'].every(key => typeof c[key] === 'string')) ? items : [];
   } catch { return []; }
@@ -49,7 +49,7 @@ export async function validateInstagramImage(file: File): Promise<InstagramImage
   if ((file.type === 'image/png' && !png) || (file.type === 'image/jpeg' && !jpeg)) throw new Error('파일 확장자와 실제 이미지 형식이 일치하지 않습니다.');
   const bitmap = await createImageBitmap(file).catch(() => { throw new Error('손상된 이미지입니다. 다른 파일을 선택해 주세요.'); });
   const { width, height } = bitmap; bitmap.close();
-  if (width < 1 || height < 1 || width * height > 60_000_000) throw new Error('이미지 크기를 줄여서 다시 추가해 주세요.');
+  if (width < 1 || height < 1 || width * height > 20_000_000) throw new Error('이미지 크기를 줄여서 다시 추가해 주세요.');
   return { id: crypto.randomUUID(), name: file.name, blob: file, width, height };
 }
 
@@ -109,7 +109,7 @@ export async function renderInstagramCard(card: InstagramCard, image: InstagramI
   ctx.fillStyle = /^#[0-9a-f]{6}$/i.test(color) ? color : '#f3e7df'; ctx.fillRect(0, 0, 1080, 1080);
   if (image) {
     const bitmap = await createImageBitmap(image.blob);
-    const scale = Math.max(936 / bitmap.width, 485 / bitmap.height);
+    const scale = Math.min(936 / bitmap.width, 485 / bitmap.height);
     ctx.save(); ctx.beginPath(); ctx.rect(72, 310, 936, 485); ctx.clip();
     ctx.drawImage(bitmap, 72 + (936 - bitmap.width * scale) / 2, 310 + (485 - bitmap.height * scale) / 2, bitmap.width * scale, bitmap.height * scale); ctx.restore(); bitmap.close();
   }

@@ -23,7 +23,10 @@ public class InstagramPublications {
     private final ExecutorService worker=Executors.newSingleThreadExecutor(Thread.ofPlatform().daemon().name("instagram-publisher").factory());
     private final AtomicBoolean running=new AtomicBoolean();
     public record Request(long accountId,List<String> assetIds,String caption,JsonNode snapshot,
-                          String idempotencyKey,boolean approved,Instant scheduledAt,String mediaType) {
+                          String idempotencyKey,boolean approved,Instant scheduledAt,String mediaType,List<String> userTags,List<String> collaborators) {
+        public Request(long accountId,List<String> assetIds,String caption,JsonNode snapshot,String idempotencyKey,boolean approved,Instant scheduledAt,String mediaType) {
+            this(accountId,assetIds,caption,snapshot,idempotencyKey,approved,scheduledAt,mediaType,List.of(),List.of());
+        }
         public Request(long accountId,List<String> assetIds,String caption,JsonNode snapshot,String idempotencyKey,boolean approved,Instant scheduledAt) {
             this(accountId,assetIds,caption,snapshot,idempotencyKey,approved,scheduledAt,"IMAGE");
         }
@@ -42,7 +45,7 @@ public class InstagramPublications {
         access.requireEnabled(); var account=access.account(project,user,request.accountId()); access.require(account,"instagram_content_publish");
         String mediaType=request.mediaType()==null?"IMAGE":request.mediaType();
         for(String id:request.assetIds()) {
-            assets.requireOwned(project,user,id);
+            assets.requirePublishable(project,user,id);
             if(assets.isVideo(id)!=mediaType.equals("REELS"))throw fail(HttpStatus.BAD_REQUEST,"게시 형식과 업로드한 파일 형식이 다릅니다.");
         }
         // Validate the configured public origin before accepting a job.
@@ -51,6 +54,8 @@ public class InstagramPublications {
             throw fail(HttpStatus.TOO_MANY_REQUESTS,"대기 중인 게시 작업이 많습니다. 기존 작업을 확인해 주세요.");
         String id=UUID.randomUUID().toString();
         var snapshot=json.createObjectNode();snapshot.put("_mediaType",mediaType);snapshot.set("content",request.snapshot());
+        snapshot.set("_userTags",json.valueToTree(request.userTags()==null?List.of():request.userTags()));
+        snapshot.set("_collaborators",json.valueToTree(request.collaborators()==null?List.of():request.collaborators()));
         try {
             db.update("""
                 INSERT INTO ax_instagram_publications(id,ax_project_id,user_id,connection_id,idempotency_key,request_hash,
@@ -66,15 +71,20 @@ public class InstagramPublications {
     }
     public static void validate(Request request) {
         if(request==null || !request.approved() || request.accountId()<=0 || request.caption()==null || request.caption().length()>2200
-                || request.assetIds()==null || !Set.of(1,3,5,7).contains(request.assetIds().size())
+                || request.assetIds()==null || request.assetIds().isEmpty() || request.assetIds().size()>7
                 || request.assetIds().stream().anyMatch(id->id==null || !id.matches("[a-f0-9-]{36}"))
                 || request.idempotencyKey()==null || !request.idempotencyKey().matches("[A-Za-z0-9_-]{16,80}")
                 || request.snapshot()==null || !request.snapshot().isObject() || request.snapshot().toString().length()>50_000)
             throw fail(HttpStatus.BAD_REQUEST,"승인된 콘텐츠·계정·이미지 1/3/5/7장과 멱등성 키를 확인해 주세요.");
-        if(request.mediaType()!=null&&!Set.of("IMAGE","REELS").contains(request.mediaType()) || "REELS".equals(request.mediaType())&&request.assetIds().size()!=1)
-            throw fail(HttpStatus.BAD_REQUEST,"릴스는 MP4 영상 한 개로 게시해 주세요.");
+        if(request.mediaType()!=null&&!"IMAGE".equals(request.mediaType()))
+            throw fail(HttpStatus.BAD_REQUEST,"Instagram 카드 이미지 게시만 지원합니다.");
+        validatePeople(request.userTags(),20);validatePeople(request.collaborators(),3);
         if(request.scheduledAt()!=null && (!request.scheduledAt().isAfter(Instant.now().plusSeconds(30)) || request.scheduledAt().isAfter(Instant.now().plusSeconds(28*86400))))
             throw fail(HttpStatus.BAD_REQUEST,"예약 시각은 현재 30초 이후부터 28일 이내로 선택해 주세요.");
+    }
+    static void validatePeople(List<String> names,int limit) {
+        if(names!=null&&(names.size()>limit||new HashSet<>(names).size()!=names.size()||names.stream().anyMatch(name->name==null||!name.matches("[A-Za-z0-9._]{1,30}"))))
+            throw fail(HttpStatus.BAD_REQUEST,"Instagram 사용자 이름과 인원 제한을 확인해 주세요.");
     }
     public List<Map<String,Object>> list(long project,Long user) {
         access.owner(project,user);return db.queryForList("SELECT * FROM ax_instagram_publications WHERE ax_project_id=? AND user_id=? ORDER BY created_at DESC LIMIT 50",project,user)
@@ -147,13 +157,18 @@ public class InstagramPublications {
             for(var limit:limits) if(limit.path("config").path("quota_total").asInt(0)>0 && limit.path("quota_usage").asInt()>=limit.path("config").path("quota_total").asInt())
                 throw fail(HttpStatus.TOO_MANY_REQUESTS,"현재 Instagram 게시 한도에 도달했습니다. 이후 시각으로 예약해 주세요.");
             var assetIds=json.readTree(String.valueOf(row.get("asset_ids")));
-            boolean reels="REELS".equals(json.readTree(String.valueOf(row.get("snapshot"))).path("_mediaType").asText());
+            var snapshot=json.readTree(String.valueOf(row.get("snapshot")));
+            if("REELS".equals(snapshot.path("_mediaType").asText()))throw fail(HttpStatus.BAD_REQUEST,"이전 릴스 작업은 실행하지 않습니다. 카드 이미지로 다시 준비해 주세요.");
             var children=new ArrayList<String>();
             if(row.get("child_ids")!=null) json.readTree(String.valueOf(row.get("child_ids"))).forEach(value->children.add(value.asText()));
             setStage(id,"UPLOADING","CREATE_MEDIA",lease);
             for(int i=children.size();i<assetIds.size();i++) {
-                var body=new LinkedHashMap<String,Object>(); body.put(reels?"video_url":"image_url",assets.publicUrl(assetIds.get(i).asText()));
-                if(reels){body.put("media_type","REELS");body.put("share_to_feed",true);}
+                var body=new LinkedHashMap<String,Object>(); body.put("image_url",assets.publicUrl(assetIds.get(i).asText()));
+                if(i==0&&snapshot.path("_userTags").isArray()&&!snapshot.path("_userTags").isEmpty()) {
+                    var tags=json.createArrayNode();snapshot.path("_userTags").forEach(name->tags.addObject().put("username",name.asText()).put("x",0.5).put("y",0.5));
+                    body.put("user_tags",tags);
+                }
+                if(assetIds.size()==1&&snapshot.path("_collaborators").isArray()&&!snapshot.path("_collaborators").isEmpty())body.put("collaborators",snapshot.path("_collaborators"));
                 if(assetIds.size()>1) body.put("is_carousel_item",true);else body.put("caption",row.get("caption"));
                 children.add(externalId(meta.post(account.instagramId()+"/media",account.token(),body)));
                 fenced(db.update("UPDATE ax_instagram_publications SET child_ids=?,completed_items=?,updated_at=CURRENT_TIMESTAMP(6) WHERE id=? AND locked_until=? AND locked_until>CURRENT_TIMESTAMP(6)",json.writeValueAsString(children),children.size(),id,lease));
@@ -162,8 +177,9 @@ public class InstagramPublications {
             setStage(id,"PROCESSING","WAIT_MEDIA",lease);
             for(String child:children) if(!ready(child,account.token())) {release(id,lease);return;}
             if(container.isBlank()) {
-                container=children.size()==1?children.getFirst():externalId(meta.post(account.instagramId()+"/media",account.token(),
-                        Map.of("media_type","CAROUSEL","children",String.join(",",children),"caption",row.get("caption"))));
+                var body=new LinkedHashMap<String,Object>();body.put("media_type","CAROUSEL");body.put("children",children);body.put("caption",row.get("caption"));
+                if(snapshot.path("_collaborators").isArray()&&!snapshot.path("_collaborators").isEmpty())body.put("collaborators",snapshot.path("_collaborators"));
+                container=children.size()==1?children.getFirst():externalId(meta.post(account.instagramId()+"/media",account.token(),body));
                 fenced(db.update("UPDATE ax_instagram_publications SET container_id=? WHERE id=? AND locked_until=? AND locked_until>CURRENT_TIMESTAMP(6)",container,id,lease));
             }
             setStage(id,"PROCESSING","WAIT_MEDIA",lease);

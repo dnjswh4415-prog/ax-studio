@@ -51,13 +51,12 @@ public class InstagramAccess {
     }
     public boolean enabled() { return env.getProperty("instagram.automation-enabled",Boolean.class,false); }
     public void requireEnabled() {
-        if(!enabled()) throw InstagramMetaClient.failure(HttpStatus.SERVICE_UNAVAILABLE,"실제 게시·자동 응답이 서버 설정에서 꺼져 있습니다. INSTAGRAM_AUTOMATION_ENABLED 설정을 확인해 주세요.");
+        if(!enabled()) throw InstagramMetaClient.failure(HttpStatus.SERVICE_UNAVAILABLE,"실제 게시가 서버 설정에서 꺼져 있습니다. INSTAGRAM_AUTOMATION_ENABLED 설정을 확인해 주세요.");
     }
     public Map<String,Object> capabilities(long project, Long user, long id) {
         var account=account(project,user,id); var scopes=permissions(account);
         return Map.of("accountId",id,"username",account.username(),"permissions",scopes,"serverEnabled",enabled(),
-                "publish",scopes.contains("instagram_content_publish"),"comments",scopes.contains("instagram_manage_comments"),
-                "messages",scopes.contains("instagram_manage_messages"),"insights",scopes.contains("instagram_manage_insights"),
-                "userTags",false,"collaborators",false);
+                "publish",scopes.contains("instagram_content_publish"),
+                "userTags",scopes.contains("instagram_content_publish"),"collaborators",scopes.contains("instagram_content_publish"));
     }
 }

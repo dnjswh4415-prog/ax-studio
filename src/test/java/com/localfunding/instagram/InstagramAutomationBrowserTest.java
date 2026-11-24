@@ -38,13 +38,15 @@ class InstagramAutomationBrowserTest extends InstagramAutomationIntegrationTest 
    var payload=json.createObjectNode().put("screen","sns_instagram");payload.set("values",values);
    drafts.save(project,user,"sns_instagram",values);
    when(ai.generate(anyString(),anyList(),anyString(),any(),anyInt())).thenAnswer(call->{
-     String prompt=call.getArgument(2);var matcher=java.util.regex.Pattern.compile("정확히 ([357])장").matcher(prompt);int count=matcher.find()?Integer.parseInt(matcher.group(1)):3;
+     String prompt=call.getArgument(2);
+     if(prompt.contains("기존 캡션"))return new com.localfunding.ax.service.AxCoachOpenAi.Reply("{\"captions\":[\"직접 만든 컵으로 일상을 채워 보세요.\",\"손으로 만든 도자기 컵을 소개합니다.\"]}","mock-ui-provider",12,20);
+     var matcher=java.util.regex.Pattern.compile("정확히 ([357])장").matcher(prompt);int count=matcher.find()?Integer.parseInt(matcher.group(1)):3;
      var result=json.createObjectNode();var cards=result.putArray("cards");for(int i=0;i<count;i++)cards.addObject().put("role","소개").put("title","도자기 컵 "+(i+1)).put("body","확인된 프로젝트 정보로 작성한 카드입니다.").put("imagePrompt","사용자가 올린 도자기 컵 사진");
      result.put("caption","직접 만든 도자기 컵을 소개합니다. #도자기컵").put("coaching","프로젝트 정보를 바탕으로 구성했습니다.");result.putArray("needsConfirmation").add("가격과 구매 링크 확인");
      return new com.localfunding.ax.service.AxCoachOpenAi.Reply(json.writeValueAsString(result),"mock-ui-provider",20,30);
    });
    Files.writeString(Path.of("/tmp/instagram-ui-ready.json"),json.writeValueAsString(Map.of("email",email,"projectId",project,"accountId",account,"userId",user)));
-   long deadline=System.currentTimeMillis()+600000;
+   long deadline=System.currentTimeMillis()+1800000;
    while(!Files.exists(Path.of("/tmp/instagram-ui-finish"))&&System.currentTimeMillis()<deadline)Thread.sleep(1000);
    assertTrue(Files.exists(Path.of("/tmp/instagram-ui-finish")),"Browser QA did not complete");
    assertTrue(db.queryForObject("SELECT COUNT(*) FROM ax_instagram_publications WHERE ax_project_id=? AND status='PUBLISHED'",Integer.class,project)>0);
@@ -53,13 +55,13 @@ class InstagramAutomationBrowserTest extends InstagramAutomationIntegrationTest 
  }
  @TestConfiguration static class QaWeb {
    @Bean @Order(0) SecurityFilterChain staticQa(HttpSecurity http)throws Exception {
-     return http.securityMatcher("/","/login","/home","/sns_instagram","/sns_channel","/assets/**").authorizeHttpRequests(auth->auth.anyRequest().permitAll()).build();
+     return http.securityMatcher("/","/login","/home","/sns_instagram","/sns_channel","/sns_youtube","/product","/brand","/pricing","/shipping","/story","/document_export","/assets/**").authorizeHttpRequests(auth->auth.anyRequest().permitAll()).build();
    }
    @Bean WebMvcConfigurer qaAssets(){return new WebMvcConfigurer(){@Override public void addResourceHandlers(ResourceHandlerRegistry registry){registry.addResourceHandler("/assets/**").addResourceLocations("file:/qa-frontend/assets/");}};}
    @Bean QaSpa qaSpa(){return new QaSpa();}
  }
  @RestController static class QaSpa {
-   @GetMapping(value={"/","/login","/home","/sns_instagram","/sns_channel"},produces="text/html")
+   @GetMapping(value={"/","/login","/home","/sns_instagram","/sns_channel","/sns_youtube","/product","/brand","/pricing","/shipping","/story","/document_export"},produces="text/html")
    public org.springframework.core.io.Resource index(){return new org.springframework.core.io.FileSystemResource("/qa-frontend/index.html");}
  }
 }
