@@ -38,6 +38,12 @@ public class AxDetailPageController {
         return service.generate(projectId, userId, request);
     }
 
+    @PostMapping("/images")
+    public Map<String,Object> generateImage(@PathVariable long projectId,
+            @AuthenticationPrincipal Long userId, @RequestBody AxDetailPageService.ImageRequest request) {
+        return service.generateImage(projectId, userId, request);
+    }
+
     @GetMapping("/versions")
     public List<Map<String, Object>> versions(@PathVariable long projectId, @AuthenticationPrincipal Long userId) {
         return service.versions(projectId, userId);
