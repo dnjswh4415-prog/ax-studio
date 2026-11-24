@@ -4,15 +4,23 @@ import { StudioContext } from '../interaction';
 import { activeProjectId, listAxProjects, type AxProjectSummary } from '../workspaceApi';
 import { EMPTY_DETAIL_DRAFT, basicDetailCopy, compressDetailPhoto,
   generateDetailCopy, listDetailVersions, loadDetailDraft, loadDetailVersion,
-  saveDetailDraft, saveDetailVersion, type DetailDraft, type DetailStyle,
+  saveDetailDraft, saveDetailVersion, type DetailDraft, type DetailStyle, type DetailLayout,
   type DetailVersion } from '../detailPageApi';
 import { renderDetailPagePng } from '../detailPageCanvas';
 import '../detail-page.css';
 
 type Step = 1 | 2 | 3 | 4 | 5;
 const steps = ['프로젝트 선택', '상품 정보 확인', '상품 사진 등록', '구성·스타일 선택', '결과 확인'];
-const focusOptions = ['제품 특징', '차별점', '브랜드 이야기', '사용 방법', '배송·구매 안내'];
-const photoLabels = ['대표 사진', '상세 사진', '사용 장면'];
+const focusOptions = ['제품 특징', '차별점', '브랜드 이야기', '사용 방법', '상품 구성'];
+const photoLabels = ['대표 사진', '추가 사진 2', '추가 사진 3', '추가 사진 4', '추가 사진 5'];
+const layoutOptions: Array<{key:DetailLayout;title:string;summary:string}> = [
+  {key:'auto',title:'AI 추천',summary:'상품과 사진 수에 적합한 구성'},
+  {key:'photo',title:'사진 중심',summary:'큰 대표 사진과 짧은 설명'},
+  {key:'editorial',title:'브랜드 스토리',summary:'제목과 이야기, 교차 사진 배치'},
+  {key:'feature',title:'특징 강조',summary:'한눈에 읽는 핵심 포인트 카드'},
+  {key:'gallery',title:'갤러리',summary:'사진 모음과 간결한 상품 정보'},
+];
+const resolvedLayouts = layoutOptions.filter(item=>item.key!=='auto');
 const styleOptions: Array<{ key: DetailStyle; title: string; summary: string }> = [
   { key: 'minimal', title: '미니멀', summary: '정돈된 여백과 담백한 정보' },
   { key: 'warm', title: '감성', summary: '따뜻한 색감과 이야기 중심' },
@@ -153,8 +161,6 @@ export default function DetailPageWizard() {
     { label: '사용·관리 방법', value: txt(values.usageInstructions) },
     { label: '판매 가격', value: txt(values.unitPrice)
       ? Number(values.unitPrice).toLocaleString('ko-KR') + '원' : '' },
-    { label: '구매자 배송비', value: txt(values.shippingCharged)
-      ? Number(values.shippingCharged).toLocaleString('ko-KR') + '원' : '' },
   ], [values]);
 
   function mutate(change: Partial<DetailDraft>) {
@@ -204,6 +210,7 @@ export default function DetailPageWizard() {
     try {
       const result = await generateDetailCopy(projectId, {
         style: draft.style, focus: draft.focus, notes: draft.notes,
+        layout: draft.layout || 'auto', photoCount: draft.photos.length,
       });
       const updated = { ...draft, result };
       await saveDetailDraft(projectId, updated);
@@ -364,20 +371,20 @@ export default function DetailPageWizard() {
             <div className="ax-detail-heading">
               <span>STEP 03 / 05 · 상품 사진 등록</span>
               <h1>실제 상품 사진을 등록해 주세요</h1>
-              <p>대표 사진은 필수이고 나머지는 선택할 수 있어요. JPG·PNG·WebP, 파일당 7MB 이하입니다.</p>
+              <p>대표 사진 1장부터 최대 5장까지 순서대로 등록할 수 있어요. JPG·PNG·WebP, 파일당 7MB 이하입니다.</p>
             </div>
             <div className="ax-detail-photo-grid">
               {photoLabels.map((label, index) => {
                 const photo = draft.photos[index];
                 return <div className="ax-detail-photo-card" key={label}>
                   <strong>{label} {index === 0 ? '· 필수' : '· 선택'}</strong>
-                  <button type="button" className="ax-detail-photo-picker" disabled={busy}
+                  <button type="button" className="ax-detail-photo-picker" disabled={busy || index > draft.photos.length}
                     onClick={() => fileInputs.current[index]?.click()}>
                     {photo ? <img src={photo.data} alt={label}/> : <span><b>＋</b>사진 등록하기</span>}
                   </button>
-                  <small>{photo?.name || '이미지를 선택해 주세요'}</small>
+                  <small>{photo?.name || (index > draft.photos.length ? '앞 사진부터 등록해 주세요' : '이미지를 선택해 주세요')}</small>
                   {photo && <button type="button" className="ax-detail-link"
-                    onClick={() => removePhoto(index)}>사진 제거</button>}
+                    disabled={busy} onClick={() => removePhoto(index)}>사진 제거</button>}
                   <input type="file" hidden accept="image/jpeg,image/png,image/webp"
                     ref={node => { fileInputs.current[index] = node; }}
                     onChange={e => {
@@ -418,6 +425,15 @@ export default function DetailPageWizard() {
                 <i>{draft.style === item.key ? '✓ 선택됨' : '선택하기'}</i>
               </button>)}
             </div>
+            <h2 className="ax-detail-label">상세페이지 구성 방식</h2>
+            <div className="ax-detail-focus">
+              {layoutOptions.map(item=><button key={item.key} type="button"
+                aria-pressed={(draft.layout||'auto')===item.key} disabled={busy}
+                className={'ax-detail-layout-choice'+((draft.layout||'auto')===item.key?' selected':'')}
+                onClick={()=>mutate({layout:item.key})}>
+                <strong>{item.title}</strong><small>{item.summary}</small>
+              </button>)}
+            </div>
             <h2 className="ax-detail-label">강조하고 싶은 내용</h2>
             <div className="ax-detail-focus">
               {focusOptions.map(option => <label key={option}>
@@ -433,7 +449,7 @@ export default function DetailPageWizard() {
             </label>
             <div className="ax-detail-tip">
               <strong>더 풍부한 상세페이지를 제작해요</strong>
-              <p>실제 상품 정보를 바탕으로 제품 소개·제작 이야기·차별점·사용 방법 등 서로 다른 섹션을 구성하고, 사진을 크게 배치해요. 마지막에는 소재·규격·가격·구매자 배송비처럼 입력한 사실을 상품 정보표로 정리합니다. 입력하지 않은 정보를 임의로 만들어내지 않아요.</p>
+              <p>실제 상품 정보와 사진 수를 바탕으로 2~5개 핵심 섹션을 추천해요. 짧은 문구와 큰 사진 중심으로 구성하며 소재·규격·가격은 별도 정보표에 표시해요. 배송비는 상세 이미지에서 제외합니다.</p>
             </div>
             <div className="ax-detail-actions">
               <button type="button" onClick={back} disabled={busy} className="ax-detail-secondary">← 이전 단계</button>
@@ -472,6 +488,16 @@ export default function DetailPageWizard() {
                     <small>{String(index + 1).padStart(2,'0')}</small>
                     <span>{section.title}</span>
                   </div>)}
+                </div>
+                <div className="ax-detail-note"><strong>다른 구성으로 보기 (AI 추가 호출 없음)</strong>
+                  <div className="ax-detail-focus">
+                    {resolvedLayouts.map(item=><button type="button" key={item.key} disabled={busy}
+                      aria-pressed={(draft.layout && draft.layout!=='auto'?draft.layout:draft.result?.layout||'photo')===item.key}
+                      className="ax-detail-layout-choice"
+                      onClick={()=>{setDraft(prev=>({...prev,layout:item.key}));setDirty(true);setPng('');}}>
+                      {item.title}
+                    </button>)}
+                  </div>
                 </div>
                 <div className="ax-detail-note">AI 생성 결과를 구매자에게 공개하기 전에 제품 특징·가격·표시 문구를 반드시 검토해 주세요.</div>
                 <button type="button" onClick={() => setStep(4)} className="ax-detail-secondary full">← 구성·스타일 다시 선택</button>
