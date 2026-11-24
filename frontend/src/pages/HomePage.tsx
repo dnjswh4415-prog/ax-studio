@@ -1,3 +1,4 @@
+import { CoachToggle } from '../components/CoachToggle';
 import { useContext, useEffect, useMemo, useState } from 'react';
 import { StudioContext } from '../interaction';
 import { activeProjectId, deleteAxProject, listAxProjects, type AxProjectSummary } from '../workspaceApi';
@@ -124,7 +125,7 @@ export default function HomePage({ variant: _variant = 'home' }: { variant?: str
       <WorkspaceMenu name={name} active="home" count={hasProjects?inProgressCount:undefined}
         onNavigate={menu=>menu==='home'||menu==='detail_page'?studio?.navigate(menu):openMenu(menu)}/>
       <div className="ax-home-content">
-        <header className="ax-home-topbar"><strong>홈</strong></header>
+        <header className="ax-home-topbar ax-coach-topbar"><strong>홈</strong><CoachToggle /></header>
         <div className="ax-home-scroll">
           <div className="ax-home-inner">
             <section className="ax-home-hero" aria-label={hasProjects ? '이어하기' : '첫 프로젝트'}>
