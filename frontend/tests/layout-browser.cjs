@@ -248,6 +248,49 @@ async function viewportOnly(page) {
     await page.locator('.ax-shared-workspace-menu nav button').filter({hasText:'작업 목록'}).click();
     await page.locator('[data-name="Navigation - 워크스페이스"] .ax-sidebar-nav-item').first().waitFor();
     await viewportOnly(page);
+    // Home is the canonical sidebar: every work page must keep the same
+    // measured width, brand, menu positions and bottom logout coordinates.
+    for(const width of [1700,1280,900]){
+      await page.setViewportSize({width,height:900});
+      let baseline;
+      for(const screen of ['home','detail_page','plan','product','shipping','document','analytics']){
+        await page.goto(origin+'/tests/.layout-fixture.html?screen='+screen);
+        const side=page.locator('.ax-shared-workspace-menu');
+        await side.waitFor();
+        assert.equal(await side.count(),1,screen+' only has one sidebar');
+        const geometry=await side.evaluate(el=>{
+          const selectors=['.ax-home-mark','.ax-home-wordmark','.ax-home-workspace','.ax-home-nav','.ax-home-person','.ax-sidebar-logout'];
+          const rect=e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height];};
+          return [rect(el),...selectors.map(q=>rect(el.querySelector(q)))];
+        });
+        assert.ok(Math.abs(geometry[0][2]-200)<1,screen+' keeps 200px navigation');
+        if(!baseline)baseline=geometry;
+        else geometry.forEach((r,i)=>r.forEach((v,j)=>assert.ok(Math.abs(v-baseline[i][j])<=2,
+          screen+' sidebar geometry matches Home at '+width+'px: '+i+'/'+j)));
+        assert.equal(await page.getByRole('button',{name:/로그아웃/}).count(),1);
+        if(screen==='plan'){
+          const cards=page.locator('[data-ax-step].ax-a527449903');
+          await cards.first().waitFor();
+          const aligned=()=>cards.evaluateAll(nodes=>nodes.every(card=>{
+            const c=card.getBoundingClientRect(), b=card.querySelector('.ax-2e9f829509').getBoundingClientRect();
+            return b.right<c.right&&c.right-b.right<32&&Math.abs((b.top+b.bottom)-(c.top+c.bottom))<4;
+          }));
+          assert.ok(await aligned(),'task buttons right aligned without coach');
+          await page.locator('.ax-header-coach-toggle').first().click();
+          await page.locator('.ax-coach-drawer').waitFor();
+          assert.ok(await aligned(),'task buttons right aligned with coach');
+          await page.locator('.ax-coach-drawer button').filter({hasText:'닫기'}).first().click();
+          await page.locator('.ax-coach-drawer').waitFor({state:'detached'});
+        }
+      }
+      for(const screen of ['login','signup','forgot','reset_sent']){
+        await page.goto(origin+'/tests/.layout-fixture.html?screen='+screen);
+        const mark=await rect(page,'.ax-auth-brand .ax-home-mark');
+        assert.ok(Math.abs(mark.width-34)<1&&Math.abs(mark.height-34)<1,screen+' uses same logo size at '+width);
+        assert.equal(await page.getByRole('button',{name:/로그아웃/}).count(),0);
+      }
+    }
+    await page.setViewportSize({width:1700,height:850});
     // Starting from Home creates a fresh DB project and skips the retired sales choice.
     await page.goto(origin+'/tests/.layout-fixture.html?screen=home');
     await page.getByRole('button',{name:/첫 프로젝트 만들기/}).first().click();
