@@ -75,3 +75,59 @@
 .v3-hero-pair .v3-hero-copy{padding:26px 25px}
 .v3-hero-pair .v3-hero-copy h1{font-size:35px;letter-spacing:-1.5px}
 .v3-hero-pair .v3-hero-copy p{font-size:19px}
+
+/* V4 — brand campaign artboards. Text is still real text, never image-generated.
+   No generic English labels, numbers or fixed-height image containers. */
+.v4-page{font-size:22px;line-height:1.55}
+.v4-page .v4-board{position:relative;overflow:hidden;min-width:0;background:var(--paper);color:var(--ink)}
+.v4-page .v4-tone-soft{background:var(--panel)}
+.v4-page .v4-tone-ink{background:var(--ink);color:var(--on-ink)}
+.v4-page .v4-tone-accent{background:var(--accent);color:var(--on-accent)}
+.v4-page .v4-copy{position:relative;min-width:0;padding:44px 48px 48px}
+.v4-page .v4-brand{font-size:17px;font-weight:650;letter-spacing:1.2px;margin-bottom:22px}
+.v4-page .v4-copy h1{font-size:58px;line-height:1.16;letter-spacing:-2.8px;font-weight:800;word-break:keep-all}
+.v4-page .v4-copy h2{font-size:41px;line-height:1.23;letter-spacing:-1.6px;font-weight:750}
+.v4-page .v4-copy p{font-size:24px;line-height:1.58;margin-top:19px;opacity:.96;white-space:pre-wrap}
+.v4-page.v4-type-editorial .v4-copy h1,.v4-page.v4-type-editorial .v4-copy h2{font-family:"Noto Serif KR","Batang","Georgia",serif;font-weight:700;letter-spacing:-1.8px}
+.v4-page.v4-type-soft .v4-copy h1,.v4-page.v4-type-soft .v4-copy h2{font-weight:650;letter-spacing:-1.2px}
+.v4-page .v4-align-center .v4-copy{text-align:center}
+.v4-page .v4-motif{width:44px;height:3px;background:currentColor;opacity:.70;margin:0 0 20px}
+.v4-page .v4-cover .v4-motif{margin:25px 0 0}
+.v4-page.v4-motif-curve .v4-motif{width:42px;height:19px;border:1.5px solid currentColor;border-bottom:0;background:transparent;border-radius:50% 50% 0 0}
+.v4-page.v4-motif-none .v4-motif{display:none}
+.v4-page .v4-align-center .v4-motif{margin-left:auto;margin-right:auto}
+.v4-page .v4-inset{padding:34px 34px 38px}
+.v4-page .v4-inset .v4-copy{padding:20px 12px 29px}
+.v4-page .v4-inset.v4-anchor-bottom .v4-copy{padding:34px 12px 6px}
+.v4-page .v4-cover.v4-inset{padding:38px 38px 42px}
+.v4-page .v4-cover.v4-inset .v4-copy{padding:18px 4px 34px}
+.v4-page .v4-visual{margin:0}
+.v4-page .v4-overlay .v4-copy{position:absolute;left:0;right:0;z-index:2;color:#fff;padding:55px 42px 43px;background:linear-gradient(0deg,#12110fe8 0%,#12110fb8 42%,#12110f00 100%)}
+.v4-page .v4-overlay.v4-anchor-bottom .v4-copy{bottom:0}
+.v4-page .v4-overlay.v4-anchor-top .v4-copy{top:0;padding:40px 42px 54px;background:linear-gradient(180deg,#12110fe8 0%,#12110fb8 42%,#12110f00 100%)}
+.v4-page .v4-overlay .v4-copy h1{font-size:54px}
+.v4-page .v4-overlay .v4-copy h2{font-size:40px}
+.v4-page .v4-overlay .v4-copy p{font-size:22px;line-height:1.48}
+.v4-page .v4-overlay .v4-copy .v4-brand{margin-bottom:12px}
+.v4-page .v4-overlay .v4-motif{display:none}
+.v4-page .v4-overlay .v3-photo figcaption{top:10px;bottom:auto;z-index:3}
+.v4-page .v4-overlay.v4-anchor-top .v3-photo figcaption{bottom:10px;top:auto}
+.v4-page .v4-overlay.v4-overflow .v4-copy{position:relative;color:inherit;background:none;padding:35px 40px}
+.v4-page .v4-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}
+.v4-page .v4-split .v4-copy{padding:28px 24px}
+.v4-page .v4-split .v4-copy h1,.v4-page .v4-split .v4-copy h2{font-size:34px;line-height:1.27}
+.v4-page .v4-split .v4-copy p{font-size:23px;line-height:1.55}
+.v4-page .v4-statement .v4-copy{padding:58px 54px}
+.v4-page .v4-ending .v4-copy h2{font-size:39px}
+.v4-page .v4-trust{padding:34px 36px 38px;border-top:1px solid var(--line)}
+.v4-page .v4-small-title{font-size:21px;font-weight:700;margin-bottom:17px}
+.v4-page .v4-original-row{display:flex;gap:10px;align-items:flex-start}
+.v4-page .v4-original-row figure{flex:1 1 0;min-width:0;margin:0}
+.v4-page .v4-original-row figure:only-child{max-width:100%}
+.v4-page .v4-spec{padding:40px 38px;background:var(--panel)}
+.v4-page .v4-spec h2{font-size:32px;letter-spacing:-1px}
+.v4-page .v4-spec dl{margin-top:24px;border-top:2px solid var(--text-accent)}
+.v4-page .v4-spec dl>div{display:grid;grid-template-columns:136px minmax(0,1fr);gap:18px;border-bottom:1px solid var(--line);padding:17px 0}
+.v4-page .v4-spec dt{font-size:17px;font-weight:700;color:var(--text-accent)}
+.v4-page .v4-spec dd{font-size:20px;line-height:1.55;white-space:pre-wrap}
+.v4-page .v4-footer{font-size:18px;font-weight:650;text-align:center;padding:28px 24px}
