@@ -17,7 +17,7 @@ import { WorkspaceHeader } from './components/WorkspaceHeader';
 import { AXCoachPanel } from './components/AXCoachPanel';
 import { WorkflowFooterNav } from './components/WorkflowFooterNav';
 import './ax-unified-coach-ui.css';
-import { workflowSteps, workflowStepForScreen, workflowOrder, type WorkflowStep } from './workflow';
+import { workflowSteps, workflowStepForScreen, workflowOrder, isProjectWorkspaceScreen, type WorkflowStep } from './workflow';
 import { workflowStatus, firstIncompletePrerequisite } from './workflowStatus';
 import { applyWorkflowEdit, applyStageConfirmation, impactedStagesForEdit, removeReviewStep } from './workflowEdits';
 import { restoreWorkspaceValues } from './workspaceRestore';
@@ -129,7 +129,7 @@ export default function StudioFlow({
   const meta = screenMeta[screen];
   const landing = screen === 'landing';
   const detailScreen = screen === 'detail_page';
-  const workspaceScreen = Boolean(workflowStepForScreen(screen) || screen === 'plan');
+  const workspaceScreen = isProjectWorkspaceScreen(screen);
   const viewportScreen = landing || workspaceScreen || screen === 'home' || detailScreen;
   // Only real work screens reserve space for the non-modal coach.
   const coachVisible = workspaceScreen && chat.open;
@@ -139,7 +139,7 @@ export default function StudioFlow({
   // Dock only when the remaining task area is comfortably usable.
   const coachDocked = coachVisible && viewport.width >= 1500;
   const availableWidth = Math.max(1, viewport.width - (coachDocked ? 382 : 0));
-  const designWidth = meta.width;
+  const designWidth = workspaceScreen ? 1709 : meta.width;
   const fluidWorkspace = workspaceScreen && availableWidth >= 1050;
   const homeScreen=screen==='home';
   const publicScreen=['landing','login','login_error','login_visible','signup','signup_agreed','signup_error','forgot','reset_sent'].includes(screen);
@@ -828,7 +828,7 @@ export default function StudioFlow({
         }}
       >
         <main
-          className={`ax-entry-root ${screen.startsWith('sns_') ? 'ax-screen-sns' : ''}${screen === 'sns_instagram' ? ' ax-instagram-screen' : ''}${workspaceScreen ? ' ax-workspace-screen' : ''}${landing ? ' ax-landing-screen' : ''}${screen === 'home' ? ' ax-home-screen' : ''}${detailScreen ? ' ax-detail-screen' : ''}`}
+          className={`ax-entry-root ${screen.startsWith('sns_') ? 'ax-screen-sns' : ''}${screen === 'sns_instagram' ? ' ax-instagram-screen' : ''}${workspaceScreen ? ' ax-workspace-screen' : ''}${screen === 'setup' ? ' ax-setup-screen' : ''}${landing ? ' ax-landing-screen' : ''}${screen === 'home' ? ' ax-home-screen' : ''}${detailScreen ? ' ax-detail-screen' : ''}`}
           data-ax-sns-channel={String(values.snsChannel ?? '')}
           aria-busy={busy}
           style={{
