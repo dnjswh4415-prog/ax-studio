@@ -90,7 +90,7 @@ ax:
   coach:
     openai-api-key: ${SCHOOL_AI_API_KEY:}
     model: ${SCHOOL_AI_TEXT_MODEL:gpt-6.2-sol}
-    responses-url: ${SCHOOL_AI_TEXT_RESPONSES_URL:https://factchat-cloud.mindlogic.ai/v1/gateway/responses/}
+    responses-url: ${SCHOOL_AI_TEXT_RESPONSES_URL:https://api.baze.co/v1/gateway/responses/}
     read-timeout-ms: ${OPENAI_READ_TIMEOUT_MS:20000}
 
 # Google Cloud YouTube Data API v3 OAuth (Kakao/Naver 로그인과 별도)
@@ -114,8 +114,8 @@ school-ai:
   api-key: ${SCHOOL_AI_API_KEY:}
   gateway-base-url: ${SCHOOL_AI_GATEWAY_BASE_URL:}
   video-model: ${SCHOOL_AI_VIDEO_MODEL:}
-  image-model: ${SCHOOL_AI_IMAGE_MODEL:gemini-nano-banana-2.1}
-  image-url: ${SCHOOL_AI_IMAGE_URL:https://factchat-cloud.mindlogic.ai/v1/gateway/images/generate/}
+  image-model: ${SCHOOL_AI_IMAGE_MODEL:gpt-image-2.5-sunburst}
+  image-url: ${SCHOOL_AI_IMAGE_URL:https://api.baze.co/v1/gateway/images/generate/}
   public-origin: ${SCHOOL_AI_PUBLIC_ORIGIN:}
   private-upload-dir: ${SCHOOL_AI_PRIVATE_UPLOAD_DIR:./private-ai-images}
   video-storage-dir: ${SCHOOL_AI_VIDEO_STORAGE_DIR:./private-ai-videos}
