@@ -10,10 +10,10 @@ export type ArtTone = 'paper' | 'ink' | 'accent' | 'soft';
 export type ArtAnchor = 'top' | 'bottom';
 export type ArtDirection = { composition: ArtComposition; tone: ArtTone; anchor: ArtAnchor; align: 'left' | 'center'; };
 export type DetailLength = 'standard' | 'extended';
-export type DetailModule = 'story' | 'benefits' | 'steps' | 'faq' | 'specs' | 'recommend' | 'sensory' | 'zoom' | 'quote' | 'comparison';
+export type DetailModule = 'story' | 'benefits' | 'steps' | 'faq' | 'specs' | 'recommend' | 'sensory' | 'zoom' | 'quote' | 'comparison' | 'factstory' | 'guide' | 'measure';
 export type EvidenceItem = {key:string; label:string; value:string};
-export type DetailSection = { title: string; body: string; imageSlot: number; presentation?: DetailBlock; purpose?: SectionPurpose; imageRole?: Exclude<CampaignRole,'hero'> | 'none'; visual?: ArtDirection; module?: DetailModule; evidence?: EvidenceItem[]; evidenceKeys?: string[] };
-export type DetailDesign = { heroSlot: number; heroMode: 'wide' | 'split' | 'poster'; accent: string; paper: string; ink: string; rationale: string; heroPrompt?: string; storyPrompt?: string; detailPrompt?: string; moodPrompt?: string; cover?: ArtDirection; productPhotoSlots?: number[]; galleryPhotoSlots?: number[]; motif?: 'line' | 'curve' | 'none'; typography?: 'editorial' | 'modern' | 'soft'; closing?: string; benefitPrompt?: string; scalePrompt?: string; routinePrompt?: string; finishPrompt?: string; category?: string; missingInformation?: string[] };
+export type DetailSection = { title: string; body: string; imageSlot: number; presentation?: DetailBlock; purpose?: SectionPurpose; imageRole?: Exclude<CampaignRole,'hero'> | 'none'; visual?: ArtDirection; module?: DetailModule; evidence?: EvidenceItem[]; evidenceKeys?: string[]; sourceOnly?: boolean };
+export type DetailDesign = { heroSlot: number; heroMode: 'wide' | 'split' | 'poster'; accent: string; paper: string; ink: string; rationale: string; heroPrompt?: string; storyPrompt?: string; detailPrompt?: string; moodPrompt?: string; cover?: ArtDirection; productPhotoSlots?: number[]; galleryPhotoSlots?: number[]; motif?: 'line' | 'curve' | 'none'; typography?: 'editorial' | 'modern' | 'soft'; closing?: string; benefitPrompt?: string; scalePrompt?: string; routinePrompt?: string; finishPrompt?: string; category?: string; missingInformation?: string[]; coverage?: {target:number;actual:number;aiSections:number;addedSections:string[];coveredFacts:number;availableFacts:number;shortfall:boolean} };
 export type CampaignImage = { role: CampaignRole; data: string };
 export type DetailFact = { label: string; value: string };
 export type DetailCopy = {
@@ -48,6 +48,7 @@ export type DetailVersion = {
 
 export const EMPTY_DETAIL_DRAFT: DetailDraft = {
   style: 'minimal',
+  length: 'extended',
   layout: 'auto',
   focus: ['제품 특징', '차별점', '사용 방법'],
   notes: '',
