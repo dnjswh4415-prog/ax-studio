@@ -113,3 +113,27 @@
 .ppa-layout-gallery .ppa-gallery {background:var(--paper);padding-top:20px}
 .ppa-layout-gallery .ppa-story {display:flex;padding:17px 0}
 .ppa-layout-gallery .ppa-story.ppa-text-1 {padding:18px 20px}
+
+/* Visual art direction from GPT: safe per-block layout choices and brand colors. */
+.ppa-ai-directed .ppa-ai-hero .ppa-hero-photos{border-radius:0;margin:26px 0 20px}
+.ppa-ai-directed .ppa-ai-hero .ppa-hero-main{height:540px;padding:0}
+.ppa-ai-directed .ppa-hero-wide .ppa-hero-copy{text-align:center;padding:12px 16px 0}
+.ppa-ai-directed .ppa-hero-split{display:grid;grid-template-columns:1.12fr 1fr;align-items:center;gap:20px;padding-top:25px}
+.ppa-ai-directed .ppa-hero-split .ppa-hero-photos{margin:0}
+.ppa-ai-directed .ppa-hero-split .ppa-hero-main{height:410px}
+.ppa-ai-directed .ppa-hero-split .ppa-hero-copy{padding:0;text-align:left}
+.ppa-ai-directed .ppa-hero-split .ppa-hero-copy h1{font-size:34px}
+.ppa-ai-directed .ppa-hero-poster .ppa-hero-copy{padding:30px 14px 10px;text-align:center}
+.ppa-ai-directed .ppa-hero-poster .ppa-hero-copy h1{font-size:48px}
+.ppa-ai-directed .ppa-hero-poster .ppa-hero-photos{border-radius:180px 180px 8px 8px}
+.ppa-ai-directed .ppa-stories{display:block;background:var(--paper)}
+.ppa-ai-directed .ppa-story.ppa-block-full{display:flex;flex-direction:column-reverse;gap:20px;padding:25px 0;margin:0;border:0;background:var(--paper);text-align:center}
+.ppa-ai-directed .ppa-block-full .ppa-story-photo{height:480px;border-radius:0}
+.ppa-ai-directed .ppa-story.ppa-block-split{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:center;padding:25px 0;margin:0;border:0;background:var(--paper);text-align:left}
+.ppa-ai-directed .ppa-block-split.ppa-alt-0 .ppa-story-photo{order:-1}
+.ppa-ai-directed .ppa-block-split .ppa-story-photo{height:300px;border-radius:2px}
+.ppa-ai-directed .ppa-story.ppa-block-quote{display:block;padding:32px 22px;margin:14px 0;border:0;background:var(--panel);text-align:center}
+.ppa-ai-directed .ppa-block-quote h2{font-size:34px;font-weight:800}
+.ppa-ai-directed .ppa-story.ppa-block-point{display:block;padding:23px 25px;margin:12px 0;border:1px solid var(--line);border-radius:4px;background:var(--panel)}
+.ppa-ai-directed .ppa-story .ppa-index{color:var(--accent)}
+.ppa-ai-directed .ppa-story-copy{min-width:0}
