@@ -242,7 +242,7 @@ export default function DetailPageWizard() {
     setBusy(true); setError(''); setNotice('');
     try {
       const result = await generateDetailCopy(projectId, {
-        style: draft.style, length: draft.length||'standard', focus: draft.focus, notes: draft.notes,
+        style: draft.style, length: draft.length||'standard', extraFacts: draft.extraFacts||'', focus: draft.focus, notes: draft.notes,
         layout: draft.layout || 'auto', photoCount: productPhotos.length,
         photos: productPhotos.map(photo=>photo.data),
       });
@@ -538,6 +538,12 @@ export default function DetailPageWizard() {
                 {option}
               </label>)}
             </div>
+            <label className="ax-detail-notes-label">실제로 확인된 추가 상품 정보 (선택)
+              <textarea maxLength={1500} rows={5} disabled={busy}
+                placeholder={'향 노트: 실제 확인한 향 정보\n제작 과정: 직접 진행한 제작 과정\n주의사항: 확인된 사용 안내'}
+                value={draft.extraFacts||''} onChange={e=>mutate({extraFacts:e.target.value})}/>
+              <small>한 줄에 '항목명: 내용' 형식으로 최대 8개. 향의 지속시간·성분·시험 결과 등은 확인된 사실만 적어 주세요. 아래 AI 디자인 요청과 구분하여 상품 정보로 활용합니다.</small>
+            </label>
             <label className="ax-detail-notes-label">AI에게 추가로 알려줄 내용 (선택)
               <textarea maxLength={500} rows={3} placeholder="예: 브랜드의 따뜻한 분위기를 강조해 주세요. 실제 작성되지 않은 제품 효과나 할인은 사용하지 마세요."
                 disabled={busy} value={draft.notes} onChange={e => mutate({ notes: e.target.value })}/>
