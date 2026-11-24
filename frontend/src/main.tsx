@@ -7,6 +7,7 @@ import { screenRoutes, type StudioScreen } from './routing';
 import { workflowStepForScreen } from './workflow';
 import { handleStudioAction } from './authApi';
 import { checkSession, installSessionGuard } from './sessionGuard';
+import { activeProjectId } from './workspaceApi';
 import './password-reset.css';
 import './ax-logo-navigation.css';
 
@@ -23,12 +24,12 @@ function resolveInitialScreen(): StudioScreen {
     'signup','signup_agreed','signup_error','forgot','reset_sent',
   ]);
   const candidate = hasSession && requested === 'login' ? 'home'
-    : hasSession && ['goal', 'goal_selected', 'brand_goal'].includes(requested)
-      ? 'channel' : requested;
+    : hasSession && ['goal', 'goal_selected', 'brand_goal', 'channel', 'channel_selected', 'store_goal'].includes(requested)
+      ? (activeProjectId() ? 'setup' : 'home') : requested;
   // All workspace routes require a session, not only /home.
   // A direct URL has no verified, hydrated project state; open Home to restore it safely.
   const guarded = !hasSession && !publicScreens.has(candidate) ? 'login'
-    : hasSession && workflowStepForScreen(candidate) ? 'home' : candidate;
+    : hasSession && (workflowStepForScreen(candidate) || (candidate === 'setup' && !activeProjectId())) ? 'home' : candidate;
   const selected: StudioScreen = guarded in screenRoutes
     ? (guarded as StudioScreen) : 'landing';
   const canonicalPath = selected === 'landing' ? '/' : `/${selected}`;
