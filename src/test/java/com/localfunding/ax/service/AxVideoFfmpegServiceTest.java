@@ -48,6 +48,28 @@ class AxVideoFfmpegServiceTest {
         assertTrue(peak(out,4)<-65,"Missing source audio should remain silent");
         assertTrue(peak(out,7)>-35,"Later source audio should remain audible and in sync");
     }
+    @Test void originalPhotoModePreservesReferencePixelsAndSourceAudio() throws Exception {
+        var service=new AxVideoFfmpegService(new MockEnvironment());
+        try {service.checkAvailable();} catch(java.io.IOException ex){assumeTrue(false,"FFmpeg required");}
+        Path clip=dir.resolve("generated-red.mp4"),photo=dir.resolve("original-blue.jpg");
+        tone(clip,440);
+        var image=new java.awt.image.BufferedImage(320,240,java.awt.image.BufferedImage.TYPE_INT_RGB);
+        var g=image.createGraphics();
+        try {g.setColor(java.awt.Color.BLUE);g.fillRect(0,0,320,240);}finally{g.dispose();}
+        assertTrue(javax.imageio.ImageIO.write(image,"jpg",photo.toFile()));
+        Path out=dir.resolve("preserved.mp4");
+        service.mergeWithOriginalPhotos(List.of(clip),List.of(photo),List.of(3),"16:9",out);
+        assertEquals(3.0,service.duration(out),.25);
+        assertTrue(peak(out,1)>-35);
+        Path frame=dir.resolve("last.png");
+        Process p=new ProcessBuilder("ffmpeg","-v","error","-y","-ss","2.8","-i",out.toString(),
+                "-frames:v","1",frame.toString()).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
+        try {assertTrue(p.waitFor(45,TimeUnit.SECONDS));assertEquals(0,p.exitValue());}
+        finally{if(p.isAlive())p.destroyForcibly();}
+        var decoded=javax.imageio.ImageIO.read(frame.toFile());
+        var color=new java.awt.Color(decoded.getRGB(decoded.getWidth()/2,decoded.getHeight()/2));
+        assertTrue(color.getBlue()>200 && color.getRed()<30,"Last frame must retain the original blue photo, not the generated red clip");
+    }
     private static void tone(Path out,int frequency) throws Exception {
         Process p=new ProcessBuilder("ffmpeg","-hide_banner","-loglevel","error","-y",
                 "-f","lavfi","-i","color=c=red:s=320x240:r=24",

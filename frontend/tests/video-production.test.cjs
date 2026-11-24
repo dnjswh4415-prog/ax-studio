@@ -30,3 +30,10 @@ test('scene sequence and original photo identity instructions are preserved',()=
   assert.match(buildClipPrompts('공통',scenes,30,2,'ai_motion')[0],/한 번의 느리고 안정적인/);
   assert.ok(buildClipPrompts('x'.repeat(5000),scenes,180,5).every(p=>p.length<=3500));
 });
+
+test('storyboard review is opt-in, direct creation does not call coach',()=>{
+  const page=fs.readFileSync(path.join(__dirname,'../src/pages/SnsYoutubePage.tsx'),'utf8');
+  assert.match(page,/onClick=\{\(\)=>\{void reviewScenes\(\);\}\}/);
+  assert.match(page,/onClick=\{\(\)=>\{void transition\('coach'\);\}\}[\s\S]{0,140}이 구성안으로 바로 제작/);
+  assert.doesNotMatch(page,/void sendScenes\(\)/);
+});
