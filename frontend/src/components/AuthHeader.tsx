@@ -1,4 +1,6 @@
-import type { ReactNode } from 'react';
+import { useContext } from 'react';
+import { StudioContext } from '../interaction';
+import './auth-brand.css';
 import { DesignNode, DesignLink, DesignText, DesignButton } from '../interaction';
 import { ActionButton } from './ActionButton';
 
@@ -55,13 +57,15 @@ export interface AuthHeaderProps {
 
 export function AuthHeader({ variant = 'default' }: AuthHeaderProps) {
   const props = appearances[variant] || appearances.default;
+  const studio=useContext(StudioContext);
+  const home=sessionStorage.getItem('ax_access_token')?'/home':'/';
   return (
-    <DesignNode className={props.className} data-name="Global header">
-      <DesignNode className={props.className2} data-name="B / AX mark">
-        <DesignText className={props.className3}>{'AX'}</DesignText>
-      </DesignNode>
-      <DesignText className={props.className4}>{'AX Studio'}</DesignText>
-      <DesignText className={props.className5}>{props.content}</DesignText>
+    <DesignNode className={props.className+' ax-unified-auth-header'} data-name="Global header">
+      <a className="ax-auth-brand" href={home} aria-label="AX Studio 홈으로 이동"
+        onClick={e=>{if(studio){e.preventDefault();studio.navigate(home==='/'?'landing':'home');}}}>
+        <span className="ax-home-mark">AX</span><span className="ax-home-wordmark">AX Studio</span>
+      </a>
+      <span className="ax-auth-brand-tagline">{props.content}</span>
       {props.showcontent ? <DesignNode className="ax-e6df412419" data-name="Spacer" /> : null}
       {props.showcontent2 ? (
         <DesignNode className="ax-57efab9c15" data-name="B / save status">
