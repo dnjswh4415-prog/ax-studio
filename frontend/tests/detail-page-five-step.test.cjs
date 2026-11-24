@@ -225,3 +225,15 @@ test('V3 links four individual campaign assets to their intended stories and kee
   assert.doesNotMatch(read('src/detailPageTemplate.css'),/object-fit:\s*contain/);
   assert.match(read('src/detailPageCanvas.ts'),/Math.abs\(frame.height-rect.height\)>2/);
 });
+
+test('V3 excludes reference documents without deleting them from the draft',()=>{
+  const {buildDetailPageHtml}=loadTsSource('detailPageTemplate');
+  const draft={style:'minimal',photos:[{name:'product',data:'data:image/jpeg;base64,AAAA'},
+    {name:'document',data:'data:image/jpeg;base64,BBBB',excluded:true}],
+    result:{headline:'상품',subheading:'소개',sections:[],aiGenerated:false}};
+  const html=buildDetailPageHtml(draft,'상품');
+  assert.match(html,/base64,AAAA/);
+  assert.doesNotMatch(html,/base64,BBBB/);
+  assert.equal(draft.photos.length,2);
+  assert.match(read('src/pages/DetailPageWizard.tsx'),/productPhotos\.map\(photo=>photo\.data\)/);
+});
