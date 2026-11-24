@@ -142,6 +142,15 @@ function value(values: StudioValues, key: string): string {
  * Non-AI fallback when the user only needs a preview.
  * Uses actual project input text, never creates imaginary product claims.
  */
+function shortCopy(value: string, max = 80): string {
+  const text = value.replace(/\s+/g, ' ').trim();
+  if (text.length <= max) return text;
+  const cutoff = text.slice(0, max);
+  const sentence = cutoff.match(/^.*[.!?。！？]/)?.[0];
+  if (sentence && sentence.length >= max / 3) return sentence;
+  const space = cutoff.lastIndexOf(' ');
+  return (space > max / 2 ? cutoff.slice(0, space) : cutoff).trimEnd() + '…';
+}
 export function basicDetailCopy(values: StudioValues): DetailCopy {
   const product = value(values, 'productName') || value(values, 'projectName') || '내 상품';
   const description = value(values, 'projectDescription');
@@ -164,27 +173,17 @@ export function basicDetailCopy(values: StudioValues): DetailCopy {
       ? [{label:'판매 가격',value:Number(price).toLocaleString('ko-KR')+'원'}] : []),
   ];
   const sections: DetailSection[] = [
-    ...(description ? [{title:'제품 소개',body:description,imageSlot:0}] : []),
-    ...(creative ? [{title:'제품을 만들게 된 이야기',body:creative,imageSlot:0}] : []),
-    ...(strengths ? [{title:'차별화된 특징',body:strengths,imageSlot:1}] : []),
-    ...(useCase ? [{title:'이럴 때 사용해 보세요',body:useCase,imageSlot:2}] : []),
-    ...(contents || material || dimensions ? [{title:'상품의 구성과 디테일',
-      body:[contents,material,dimensions].filter(Boolean).join(' · '),imageSlot:1}] : []),
-    ...(directions ? [{title:'사용 및 관리 방법',body:directions,imageSlot:2}] : []),
-  ].slice(0, 5);
-  if (sections.length < 2) sections.push({
-    title:'상품 정보 확인',
-    body:'작성된 제품 정보가 부족해요. 상품기획과 제작·배송 단계에서 필요한 정보를 보완해 주세요.',
-    imageSlot:0,
-  });
-  if (sections.length < 2) sections.push({
-    title:'상품 소개',
-    body:product + '의 자세한 내용을 확인해 주세요.',
-    imageSlot:0,
-  });
+    ...(description && slogan ? [{title:'제품 소개',body:description,imageSlot:0}] : []),
+    ...(creative ? [{title:'제작 이야기',body:creative,imageSlot:3}] : []),
+    ...(strengths ? [{title:'상품 특징',body:strengths,imageSlot:1}] : []),
+    ...(useCase ? [{title:'사용 장면',body:useCase,imageSlot:2}] : []),
+  ].filter(section=>!/배송비|택배비|운송비|배송 안내|shipping fee/i.test(section.body))
+    .map(section=>({...section,body:shortCopy(section.body)})).slice(0,4);
+  // Empty marketing sections are fine: the product name, actual photos
+  // and factual specifications are enough for a basic preview.
   return {
     headline:product,
-    subheading:slogan || description || '',
+    subheading:shortCopy(slogan || description || '', 65),
     brandName:value(values,'brandName'),
     facts,
     sections,
