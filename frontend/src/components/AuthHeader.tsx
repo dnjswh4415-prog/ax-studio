@@ -1,8 +1,7 @@
 import { useContext } from 'react';
 import { StudioContext } from '../interaction';
 import './auth-brand.css';
-import { DesignNode, DesignLink, DesignText, DesignButton } from '../interaction';
-import { ActionButton } from './ActionButton';
+import { DesignNode, DesignText } from '../interaction';
 
 interface InternalViewProps {
   className: string;
