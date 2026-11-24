@@ -3,14 +3,17 @@ import type { StudioValues } from './interaction';
 export type DetailStyle = 'minimal' | 'warm' | 'premium';
 export type DetailLayout = 'auto' | 'photo' | 'editorial' | 'feature' | 'gallery';
 export type DetailBlock = 'full' | 'split' | 'quote' | 'point';
-export type CampaignRole = 'hero' | 'story' | 'detail' | 'mood';
+export type CampaignRole = 'hero' | 'story' | 'detail' | 'mood' | 'benefit' | 'scale' | 'routine' | 'finish';
 export type SectionPurpose = 'benefit' | 'use' | 'detail' | 'brand';
 export type ArtComposition = 'overlay' | 'inset' | 'split' | 'stack' | 'statement';
 export type ArtTone = 'paper' | 'ink' | 'accent' | 'soft';
 export type ArtAnchor = 'top' | 'bottom';
 export type ArtDirection = { composition: ArtComposition; tone: ArtTone; anchor: ArtAnchor; align: 'left' | 'center'; };
-export type DetailSection = { title: string; body: string; imageSlot: number; presentation?: DetailBlock; purpose?: SectionPurpose; imageRole?: Exclude<CampaignRole,'hero'> | 'none'; visual?: ArtDirection };
-export type DetailDesign = { heroSlot: number; heroMode: 'wide' | 'split' | 'poster'; accent: string; paper: string; ink: string; rationale: string; heroPrompt?: string; storyPrompt?: string; detailPrompt?: string; moodPrompt?: string; cover?: ArtDirection; productPhotoSlots?: number[]; galleryPhotoSlots?: number[]; motif?: 'line' | 'curve' | 'none'; typography?: 'editorial' | 'modern' | 'soft'; closing?: string };
+export type DetailLength = 'standard' | 'extended';
+export type DetailModule = 'story' | 'benefits' | 'steps' | 'faq' | 'specs' | 'recommend' | 'sensory' | 'zoom' | 'quote' | 'comparison';
+export type EvidenceItem = {key:string; label:string; value:string};
+export type DetailSection = { title: string; body: string; imageSlot: number; presentation?: DetailBlock; purpose?: SectionPurpose; imageRole?: Exclude<CampaignRole,'hero'> | 'none'; visual?: ArtDirection; module?: DetailModule; evidence?: EvidenceItem[]; evidenceKeys?: string[] };
+export type DetailDesign = { heroSlot: number; heroMode: 'wide' | 'split' | 'poster'; accent: string; paper: string; ink: string; rationale: string; heroPrompt?: string; storyPrompt?: string; detailPrompt?: string; moodPrompt?: string; cover?: ArtDirection; productPhotoSlots?: number[]; galleryPhotoSlots?: number[]; motif?: 'line' | 'curve' | 'none'; typography?: 'editorial' | 'modern' | 'soft'; closing?: string; benefitPrompt?: string; scalePrompt?: string; routinePrompt?: string; finishPrompt?: string; category?: string; missingInformation?: string[] };
 export type CampaignImage = { role: CampaignRole; data: string };
 export type DetailFact = { label: string; value: string };
 export type DetailCopy = {
@@ -23,11 +26,13 @@ export type DetailCopy = {
   design?: DetailDesign;
   campaignImages?: CampaignImage[];
   engineVersion?: number;
+  imageRoles?: CampaignRole[];
   aiGenerated: boolean;
 };
 export type DetailPhoto = { name: string; data: string; excluded?: boolean };
 export type DetailDraft = {
   style: DetailStyle;
+  length?: DetailLength;
   layout?: DetailLayout;
   focus: string[];
   notes: string;
@@ -95,7 +100,7 @@ export function saveDetailDraft(projectId: number, draft: DetailDraft): Promise<
   return current;
 }
 export function generateDetailCopy(projectId: number, options: {
-  style: DetailStyle; focus: string[]; notes: string; layout?: DetailLayout; photoCount?: number; photos?: string[];
+  style: DetailStyle; length?: DetailLength; focus: string[]; notes: string; layout?: DetailLayout; photoCount?: number; photos?: string[];
 }): Promise<DetailCopy> {
   return request(projectId, '/generate', { method: 'POST', data: options });
 }
