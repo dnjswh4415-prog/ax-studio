@@ -226,3 +226,5 @@
   .ax-workspace-header .ax-workspace-header-button { padding-inline: 9px!important; }
   .ax-workspace-header .ax-workspace-project-icon { flex-basis: 32px; width: 32px; height: 32px; }
 }
+
+.ax-workspace-header .ax-workspace-project-icon svg{width:21px;height:21px;display:block}
