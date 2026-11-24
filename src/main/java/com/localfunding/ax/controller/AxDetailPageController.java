@@ -44,6 +44,12 @@ public class AxDetailPageController {
         return service.generateImage(projectId, userId, request);
     }
 
+    @PostMapping("/review")
+    public Map<String,Object> review(@PathVariable long projectId,
+            @AuthenticationPrincipal Long userId, @RequestBody AxDetailPageService.ReviewRequest request) {
+        return service.review(projectId,userId,request);
+    }
+
     @GetMapping("/versions")
     public List<Map<String, Object>> versions(@PathVariable long projectId, @AuthenticationPrincipal Long userId) {
         return service.versions(projectId, userId);
