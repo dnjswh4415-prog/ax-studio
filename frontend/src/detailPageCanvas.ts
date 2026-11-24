@@ -28,6 +28,18 @@ export async function renderDetailPagePng(draft: DetailDraft, project: string): 
   try {
     await Promise.all(Array.from(page.querySelectorAll('img')).map(img=>img.decode()));
     if (document.fonts?.ready) await document.fonts.ready;
+    // Fail export if an image has been squeezed into a padded fixed-height box.
+    // Validate the measured DOM rather than relying only on stylesheet text.
+    for (const image of page.querySelectorAll<HTMLImageElement>('img')) {
+      const rect=image.getBoundingClientRect();
+      const frame=image.parentElement?.getBoundingClientRect();
+      const expected=rect.width*image.naturalHeight/image.naturalWidth;
+      if (!image.naturalWidth || !image.naturalHeight || rect.width<1 || !frame ||
+          Math.abs(rect.height-expected)>2 || Math.abs(frame.height-rect.height)>2 ||
+          Math.abs(frame.width-rect.width)>2 || rect.width>width+1) {
+        throw new Error('사진 비율 또는 이미지 여백 검수에 실패했어요. 다른 사진으로 다시 시도해주세요.');
+      }
+    }
     const height = Math.ceil(wrapper.getBoundingClientRect().height);
     if (!Number.isFinite(height) || height <= 0 || height > 12000)
       throw new Error('상세페이지 길이가 너무 길어요. 문구와 상품 정보를 줄여주세요.');
