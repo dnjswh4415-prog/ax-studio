@@ -39,7 +39,7 @@ public class AxVideoProductionService {
         this.auth=auth; this.omni=omni; this.ffmpeg=ffmpeg; this.jdbc=jdbc; this.env=env;
     }
     private record Production(long id,long projectId,long userId,int seconds,String aspect,String prefix,String status,String error) {}
-    private record Clip(int sequence,String prompt,String status,Long jobId) {}
+    private record Clip(int sequence,String prompt,String status,Long jobId,Integer photoIndex,int seconds) {}
     private Path root() {
         return Path.of(env.getProperty("school-ai.video-storage-dir","./private-ai-videos")).toAbsolutePath().normalize();
     }
@@ -62,17 +62,27 @@ public class AxVideoProductionService {
                 .orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"영상 제작 작업이 없어요."));
     }
     private List<Clip> clips(long id) {
-        return jdbc.query("SELECT sequence_number,prompt,status,video_job_id FROM ax_video_production_clips WHERE production_id=? ORDER BY sequence_number",
-                (rs,i)->new Clip(rs.getInt(1),rs.getString(2),rs.getString(3),rs.getObject(4,Long.class)),id);
+        return jdbc.query("SELECT c.sequence_number,c.prompt,c.status,c.video_job_id,r.photo_index,COALESCE(r.duration_seconds,15) FROM ax_video_production_clips c LEFT JOIN ax_video_clip_references r ON r.production_id=c.production_id AND r.sequence_number=c.sequence_number WHERE c.production_id=? ORDER BY c.sequence_number",
+                (rs,i)->new Clip(rs.getInt(1),rs.getString(2),rs.getString(3),rs.getObject(4,Long.class),rs.getObject(5,Integer.class),rs.getInt(6)),id);
     }
     static int clipCount(int duration) {
         if (duration<15 || duration>180 || duration%15!=0) throw bad("15초 단위로 최대 3분까지 선택할 수 있어요.");
         return duration/15;
     }
+    static List<Integer> clipDurations(int seconds,int photoCount) {
+        if (photoCount<1 || photoCount>5) throw bad("제품 사진은 1~5장 등록해주세요.");
+        int count=Math.max(clipCount(seconds),photoCount);
+        List<Integer> result=new ArrayList<>();
+        for(int i=0;i<count;i++) result.add(seconds/count+(i<seconds%count?1:0));
+        return result;
+    }
+    private static String referenceSuffix(int photoIndex) { return photoIndex==0?"-ref.jpg":"-ref-"+(photoIndex+1)+".jpg"; }
     @Transactional
-    public Map<String,Object> start(long projectId,Long userId,MultipartFile photo,int seconds,String aspect,List<String> prompts) {
+    public Map<String,Object> start(long projectId,Long userId,List<MultipartFile> photos,int seconds,String aspect,List<String> prompts) {
         auth.requireOwner(projectId,userId);
-        int count=clipCount(seconds);
+        if (photos==null) throw bad("제품 사진을 등록해주세요.");
+        List<Integer> durations=clipDurations(seconds,photos.size());
+        int count=durations.size();
         if (!List.of("16:9","9:16").contains(aspect) || prompts==null || prompts.size()!=count ||
                 prompts.stream().anyMatch(p->p==null || p.isBlank() || p.length()>4000)) throw bad("영상 비율 또는 장면별 연출 설명을 확인해주세요.");
         if (!MODEL.equals(env.getProperty("school-ai.video-model","").trim()) || !Boolean.TRUE.equals(omni.config(projectId,userId).get("enabled")))
@@ -82,23 +92,31 @@ public class AxVideoProductionService {
             throw conflict("이미 제작 중인 영상이 있어요.");
         Integer active=jdbc.queryForObject("SELECT COUNT(*) FROM ax_ai_video_jobs WHERE ax_project_id=? AND user_id=? AND status='processing'",Integer.class,projectId,userId);
         if (active!=null && active>0) throw conflict("기존 영상 생성 작업을 먼저 완료해주세요.");
-        String encoded=AxOmniImageEncoder.encode(photo);
+        List<String> encodedPhotos=photos.stream().map(AxOmniImageEncoder::encode).toList();
         String prefix=UUID.randomUUID().toString();
-        Path reference=root().resolve(prefix+"-ref.jpg");
+        List<Path> references=new ArrayList<>();
         try {
             ffmpeg.checkAvailable();
             Files.createDirectories(root());
-            Files.write(reference,Base64.getDecoder().decode(encoded.substring(encoded.indexOf(',')+1)),StandardOpenOption.CREATE_NEW);
+            for(int i=0;i<encodedPhotos.size();i++) {
+                String encoded=encodedPhotos.get(i);
+                Path reference=root().resolve(prefix+referenceSuffix(i));
+                references.add(reference);
+                Files.write(reference,Base64.getDecoder().decode(encoded.substring(encoded.indexOf(',')+1)),StandardOpenOption.CREATE_NEW);
+            }
             var holder=new GeneratedKeyHolder();
             jdbc.update(connection->{
                 var s=connection.prepareStatement("INSERT INTO ax_video_productions(ax_project_id,user_id,target_duration,aspect_ratio,storage_prefix,status) VALUES (?,?,?,?,?,'queued')",Statement.RETURN_GENERATED_KEYS);
                 s.setLong(1,projectId); s.setLong(2,userId); s.setInt(3,seconds); s.setString(4,aspect); s.setString(5,prefix); return s;
             },holder);
             long id=Objects.requireNonNull(holder.getKey()).longValue();
-            for (int i=0;i<count;i++) jdbc.update("INSERT INTO ax_video_production_clips(production_id,sequence_number,prompt,status) VALUES (?,?,?,'queued')",id,i+1,prompts.get(i));
+            for (int i=0;i<count;i++) {
+                jdbc.update("INSERT INTO ax_video_production_clips(production_id,sequence_number,prompt,status) VALUES (?,?,?,'queued')",id,i+1,prompts.get(i));
+                jdbc.update("INSERT INTO ax_video_clip_references(production_id,sequence_number,photo_index,duration_seconds) VALUES (?,?,?,?)",id,i+1,i%photos.size(),durations.get(i));
+            }
             return view(owned(projectId,userId,id));
         } catch (Exception ex) {
-            try { Files.deleteIfExists(reference); } catch (IOException ignored) {}
+            for(Path reference:references) try { Files.deleteIfExists(reference); } catch (IOException ignored) {}
             if (ex instanceof InterruptedException) Thread.currentThread().interrupt();
             log.warn("AX production setup failed, project={}",projectId,ex);
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,"영상 제작 준비 실패. FFmpeg/FFprobe 설치와 서버 저장 폴더를 확인해주세요.",ex);
@@ -118,7 +136,7 @@ public class AxVideoProductionService {
         result.put("model",MODEL); result.put("saved",saved);
         result.put("status","queued".equals(p.status())?"processing":("completed".equals(p.status())&&!saved?"failed":p.status()));
         result.put("phase",saved?"completed":("failed".equals(result.get("status"))?"failed":done==clips.size()?"merging":"generating"));
-        result.put("clips",clips.stream().map(c->Map.of("sequence",c.sequence(),"status",c.status())).toList());
+        result.put("clips",clips.stream().map(c->Map.of("sequence",c.sequence(),"status",c.status(),"durationSeconds",c.seconds(),"photoNumber",c.photoIndex()==null?0:c.photoIndex()+1)).toList());
         result.put("completedClips",done); result.put("totalClips",clips.size());
         if (p.error()!=null) result.put("errorMessage",p.error());
         if ("completed".equals(p.status())&&!saved) result.put("errorMessage","최종 MP4 파일을 찾을 수 없어요. 병합을 다시 시도해주세요.");
@@ -185,7 +203,7 @@ public class AxVideoProductionService {
             if (query("WHERE id=? AND status='processing'",p.id()).isEmpty()) return;
         }
         List<Clip> list=clips(p.id());
-        if (list.size()!=clipCount(p.seconds())) throw new IOException("저장된 장면 목록이 올바르지 않아요.");
+        if (list.size()<clipCount(p.seconds()) || list.size()>12 || list.stream().mapToInt(Clip::seconds).sum()!=p.seconds()) throw new IOException("저장된 장면 목록이 올바르지 않아요.");
         for (int i=0;i<list.size();i++) {
             Clip c=list.get(i);
             if ("completed".equals(c.status())) continue;
@@ -194,10 +212,19 @@ public class AxVideoProductionService {
             if (jobId==null) {
                 if (!MODEL.equals(env.getProperty("school-ai.video-model","").trim())) throw conflict("Gemini Omni Flash 1.2 모델 설정을 확인해주세요.");
                 String data;
-                if (i==0) data="data:image/jpeg;base64,"+Base64.getEncoder().encodeToString(Files.readAllBytes(file(p,"-ref.jpg")));
-                else data=ffmpeg.lastFrame(omni.savedPath(p.projectId(),p.userId(),Objects.requireNonNull(list.get(i-1).jobId())));
+                // Every NEW clip starts with an original product photograph, not an AI-generated frame.
+                // Legacy in-flight productions retain their previous reference policy.
+                if (c.photoIndex()!=null || i==0) {
+                    int index=c.photoIndex()==null?0:c.photoIndex();
+                    data="data:image/jpeg;base64,"+Base64.getEncoder().encodeToString(Files.readAllBytes(file(p,referenceSuffix(index))));
+                } else data=ffmpeg.lastFrame(omni.savedPath(p.projectId(),p.userId(),Objects.requireNonNull(list.get(i-1).jobId())));
                 if (jdbc.update("UPDATE ax_video_production_clips SET status='submitting' WHERE production_id=? AND sequence_number=? AND status='queued' AND video_job_id IS NULL",p.id(),c.sequence())!=1) return;
-                Map<String,Object> job=omni.startEncoded(p.projectId(),p.userId(),data,c.prompt(),p.aspect());
+                String prompt=c.prompt();
+                if(c.photoIndex()!=null) {
+                    String identity="PRODUCT IDENTITY LOCK: use the supplied ORIGINAL product photo as the source of truth for every frame. Preserve the exact shape, proportions, color, material, markings, logo, and number of components. Never replace or redesign the product. If an instruction conflicts with the image, keep the image's product unchanged. Use subtle camera movement and simple lighting; do not invent a new product.\n";
+                    prompt=identity+prompt.substring(0,Math.min(prompt.length(),4000-identity.length()));
+                }
+                Map<String,Object> job=omni.startEncoded(p.projectId(),p.userId(),data,prompt,p.aspect(),c.seconds());
                 jobId=((Number)job.get("id")).longValue();
                 jdbc.update("UPDATE ax_video_production_clips SET status='processing',video_job_id=? WHERE production_id=? AND sequence_number=?",jobId,p.id(),c.sequence());
                 return;
@@ -213,7 +240,7 @@ public class AxVideoProductionService {
         }
         List<Path> inputs=new ArrayList<>();
         for (Clip c:list) inputs.add(omni.savedPath(p.projectId(),p.userId(),Objects.requireNonNull(c.jobId())));
-        ffmpeg.merge(inputs,p.aspect(),file(p,"-final.mp4"));
+        ffmpeg.merge(inputs,list.stream().map(Clip::seconds).toList(),p.aspect(),file(p,"-final.mp4"));
         jdbc.update("UPDATE ax_video_productions SET status='completed',error_message=NULL WHERE id=?",p.id());
     }
 }

@@ -7,17 +7,24 @@ const vm=require('node:vm');
 const source=fs.readFileSync(path.join(__dirname,'../src/videoProduction.ts'),'utf8');
 const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
 const m={exports:{}}; vm.runInNewContext(compiled,{module:m,exports:m.exports});
-const {buildClipPrompts,defaultTargetSeconds}=m.exports;
-test('duration choices map to clip count',()=>{
+const {buildClipPrompts,defaultTargetSeconds,clipPlan}=m.exports;
+test('all source photos are used and total target duration is unchanged',()=>{
   for(const [length,seconds] of [['15초',15],['30초',30],['1분',60],['1~3분',120]]) assert.equal(defaultTargetSeconds(length),seconds);
-  for(const duration of [15,30,60,90,120,150,180]) assert.equal(buildClipPrompts('상품',[],duration).length,duration/15);
-  assert.throws(()=>buildClipPrompts('',[],181));
+  for(let seconds=15;seconds<=180;seconds+=15) for(let photos=1;photos<=5;photos++){
+    const plan=clipPlan(seconds,photos);
+    assert.equal(plan.reduce((s,c)=>s+c.seconds,0),seconds);
+    assert.equal(new Set(plan.map(c=>c.photoIndex)).size,photos);
+    assert.ok(plan.every(c=>c.seconds>=3&&c.seconds<=15));
+    assert.equal(buildClipPrompts('상품',[],seconds,photos).length,plan.length);
+  }
+  assert.equal(clipPlan(30,5).map(c=>c.seconds).join(','),'6,6,6,6,6');
+  assert.throws(()=>clipPlan(181,1));
 });
-test('scene sequence is preserved and subsequent clips reference last frame',()=>{
+test('scene sequence and original photo identity instructions are preserved',()=>{
   const scenes=Array.from({length:5},(_,i)=>({title:'장면'+i,time:'',direction:'내용'+i}));
   const clips=buildClipPrompts('공통',scenes,30);
   assert.match(clips[0],/장면0.*장면1/);
   assert.match(clips[1],/장면2.*장면3.*장면4/);
-  assert.match(clips[1],/끝 프레임/);
-  assert.ok(buildClipPrompts('x'.repeat(5000),scenes,180).every(p=>p.length<=4000));
+  assert.match(clips[1],/원본 상품 사진/);
+  assert.ok(buildClipPrompts('x'.repeat(5000),scenes,180,5).every(p=>p.length<=3500));
 });

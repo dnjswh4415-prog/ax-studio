@@ -22,7 +22,7 @@ export interface OmniVideoJob {
   errorMessage?: string;
   lastCheckedAt?: string;
   phase?: 'generating'|'merging'|'completed'|'failed';
-  clips?: {sequence:number;status:string}[];
+  clips?: {sequence:number;status:string;durationSeconds?:number;photoNumber?:number}[];
   completedClips?: number;
   totalClips?: number;
 }
@@ -78,9 +78,9 @@ export async function downloadOmniVideo(id: number): Promise<File> {
 export const latestProduction = () => api<{found:boolean;jobId?:number}>('/productions/latest');
 export const getProduction = (id:number) => api<OmniVideoJob>('/productions/'+id);
 export const retryProduction = (id:number) => api<OmniVideoJob>('/productions/'+id+'/retry',{method:'POST'});
-export function generateProduction(photo:File,durationSeconds:number,aspectRatio:'16:9'|'9:16',prompts:string[]) {
+export function generateProduction(photos:File[],durationSeconds:number,aspectRatio:'16:9'|'9:16',prompts:string[]) {
   const form=new FormData();
-  form.set('photo',photo);form.set('durationSeconds',String(durationSeconds));
+  photos.forEach(photo=>form.append('photos',photo));form.set('durationSeconds',String(durationSeconds));
   form.set('aspectRatio',aspectRatio);form.set('prompts',JSON.stringify(prompts));
   return api<OmniVideoJob>('/productions',{method:'POST',body:form});
 }

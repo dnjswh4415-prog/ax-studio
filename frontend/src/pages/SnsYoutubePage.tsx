@@ -404,7 +404,7 @@ export default function SnsYoutubePage() {
                       <button type="button" key={option} className={length===option?'selected':''}
                         onClick={()=>set('youtubePlannedLength',option)}>{option}</button>)}
                   </div>
-                  <div className="ax-yt-length-note">15초 단위로 순차 생성한 뒤 자동 병합해요. 1~3분을 선택하면 제작 화면에서 최종 길이를 설정할 수 있어요.</div>
+                  <div className="ax-yt-length-note">등록한 사진을 3~15초 클립으로 나누어 순차 생성한 뒤 자동 병합해요. 1~3분을 선택하면 제작 화면에서 최종 길이를 설정할 수 있어요.</div>
                   <label>영상에서 이루고 싶은 목표</label>
                   <div className="ax-yt-pills">{['댓글 참여','상품 보기','구독 유도','할인 안내'].map(goal=>
                     <button type="button" key={goal} className={objective===goal?'selected':''}

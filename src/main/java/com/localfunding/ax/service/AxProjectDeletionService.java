@@ -91,7 +91,7 @@ public class AxProjectDeletionService {
                 @Override
                 public void afterCommit() {
                     List<String> productionFiles=new ArrayList<>();
-                    for (String prefix:productionPrefixes) { productionFiles.add(prefix+"-ref.jpg"); productionFiles.add(prefix+"-final.mp4"); }
+                    for (String prefix:productionPrefixes) { productionFiles.add(prefix+"-ref.jpg"); for(int i=2;i<=5;i++) productionFiles.add(prefix+"-ref-"+i+".jpg"); productionFiles.add(prefix+"-final.mp4"); }
                     deletePrivateFiles(env.getProperty("school-ai.video-storage-dir", "./private-ai-videos"), productionFiles);
                     deletePrivateFiles(env.getProperty("school-ai.video-storage-dir", "./private-ai-videos"), videos);
                     deletePrivateFiles(env.getProperty("school-ai.private-upload-dir", "./private-ai-images"), photos);

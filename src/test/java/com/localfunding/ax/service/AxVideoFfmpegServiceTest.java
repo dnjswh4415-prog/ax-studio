@@ -24,9 +24,19 @@ class AxVideoFfmpegServiceTest {
         assertTrue(Files.size(output)>0);
         assertEquals(30.0,service.duration(output),.25);
     }
-    private static void sample(Path output,String color,int width,int height) throws Exception {
+    @Test void mergesVariableLengthClips() throws Exception {
+        var service=new AxVideoFfmpegService(new MockEnvironment());
+        try {service.checkAvailable();} catch(java.io.IOException ex){assumeTrue(false,"FFmpeg required");}
+        Path first=dir.resolve("a.mp4"),second=dir.resolve("b.mp4");
+        sample(first,"red",320,240,3);sample(second,"blue",320,240,5);
+        Path out=dir.resolve("variable.mp4");
+        service.merge(List.of(first,second),List.of(3,5),"16:9",out);
+        assertEquals(8.0,service.duration(out),.25);
+    }
+    private static void sample(Path output,String color,int width,int height) throws Exception {sample(output,color,width,height,15);}
+    private static void sample(Path output,String color,int width,int height,int seconds) throws Exception {
         Process p=new ProcessBuilder("ffmpeg","-hide_banner","-loglevel","error","-y","-f","lavfi","-i",
-                "color=c="+color+":s="+width+"x"+height+":r=24","-t","15","-c:v","libx264","-threads","1","-pix_fmt","yuv420p",output.toString())
+                "color=c="+color+":s="+width+"x"+height+":r=24","-t",String.valueOf(seconds),"-c:v","libx264","-threads","1","-pix_fmt","yuv420p",output.toString())
                 .redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
         try {
             assertTrue(p.waitFor(45,TimeUnit.SECONDS));

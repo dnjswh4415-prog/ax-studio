@@ -62,9 +62,12 @@ public class AxVideoFfmpegService {
             return "data:image/jpeg;base64," + Base64.getEncoder().encodeToString(Files.readAllBytes(jpg));
         } finally { Files.deleteIfExists(jpg); }
     }
-    /** 15s clips, muted H.264, matching dimensions/fps. One encode at a time. */
+    /** 3–15s clips, muted H.264, matching dimensions/fps. One encode at a time. */
     void merge(List<Path> inputs, String aspect, Path output) throws IOException, InterruptedException {
-        if (inputs.isEmpty() || inputs.size() > 12) throw new IOException("영상 장면 수가 올바르지 않아요.");
+        merge(inputs,Collections.nCopies(inputs.size(),15),aspect,output);
+    }
+    void merge(List<Path> inputs,List<Integer> durations,String aspect,Path output) throws IOException,InterruptedException {
+        if (inputs.isEmpty() || inputs.size()>12 || durations.size()!=inputs.size() || durations.stream().anyMatch(s->s<3||s>15)) throw new IOException("영상 장면 수 또는 길이가 올바르지 않아요.");
         String size = "9:16".equals(aspect) ? "1080:1920" : "1920:1080";
         Path work = Files.createTempDirectory(output.getParent(), "merge-");
         try {
@@ -72,16 +75,17 @@ public class AxVideoFfmpegService {
             for (int i=0; i<inputs.size(); i++) {
                 Path input = inputs.get(i);
                 double actual = duration(input);
-                if (actual < 14.0 || actual > 16.5)
-                    throw new IOException("클립 " + (i+1) + "의 실제 길이가 15초와 달라 병합할 수 없어요.");
+                int target=durations.get(i);
+                if (actual < target-0.9 || actual > target+1.5)
+                    throw new IOException("클립 " + (i+1) + "의 실제 길이가 요청한 "+target+"초와 달라 병합할 수 없어요.");
                 String name = String.format(Locale.ROOT, "clip-%02d.mp4", i+1);
                 String filter = "scale=" + size + ":force_original_aspect_ratio=decrease,pad=" + size
                         + ":(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30,tpad=stop_mode=clone:stop_duration=1";
                 run(ffmpeg, 300, "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
                         "-i", input.toString(), "-map", "0:v:0", "-an", "-filter_threads", "2", "-vf", filter,
-                        "-t", "15", "-c:v", "libx264", "-preset", "fast", "-crf", "18",
+                        "-t", String.valueOf(target), "-c:v", "libx264", "-preset", "fast", "-crf", "18",
                         "-threads", "2", "-pix_fmt", "yuv420p", work.resolve(name).toString());
-                if (Math.abs(duration(work.resolve(name))-15.0) > .15) throw new IOException("클립 길이 정규화 실패");
+                if (Math.abs(duration(work.resolve(name))-target) > .15) throw new IOException("클립 길이 정규화 실패");
                 list.add("file '" + name + "'");
             }
             Path manifest = work.resolve("clips.txt");
@@ -90,7 +94,7 @@ public class AxVideoFfmpegService {
             run(ffmpeg, 120, "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
                     "-f", "concat", "-safe", "1", "-i", manifest.toString(), "-c", "copy",
                     "-movflags", "+faststart", merged.toString());
-            if (Math.abs(duration(merged)-15.0*inputs.size()) > .25)
+            if (Math.abs(duration(merged)-durations.stream().mapToInt(Integer::intValue).sum()) > .25)
                 throw new IOException("최종 영상 길이 검증 실패");
             Files.move(merged, output, StandardCopyOption.REPLACE_EXISTING);
         } finally {

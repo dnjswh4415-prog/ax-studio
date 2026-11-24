@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { YouTubeScene } from '../youtubeStoryboard';
 import { downloadOmniVideo, getOmniConfig, getOmniVideoJob,
   latestOmniVideo, saveOmniVideo, latestProduction, generateProduction, getProduction, retryProduction, downloadProduction, type OmniVideoConfig, type OmniVideoJob } from '../omniVideoApi';
-import { defaultTargetSeconds, buildClipPrompts } from '../videoProduction';
+import { defaultTargetSeconds, buildClipPrompts, clipPlan } from '../videoProduction';
 
 type Brief = {
   brand: string; product: string; topic: string;
@@ -27,8 +27,7 @@ function defaultPrompt(brief: Brief, scenes: YouTubeScene[]): string {
     brief.audience ? '고객: ' + brief.audience : '',
     brief.differentiation ? '강조할 차별점: ' + brief.differentiation : '',
     brief.style ? '브랜드 분위기: ' + brief.style : '',
-    '영상 구성 (사용자 최종 수정 순서): ' + scenes.slice(0, 6).map((scene, i) =>
-      (i + 1) + '. ' + scene.title + ' - ' + scene.direction).join('; '),
+    '구성안의 장면 순서는 클립별로 따로 전달합니다. 상품 외형을 먼저 보존할 것.',
     '실제 제품 사진을 기준으로 제품 모양과 색상·로고·라벨을 최대한 유지할 것.',
     '제품에 없는 특징·기능을 만들어 내지 말 것. 과도한 변형 없이 자연스러운 카메라 움직임.',
     '자막·가격 문구는 후속 편집기에서 추가하므로 영상에 임의 텍스트를 넣지 말 것.',
@@ -42,6 +41,7 @@ export default function OmniVideoGenerator({ brief, scenes, plannedLength, video
   const [lead, setLead] = useState(0);
   const [targetSeconds,setTargetSeconds]=useState(()=>defaultTargetSeconds(plannedLength));
   useEffect(()=>setTargetSeconds(defaultTargetSeconds(plannedLength)),[plannedLength]);
+  const plan=clipPlan(targetSeconds,Math.max(1,photos.length));
   const [jobKind,setJobKind]=useState<'single'|'production'>('single');
   const [pollVersion,setPollVersion]=useState(0);
   const [aspect, setAspect] = useState<'16:9' | '9:16'>('16:9');
@@ -153,11 +153,12 @@ export default function OmniVideoGenerator({ brief, scenes, plannedLength, video
     if (!prompt.trim() || prompt.length > 4000) {
       setError('연출 설명은 1~4,000자로 입력해주세요.'); return;
     }
-    if (!window.confirm(targetSeconds+'초 영상 · '+targetSeconds/15+'개 클립을 순서대로 생성할까요? 학교 AI 크레딧이 차감될 수 있어요.')) return;
+    if (!window.confirm(targetSeconds+'초 영상 · '+plan.length+'개 클립을 순서대로 생성할까요? 학교 AI 크레딧이 차감될 수 있어요.')) return;
     setWaiting(true); setError('');
     try {
-      const result = await generateProduction(photos[lead],targetSeconds,aspect,
-        buildClipPrompts(('영상 무드: '+mood+'\n'+prompt.trim()),scenes,targetSeconds));
+      const orderedPhotos=[photos[lead],...photos.filter((_,i)=>i!==lead)];
+      const result = await generateProduction(orderedPhotos,targetSeconds,aspect,
+        buildClipPrompts(('영상 무드: '+mood+'\n'+prompt.trim()),scenes.slice(0, 6),targetSeconds,orderedPhotos.length));
       onVideoReady(null);
       setJobKind('production');setJob(result);setJobId(result.id);setPollVersion(v=>v+1);
     } catch (e) {
@@ -202,7 +203,7 @@ export default function OmniVideoGenerator({ brief, scenes, plannedLength, video
   return <div className="ax-omni-wrap">
     <div className="ax-yt-card">
       <h2>1. 실제 제품 사진 등록 <small>({photos.length}/5장)</small></h2>
-      <p className="ax-yt-muted">정면, 측면, 상세 컷, 실제 촬영 사진을 최대 5장 등록할 수 있어요. 생성에는 대표 사진 1장만 사용하고, 서버가 이 사진을 표준 JPEG로 바꿔 학교 AI에 직접 전달합니다.</p>
+      <p className="ax-yt-muted">정면, 측면, 상세 컷, 실제 촬영 사진을 최대 5장 등록할 수 있어요. 등록한 사진을 모두 서버에 전달합니다. 대표 사진부터 시작해 각 클립에서 실제 상품 사진을 순서대로 참조합니다.</p>
       <div className="ax-omni-photos">
         {photos.map((photo, index) =>
           <div key={previews[index] || index} className={'ax-omni-photo' + (lead === index ? ' selected' : '')}>
@@ -224,18 +225,19 @@ export default function OmniVideoGenerator({ brief, scenes, plannedLength, video
             onChange={event => { addPhotos(event.currentTarget.files); event.currentTarget.value = ''; }} />
         </label>}
       </div>
-      <p className="ax-yt-muted">* 학교 Gateway에서 다중 이미지 전달이 지원되는지는 미확인이라, 다른 사진은 대표 컷 후보로만 보관합니다. 사진은 화면을 벗어나면 다시 선택해야 할 수 있어요.</p>
+      <p className="ax-yt-muted">* 같은 상품의 여러 각도 사진을 등록해주세요. 한 번의 AI 요청에는 원본 사진 1장을 사용하지만, 전체 제작에는 등록한 모든 사진이 배정됩니다.</p>
     </div>
 
     <div className="ax-yt-card ax-yt-form">
       <h2>2. 영상 설정</h2>
-      <div className="ax-omni-specs"><strong>학교 AI 영상 모델</strong><span>{config?.resolution || '설정 확인 중'}</span><span>15초 단위 · 최대 3분</span></div>
+      <div className="ax-omni-specs"><strong>학교 AI 영상 모델</strong><span>{config?.resolution || '설정 확인 중'}</span><span>3~15초 클립 · 최대 3분</span></div>
       <label>최종 영상 길이
         <select value={targetSeconds} disabled={waiting||job?.status==='processing'} onChange={e=>setTargetSeconds(Number(e.target.value))}>
           {(plannedLength==='1~3분'?[60,90,120,150,180]:[defaultTargetSeconds(plannedLength)]).map(s=><option key={s} value={s}>{s<60?s+'초':Math.floor(s/60)+'분'+(s%60?' '+s%60+'초':'')}</option>)}
         </select>
       </label>
-      <p className="ax-yt-muted">{targetSeconds/15}개 클립을 자동 생성·병합합니다. 이번 버전은 음성 없이 제작됩니다.</p>
+      <p className="ax-yt-muted">{plan.length}개 클립을 자동 생성·병합합니다. 이번 버전은 음성 없이 제작됩니다.</p>
+      {photos.length>0 && <div className="ax-yt-note"><strong>사진별 클립 배정</strong><ol>{plan.map((c,i)=><li key={i}>클립 {i+1} · {c.seconds}초 · {([photos[lead],...photos.filter((_,j)=>j!==lead)])[c.photoIndex]?.name}</li>)}</ol></div>}
       <label>영상 비율
         <select value={aspect} onChange={event => setAspect(event.target.value === '9:16' ? '9:16' : '16:9')}>
           <option value="16:9">16:9 · 일반 유튜브</option>
@@ -255,7 +257,7 @@ export default function OmniVideoGenerator({ brief, scenes, plannedLength, video
       <button type="button" className="ax-yt-secondary"
         onClick={() => {setPromptEdited(false);setPrompt(defaultPrompt(brief, scenes));}}>최신 구성안·프로젝트 정보로 연출 다시 작성</button>
       <div className="ax-yt-note">{config?.message || '학교 AI API 설정을 확인하는 중이에요.'}
-        <p>입력한 장면 설명과 1~4단계 정보를 프롬프트에 포함합니다. 첫 클립은 대표 사진, 이후 클립은 앞 영상의 끝 프레임을 사용해 연속 제작합니다. 상품 외형이 완벽히 유지되는 것은 아니며, 생성 시 크레딧이 차감될 수 있어요.</p>
+        <p>입력한 장면 설명과 1~4단계 정보를 프롬프트에 포함합니다. 모든 클립이 AI가 만든 프레임 대신 실제 등록한 원본 사진을 참조합니다. 상품 외형 변형을 줄이기 위한 방식이며, 완벽한 일치는 보장되지 않아요.</p>
       </div>
       <button type="button" className="ax-yt-primary"
         disabled={!config?.enabled || !photos.length || waiting || job?.status === 'processing' || !prompt.trim()}
@@ -268,7 +270,7 @@ export default function OmniVideoGenerator({ brief, scenes, plannedLength, video
       <h2>3. AI 생성 결과 확인 및 파일 받기</h2>
       {job && <div className="ax-omni-job-status">
         <p><strong>내 작업 번호 #{job.id}</strong> · {job.resolution} / {job.durationSeconds}초</p>
-        {job.clips && <div><p>클립 {job.completedClips??0}/{job.totalClips??job.clips.length} 완료 · {job.phase==='merging'?'최종 병합 중':'순차 제작'}</p><ol>{job.clips.map(c=><li key={c.sequence}>장면 {c.sequence} · {c.status==='completed'?'완료':c.status==='failed'?'실패':c.status==='queued'?'대기':'생성 중'}</li>)}</ol></div>}
+        {job.clips && <div><p>클립 {job.completedClips??0}/{job.totalClips??job.clips.length} 완료 · {job.phase==='merging'?'최종 병합 중':'순차 제작'}</p><ol>{job.clips.map(c=><li key={c.sequence}>장면 {c.sequence}{c.durationSeconds?' · '+c.durationSeconds+'초':''}{c.photoNumber?' · 원본 사진 '+c.photoNumber:''} · {c.status==='completed'?'완료':c.status==='failed'?'실패':c.status==='queued'?'대기':'생성 중'}</li>)}</ol></div>}
         {job.model && <p>학교 모델: <code>{job.model}</code></p>}
         {job.operationId && <p>Gateway 작업 ID: <code>{job.operationId}</code></p>}
         {job.providerStatus && <p>Gateway 응답 상태: <strong>{job.providerStatus}</strong></p>}

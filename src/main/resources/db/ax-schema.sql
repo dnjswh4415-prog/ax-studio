@@ -195,6 +195,16 @@ CREATE TABLE IF NOT EXISTS ax_video_production_clips (
   CONSTRAINT fk_ax_clip_video FOREIGN KEY(video_job_id) REFERENCES ax_ai_video_jobs(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Per-clip original reference and variable duration. Older productions have no rows here.
+CREATE TABLE IF NOT EXISTS ax_video_clip_references (
+  production_id BIGINT NOT NULL,
+  sequence_number INT NOT NULL,
+  photo_index INT NOT NULL,
+  duration_seconds INT NOT NULL,
+  PRIMARY KEY(production_id,sequence_number),
+  CONSTRAINT fk_ax_video_clip_ref_production FOREIGN KEY(production_id) REFERENCES ax_video_productions(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS ax_ai_video_job_results (
   job_id BIGINT NOT NULL PRIMARY KEY,
   provider_status VARCHAR(50) NULL,
