@@ -22,7 +22,7 @@ import { workflowStatus, firstIncompletePrerequisite } from './workflowStatus';
 import { applyWorkflowEdit, applyStageConfirmation, impactedStagesForEdit, removeReviewStep } from './workflowEdits';
 import { restoreWorkspaceValues } from './workspaceRestore';
 import { applyCoachPatch } from './coachApply';
-import { useState, useRef, useEffect, Suspense, type CSSProperties } from 'react';
+import { useState, useRef, useEffect, useCallback, Suspense, type CSSProperties } from 'react';
 import { screenRoutes, pageComponents, type StudioScreen } from './routing';
 import './ax-layout-fixes.css';
 import './setup-ui-fixes.css';
@@ -110,6 +110,12 @@ export default function StudioFlow({
 
   const [restoring, setRestoring] = useState(false);
   const projectId = activeProjectId();
+  const coachPageWriting = useRef<{screen:string;projectId:number;writing:StudioValues}|null>(null);
+  const registerCoachWriting = useCallback((screen:string,projectId:number,writing:StudioValues)=>{
+    const entry={screen,projectId,writing};
+    coachPageWriting.current=entry;
+    return ()=>{if(coachPageWriting.current===entry)coachPageWriting.current=null;};
+  },[]);
   const [coachProject, setCoachProject] = useState<Pick<AxProjectSummary, 'id' | 'title'> | null>(null);
   const chat = useCoachChat(restoring ? null : projectId, sessionStorage.getItem('ax_access_token'));
   const [showBrandingDecision, setShowBrandingDecision] = useState(false);
@@ -132,7 +138,8 @@ export default function StudioFlow({
   const workspaceScreen = isProjectWorkspaceScreen(screen);
   const viewportScreen = landing || workspaceScreen || screen === 'home' || detailScreen;
   // Only real work screens reserve space for the non-modal coach.
-  const coachVisible = workspaceScreen && chat.open;
+  const coachAvailable = workspaceScreen || detailScreen || screen === 'home';
+  const coachVisible = coachAvailable && chat.open;
   // Keep the workspace at real CSS-pixel scale when the coach opens.
   // Previously the 1709px Figma canvas shrank to fit the remaining width,
   // making every stage/header/button abruptly smaller (e.g. 1709 -> 1327).
@@ -710,7 +717,9 @@ export default function StudioFlow({
     if (action === 'askCoach') {
       const question = String(payload?.coachQuestion ?? values.coachQuestion ?? '');
       const page = meta.name.split(' / ').at(-1) ?? meta.name;
-      const writing = currentCoachWriting(screen, values, coachSamples);
+      const visibleWriting=coachPageWriting.current;
+      const writing = {...currentCoachWriting(screen, values, coachSamples),
+        ...(visibleWriting?.screen===screen && visibleWriting.projectId===chat.projectId?visibleWriting.writing:{})};
       const sent = await chat.send(question, screen, page, writing);
       if (sent && chat.projectId === activeProjectId()) {
         setValues((current) => current.coachQuestion === question ? { ...current, coachQuestion: '' } : current);
@@ -790,6 +799,7 @@ export default function StudioFlow({
     values,
     draftStatus,
     chat,
+    registerCoachWriting,
     coachProjectName: chat.projectId
       ? (values.projectNameEdited ? String(values.projectName ?? '').trim() : '') ||
         (coachProject?.id === chat.projectId ? coachProject?.title : undefined)
