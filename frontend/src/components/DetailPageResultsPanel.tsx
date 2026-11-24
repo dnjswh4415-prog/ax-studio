@@ -11,6 +11,14 @@ export default function DetailPageResultsPanel() {
   const [versions, setVersions] = useState<DetailVersion[]>([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const registerCoachWriting=studio?.registerCoachWriting;
+  useEffect(()=>{
+    if(!registerCoachWriting||!projectId||loading||error)return;
+    return registerCoachWriting('document',projectId,{
+      detailSavedCount:versions.length,
+      detailSavedTitles:versions.slice(0,10).map(v=>v.title+' ('+v.createdAt.slice(0,10)+')').join('\n').slice(0,900)
+    });
+  },[registerCoachWriting,projectId,versions,loading,error]);
 
   useEffect(() => {
     let alive = true;
