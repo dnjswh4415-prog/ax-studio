@@ -1,3 +1,4 @@
+import { CoachToggle } from '../components/CoachToggle';
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { StudioContext } from '../interaction';
@@ -96,6 +97,18 @@ export default function DetailPageWizard() {
   const latestDraftRef = useRef<DetailDraft>(EMPTY_DETAIL_DRAFT);
   latestDraftRef.current = draft;
   const actor = nameFromSession();
+  const registerCoachWriting=studio?.registerCoachWriting;
+  useEffect(()=>{
+    if(!registerCoachWriting||!projectId||step===1||loadingDraft)return;
+    const result=draft.result;
+    const writing={detailStep:steps[step-1],detailStyle:draft.style,detailLength:draft.length||'extended',
+      detailFocus:draft.focus.join(', '),detailNotes:draft.notes,detailExtraFacts:draft.extraFacts||'',
+      detailPhotoCount:draft.photos.filter(p=>!p.excluded).length,
+      detailHeadline:result?.headline||'',detailSubheading:result?.subheading||'',
+      detailSections:(result?.sections||[]).map(s=>s.title+' — '+s.body).join('\n').slice(0,900),
+      detailImageCount:result?.campaignImages?.length||0};
+    return registerCoachWriting('detail_page',projectId,writing);
+  },[registerCoachWriting,projectId,step,draft,loadingDraft]);
 
   // The project list is always fetched from the authenticated API, not demo data.
   useEffect(() => {
@@ -367,9 +380,9 @@ export default function DetailPageWizard() {
 
   const content = (
     <>
-      <header className="ax-detail-topbar">
-        <span>상세페이지 제작</span>
-        <span>{current?.title || '프로젝트 선택'}</span>
+      <header className="ax-detail-topbar ax-coach-topbar">
+        <strong>상세페이지 제작</strong>
+        <div className="ax-coach-topbar-actions"><span>{step===1?'프로젝트 선택':current?.title || '프로젝트 선택'}</span><CoachToggle /></div>
       </header>
       <div className="ax-detail-scroll">
         <div className="ax-detail-inner">
