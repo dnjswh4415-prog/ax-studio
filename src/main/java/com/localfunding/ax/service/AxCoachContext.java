@@ -24,7 +24,10 @@ public class AxCoachContext {
             "unitCost", "productionQuantity", "expectedSales", "unitPrice", "shippingCost",
             "shippingCharged", "fixedCost", "salesFeePercent", "productionMethod", "productionCapacity",
             "productionSchedule", "fulfillmentSchedule", "initialInventory", "shippingPolicy",
-            "storyTitle", "storyBody", "faqDelivery", "faqContents", "faqShipping");
+            "storyTitle", "storyBody", "faqDelivery", "faqContents", "faqShipping",
+            "detailStep", "detailStyle", "detailLength", "detailFocus", "detailNotes", "detailExtraFacts",
+            "detailPhotoCount", "detailHeadline", "detailSubheading", "detailSections", "detailImageCount",
+            "detailSavedCount", "detailSavedTitles");
 
     private final JdbcTemplate jdbc;
     private final JsonMapper mapper;
