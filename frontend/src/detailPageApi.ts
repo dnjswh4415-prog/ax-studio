@@ -33,6 +33,7 @@ export type DetailPhoto = { name: string; data: string; excluded?: boolean };
 export type DetailDraft = {
   style: DetailStyle;
   length?: DetailLength;
+  extraFacts?: string;
   layout?: DetailLayout;
   focus: string[];
   notes: string;
@@ -100,7 +101,7 @@ export function saveDetailDraft(projectId: number, draft: DetailDraft): Promise<
   return current;
 }
 export function generateDetailCopy(projectId: number, options: {
-  style: DetailStyle; length?: DetailLength; focus: string[]; notes: string; layout?: DetailLayout; photoCount?: number; photos?: string[];
+  style: DetailStyle; length?: DetailLength; extraFacts?: string; focus: string[]; notes: string; layout?: DetailLayout; photoCount?: number; photos?: string[];
 }): Promise<DetailCopy> {
   return request(projectId, '/generate', { method: 'POST', data: options });
 }
