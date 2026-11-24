@@ -3,10 +3,10 @@ import type { CSSProperties } from 'react';
 import { StudioContext } from '../interaction';
 import { activeProjectId, listAxProjects, type AxProjectSummary } from '../workspaceApi';
 import { EMPTY_DETAIL_DRAFT, basicDetailCopy, compressDetailPhoto,
-  generateDetailCopy, generateCampaignImage, listDetailVersions, loadDetailDraft, loadDetailVersion,
+  generateDetailCopy, generateCampaignImage, reviewDetailPage, type DetailReview, listDetailVersions, loadDetailDraft, loadDetailVersion,
   saveDetailDraft, saveDetailVersion, type DetailDraft, type DetailStyle, type DetailLayout, type CampaignRole,
   type DetailVersion } from '../detailPageApi';
-import { renderDetailPagePng } from '../detailPageCanvas';
+import { renderDetailPagePng, detailReviewSlices } from '../detailPageCanvas';
 import { resolveDetailLayout } from '../detailPageTemplate';
 import '../detail-page.css';
 import WorkspaceMenu from '../components/WorkspaceMenu';
@@ -78,6 +78,8 @@ export default function DetailPageWizard() {
   const [draft, setDraft] = useState<DetailDraft>(EMPTY_DETAIL_DRAFT);
   const [versions, setVersions] = useState<DetailVersion[]>([]);
   const [png, setPng] = useState('');
+  const [review,setReview]=useState<DetailReview|null>(null);
+  useEffect(()=>{setReview(null);},[png]);
   const fileInputs = useRef<Array<HTMLInputElement | null>>([]);
   const lastSavedRef = useRef('');
   const latestDraftRef = useRef<DetailDraft>(EMPTY_DETAIL_DRAFT);
@@ -287,6 +289,17 @@ export default function DetailPageWizard() {
     setError('');
     setStep(5);
     setNotice('기본 템플릿 미리보기입니다. AI를 호출하지 않았어요.');
+  }
+
+  async function inspectDesign(){
+    if(!projectId||!png||busy||!draft.result||!productPhotos.length)return;
+    setBusy(true);setError('');setReview(null);setNotice('완성 이미지의 디자인과 가독성을 검토하고 있어요.');
+    try{
+      const reference=campaignReferences(draft.result,productPhotos)[0];
+      const assessment=await reviewDetailPage(projectId,await detailReviewSlices(png),reference);
+      setReview(assessment);setNotice('디자인 검수 완료. 확인하기 어려운 내용은 직접 검토해 주세요.');
+    }catch(err){setError(err instanceof Error?err.message:'디자인 검수 실패');}
+    finally{setBusy(false);}
   }
 
   async function saveVersion() {
@@ -581,7 +594,15 @@ export default function DetailPageWizard() {
                     </button>)}
                   </div>
                 </div>
-                <div className="ax-detail-note">AI 생성 결과를 구매자에게 공개하기 전에 제품 특징·가격·표시 문구를 반드시 검토해 주세요.</div>
+                <div className="ax-detail-note">
+                  <strong>완성본 AI 디자인 검수</strong>
+                  <p>실제 PNG와 상품 사진을 GPT-6.2에 전달해 가독성·구성·제품 일관성을 확인합니다. 학교 크레딧을 추가 사용합니다.</p>
+                  <button type="button" className="ax-detail-secondary full" disabled={!png||busy} onClick={()=>{void inspectDesign();}}>AI 품질 검수하기</button>
+                  {review&&<div className="ax-detail-review"><strong>{review.verdict==='ready'?'디자인상 큰 문제 없음':'개선 권장'}</strong><p>{review.summary}</p>
+                    {review.issues.map((issue,i)=><p key={i}>{i+1}. {issue}</p>)}
+                  </div>}
+                </div>
+                <div className="ax-detail-note">AI 검수는 참고 의견입니다. 제품 특징·가격·표시 문구 및 실제 상품과의 일치 여부를 반드시 직접 확인해 주세요.</div>
                 <button type="button" disabled={busy} onClick={() => setStep(4)} className="ax-detail-secondary full">← 구성·스타일 다시 선택</button>
                 <button type="button" onClick={() => { void saveVersion(); }} className="ax-detail-primary full"
                   disabled={!png || busy}>{busy ? '저장 중...' : '결과물 모음에 저장하기'}</button>
