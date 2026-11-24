@@ -48,11 +48,13 @@ test('manual fallback copies existing handmade-mug project fields only', () => {
   });
   assert.equal(result.aiGenerated, false);
   assert.equal(result.headline, '핸드메이드 머그컵');
-  assert.match(result.sections.map(s => s.body).join(' '), /직접 빚은 도자기 컵/);
+  assert.match(result.subheading, /직접 빚은 도자기 컵/);
   assert.match(result.facts.map(f => f.value).join(' '), /22,000원/);
   assert.match(result.facts.map(f => f.label).join(' '), /소재|사용·관리 방법/);
   assert.doesNotMatch(result.sections.map(s => s.body).join(' '), /할인|인증|한정판/);
-  assert.ok(result.sections.length >= 2);
+  assert.ok(result.sections.length >= 1);
+  assert.ok(result.sections.every(s=>s.body.length<=81));
+  assert.ok(!result.facts.some(f=>f.label.includes('배송')));
 });
 
 test('photos and drafts require authenticated owned-project endpoints and are versioned', () => {
@@ -67,7 +69,7 @@ test('photos and drafts require authenticated owned-project endpoints and are ve
   assert.match(service, /owner\.requireOwner\(projectId, userId\)/);
   assert.match(service, /DETAIL_PAGE_DRAFT/);
   assert.match(service, /DETAIL_PAGE_VERSION/);
-  assert.match(service, /MAX_CONTENT_CHARS|3_500_000/);
+  assert.match(service, /MAX_CONTENT_CHARS|5_500_000/);
   assert.match(service, /FROM ax_projects p/);
   assert.match(controller, /@GetMapping\("\/versions\/\{versionId\}"\)/);
   assert.match(controller, /@PutMapping\("\/draft"\)/);
@@ -89,7 +91,7 @@ test('HTML/CSS template adapts photo count and escapes user data', () => {
   assert.match(single,/&lt;script&gt;/);
   assert.match(single,/PRODUCT INFORMATION/);
   assert.equal((single.match(/<img /g)||[]).length,1);
-  const duo=buildDetailPageHtml({...draft,photos:[photo,photo]},'머그컵');
+  const duo=buildDetailPageHtml({...draft,layout:'editorial',photos:[photo,photo]},'머그컵');
   assert.match(duo,/ppa-duo/);
   assert.equal((duo.match(/<img /g)||[]).length,2);
   assert.doesNotMatch(buildDetailPageHtml({...draft,result:{...draft.result,facts:[]}},'상품'),/ppa-spec/);
@@ -126,4 +128,27 @@ test('five left menu items have normal-flow layout even on work screens', () => 
   assert.match(styles, /position:relative!important/);
   assert.match(styles, /flex-direction:column!important/);
   assert.match(sidebar, /ax-sidebar-nav-item/);
+});
+
+test('five photos appear exactly once in all four compositions; delivery fee stays out', () => {
+  const {buildDetailPageHtml,resolveDetailLayout}=loadTsSource('detailPageTemplate');
+  const photos=Array.from({length:5},(_,i)=>({name:'p'+i,data:'data:image/jpeg;base64,'+'A'.repeat(4*(i+1))}));
+  const draft={style:'minimal',layout:'auto',photos,result:{
+    headline:'머그컵',subheading:'하루의 한 잔',
+    layout:'gallery',
+    sections:[{title:'손잡이',body:'넓은 손잡이',imageSlot:2},{title:'배송비',body:'배송비 3,000원',imageSlot:4}],
+    facts:[{label:'소재',value:'도자기'},{label:'구매자 배송비',value:'3,000원'}]
+  }};
+  assert.equal(resolveDetailLayout(draft),'gallery');
+  const outputs=['photo','editorial','feature','gallery'].map(layout=>{
+    const html=buildDetailPageHtml({...draft,layout},'머그컵');
+    assert.ok(html.includes('ppa-layout-'+layout));
+    assert.equal((html.match(/<img /g)||[]).length,5);
+    photos.forEach(p=>assert.equal(html.split('src="'+p.data+'"').length-1,1));
+    assert.doesNotMatch(html,/배송비|3,000원/);
+    return html;
+  });
+  assert.equal(new Set(outputs).size,4);
+  assert.match(java('service/AxDetailPageService.java'),/photos\.size\(\) > 5/);
+  assert.match(read('nginx.conf'),/client_max_body_size 6m/);
 });
