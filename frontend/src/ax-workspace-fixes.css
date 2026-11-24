@@ -243,3 +243,11 @@
   text-overflow:ellipsis;
   overflow:hidden;
 }
+
+/* Task actions belong to the right edge of the actual card, not the
+   original 740px text column or the optional coach's former space. */
+.ax-entry-root .ax-a527449903{display:flex!important;align-items:center!important;gap:16px!important;min-height:78px;box-sizing:border-box}
+.ax-entry-root .ax-a527449903>.ax-ab582ba5d7{flex:0 0 40px!important;width:40px!important;align-self:center}
+.ax-entry-root .ax-a527449903>.ax-4c3c5ac993{flex:1 1 0!important;min-width:0!important;width:auto!important;overflow:visible!important;background:transparent!important}
+.ax-entry-root .ax-a527449903>.ax-4c3c5ac993>*{width:auto!important;max-width:100%!important;white-space:normal!important;overflow-wrap:anywhere}
+.ax-entry-root .ax-a527449903>.ax-2e9f829509{position:relative!important;inset:auto!important;transform:none!important;margin-left:auto!important;flex:0 0 auto!important;min-width:90px;align-self:center;white-space:nowrap}
