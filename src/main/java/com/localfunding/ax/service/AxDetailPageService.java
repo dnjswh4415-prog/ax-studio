@@ -32,7 +32,7 @@ public class AxDetailPageService {
 
     public record ImageRequest(String role, String prompt, List<String> photos) {}
 
-    public record GenerateRequest(String style, List<String> focus, String notes, String layout, Integer photoCount, List<String> photos, String length) {}
+    public record GenerateRequest(String style, List<String> focus, String notes, String layout, Integer photoCount, List<String> photos, String length, String extraFacts) {}
 
     public AxDetailPageService(JdbcTemplate jdbc, JsonMapper json, AxCoachHistory owner, AxDetailPageAiWriter ai, AxDetailPageImageService imageAi) {
         this.jdbc = jdbc;
@@ -220,7 +220,8 @@ public class AxDetailPageService {
                 !List.of("minimal", "warm", "premium").contains(options.style()) ||
                 options.focus() == null || options.focus().size() > 5 ||
                 options.focus().stream().anyMatch(item -> item == null || item.length() > 60) ||
-                options.notes() != null && options.notes().length() > 500)
+                options.notes() != null && options.notes().length() > 500 ||
+                options.extraFacts()!=null && options.extraFacts().length()>1500)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "상세페이지 생성 설정을 확인해주세요.");
         String requestedLayout = options.layout() == null ? "auto" : options.layout();
         if (!List.of("auto", "photo", "editorial", "feature", "gallery").contains(requestedLayout) ||
@@ -255,18 +256,39 @@ public class AxDetailPageService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"상세페이지 길이 설정을 확인해주세요.");
         int maxSections = length.equals("extended") ? 16 : 10;
         Map<String,String> evidence = new LinkedHashMap<>();
-        Map<String,String> labels = Map.ofEntries(
+        Map<String,String> labels = new LinkedHashMap<>(Map.ofEntries(
                 Map.entry("project_description","상품 소개"), Map.entry("material","소재"),
                 Map.entry("product_contents","제품 구성"),Map.entry("dimensions","크기·규격"),
                 Map.entry("usage_instructions","사용·관리 방법"),Map.entry("creative_intent","제작 의도"),
                 Map.entry("target_customer","추천 대상"),Map.entry("use_case","사용 상황"),
-                Map.entry("differentiation","차별점"),Map.entry("slogan","브랜드 메시지"));
+                Map.entry("differentiation","차별점"),Map.entry("slogan","브랜드 메시지")));
         for(var entry:labels.entrySet()) {
             Object raw=context.get(entry.getKey());
             if(raw!=null&&!raw.toString().isBlank()&&!raw.toString().matches("(?is).*(배송비|택배비|운송비|shipping fee).*"))
                 evidence.put(entry.getKey(),bounded(raw.toString().strip(),1000));
         }
+        // Explicit creator-entered facts, separate from styling instructions.
+        // Reject unstructured lines, shipping fields and duplicate labels.
+        List<Map<String,String>> extraFacts = new ArrayList<>();
+        if(options.extraFacts()!=null)for(String line:options.extraFacts().split("\\R")){
+            String trimmed=line.strip();
+            if(trimmed.isBlank())continue;
+            int colon=trimmed.indexOf(':');
+            if(colon<1||colon==trimmed.length()-1)
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"추가 상품 정보는 항목명: 내용 형식으로 입력해주세요.");
+            String label=trimmed.substring(0,colon).strip();
+            String value=trimmed.substring(colon+1).strip();
+            if(label.isBlank()||value.isBlank()||label.length()>40||value.length()>500||extraFacts.size()>=8)
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"추가 상품 정보는 최대 8개, 항목당 500자까지 입력해주세요.");
+            if((label+" "+value).matches("(?is).*(배송비|택배비|운송비|shipping fee).*"))continue;
+            if(labels.containsValue(label))continue;
+            String id="extra_"+extraFacts.size();
+            labels.put(id,label);
+            evidence.put(id,value);
+            extraFacts.add(Map.of("label",label,"value",value));
+        }
         context.put("evidence",evidence);
+        context.put("evidenceLabels",labels);
         context.put("length",length);
         context.put("maxSections",maxSections);
         context.put("style", options.style());
@@ -291,7 +313,7 @@ public class AxDetailPageService {
                 category는 실제 상품에 맞게 fragrance/beauty/food/craft/fashion/electronics/living/other 중 고르세요.
                 향수는 향의 인상, 실제 용량, 사용 맥락, 제작 의도, 확인된 노트/성분만. 화장품은 실제 제형, 사용법, 확인된 성분·시험만. 식품은 확인된 원료, 풍미, 조리/보관. 공예는 소재와 제작 의도·구성. 패션은 실제 소재·핏·크기. 전자/생활은 기능·규격·사용법을 중심으로 합니다.
                 module은 story/benefits/steps/faq/specs/recommend/sensory/zoom/quote/comparison 중 선택하세요. benefits는 특징 요약, steps는 제공된 사용법, faq는 실제 정보 질문, specs는 규격, recommend는 대상과 상황, sensory는 감각, zoom은 디테일, quote는 브랜드 메시지, comparison은 실제 확인된 두 특징을 나란히 보여줍니다. 경쟁사 비교나 우월성 수치를 만들지 마세요.
-                모든 본문 evidenceKeys는 제공된 evidence 객체의 실제 키 중 1~4개만 선택하세요. 없는 키 금지. FAQ/규격/사용법은 서버가 원문 사실을 표시하므로 가상의 수치나 절차를 만들지 마세요.
+                모든 본문 evidenceKeys는 제공된 evidence 객체의 실제 키 중 1~4개만 선택하세요. 없는 키 금지. extra_로 시작하는 키는 창작자가 직접 확인해 추가 입력한 상품 사실입니다. FAQ/규격/사용법은 서버가 원문 사실을 표시하므로 가상의 수치나 절차를 만들지 마세요.
                 가능하면 4가지 이상 module을 활용하며 한 가지 module을 3회 이상 반복하지 마세요. 같은 정보를 제목만 바꿔 반복하지 마세요.
                 standard 이미지 역할은 hero/story/detail/mood/benefit/scale, extended는 routine/finish도 선택 가능합니다. 본문에 배정한 이미지 역할은 한 번만 사용하세요. hero는 표지 전용입니다. 추가 이미지 프롬프트 benefitPrompt, scalePrompt, routinePrompt, finishPrompt도 작성하며, 불필요하면 빈 문자열로 반환하세요.
                 연출 소품(과일, 꽃 등)은 실제 성분이나 구성품이라는 증거가 아닙니다. 사진에서 보이지 않는 속성을 지어내지 마세요.
@@ -379,6 +401,7 @@ public class AxDetailPageService {
             addFact(facts, "제품 구성", context.get("product_contents"));
             addFact(facts, "사용·관리 방법", context.get("usage_instructions"));
             addMoneyFact(facts, "판매 가격", context.get("unit_price"));
+            facts.addAll(extraFacts);
             String layout = generated.path("layout").asText("");
             if (!requestedLayout.equals("auto")) layout = requestedLayout;
             if (!List.of("photo", "editorial", "feature", "gallery").contains(layout)) layout = "photo";
