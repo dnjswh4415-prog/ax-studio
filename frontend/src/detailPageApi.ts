@@ -1,6 +1,7 @@
 import type { StudioValues } from './interaction';
 
 export type DetailStyle = 'minimal' | 'warm' | 'premium';
+export type DetailLayout = 'auto' | 'photo' | 'editorial' | 'feature' | 'gallery';
 export type DetailSection = { title: string; body: string; imageSlot: number };
 export type DetailFact = { label: string; value: string };
 export type DetailCopy = {
@@ -9,11 +10,13 @@ export type DetailCopy = {
   sections: DetailSection[];
   facts?: DetailFact[];
   brandName?: string;
+  layout?: Exclude<DetailLayout, 'auto'>;
   aiGenerated: boolean;
 };
 export type DetailPhoto = { name: string; data: string };
 export type DetailDraft = {
   style: DetailStyle;
+  layout?: DetailLayout;
   focus: string[];
   notes: string;
   photos: DetailPhoto[];
@@ -27,6 +30,7 @@ export type DetailVersion = {
 
 export const EMPTY_DETAIL_DRAFT: DetailDraft = {
   style: 'minimal',
+  layout: 'auto',
   focus: ['제품 특징', '차별점', '사용 방법'],
   notes: '',
   photos: [],
@@ -79,7 +83,7 @@ export function saveDetailDraft(projectId: number, draft: DetailDraft): Promise<
   return current;
 }
 export function generateDetailCopy(projectId: number, options: {
-  style: DetailStyle; focus: string[]; notes: string;
+  style: DetailStyle; focus: string[]; notes: string; layout?: DetailLayout; photoCount?: number;
 }): Promise<DetailCopy> {
   return request(projectId, '/generate', { method: 'POST', data: options });
 }
@@ -149,7 +153,6 @@ export function basicDetailCopy(values: StudioValues): DetailCopy {
   const material = value(values, 'material');
   const dimensions = value(values, 'dimensions');
   const price = value(values, 'unitPrice');
-  const shipping = value(values, 'shippingCharged');
   const creative = value(values, 'creativeIntent');
   const facts: DetailFact[] = [
     {label:'제품명',value:product},
@@ -159,8 +162,6 @@ export function basicDetailCopy(values: StudioValues): DetailCopy {
     ...(directions ? [{label:'사용·관리 방법',value:directions}] : []),
     ...(price && Number.isFinite(Number(price)) && Number(price)>0
       ? [{label:'판매 가격',value:Number(price).toLocaleString('ko-KR')+'원'}] : []),
-    ...(shipping && Number.isFinite(Number(shipping)) && Number(shipping)>=0
-      ? [{label:'구매자 배송비',value:Number(shipping).toLocaleString('ko-KR')+'원'}] : []),
   ];
   const sections: DetailSection[] = [
     ...(description ? [{title:'제품 소개',body:description,imageSlot:0}] : []),
@@ -170,7 +171,7 @@ export function basicDetailCopy(values: StudioValues): DetailCopy {
     ...(contents || material || dimensions ? [{title:'상품의 구성과 디테일',
       body:[contents,material,dimensions].filter(Boolean).join(' · '),imageSlot:1}] : []),
     ...(directions ? [{title:'사용 및 관리 방법',body:directions,imageSlot:2}] : []),
-  ].slice(0, 7);
+  ].slice(0, 5);
   if (sections.length < 2) sections.push({
     title:'상품 정보 확인',
     body:'작성된 제품 정보가 부족해요. 상품기획과 제작·배송 단계에서 필요한 정보를 보완해 주세요.',
@@ -183,7 +184,7 @@ export function basicDetailCopy(values: StudioValues): DetailCopy {
   });
   return {
     headline:product,
-    subheading:slogan || description || '직접 작성한 상품 정보를 기반으로 정리했습니다.',
+    subheading:slogan || description || '',
     brandName:value(values,'brandName'),
     facts,
     sections,
