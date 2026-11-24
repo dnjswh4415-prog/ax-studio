@@ -1,7 +1,7 @@
 import { useContext, type ReactNode } from 'react';
 import { DesignNode, DesignLink, DesignText, DesignButton, StudioContext } from '../interaction';
 import { workflowStatus } from '../workflowStatus';
-import { workflowStepForScreen, workflowSteps } from '../workflow';
+import { workflowStepForScreen, workflowSteps, isProjectWorkspaceScreen } from '../workflow';
 import { ActionButton } from './ActionButton';
 
 import asset0 from '../assets/e52bed94-60ce-470e-b8a1-3655ac0fb16c.svg';
@@ -501,7 +501,7 @@ export function ProjectHeader({ variant = 'default' }: ProjectHeaderProps) {
   const ctx = useContext(StudioContext);
   // StudioFlow renders one shared header for every work screen; legacy Figma
   // variants must not add a second, differently sized toolbar on top of it.
-  if (ctx && (workflowStepForScreen(ctx.screen) || ctx.screen === 'plan')) return null;
+  if (ctx && isProjectWorkspaceScreen(ctx.screen)) return null;
   const completedSteps = Object.values(workflowStatus(ctx?.values ?? {})).filter(status => status !== 'pending').length;
   return (
     <DesignNode className={props.className} data-name="Header">
