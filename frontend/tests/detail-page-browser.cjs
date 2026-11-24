@@ -38,6 +38,7 @@ async function ready() {
     page.on('pageerror',e=>pageErrors.push(e.message));
     let draft = null;
     const versions = [];
+    let aiCalls = 0;
     page.route('**/api/**',async route=>{
       const url = new URL(route.request().url());
       const p = url.pathname;
@@ -65,15 +66,19 @@ async function ready() {
         }
         return route.fulfill({json:draft?{exists:true,content:draft}:{exists:false}});
       }
-      if(p.endsWith('/detail-page/generate') && method==='POST') return route.fulfill({json:{
+      if(p.endsWith('/detail-page/generate') && method==='POST') {
+        aiCalls++;
+        assert.equal(JSON.parse(route.request().postData()).photoCount,5);
+        return route.fulfill({json:{
         headline:'손으로 빚은 핸드메이드 머그컵',
         subheading:'따뜻한 일상을 위한 나만의 도자기 컵',
         sections:[
           {title:'도자기 컵의 매력',body:'직접 빚은 도자기 컵입니다.',imageSlot:0},
           {title:'넓은 손잡이',body:'넓은 손잡이가 특징입니다.',imageSlot:0},
           {title:'사용 방법',body:'부드러운 스펀지로 세척하세요.',imageSlot:0},
-        ],facts:[{label:'소재',value:'도자기'},{label:'판매 가격',value:'22,000원'}],brandName:'머그 스튜디오',aiGenerated:true
+        ],facts:[{label:'소재',value:'도자기'},{label:'판매 가격',value:'22,000원'}],brandName:'머그 스튜디오',layout:'photo',aiGenerated:true
       }});
+      }
       if(p.endsWith('/detail-page/versions')) {
         if(method==='POST') {
           const content=JSON.parse(route.request().postData()||'{}');
@@ -103,10 +108,13 @@ async function ready() {
       ctx.fillStyle='#ef0080';ctx.fillRect(0,0,400,400);
       return canvas.toDataURL('image/png').split(',')[1];
     }),'base64');
-    await page.locator('.ax-detail-photo-card input[type=file]').first().setInputFiles({
-      name:'mug.png',mimeType:'image/png',buffer:png,
-    });
-    await page.locator('.ax-detail-photo-card img').first().waitFor();
+    for(let i=0;i<5;i++){
+      await page.locator('.ax-detail-photo-card input[type=file]').nth(i).setInputFiles({
+        name:'mug-'+i+'.png',mimeType:'image/png',buffer:png,
+      });
+      await page.locator('.ax-detail-photo-card img').nth(i).waitFor();
+    }
+    assert.equal(await page.locator('.ax-detail-photo-card img').count(),5);
     await page.getByRole('button',{name:/사진 등록 완료/}).click();
     await page.getByRole('heading',{name:'어떤 분위기로 제작할까요?'}).waitFor();
     await page.getByRole('button',{name:/AI 상세페이지 제작하기/}).click();
@@ -130,9 +138,17 @@ async function ready() {
     assert.ok(rendered.height>2000,'long-form detail image');
     assert.ok(rendered.productPixels>10000,'actual product photo appears in output');
     assert.ok(rendered.darkPixels>1000,'actual text appears in output');
+    assert.equal(aiCalls,1);
+    const firstImage=await page.locator('.ax-detail-preview img').first().getAttribute('src');
+    await page.getByRole('button',{name:'갤러리',exact:true}).click();
+    await page.locator('.ax-detail-preview img').first().waitFor({timeout:30000});
+    assert.notEqual(await page.locator('.ax-detail-preview img').first().getAttribute('src'),firstImage,'layout produces different PNG');
+    assert.equal(aiCalls,1,'layout switches do not request AI');
     await page.getByRole('button',{name:'결과물 모음에 저장하기'}).click();
     await page.getByText(/결과물 #1 저장 완료/).waitFor();
     assert.equal(versions.length,1);
+    assert.equal(versions[0].content.photos.length,5);
+    assert.equal(versions[0].content.layout,'gallery');
     await page.locator('.ax-detail-sidebar nav button').filter({hasText:'결과물 모음'}).click();
     await page.locator('.ax-detail-results-panel').waitFor();
     await page.locator('.ax-detail-results-list button').first().click();
