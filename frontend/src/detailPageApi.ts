@@ -21,7 +21,7 @@ export type DetailCopy = {
   engineVersion?: number;
   aiGenerated: boolean;
 };
-export type DetailPhoto = { name: string; data: string };
+export type DetailPhoto = { name: string; data: string; excluded?: boolean };
 export type DetailDraft = {
   style: DetailStyle;
   layout?: DetailLayout;
