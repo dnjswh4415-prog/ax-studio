@@ -12,13 +12,13 @@ final class AxDetailPageCoverage {
             Map<String,String> evidence, Map<String,String> labels,
             int target, int limit, String category) {
         int initial=sections.size();
-        Set<String> covered=new LinkedHashSet<>();
+        Set<String> usedRoles=new HashSet<>();
+        for(var block:sections)usedRoles.add(String.valueOf(block.get("imageRole")));
         Set<String> displayed=new LinkedHashSet<>();
         Set<String> factualModules=Set.of("benefits","comparison","specs","faq","guide","measure","factstory");
         for(var block:sections) {
             if(block.get("evidenceKeys") instanceof List<?> keys)
                 for(Object key:keys) if(key instanceof String id && evidence.containsKey(id)){
-                    covered.add(id);
                     String value=evidence.get(id).replaceAll("\\s+","").strip();
                     String copy=String.valueOf(block.get("body")).replaceAll("\\s+","");
                     String module=String.valueOf(block.get("module"));
@@ -52,7 +52,7 @@ final class AxDetailPageCoverage {
             new Group("선택할 때 확인할 특징", "benefits","soft",List.of("differentiation")),
             new Group(sensoryTitle,"factstory","accent",sensory),
             new Group("이런 순간에 함께", "recommend","paper",List.of("target_customer","use_case")),
-            new Group("만드는 사람의 이야기", "factstory","ink",join(List.of("creative_intent"),making)),
+            new Group("만드는 사람의 이야기", "factstory","ink",join(List.of("creative_intent","slogan"),making)),
             new Group("사용하기 전에 확인하세요","guide","soft",join(List.of("usage_instructions"),care)),
             new Group("크기와 구성 한눈에","measure","paper",List.of("dimensions","product_contents","material")),
             new Group("구매 전 추가 확인 사항","faq","soft",other)
@@ -68,12 +68,20 @@ final class AxDetailPageCoverage {
             Map<String,Object> block=new LinkedHashMap<>();
             block.put("title",group.title());
             block.put("body",items.getFirst().get("value"));
-            block.put("imageSlot",-1);block.put("imageRole","none");
+            String role=switch(group.module()){
+                case "benefits" -> "benefit";
+                case "measure" -> "scale";
+                case "recommend" -> "story";
+                case "guide" -> limit>10?"routine":"none";
+                default -> group.title().equals(sensoryTitle)?"mood":"none";
+            };
+            if(!role.equals("none")&&!usedRoles.add(role))role="none";
+            block.put("imageSlot",-1);block.put("imageRole",role);
             block.put("purpose","detail");block.put("presentation","point");
             block.put("visual",Map.of("composition","statement","tone",group.tone(),"anchor","top","align","left"));
             block.put("module",group.module());block.put("evidenceKeys",keys);block.put("evidence",items);
             block.put("sourceOnly",true);
-            sections.add(block);covered.addAll(keys);displayed.addAll(keys);added.add(group.title());
+            sections.add(block);displayed.addAll(keys);added.add(group.title());
         }
         return Map.of("target",target,"actual",sections.size(),"aiSections",initial,
             "addedSections",added,"coveredFacts",displayed.size(),"availableFacts",evidence.size(),
