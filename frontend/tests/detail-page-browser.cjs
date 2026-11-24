@@ -38,7 +38,7 @@ async function ready() {
     page.on('pageerror',e=>pageErrors.push(e.message));
     let draft = null;
     const versions = [];
-    let aiCalls = 0;
+    let aiCalls = 0, imageCalls = 0;
     page.route('**/api/**',async route=>{
       const url = new URL(route.request().url());
       const p = url.pathname;
@@ -81,6 +81,13 @@ async function ready() {
           {title:'사용 방법',body:'부드러운 스펀지로 세척하세요.',imageSlot:0},
         ],facts:[{label:'소재',value:'도자기'},{label:'판매 가격',value:'22,000원'}],brandName:'머그 스튜디오',layout:'photo',design:{heroSlot:2,heroMode:'wide',accent:'#795747',paper:'#FAF7F2',ink:'#27231F',rationale:'상품 색상을 강조'},aiGenerated:true
       }});
+      }
+      if(p.endsWith('/detail-page/images') && method==='POST') {
+        imageCalls++;
+        const payload=JSON.parse(route.request().postData());
+        assert.equal(payload.photos.length,5);
+        assert.ok(['hero','story'].includes(payload.role));
+        return route.fulfill({json:{role:payload.role,data:payload.photos[0]}});
       }
       if(p.endsWith('/detail-page/versions')) {
         if(method==='POST') {
@@ -142,15 +149,18 @@ async function ready() {
     assert.ok(rendered.productPixels>10000,'actual product photo appears in output');
     assert.ok(rendered.darkPixels>1000,'actual text appears in output');
     assert.equal(aiCalls,1);
+    assert.equal(imageCalls,2,'two Google image requests');
     const firstImage=await page.locator('.ax-detail-preview img').first().getAttribute('src');
     await page.getByRole('button',{name:'갤러리',exact:true}).click();
     await page.locator('.ax-detail-preview img').first().waitFor({timeout:30000});
     assert.notEqual(await page.locator('.ax-detail-preview img').first().getAttribute('src'),firstImage,'layout produces different PNG');
     assert.equal(aiCalls,1,'layout switches do not request AI');
+    assert.equal(imageCalls,2,'layout switches do not request image AI');
     await page.getByRole('button',{name:'결과물 모음에 저장하기'}).click();
     await page.getByText(/결과물 #1 저장 완료/).waitFor();
     assert.equal(versions.length,1);
     assert.equal(versions[0].content.photos.length,5);
+    assert.equal(versions[0].content.result.campaignImages.length,2);
     assert.equal(versions[0].content.layout,'gallery');
     await page.locator('.ax-shared-workspace-menu nav button').filter({hasText:'결과물 모음'}).click();
     await page.locator('.ax-detail-results-panel').waitFor();
