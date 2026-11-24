@@ -31,7 +31,6 @@ RUN ./mvnw clean package -DskipTests -B
 
 # Java 25 JRE 환경
 FROM eclipse-temurin:25-jre
-RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
 
 # 컨테이너 내부 작업 폴더
 WORKDIR /app

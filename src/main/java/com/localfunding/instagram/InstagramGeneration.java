@@ -51,6 +51,11 @@ public class InstagramGeneration {
         var request=json.readTree(String.valueOf(row.get("request_json")));result.put("configuration",Map.of("count",request.path("count").asInt(),"format",request.path("format").asText(),"goal",request.path("goal").asText()));
         result.put("result",row.get("result_json")==null?null:json.readTree(String.valueOf(row.get("result_json"))));result.put("inputTokens",row.get("input_tokens"));result.put("outputTokens",row.get("output_tokens"));result.put("model",row.get("model_name"));return result;
     }
+    public Map<String,Object> cancel(long project,Long user,String id) {
+        get(project,user,id);
+        db.update("UPDATE ax_instagram_generation_jobs SET status='CANCELLED',locked_until=NULL WHERE id=? AND status IN ('QUEUED','PROCESSING')",id);
+        return get(project,user,id);
+    }
     @Scheduled(fixedDelayString="${instagram.generation-poll-ms:3000}",initialDelayString="${instagram.scheduler-initial-delay-ms:5000}")
     public void poll() {
         if(!running.compareAndSet(false,true))return;
@@ -68,9 +73,8 @@ public class InstagramGeneration {
                 정확히 %d장, 홍보 형식 '%s', 마지막 장 목표 '%s'입니다.
                 확인된 프로젝트 사실만 사용하세요. DB에 없는 제품 효과, 재료, 인증, 수치, 일정, URL은 만들지 마세요.
                 추천 표현은 사실과 구분하고, 누락된 정보는 needsConfirmation 배열에 적으세요.
-                구조: {"cards":[{"role":"역할","title":"제목","body":"본문","imagePrompt":"이미지 제작 지시문"}],"caption":"해시태그 포함 캡션","coaching":"구성 이유","needsConfirmation":["확인할 정보"]}
-                카드 제목은 60자, 본문은 160자, 이미지 지시문은 700자, 캡션은 2200자 이하로 작성하세요.
-                이미지 지시문은 제안일 뿐 실제 이미지가 생성됐다고 표현하지 마세요.
+                구조: {"cards":[{"role":"역할","title":"제목","body":"본문"}],"caption":"해시태그 포함 캡션","coaching":"구성 이유","needsConfirmation":["확인할 정보"]}
+                카드 제목은 60자, 본문은 160자, 캡션은 2200자 이하로 작성하세요.
                 """.formatted(count,request.path("format").asText(),request.path("goal").asText());
             AxCoachOpenAi.Reply reply=null;JsonNode result=null;int input=0,output=0;
             for(int attempt=0;attempt<2;attempt++) {
@@ -80,14 +84,14 @@ public class InstagramGeneration {
                 catch(Exception ex){prompt+="\n직전 출력의 JSON 스키마 또는 카드 수가 잘못됐습니다. 모든 필드와 정확한 카드 수를 다시 확인하세요.";}
             }
             if(result==null)throw InstagramPublications.fail(HttpStatus.BAD_GATEWAY,"AI 구성안의 형식 또는 카드 장수를 검증하지 못했습니다.");
-            db.update("UPDATE ax_instagram_generation_jobs SET status='COMPLETED',result_json=?,input_tokens=?,output_tokens=?,model_name=?,locked_until=NULL WHERE id=?",json.writeValueAsString(result),input,output,reply.model(),id);
-        }catch(Exception ex){db.update("UPDATE ax_instagram_generation_jobs SET status='FAILED',error_message=?,locked_until=NULL WHERE id=?",InstagramInsights.safe(ex),id);}
+            db.update("UPDATE ax_instagram_generation_jobs SET status='COMPLETED',result_json=?,input_tokens=?,output_tokens=?,model_name=?,locked_until=NULL WHERE id=? AND status='PROCESSING'",json.writeValueAsString(result),input,output,reply.model(),id);
+        }catch(Exception ex){db.update("UPDATE ax_instagram_generation_jobs SET status='FAILED',error_message=?,locked_until=NULL WHERE id=? AND status='PROCESSING'",ex instanceof org.springframework.web.server.ResponseStatusException status?Objects.toString(status.getReason(),"AI 생성에 실패했습니다."):"AI 생성에 실패했습니다. 기존 입력은 유지됩니다.",id);}
     }
     static JsonNode validate(JsonNode value,int count) {
         if(!value.isObject()||!value.path("cards").isArray()||value.path("cards").size()!=count||!value.path("caption").isString()||value.path("caption").asText().length()>2200
                 ||!value.path("coaching").isString()||value.path("coaching").asText().length()>2000||!value.path("needsConfirmation").isArray()||value.path("needsConfirmation").size()>20)
             throw new IllegalArgumentException("Invalid Instagram plan");
-        for(var card:value.path("cards"))for(var field:Map.of("role",80,"title",60,"body",160,"imagePrompt",700).entrySet())
+        for(var card:value.path("cards"))for(var field:Map.of("role",80,"title",60,"body",160).entrySet())
             if(!card.path(field.getKey()).isString()||card.path(field.getKey()).asText().isBlank()||card.path(field.getKey()).asText().length()>field.getValue())throw new IllegalArgumentException("Invalid card");
         for(var missing:value.path("needsConfirmation"))if(!missing.isString()||missing.asText().length()>300)throw new IllegalArgumentException("Invalid confirmation");
         return value;

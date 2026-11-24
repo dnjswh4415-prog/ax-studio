@@ -44,8 +44,7 @@
 }
 
 /* 기본 화면의 사이드바 200px을 고정하고, 작업영역만 확장합니다. */
-.ax-entry-root [data-name="Workspace"],
-.ax-entry-root [data-name="Entry layout"] {
+.ax-entry-root [data-name="Workspace"] {
   width: calc(100% - 200px) !important;
 }
 .ax-entry-root [data-name="AI panel outer spacing"],

@@ -31,3 +31,5 @@ Thumbs.db
 # Docker 설정
 compose.yaml
 Dockerfile
+# Private Instagram images
+instagram-private/

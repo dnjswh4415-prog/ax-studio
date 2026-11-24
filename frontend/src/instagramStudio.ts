@@ -5,7 +5,7 @@ export const instagramGoals = ['저장 유도', '댓글 참여', '상품 보기'
 export interface InstagramCard {
   id: string; role: string; title: string; body: string; imageId: string;
 }
-export interface InstagramImage { id: string; name: string; blob: Blob; width: number; height: number }
+export interface InstagramImage { assetId?:string; id: string; name: string; blob: Blob; width: number; height: number }
 export function instagramExportIssues(cards: InstagramCard[], images: InstagramImage[]): string[] {
   if (!cards.length) return ['카드를 먼저 구성해 주세요.'];
   const issues: string[] = [];
@@ -109,7 +109,7 @@ export async function renderInstagramCard(card: InstagramCard, image: InstagramI
   ctx.fillStyle = /^#[0-9a-f]{6}$/i.test(color) ? color : '#f3e7df'; ctx.fillRect(0, 0, 1080, 1080);
   if (image) {
     const bitmap = await createImageBitmap(image.blob);
-    const scale = Math.max(936 / bitmap.width, 485 / bitmap.height);
+    const scale = Math.min(936 / bitmap.width, 485 / bitmap.height);
     ctx.save(); ctx.beginPath(); ctx.rect(72, 310, 936, 485); ctx.clip();
     ctx.drawImage(bitmap, 72 + (936 - bitmap.width * scale) / 2, 310 + (485 - bitmap.height * scale) / 2, bitmap.width * scale, bitmap.height * scale); ctx.restore(); bitmap.close();
   }

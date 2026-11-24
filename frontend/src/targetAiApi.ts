@@ -35,7 +35,11 @@ async function request(method: 'GET' | 'POST'): Promise<TargetAiResult> {
     throw new Error(error?.detail || error?.message ||
       `AI 타깃 추천 실패 (HTTP ${response.status})`);
   }
-  return response.json() as Promise<TargetAiResult>;
+  const result = await response.json() as TargetAiResult;
+  if (!result || !Array.isArray(result.suggestions)) {
+    throw new Error('AI 타깃 추천 응답을 확인하지 못했어요. 잠시 후 다시 시도해주세요.');
+  }
+  return result;
 }
 // React StrictMode와 빠른 화면 이동으로 동일한 추천이 중복 생성되지 않도록 요청을 공유합니다.
 const targetPending = new Map<number, Promise<TargetAiResult>>();

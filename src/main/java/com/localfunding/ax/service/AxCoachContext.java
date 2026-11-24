@@ -72,8 +72,12 @@ public class AxCoachContext {
                 log.warn("Ignoring unreadable AX draft for project {}", projectId);
             }
         }
-        return mapper.writeValueAsString(Map.of("screen", screen, "page", page, "savedProject", project,
-                "savedDraft", draft, "currentPageWriting", writing(currentWriting)));
+        Map<String,Object> result=new LinkedHashMap<>(Map.of("screen",screen,"page",page,"savedProject",project,"savedDraft",draft,"currentPageWriting",writing(currentWriting)));
+        if("sns_instagram".equals(screen)) {
+            result.put("instagramGeneration",jdbc.queryForList("SELECT id,status,error_message FROM ax_instagram_generation_jobs WHERE ax_project_id=? AND user_id=? ORDER BY created_at DESC LIMIT 1",projectId,userId));
+            result.put("instagramPublication",jdbc.queryForList("SELECT id,status,stage,completed_items,total_items,permalink,error_code FROM ax_instagram_publications WHERE ax_project_id=? AND user_id=? ORDER BY created_at DESC LIMIT 1",projectId,userId));
+        }
+        return mapper.writeValueAsString(result);
     }
 
     private static Map<String, String> writing(JsonNode source) {

@@ -612,7 +612,7 @@ export function WorkspaceSidebar({ variant = 'default' }: WorkspaceSidebarProps)
               </DesignLink>
           ) : null}
         </DesignNode>
-        <DesignNode className={props.className37} data-name="Container:align">
+        <DesignNode className={`${props.className37} ax-workspace-user`} data-name="Container:align">
           <DesignNode className={props.className38} data-name="Container">
             <DesignNode className={props.className39} data-name="Text">
               <DesignText className={props.className40}>{avatarInitial}</DesignText>

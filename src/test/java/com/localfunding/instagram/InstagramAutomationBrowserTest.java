@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /** Opt-in, isolated-DB browser QA host. Never included in the application JAR. */
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.DEFINED_PORT,properties={"server.port=18081",
  "instagram.meta-app-id=12345","instagram.meta-app-secret=test-secret","instagram.config-id=67890",
- "instagram.redirect-uri=https://ax.example.test/api/instagram/oauth/callback","instagram.automation-enabled=true",
+ "instagram.redirect-uri=https://ax.example.test/api/instagram/oauth/callback","instagram.publishing-enabled=true",
  "instagram.scheduler-initial-delay-ms=1000","instagram.webhook-verify-token=test-verify",
  "instagram.storage-dir=/tmp/instagram-ui-assets","instagram.token-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="})
 @EnabledIfEnvironmentVariable(named="AX_INSTAGRAM_UI_TEST",matches="true")
@@ -48,7 +48,7 @@ class InstagramAutomationBrowserTest extends InstagramAutomationIntegrationTest 
    while(!Files.exists(Path.of("/tmp/instagram-ui-finish"))&&System.currentTimeMillis()<deadline)Thread.sleep(1000);
    assertTrue(Files.exists(Path.of("/tmp/instagram-ui-finish")),"Browser QA did not complete");
    assertTrue(db.queryForObject("SELECT COUNT(*) FROM ax_instagram_publications WHERE ax_project_id=? AND status='PUBLISHED'",Integer.class,project)>0);
-   assertTrue(db.queryForObject("SELECT COUNT(*) FROM ax_instagram_publications WHERE ax_project_id=? AND status='CANCELLED'",Integer.class,project)>0);
+   assertTrue(db.queryForObject("SELECT COUNT(*) FROM ax_instagram_publications WHERE ax_project_id=? AND scheduled_at IS NOT NULL",Integer.class,project)>0);
    verify(meta,atLeastOnce()).post(eq("123456789/media_publish"),anyString(),anyMap());
  }
  @TestConfiguration static class QaWeb {

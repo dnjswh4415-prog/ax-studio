@@ -42,7 +42,7 @@ export default function TaskListPage({ variant: _variant = 'plan' }: { variant?:
                 return (
                   <DesignNode
                     key={row.step}
-                    className={`ax-a527449903 ${done ? 'ax-workflow-task-complete' : ''} ${locked ? 'ax-workflow-task-locked' : ''}`}
+                    className={`ax-a527449903 ax-task-list-row ${done ? 'ax-workflow-task-complete' : ''} ${locked ? 'ax-workflow-task-locked' : ''}`}
                     data-name={`Row / ${row.name}`}
                     data-ax-step={row.step}
                     data-ax-status={review.has(row.step) && !done ? 'review' : state[row.step]}

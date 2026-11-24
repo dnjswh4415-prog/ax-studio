@@ -49,15 +49,13 @@ public class InstagramAccess {
     public void require(Account account, String permission) {
         if(!permissions(account).contains(permission)) throw InstagramMetaClient.failure(HttpStatus.FORBIDDEN,"필요한 권한을 승인한 뒤 다시 연결해 주세요: "+permission);
     }
-    public boolean enabled() { return env.getProperty("instagram.automation-enabled",Boolean.class,false); }
+    public boolean enabled() { return env.getProperty("instagram.publishing-enabled",Boolean.class,false); }
     public void requireEnabled() {
-        if(!enabled()) throw InstagramMetaClient.failure(HttpStatus.SERVICE_UNAVAILABLE,"실제 게시·자동 응답이 서버 설정에서 꺼져 있습니다. INSTAGRAM_AUTOMATION_ENABLED 설정을 확인해 주세요.");
+        if(!enabled()) throw InstagramMetaClient.failure(HttpStatus.SERVICE_UNAVAILABLE,"실제 게시이 서버 설정에서 꺼져 있습니다. INSTAGRAM_PUBLISHING_ENABLED 설정을 확인해 주세요.");
     }
     public Map<String,Object> capabilities(long project, Long user, long id) {
         var account=account(project,user,id); var scopes=permissions(account);
-        return Map.of("accountId",id,"username",account.username(),"permissions",scopes,"serverEnabled",enabled(),
-                "publish",scopes.contains("instagram_content_publish"),"comments",scopes.contains("instagram_manage_comments"),
-                "messages",scopes.contains("instagram_manage_messages"),"insights",scopes.contains("instagram_manage_insights"),
-                "userTags",false,"collaborators",false);
+        return Map.of("accountId",id,"username",account.username(),"serverEnabled",enabled(),
+                "publish",scopes.contains("instagram_content_publish"),"userTags",true,"collaborators",true);
     }
 }

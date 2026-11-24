@@ -108,11 +108,11 @@ test('the workspace uses one viewport, independent rails, and a reserved footer'
   assert.ok(css.includes('overflow-y:auto!important'));
   assert.ok(css.includes('overflow:visible!important'));
   assert.ok(flow.includes("const coachVisible = workspaceScreen && chat.open"));
-  assert.ok(flow.includes("const coachDocked = coachVisible && viewport.width >= 1500"));
-  assert.ok(flow.includes("const fluidWorkspace = workspaceScreen && availableWidth >= 1050"));
-  assert.ok(flow.includes("const canvasHeight = viewportScreen ? viewport.height / scale : meta.height"));
-  assert.ok(flow.includes("overflow: viewportScreen ? 'hidden' : 'auto'"));
-  assert.ok(flow.includes("transform: landing ? 'none'"));
+  assert.ok(flow.includes("const coachDocked = coachVisible;"));
+  assert.doesNotMatch(flow, /coachVisible && viewport.width >= 1500/);
+  assert.ok(flow.includes("const canvasHeight = viewportScreen ? viewport.height : meta.height"));
+  assert.ok(flow.includes("overflowX: 'auto'"));
+  assert.ok(flow.includes("transform: scale === 1 ? 'none'"));
   assert.ok(flow.includes("WorkflowFooterNav"));
 });
 
