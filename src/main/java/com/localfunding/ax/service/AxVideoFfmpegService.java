@@ -78,7 +78,7 @@ public class AxVideoFfmpegService {
                 String filter = "scale=" + size + ":force_original_aspect_ratio=decrease,pad=" + size
                         + ":(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30,tpad=stop_mode=clone:stop_duration=1";
                 run(ffmpeg, 300, "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
-                        "-i", input.toString(), "-map", "0:v:0", "-an", "-vf", filter,
+                        "-i", input.toString(), "-map", "0:v:0", "-an", "-filter_threads", "2", "-vf", filter,
                         "-t", "15", "-c:v", "libx264", "-preset", "fast", "-crf", "18",
                         "-threads", "2", "-pix_fmt", "yuv420p", work.resolve(name).toString());
                 if (Math.abs(duration(work.resolve(name))-15.0) > .15) throw new IOException("클립 길이 정규화 실패");
