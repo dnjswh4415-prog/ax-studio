@@ -1,0 +1,63 @@
+name: AX Instagram YouTube detail integration
+on:
+  push:
+    branches: [integration/instagram-youtube-detail-20261125]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  frontend:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+  backend:
+    runs-on: ubuntu-24.04
+    services:
+      mysql:
+        image: mysql:8.0.44
+        env:
+          MYSQL_ROOT_PASSWORD: integration-test-only
+          MYSQL_DATABASE: local_funding
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pintegration-test-only"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=15
+    env:
+      DB_URL: jdbc:mysql://127.0.0.1:3306/local_funding?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+      DB_USERNAME: root
+      DB_PASSWORD: integration-test-only
+      JWT_SECRET: integration-test-only-jwt-secret-at-least-thirty-two-bytes
+      KAKAO_CLIENT_ID: test
+      KAKAO_CLIENT_SECRET: test
+      KAKAO_REDIRECT_URI: http://localhost:8080/api/auth/kakao/callback
+      NAVER_CLIENT_ID: test
+      NAVER_CLIENT_SECRET: test
+      NAVER_REDIRECT_URI: http://localhost:8080/api/auth/naver/callback
+      TOSS_SECRET_KEY: test
+      AX_INSTAGRAM_TEST: 'true'
+      AX_INSTAGRAM_LIVE_TEST: 'false'
+      AX_INSTAGRAM_UI_TEST: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: mvn -B -ntp '-Dtest=AxCoachContextTest,AxCoachOpenAiTest,AxCoachSuggestionServiceTest,AxProjectProgressTest,AxDetailPageCoverageTest,AxDetailPageVisualPlanTest,AxOmniImageEncoderTest,AxVideoFfmpegServiceTest,AxVideoProductionTest,InstagramAutomationValidationTest,InstagramUnifiedIntegrationTest,InstagramAutomationIntegrationTest' test

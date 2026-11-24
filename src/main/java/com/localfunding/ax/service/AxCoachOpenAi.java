@@ -48,6 +48,21 @@ public class AxCoachOpenAi {
     private final URI endpoint;
     private final int readTimeout;
 
+    // Preserve main's configured Instagram/coach provider. When only school credentials
+    // are configured, use the complete school key/model/endpoint tuple, never mix providers.
+    @org.springframework.beans.factory.annotation.Autowired
+    public AxCoachOpenAi(JsonMapper mapper,
+                         @Value("${ax.coach.openai-api-key}") String apiKey,
+                         @Value("${ax.coach.model}") String model,
+                         @Value("${ax.coach.responses-url}") URI endpoint,
+                         @Value("${ax.coach.read-timeout-ms}") int readTimeout,
+                         @Value("${school-ai.api-key:}") String schoolKey,
+                         @Value("${school-ai.text-model:gpt-6.2-sol}") String schoolModel,
+                         @Value("${school-ai.text-responses-url:https://api.baze.co/v1/gateway/responses/}") URI schoolEndpoint) {
+        this(mapper, apiKey.isBlank()?schoolKey:apiKey, apiKey.isBlank()?schoolModel:model,
+                apiKey.isBlank()?schoolEndpoint:endpoint, readTimeout);
+    }
+
     public AxCoachOpenAi(JsonMapper mapper,
                          @Value("${ax.coach.openai-api-key}") String apiKey,
                          @Value("${ax.coach.model}") String model,

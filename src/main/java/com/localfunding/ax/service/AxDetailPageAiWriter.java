@@ -36,9 +36,9 @@ public class AxDetailPageAiWriter {
     private final int maxOutputTokens;
 
     public AxDetailPageAiWriter(JsonMapper json,
-            @Value("${ax.coach.openai-api-key:}") String apiKey,
-            @Value("${ax.coach.model:gpt-6.2-sol}") String model,
-            @Value("${ax.coach.responses-url:https://api.baze.co/v1/gateway/responses/}") URI endpoint,
+            @Value("${school-ai.api-key:}") String apiKey,
+            @Value("${school-ai.text-model:gpt-6.2-sol}") String model,
+            @Value("${school-ai.text-responses-url:https://api.baze.co/v1/gateway/responses/}") URI endpoint,
             @Value("${school-ai.text-max-output-tokens:10000}") int maxOutputTokens) {
         this.json = json;
         this.apiKey = apiKey == null ? "" : apiKey.strip();

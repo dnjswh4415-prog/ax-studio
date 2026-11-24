@@ -125,14 +125,15 @@ test('product page AI uses strict Responses JSON schema instead of prose coach f
 
 test('five left menu items have normal-flow layout even on work screens', () => {
   const sidebar=read('src/components/WorkspaceSidebar.tsx');
-  const styles=read('src/ax-workspace-fixes.css');
+  const menu=read('src/components/WorkspaceMenu.tsx');
+  const styles=read('src/pages/home-page.css');
   for (const label of ['홈','작업 목록','상세페이지 제작','결과물 모음','성과 확인']) {
-    assert.ok(sidebar.includes("label:'"+label+"'"));
+    assert.ok(menu.includes("label:'"+label+"'"));
   }
-  assert.match(styles, /\.ax-sidebar-navigation > \.ax-sidebar-nav-item/);
-  assert.match(styles, /position:relative!important/);
-  assert.match(styles, /flex-direction:column!important/);
-  assert.match(sidebar, /ax-sidebar-nav-item/);
+  assert.match(sidebar, /createPortal\(<WorkspaceMenu fixed/);
+  assert.match(menu, /ax-sidebar-nav-item/);
+  assert.match(styles, /\.ax-shared-workspace-menu \.ax-home-nav\{[^}]*display:flex[^}]*flex-direction:column/);
+  assert.match(styles, /\.ax-shared-workspace-menu \.ax-home-nav>button\{[^}]*flex:0 0 46px/);
 });
 
 test('five photos appear exactly once in all four compositions; delivery fee stays out', () => {

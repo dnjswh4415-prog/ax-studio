@@ -53,9 +53,9 @@ public class AxYoutubeMetadataService {
     public record Request(String topic, String scenes) {}
 
     public AxYoutubeMetadataService(JdbcTemplate jdbc, JsonMapper json,
-            @Value("${ax.coach.openai-api-key:}") String apiKey,
-            @Value("${ax.coach.model:gpt-6.2-sol}") String model,
-            @Value("${ax.coach.responses-url:https://factchat-cloud.mindlogic.ai/v1/gateway/responses/}") URI endpoint) {
+            @Value("${school-ai.api-key:}") String apiKey,
+            @Value("${school-ai.text-model:gpt-6.2-sol}") String model,
+            @Value("${school-ai.text-responses-url:https://api.baze.co/v1/gateway/responses/}") URI endpoint) {
         this.jdbc = jdbc;
         this.json = json;
         this.apiKey = apiKey;
