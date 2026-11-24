@@ -1,8 +1,9 @@
 import '../pages/home-page.css';
 import { logoutSession } from '../sessionGuard';
 
-type Menu = 'home' | 'plan' | 'detail_page' | 'document' | 'analytics';
-type Props = {name:string; active:Menu; count?:number; onNavigate:(menu:Menu)=>void};
+export type WorkspaceMenuKey = 'home' | 'plan' | 'detail_page' | 'document' | 'analytics';
+type Menu = WorkspaceMenuKey;
+type Props = {name:string; active:Menu; count?:number; fixed?:boolean; onNavigate:(menu:Menu)=>void};
 const items: {key:Menu; icon:string; label:string}[] = [
   {key:'home',icon:'⌂',label:'홈'},
   {key:'plan',icon:'☷',label:'작업 목록'},
@@ -11,14 +12,14 @@ const items: {key:Menu; icon:string; label:string}[] = [
   {key:'analytics',icon:'⌁',label:'성과 확인'},
 ];
 /** The original home sidebar, shared unchanged by the detail builder. */
-export default function WorkspaceMenu({name,active,count,onNavigate}:Props) {
-  return <aside className="ax-home-sidebar ax-shared-workspace-menu" aria-label="주 메뉴">
+export default function WorkspaceMenu({name,active,count,fixed=false,onNavigate}:Props) {
+  return <aside className={"ax-home-sidebar ax-shared-workspace-menu"+(fixed?" ax-fixed-workspace-sidebar":"")} aria-label="주 메뉴">
     <button type="button" className="ax-home-logo" onClick={()=>onNavigate('home')} aria-label="AX Studio 홈">
       <span className="ax-home-mark">AX</span><span className="ax-home-wordmark">AX<br/>Studio</span>
     </button>
     <div className="ax-home-workspace"><span>WORKSPACE</span><strong>{name}님의 작업 공간</strong><small>1인 창작자의 첫 판매 준비</small></div>
-    <nav className="ax-home-nav">
-      {items.map(item=><button key={item.key} type="button" className={active===item.key?'active':''}
+    <nav className="ax-home-nav" data-name="Navigation - 워크스페이스">
+      {items.map(item=><button key={item.key} type="button" className={'ax-sidebar-nav-item'+(active===item.key?' active':'')}
         aria-current={active===item.key?'page':undefined} onClick={()=>onNavigate(item.key)}>
         <span aria-hidden="true">{item.icon}</span>{item.label}
         {item.key==='plan' && count!==undefined && <em>{count}</em>}
