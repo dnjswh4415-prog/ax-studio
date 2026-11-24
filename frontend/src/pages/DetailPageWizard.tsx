@@ -6,7 +6,7 @@ import { EMPTY_DETAIL_DRAFT, basicDetailCopy, compressDetailPhoto,
   generateDetailCopy, generateCampaignImage, reviewDetailPage, type DetailReview, listDetailVersions, loadDetailDraft, loadDetailVersion,
   saveDetailDraft, saveDetailVersion, type DetailDraft, type DetailStyle, type DetailLayout, type CampaignRole,
   type DetailVersion } from '../detailPageApi';
-import { renderDetailPagePng, detailReviewSlices } from '../detailPageCanvas';
+import { renderDetailPageParts, detailReviewSlices } from '../detailPageCanvas';
 import { resolveDetailLayout } from '../detailPageTemplate';
 import '../detail-page.css';
 import WorkspaceMenu from '../components/WorkspaceMenu';
@@ -120,7 +120,7 @@ export default function DetailPageWizard() {
     let alive = true;
     setLoadingDraft(true);
     setDirty(false);
-    setPng('');
+    setPngParts([]);
     void Promise.all([loadDetailDraft(projectId), listDetailVersions(projectId)])
       .then(async ([stored, existing]) => {
         if (!alive) return;
@@ -162,12 +162,12 @@ export default function DetailPageWizard() {
 
   // Re-render precisely the version shown. PNG bytes are not stored in the DB.
   useEffect(() => {
-    if (!draft.result || !draft.photos.length || step !== 5) { setPng(''); return; }
+    if (!draft.result || !draft.photos.length || step !== 5) { setPngParts([]); return; }
     let alive = true;
-    setPng('');
-    void renderDetailPagePng(draft, txt(studio?.values?.productName) ||
+    setPngParts([]);
+    void renderDetailPageParts(draft, txt(studio?.values?.productName) ||
       projects.find(p => p.id === projectId)?.title || '내 상품').then(result => {
-      if (alive) setPng(result);
+      if (alive) setPngParts(result);
     }).catch(err => { if (alive) setError(err instanceof Error ? err.message : '미리보기 생성 실패'); });
     return () => { alive = false; };
   }, [step, draft, projectId, projects, studio?.values?.productName]);
@@ -341,12 +341,12 @@ export default function DetailPageWizard() {
     } finally { setBusy(false); }
   }
 
-  function download() {
-    if (!png || !draft.result) return;
+  function download(index=0) {
+    if (!pngParts[index] || !draft.result) return;
     const anchor = document.createElement('a');
-    anchor.href = png;
+    anchor.href = pngParts[index];
     anchor.download = (txt(values.productName) || current?.title || '상세페이지')
-      .replace(/[\\/:*?"<>|]/g, '_').slice(0, 50) + '-detail.png';
+      .replace(/[\\/:*?"<>|]/g, '_').slice(0, 50) + (pngParts.length>1?'-detail-'+String(index+1).padStart(2,'0'):'-detail')+'.png';
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
@@ -574,7 +574,7 @@ export default function DetailPageWizard() {
             </div>
             <div className="ax-detail-result-grid">
               <div className="ax-detail-preview">
-                {png ? <img src={png} alt="생성된 상품 상세페이지 미리보기"/> :
+                {pngParts.length ? pngParts.map((part,i)=><img key={i} src={part} alt={"생성된 상품 상세페이지 미리보기 "+(i+1)}/>) :
                   <div role="status">상세페이지 이미지를 준비하는 중...</div>}
               </div>
               <div className="ax-detail-result-side">
@@ -604,7 +604,7 @@ export default function DetailPageWizard() {
                           {asset?'다시 생성':'생성'}
                         </button>
                         {asset&&<button type="button" disabled={busy} className="ax-detail-link" onClick={()=>{
-                          setPng('');setDraft(prev=>({...prev,result:prev.result?{...prev.result,campaignImages:(prev.result.campaignImages||[]).filter(a=>a.role!==role)}:null}));setDirty(true);
+                          setPngParts([]);setDraft(prev=>({...prev,result:prev.result?{...prev.result,campaignImages:(prev.result.campaignImages||[]).filter(a=>a.role!==role)}:null}));setDirty(true);
                         }}>이 사진만 제외</button>}
                       </div>;
                     })}
@@ -619,7 +619,7 @@ export default function DetailPageWizard() {
                     {resolvedLayouts.map(item=><button type="button" key={item.key} disabled={busy}
                       aria-pressed={resolveDetailLayout(draft)===item.key}
                       className="ax-detail-layout-choice"
-                      onClick={()=>{setDraft(prev=>({...prev,layout:item.key}));setDirty(true);setPng('');}}>
+                      onClick={()=>{setDraft(prev=>({...prev,layout:item.key}));setDirty(true);setPngParts([]);}}>
                       {item.title}
                     </button>)}
                   </div>
@@ -627,6 +627,8 @@ export default function DetailPageWizard() {
                 <div className="ax-detail-note">
                   <strong>완성본 AI 디자인 검수</strong>
                   <p>실제 PNG와 상품 사진을 GPT-6.2에 전달해 가독성·구성·제품 일관성을 확인합니다. 학교 크레딧을 추가 사용합니다.</p>
+                  {pngParts.length>1&&<label>검수할 구간 <select disabled={busy} value={reviewPart} onChange={e=>setReviewPart(Number(e.target.value))}>
+                    {pngParts.map((_,i)=><option key={i} value={i}>{i+1} / {pngParts.length} 구간</option>)}</select></label>}
                   <button type="button" className="ax-detail-secondary full" disabled={!png||busy} onClick={()=>{void inspectDesign();}}>AI 품질 검수하기</button>
                   {review&&<div className="ax-detail-review"><strong>{review.verdict==='ready'?'디자인상 큰 문제 없음':'개선 권장'}</strong><p>{review.summary}</p>
                     {review.issues.map((issue,i)=><p key={i}>{i+1}. {issue}</p>)}
@@ -636,8 +638,9 @@ export default function DetailPageWizard() {
                 <button type="button" disabled={busy} onClick={() => setStep(4)} className="ax-detail-secondary full">← 구성·스타일 다시 선택</button>
                 <button type="button" onClick={() => { void saveVersion(); }} className="ax-detail-primary full"
                   disabled={!png || busy}>{busy ? '저장 중...' : '결과물 모음에 저장하기'}</button>
-                <button type="button" onClick={download} className="ax-detail-secondary full"
-                  disabled={!png||busy}>PNG 이미지 다운로드 ↓</button>
+                {pngParts.length>1&&<p>긴 상세페이지를 지면 단위로 분할했어요. 위에서부터 순서대로 등록하면 됩니다.</p>}
+                {(pngParts.length?pngParts:['']).map((part,i)=><button type="button" key={i} onClick={()=>download(i)} className="ax-detail-secondary full"
+                  disabled={!part||busy}>{pngParts.length>1?'PNG '+(i+1)+' / '+pngParts.length+' 다운로드 ↓':'PNG 이미지 다운로드 ↓'}</button>)}
               </div>
             </div>
           </>}
