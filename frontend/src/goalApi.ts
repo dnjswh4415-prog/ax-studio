@@ -6,7 +6,7 @@ type GoalResult = {
   status: string;
 };
 
-export async function saveAxGoal(goalType: GoalType, salesChannel?: 'FUNDING' | 'ONLINE_STORE'): Promise<GoalResult> {
+export async function saveAxGoal(goalType: GoalType, salesChannel?: 'FUNDING' | 'ONLINE_STORE', createNew = false): Promise<GoalResult> {
   const token = sessionStorage.getItem('ax_access_token');
   if (!token) throw new Error('로그인 정보가 없습니다. 다시 로그인해주세요.');
 
@@ -19,7 +19,7 @@ export async function saveAxGoal(goalType: GoalType, salesChannel?: 'FUNDING' | 
 
   const key = `ax_active_project_${userId}`;
   const prior = sessionStorage.getItem(key);
-  const projectId = prior && /^\d+$/.test(prior) ? Number(prior) : null;
+  const projectId = !createNew && prior && /^\d+$/.test(prior) ? Number(prior) : null;
 
   let response: Response;
   try {

@@ -18,6 +18,10 @@
 .ax-entry-root .ax-landing-nav-links button:hover,.ax-entry-root .ax-landing-login:hover{color:#fff;text-decoration:underline;text-underline-offset:4px}
 .ax-entry-root .ax-landing-signup{border:0;border-radius:999px;background:white;color:#2a211d;font-size:14px!important;font-weight:700!important;padding:11px 20px;white-space:nowrap}
 .ax-entry-root .ax-landing-signup:hover{background:#f2e9e3}
+.ax-entry-root .ax-landing-logout{border:1px solid #ffffff70;border-radius:999px;background:transparent;color:#fff;font-size:14px;font-weight:550;padding:9px 15px;white-space:nowrap}
+.ax-entry-root .ax-landing-logout:hover{background:#ffffff20}
+@media(max-width:960px){.ax-entry-root .ax-landing-nav-links{display:none}.ax-entry-root .ax-landing-nav{gap:12px}}
+@media(max-width:480px){.ax-entry-root .ax-landing-nav{flex-wrap:wrap;align-content:center;justify-content:space-between;padding:0 12px!important}.ax-entry-root .ax-landing-account{gap:5px;flex-wrap:wrap;justify-content:flex-end}.ax-entry-root .ax-landing-account button{font-size:12px!important;padding:7px 9px}}
 .ax-entry-root .ax-landing-hero-main{position:relative;z-index:2;max-width:1200px;margin:0 auto;display:flex;min-height:650px}
 .ax-entry-root .ax-landing-hero-copy{position:relative;z-index:2;padding-top:112px;max-width:860px}
 .ax-entry-root .ax-landing-eyebrow{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:7px 16px;background:#ffffff1d;border:1px solid #ffffff47;backdrop-filter:blur(10px);font-size:14px;color:#fffe}
@@ -160,3 +164,8 @@
  .ax-entry-root .ax-landing-section-head h2{font-size:29px}
 }
 @media(prefers-reduced-motion:reduce){.ax-entry-root .ax-landing-marquee-track{animation:none}.ax-entry-root .ax-landing-scroll{scroll-behavior:auto}}
+
+/* Same brand proportions as the authenticated home and auth headers. */
+.ax-landing-brand{gap:10px!important}
+.ax-landing-brand .ax-landing-brand-mark{width:34px!important;height:34px!important;flex:0 0 34px;border-radius:11px!important;font-size:13px!important;font-weight:800!important;line-height:1!important}
+.ax-landing-brand>strong{font-size:23px!important;font-weight:800!important;line-height:1.05!important;letter-spacing:-.6px!important}

@@ -6,6 +6,7 @@ import { ProjectHeader } from '../components/ProjectHeader';
 import { AXCoachPanel } from '../components/AXCoachPanel';
 import { StageProgress } from '../components/StageProgress';
 import { TaskGuidance } from '../components/TaskGuidance';
+import DetailPageResultsPanel from '../components/DetailPageResultsPanel';
 
 interface ViewProps {}
 
@@ -112,6 +113,7 @@ export default function DocumentPage({ variant = 'document' }: { variant?: strin
                 interaction={{ type: 'navigate', screen: 'marketing_schedule' }}
               />
             </DesignNode>
+            <DetailPageResultsPanel />
             <TaskGuidance variant="document" />
           </DesignNode>
         </DesignNode>

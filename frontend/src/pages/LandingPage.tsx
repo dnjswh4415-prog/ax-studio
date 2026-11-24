@@ -1,6 +1,6 @@
 import { useContext } from 'react';
 import { StudioContext } from '../interaction';
-import { checkSession } from '../sessionGuard';
+import { checkSession, logoutSession } from '../sessionGuard';
 import landingHero from '../assets/ax-home-hero-photo.png';
 import '../landing-page.css';
 
@@ -40,6 +40,7 @@ export default function LandingPage() {
               <button type="button" className="ax-landing-signup" onClick={begin}>
                 {signedIn ? '프로젝트 이어가기' : '무료로 시작하기'}
               </button>
+              {signedIn && <button type="button" className="ax-landing-logout" onClick={logoutSession}>로그아웃</button>}
             </div>
           </nav>
           <div className="ax-landing-hero-main">

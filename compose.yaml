@@ -49,6 +49,8 @@ services:
     volumes:
       - ./uploads:/app/uploads
       - instagram-private:/app/instagram-private
+      - ./private-ai-videos:/app/private-ai-videos
+      - ./private-ai-images:/app/private-ai-images
 
     restart: unless-stopped
 

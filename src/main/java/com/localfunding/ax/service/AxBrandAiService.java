@@ -31,7 +31,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * 프로젝트의 실제 저장 정보를 읽어 OpenAI로 콘셉트 2개 / 이름 3개를 생성합니다.
  * ax_artifacts를 캐시로 사용하므로 같은 화면 재방문은 API 비용을 만들지 않습니다.
- * 기존 AX 코치의 OPENAI_API_KEY, OPENAI_MODEL 환경변수를 그대로 사용합니다.
+ * 기존 AX 코치의 SCHOOL_AI_API_KEY, SCHOOL_AI_TEXT_MODEL 환경변수를 그대로 사용합니다.
  */
 @Service
 public class AxBrandAiService {
@@ -60,8 +60,8 @@ public class AxBrandAiService {
 
     public AxBrandAiService(JdbcTemplate jdbc, JsonMapper mapper, AxCoachContext coachContext,
             @Value("${ax.coach.openai-api-key:}") String apiKey,
-            @Value("${ax.coach.model:gpt-5.6-sol}") String model,
-            @Value("${ax.coach.responses-url:https://api.openai.com/v1/responses}") URI endpoint,
+            @Value("${ax.coach.model:gpt-6.2-sol}") String model,
+            @Value("${ax.coach.responses-url:https://factchat-cloud.mindlogic.ai/v1/gateway/responses/}") URI endpoint,
             @Value("${ax.coach.read-timeout-ms:20000}") int timeoutMs) {
         this.jdbc = jdbc;
         this.mapper = mapper;

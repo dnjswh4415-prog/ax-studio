@@ -4,3 +4,5 @@
   outline-offset: 3px;
   border-radius: 6px;
 }
+
+.ax-logout-button:focus-visible{outline:2px solid #a6533b;outline-offset:3px}

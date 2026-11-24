@@ -7,7 +7,7 @@ import { validateProductData } from './productValidation';
 import { getOrGenerateTargetSuggestions } from './targetAiApi';
 import { saveBranding, loadBranding, type BrandingConcept } from './brandingApi';
 import { saveAxDraft, loadAxDraft } from './draftApi';
-import { activeProjectId, clearActiveProject, selectActiveProject, listAxProjects, loadSavedWorkspace, saveProductTarget, type AxProjectSummary } from './workspaceApi';
+import { activeProjectId, selectActiveProject, listAxProjects, loadSavedWorkspace, saveProductTarget, type AxProjectSummary } from './workspaceApi';
 import { BrandingDecision } from './components/BrandingDecision';
 import { handleAXPageClick, type DraftStatus } from './components/AXPageFixes';
 import { useCoachChat } from './useCoachChat';
@@ -17,12 +17,12 @@ import { WorkspaceHeader } from './components/WorkspaceHeader';
 import { AXCoachPanel } from './components/AXCoachPanel';
 import { WorkflowFooterNav } from './components/WorkflowFooterNav';
 import './ax-unified-coach-ui.css';
-import { workflowSteps, workflowStepForScreen, workflowOrder, type WorkflowStep } from './workflow';
+import { workflowSteps, workflowStepForScreen, workflowOrder, isProjectWorkspaceScreen, type WorkflowStep } from './workflow';
 import { workflowStatus, firstIncompletePrerequisite } from './workflowStatus';
 import { applyWorkflowEdit, applyStageConfirmation, impactedStagesForEdit, removeReviewStep } from './workflowEdits';
 import { restoreWorkspaceValues } from './workspaceRestore';
 import { applyCoachPatch } from './coachApply';
-import { useState, useRef, useEffect, Suspense } from 'react';
+import { useState, useRef, useEffect, useCallback, Suspense, type CSSProperties } from 'react';
 import { screenRoutes, pageComponents, type StudioScreen } from './routing';
 import './ax-layout-fixes.css';
 import './setup-ui-fixes.css';
@@ -56,9 +56,12 @@ export interface StudioFlowProps {
   draftKey?: string;
 }
 const aliases: Record<string, string> = {
-  goal: 'channel',
-  goal_selected: 'channel',
-  brand_goal: 'channel',
+  goal: 'setup',
+  goal_selected: 'setup',
+  brand_goal: 'setup',
+  channel: 'setup',
+  channel_selected: 'setup',
+  store_goal: 'setup',
   results: 'document',
   marketing: 'sns_channel',
   sns_format: 'sns_instagram',
@@ -106,9 +109,18 @@ export default function StudioFlow({
   const savedRevision = useRef(0);
 
   const [restoring, setRestoring] = useState(false);
+  const youtubeReturn = useRef(initialScreen === 'sns_youtube' && ['connected','cancelled'].includes(new URLSearchParams(window.location.search).get('youtube') || '') ? window.location.search : '');
+  const [oauthRestoring, setOauthRestoring] = useState(Boolean(youtubeReturn.current));
+  const oauthStarted = useRef(false);
   const projectId = activeProjectId();
+  const coachPageWriting = useRef<{screen:string;projectId:number;writing:StudioValues}|null>(null);
+  const registerCoachWriting = useCallback((screen:string,projectId:number,writing:StudioValues)=>{
+    const entry={screen,projectId,writing};
+    coachPageWriting.current=entry;
+    return ()=>{if(coachPageWriting.current===entry)coachPageWriting.current=null;};
+  },[]);
   const [coachProject, setCoachProject] = useState<Pick<AxProjectSummary, 'id' | 'title'> | null>(null);
-  const chat = useCoachChat(restoring ? null : projectId, sessionStorage.getItem('ax_access_token'));
+  const chat = useCoachChat(restoring || oauthRestoring ? null : projectId, sessionStorage.getItem('ax_access_token'));
   const [showBrandingDecision, setShowBrandingDecision] = useState(false);
   const targetSavePending = useRef(false);
   const brandingSavePending = useRef(false);
@@ -125,22 +137,31 @@ export default function StudioFlow({
   }));
   const meta = screenMeta[screen];
   const landing = screen === 'landing';
-  const workspaceScreen = Boolean(workflowStepForScreen(screen) || screen === 'plan');
-  const viewportScreen = landing || workspaceScreen || screen === 'home';
+  const detailScreen = screen === 'detail_page';
+  const workspaceScreen = isProjectWorkspaceScreen(screen);
+  const viewportScreen = landing || workspaceScreen || screen === 'home' || detailScreen;
   // Only real work screens reserve space for the non-modal coach.
-  const coachVisible = workspaceScreen && chat.open;
+  const coachAvailable = workspaceScreen || detailScreen || screen === 'home';
+  const coachVisible = coachAvailable && chat.open;
   // Keep the workspace at real CSS-pixel scale when the coach opens.
   // Previously the 1709px Figma canvas shrank to fit the remaining width,
   // making every stage/header/button abruptly smaller (e.g. 1709 -> 1327).
   // Dock only when the remaining task area is comfortably usable.
   const coachDocked = coachVisible && viewport.width >= 1500;
   const availableWidth = Math.max(1, viewport.width - (coachDocked ? 382 : 0));
-  const designWidth = meta.width;
+  const designWidth = workspaceScreen ? 1709 : meta.width;
   const fluidWorkspace = workspaceScreen && availableWidth >= 1050;
-  const scale = landing || !fit || fluidWorkspace ? 1
+  const homeScreen=screen==='home';
+  const publicScreen=['landing','login','login_error','login_visible','signup','signup_agreed','signup_error','forgot','reset_sent'].includes(screen);
+  const legacySidebar=!publicScreen&&!homeScreen&&!detailScreen&&meta.width>=1700;
+  // Native Home/Detail use the exact same 200px sidebar. Legacy layouts retain
+  // their original design dimensions, but only the task area is scaled.
+  const scale = landing || homeScreen || detailScreen || !fit || fluidWorkspace ? 1
+    : legacySidebar ? Math.min(1, Math.max(1,availableWidth-200)/(designWidth-200))
     : Math.min(1, availableWidth / designWidth);
-  const canvasWidth = landing || fluidWorkspace ? availableWidth
-    : Math.max(designWidth, availableWidth / scale);
+  const canvasWidth = landing || homeScreen || detailScreen || fluidWorkspace ? availableWidth
+    : Math.max(designWidth, legacySidebar?200+(availableWidth-200)/scale:availableWidth/scale);
+  const sidebarOffset=legacySidebar?200*(1-scale):0;
   const canvasHeight = viewportScreen ? viewport.height / scale : meta.height;
   useEffect(() => {
     const onResize = () => setViewport({
@@ -246,7 +267,14 @@ export default function StudioFlow({
   useEffect(() => {
     const back = () => {
       // Browser History API: /goal, /plan 등 일반 경로에서 화면을 복원합니다.
-      const key = decodeURIComponent(window.location.pathname.replace(/^\/+|\/+$/g, '')) || 'landing';
+      if (goalSelectionPending.current) {
+        window.history.replaceState({}, '', screen === 'landing' ? '/' : `/${screen}`);
+        return;
+      }
+      const requested = decodeURIComponent(window.location.pathname.replace(/^\/+|\/+$/g, '')) || 'landing';
+      const mapped = aliases[requested] || requested;
+      const key = mapped === 'setup' && !activeProjectId() ? 'home' : mapped;
+      if (key !== requested) window.history.replaceState({}, '', `/${key}`);
       if (key in screenRoutes) {
         const step = workflowStepForScreen(key);
         const state = workflowStatus(values);
@@ -309,7 +337,9 @@ export default function StudioFlow({
   };
 
   const navigate = (target: string, set?: StudioValues) => {
+    if (goalSelectionPending.current) return;
     target = aliases[target] || target;
+    if (target === 'setup' && !activeProjectId()) target = 'home';
     const currentValues = latestValuesRef.current;
     if (!(target in screenRoutes)) {
       setNotice('연결된 화면을 찾을 수 없어요.');
@@ -341,30 +371,6 @@ export default function StudioFlow({
       return;
     }
     if (pendingNavigation.current) return;
-    // 목표 선택 화면에서만 서버에 저장한다. 저장 중 재클릭은 무시한다.
-    if ((screen === 'channel' && (target === 'channel_selected' || target === 'store_goal')) ||
-        (screen === 'goal' && (target === 'goal_selected' || target === 'brand_goal'))) {
-      if (goalSelectionPending.current) return;
-      goalSelectionPending.current = true;
-      setBusy(true);
-      const goalType = target === 'brand_goal' ? 'BRANDING' : 'ONLINE_FUNDING';
-      const salesChannel = target === 'store_goal' ? 'ONLINE_STORE' :
-        target === 'channel_selected' ? 'FUNDING' : undefined;
-      void saveAxGoal(goalType, salesChannel)
-        .then(() => {
-          // 판매 방법을 저장하고 바로 준비 정보 입력 단계로 진입한다.
-          completeNavigation(salesChannel ? 'setup' : target as StudioScreen,
-            { ...set, ...(salesChannel ? { salesChannel: salesChannel === 'FUNDING' ? '펀딩 판매' : '온라인 스토어', goal: '온라인 판매' } : {}) });
-        })
-        .catch((error: unknown) => {
-          setNotice(error instanceof Error ? error.message : '목표를 저장하지 못했어요.');
-        })
-        .finally(() => {
-          goalSelectionPending.current = false;
-          setBusy(false);
-        });
-      return;
-    }
     // The two product actions share strict validation and must persist real DB values.
     // Save -> target (2/3). AI review -> target_applied with current DB-based suggestions.
     if (screen === 'product' && (target === 'target' || target === 'target_applied')) {
@@ -523,10 +529,6 @@ export default function StudioFlow({
       setOverlay(next);
       return;
     }
-    if (next === 'goal_selected') setValue('goal', '온라인 판매');
-    if (next === 'brand_goal') setValue('goal', '브랜드 정리');
-    if (next === 'channel_selected') setValue('salesChannel', '펀딩 판매');
-    if (next === 'store_goal') setValue('salesChannel', '온라인 스토어');
     const fromStep = workflowStepForScreen(screen);
     const toStep = workflowStepForScreen(next);
     if (returnToScreen === next) updateReturnTarget(null);
@@ -561,22 +563,38 @@ export default function StudioFlow({
   };
 
   const beginNewProject = () => {
-    try { clearActiveProject(); }
-    catch (e) { setNotice(e instanceof Error ? e.message : '로그인 상태를 확인해주세요.'); return; }
-    setCoachProject(null);
-    updateReturnTarget(null);
-    draftRevision.current = 0;
-    savedRevision.current = 0;
-    setShowBrandingDecision(false);
-    setDraftStatus('idle');
-    setValues({ goal: '온라인 판매', projectNameEdited: false });
-    setInternal('channel');
-    onScreenChange?.('channel');
-    window.history.pushState({}, '', '/channel');
+    if (goalSelectionPending.current || restoring) return;
+    goalSelectionPending.current = true;
+    setBusy(true);
+    // Sales-channel selection is no longer a user-facing step.
+    // Keep the existing DB contract and use online store as the neutral default.
+    // Explicit createNew prevents accidentally updating the currently open project.
+    void saveAxGoal('ONLINE_FUNDING', 'ONLINE_STORE', true).then(created => {
+      setCoachProject({ id: created.projectId, title: '새 프로젝트' });
+      updateReturnTarget(null);
+      draftRevision.current = 0;
+      savedRevision.current = 0;
+      setShowBrandingDecision(false);
+      setDraftStatus('idle');
+      const fresh: StudioValues = {
+        goal: '온라인 판매', salesChannel: '온라인 스토어', projectNameEdited: false,
+      };
+      latestValuesRef.current = fresh;
+      setValues(fresh);
+      setOverlay(null);
+      setInternal('setup');
+      onScreenChange?.('setup');
+      window.history.pushState({}, '', '/setup');
+    }).catch((error: unknown) => {
+      setNotice(error instanceof Error ? error.message : '새 프로젝트를 만들지 못했어요. 다시 시도해주세요.');
+    }).finally(() => {
+      goalSelectionPending.current = false;
+      setBusy(false);
+    });
   };
 
-  const continueProject = async (project: Pick<AxProjectSummary, 'id' | 'title' | 'lastScreen' | 'goalType' | 'fullyCompleted'>, target?: string) => {
-    if (restoring) return;
+  const continueProject = async (project: Pick<AxProjectSummary, 'id' | 'title' | 'lastScreen' | 'goalType' | 'fullyCompleted'>, target?: string, oauthQuery?: string) => {
+    if (restoring || goalSelectionPending.current) return false;
     setRestoring(true);
     try {
       // 정식 저장된 브랜딩 정보도 이어하기에서 복원합니다.
@@ -618,11 +636,35 @@ export default function StudioFlow({
       setDraftStatus('saved');
       setInternal(safeScreen);
       onScreenChange?.(safeScreen);
-      window.history.pushState({}, '', `/${safeScreen}`);
+      if (oauthQuery) window.history.replaceState({}, '', `/${safeScreen}` + (safeScreen === 'sns_youtube' ? oauthQuery : ''));
+      else window.history.pushState({}, '', `/${safeScreen}`);
+      return true;
     } catch (e) {
       setNotice(e instanceof Error ? e.message : '프로젝트를 불러오지 못했어요.');
+      return false;
     } finally { setRestoring(false); }
   };
+
+  useEffect(() => {
+    if (!youtubeReturn.current || oauthStarted.current) return;
+    oauthStarted.current = true;
+    const restore = async () => {
+      try {
+        const query = new URLSearchParams(youtubeReturn.current);
+        const id = query.has('projectId') ? Number(query.get('projectId')) : activeProjectId();
+        const project = (await listAxProjects()).find(item => item.id === id);
+        if (!project || !await continueProject(project, 'sns_youtube', youtubeReturn.current))
+          throw new Error('연결한 프로젝트를 복원하지 못했어요. 작업 공간에서 다시 열어주세요.');
+      } catch (error) {
+        setNotice(error instanceof Error ? error.message : '프로젝트 복원 실패');
+        setInternal('home');
+        window.history.replaceState({}, '', '/home');
+      } finally { setOauthRestoring(false); }
+    };
+    void restore();
+    // One OAuth return per mount; the ref prevents StrictMode double requests.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const save = () => {
     if (!projectId || draftStatus === 'saving' || productSavePending.current) return;
@@ -702,7 +744,9 @@ export default function StudioFlow({
     if (action === 'askCoach') {
       const question = String(payload?.coachQuestion ?? values.coachQuestion ?? '');
       const page = meta.name.split(' / ').at(-1) ?? meta.name;
-      const writing = currentCoachWriting(screen, values, coachSamples);
+      const visibleWriting=coachPageWriting.current;
+      const writing = {...currentCoachWriting(screen, values, coachSamples),
+        ...(visibleWriting?.screen===screen && visibleWriting.projectId===chat.projectId?visibleWriting.writing:{})};
       const sent = await chat.send(question, screen, page, writing);
       if (sent && chat.projectId === activeProjectId()) {
         setValues((current) => current.coachQuestion === question ? { ...current, coachQuestion: '' } : current);
@@ -782,6 +826,7 @@ export default function StudioFlow({
     values,
     draftStatus,
     chat,
+    registerCoachWriting,
     coachProjectName: chat.projectId
       ? (values.projectNameEdited ? String(values.projectName ?? '').trim() : '') ||
         (coachProject?.id === chat.projectId ? coachProject?.title : undefined)
@@ -809,7 +854,7 @@ export default function StudioFlow({
           onCancel={() => setShowBrandingDecision(false)}
         />
       )}
-      {restoring && <div role="status" style={{ position: 'fixed', zIndex: 1300, bottom: 20, left: 20, background: '#302d2a', color: 'white', padding: 14, borderRadius: 10 }}>프로젝트 복원 중...</div>}
+      {(restoring || oauthRestoring) && <div role="status" style={{ position: 'fixed', zIndex: 1300, bottom: 20, left: 20, background: '#302d2a', color: 'white', padding: 14, borderRadius: 10 }}>프로젝트 복원 중...</div>}
 
       <div
         className={'ax-studio-host' + (viewportScreen ? ' ax-viewport-host' : '')}
@@ -820,7 +865,7 @@ export default function StudioFlow({
         }}
       >
         <main
-          className={`ax-entry-root ${screen.startsWith('sns_') ? 'ax-screen-sns' : ''}${screen === 'sns_instagram' ? ' ax-instagram-screen' : ''}${workspaceScreen ? ' ax-workspace-screen' : ''}${landing ? ' ax-landing-screen' : ''}${screen === 'home' ? ' ax-home-screen' : ''}`}
+          className={`ax-entry-root ${screen.startsWith('sns_') ? 'ax-screen-sns' : ''}${screen === 'sns_instagram' ? ' ax-instagram-screen' : ''}${workspaceScreen ? ' ax-workspace-screen' : ''}${screen === 'setup' ? ' ax-setup-screen' : ''}${landing ? ' ax-landing-screen' : ''}${screen === 'home' ? ' ax-home-screen' : ''}${detailScreen ? ' ax-detail-screen' : ''}`}
           data-ax-sns-channel={String(values.snsChannel ?? '')}
           aria-busy={busy}
           style={{
@@ -828,9 +873,10 @@ export default function StudioFlow({
             height: canvasHeight,
             position: 'relative',
             overflow: 'hidden',
-            transform: landing ? 'none' : `scale(${scale})`,
+            transform: landing ? 'none' : `translateX(${sidebarOffset}px) scale(${scale})`,
+            '--ax-auth-unit': `${1/scale}px`,
             transformOrigin: 'top left',
-          }}
+          } as CSSProperties}
           onClickCapture={(e) => handleAXPageClick(e, {
             screen,
             onNavigate: (next) => navigate(next),
@@ -862,10 +908,10 @@ export default function StudioFlow({
           }}
         >
           <Suspense fallback={null}>
-            <Screen key={`${route.page}:${projectId ?? ''}`} variant={route.variant} />
+            {!oauthRestoring && <Screen key={`${route.page}:${projectId ?? ''}`} variant={route.variant} />}
           </Suspense>
           {workspaceScreen && <WorkspaceHeader />}
-          {screen !== 'home' && <GlobalStageBar />}
+          {screen !== 'home' && !detailScreen && <GlobalStageBar />}
           <WorkflowFooterNav />
         </main>
       </div>

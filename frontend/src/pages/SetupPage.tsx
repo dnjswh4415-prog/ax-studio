@@ -168,7 +168,7 @@ export default function SetupPage({ variant = 'setup' }: { variant?: string }) {
           <DesignNode className="ax-6efbea6089" data-name="Form">
             <DesignText className="ax-3e9401885e">현재 준비 상태를 알려주세요</DesignText>
             <DesignText className="ax-7bfc2923d6">
-              목표에 맞는 준비 과정 안내를 위해 현재 상황을 알려주세요.
+              상품 판매 준비를 시작할 수 있도록 프로젝트 정보를 입력해주세요.
             </DesignText>
 
             <div className="ax-setup-form-fields" style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -303,10 +303,10 @@ export default function SetupPage({ variant = 'setup' }: { variant?: string }) {
             <div style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, paddingTop: 2 }}>
               <button
                 type="button"
-                onClick={() => navigate('channel')}
+                onClick={() => navigate('home')}
                 style={{ padding: '11px 18px', border: `1px solid ${palette.border}`, borderRadius: 10, background: palette.white, color: palette.ink, fontSize: 14, fontWeight: 700, cursor: 'pointer' }}
               >
-                ← 이전으로
+                ← 홈으로
               </button>
               <button
                 type="button"

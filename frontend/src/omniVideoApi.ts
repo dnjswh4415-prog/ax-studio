@@ -1,5 +1,6 @@
 import { activeProjectId } from './workspaceApi';
 
+export type VideoVisualMode = 'photo_preserve'|'ai_motion';
 export type OmniVideoStatus = 'processing' | 'completed' | 'failed';
 export interface OmniVideoConfig {
   enabled: boolean;
@@ -21,6 +22,11 @@ export interface OmniVideoJob {
   providerStatus?: string;
   errorMessage?: string;
   lastCheckedAt?: string;
+  phase?: 'generating'|'merging'|'completed'|'failed';
+  clips?: {sequence:number;status:string;durationSeconds?:number;photoNumber?:number}[];
+  completedClips?: number;
+  totalClips?: number;
+  visualMode?: VideoVisualMode;
 }
 const root = () => {
   const token = sessionStorage.getItem('ax_access_token');
@@ -69,4 +75,23 @@ export async function downloadOmniVideo(id: number): Promise<File> {
   if (!body.size || !response.headers.get('Content-Type')?.includes('video/mp4'))
     throw new Error('MP4 영상을 받아오지 못했어요. 작업 결과를 확인해주세요.');
   return new File([body], 'ax-studio-omni-15s.mp4', { type: 'video/mp4' });
+}
+
+export const latestProduction = () => api<{found:boolean;jobId?:number}>('/productions/latest');
+export const getProduction = (id:number) => api<OmniVideoJob>('/productions/'+id);
+export const retryProduction = (id:number) => api<OmniVideoJob>('/productions/'+id+'/retry',{method:'POST'});
+export const remergeProduction = (id:number) => api<OmniVideoJob>('/productions/'+id+'/remerge',{method:'POST'});
+export function generateProduction(photos:File[],durationSeconds:number,aspectRatio:'16:9'|'9:16',prompts:string[],visualMode:VideoVisualMode='photo_preserve') {
+  const form=new FormData();
+  photos.forEach(photo=>form.append('photos',photo));form.set('durationSeconds',String(durationSeconds));
+  form.set('aspectRatio',aspectRatio);form.set('prompts',JSON.stringify(prompts));form.set('visualMode',visualMode);
+  return api<OmniVideoJob>('/productions',{method:'POST',body:form});
+}
+export async function downloadProduction(id:number,seconds:number):Promise<File> {
+  const {path,token}=root();
+  const response=await fetch(path+'/productions/'+id+'/download',{cache:'no-store',headers:{Authorization:'Bearer '+token}});
+  if(!response.ok)throw new Error(await parseError(response));
+  const blob=await response.blob();
+  if(!blob.size||!response.headers.get('Content-Type')?.includes('video/mp4'))throw new Error('최종 MP4를 받아오지 못했어요.');
+  return new File([blob],'ax-studio-'+seconds+'s.mp4',{type:'video/mp4'});
 }

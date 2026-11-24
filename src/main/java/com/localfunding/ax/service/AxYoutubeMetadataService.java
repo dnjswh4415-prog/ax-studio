@@ -54,8 +54,8 @@ public class AxYoutubeMetadataService {
 
     public AxYoutubeMetadataService(JdbcTemplate jdbc, JsonMapper json,
             @Value("${ax.coach.openai-api-key:}") String apiKey,
-            @Value("${ax.coach.model:gpt-5.6-sol}") String model,
-            @Value("${ax.coach.responses-url:https://api.openai.com/v1/responses}") URI endpoint) {
+            @Value("${ax.coach.model:gpt-6.2-sol}") String model,
+            @Value("${ax.coach.responses-url:https://factchat-cloud.mindlogic.ai/v1/gateway/responses/}") URI endpoint) {
         this.jdbc = jdbc;
         this.json = json;
         this.apiKey = apiKey;
@@ -66,7 +66,7 @@ public class AxYoutubeMetadataService {
     public Map<String, Object> suggest(long projectId, Long userId, Request input) {
         if (userId == null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다.");
         if (apiKey == null || apiKey.isBlank())
-            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "OPENAI_API_KEY가 설정되지 않았습니다.");
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "SCHOOL_AI_API_KEY가 설정되지 않았습니다.");
         if (input == null || input.topic() == null || input.topic().isBlank()
                 || input.topic().length() > 100 || (input.scenes() != null && input.scenes().length() > 6000))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "영상 주제는 1~100자로 작성해주세요.");

@@ -118,6 +118,12 @@ school-ai:
   api-key: ${SCHOOL_AI_API_KEY:}
   gateway-base-url: ${SCHOOL_AI_GATEWAY_BASE_URL:}
   video-model: ${SCHOOL_AI_VIDEO_MODEL:}
+  image-model: ${SCHOOL_AI_IMAGE_MODEL:gpt-image-2.5-sunburst}
+  image-url: ${SCHOOL_AI_IMAGE_URL:https://api.baze.co/v1/gateway/images/generate/}
+  text-model: ${SCHOOL_AI_TEXT_MODEL:gpt-6.2-sol}
+  text-responses-url: ${SCHOOL_AI_TEXT_RESPONSES_URL:https://api.baze.co/v1/gateway/responses/}
   public-origin: ${SCHOOL_AI_PUBLIC_ORIGIN:}
   private-upload-dir: ${SCHOOL_AI_PRIVATE_UPLOAD_DIR:./private-ai-images}
   video-storage-dir: ${SCHOOL_AI_VIDEO_STORAGE_DIR:./private-ai-videos}
+  ffmpeg-path: ${SCHOOL_AI_FFMPEG_PATH:ffmpeg}
+  ffprobe-path: ${SCHOOL_AI_FFPROBE_PATH:ffprobe}

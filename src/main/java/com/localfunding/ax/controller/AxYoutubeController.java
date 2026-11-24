@@ -57,8 +57,8 @@ public class AxYoutubeController {
             response.sendRedirect(frontend + "/sns_youtube?youtube=cancelled");
             return;
         }
-        auth.callback(state, code);
-        response.sendRedirect(frontend + "/sns_youtube?youtube=connected");
+        long projectId = auth.callback(state, code);
+        response.sendRedirect(frontend + "/sns_youtube?youtube=connected&projectId=" + projectId);
     }
 
     /** AI rewrite: generated from owned, persisted project data and the user's storyboard. */

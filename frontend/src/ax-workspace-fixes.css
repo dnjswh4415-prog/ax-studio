@@ -13,10 +13,11 @@
 .ax-entry-root.ax-home-screen .ax-home-scroll{height:auto!important;flex:1 1 0;min-height:0;overflow:auto!important;}
 
 .ax-entry-root.ax-workspace-screen{
-  --ax-rails-end:148px;
+  --ax-rails-end:84px;
   --ax-footer-reserve:0px;
   background:#fdfcfb;
 }
+.ax-entry-root.ax-workspace-screen:has(> .ax-global-stage-bar){--ax-rails-end:148px;}
 .ax-entry-root.ax-workspace-screen:has(> .ax-global-substep){--ax-rails-end:188px;}
 .ax-entry-root.ax-workspace-screen:has(> .ax-workflow-bottom-nav){--ax-footer-reserve:74px;}
 .ax-entry-root.ax-workspace-screen > .ax-global-stage-bar{
@@ -174,3 +175,94 @@
 .ax-entry-root [data-ax-draft-slot="true"] .ax-header-return-to-work:hover{background:#f5e4dc!important;}
 .ax-entry-root [data-ax-status="review"]{border-color:#d8a185!important;background:#fffaf6!important;}
 .ax-entry-root [data-ax-status="review"] [data-name="Details"]{color:#9a512f!important;}
+
+/* Unlike the old 4-item Figma export, the new sidebar has 5 menu items.
+   Put every item in normal flow: the original nav descendants were positioned
+   at 0/52/104/156px, so an extra link overlapped its neighbors. */
+.ax-entry-root [data-name="Navigation - 워크스페이스"].ax-sidebar-navigation {
+  position:absolute!important;
+  top:209px!important;
+  left:16px!important;
+  width:167px!important;
+  height:auto!important;
+  min-height:0!important;
+  display:flex!important;
+  flex-direction:column!important;
+  gap:6px!important;
+  align-items:stretch!important;
+  overflow:visible!important;
+  z-index:5;
+}
+.ax-entry-root .ax-sidebar-navigation > .ax-sidebar-nav-item {
+  position:relative!important;
+  top:auto!important;
+  left:auto!important;
+  width:100%!important;
+  height:46px!important;
+  min-height:46px!important;
+  flex:0 0 46px!important;
+  display:flex!important;
+  align-items:center!important;
+  gap:11px!important;
+  box-sizing:border-box!important;
+  padding:0 14px!important;
+  border-radius:9px!important;
+  background:transparent;
+  color:#7f7872;
+  text-decoration:none;
+  white-space:nowrap;
+  cursor:pointer;
+}
+.ax-entry-root .ax-sidebar-navigation > .ax-sidebar-nav-item:hover {
+  background:#fbf2ed!important;
+  color:#a6533b;
+}
+.ax-entry-root .ax-sidebar-navigation > .ax-sidebar-nav-item.active {
+  background:#f5eae4!important;
+  color:#a6533b!important;
+  font-weight:700;
+}
+.ax-entry-root .ax-sidebar-navigation .ax-sidebar-nav-icon{
+  position:relative!important;
+  display:inline-flex!important;
+  justify-content:center!important;
+  align-items:center!important;
+  width:20px!important;
+  height:20px!important;
+  flex:0 0 20px!important;
+  font-size:18px!important;
+  line-height:20px!important;
+}
+.ax-entry-root .ax-sidebar-navigation .ax-sidebar-nav-label{
+  position:relative!important;
+  display:inline-block!important;
+  min-width:0!important;
+  font-family:'Noto Sans KR',sans-serif!important;
+  font-size:13px!important;
+  line-height:20px!important;
+  color:inherit!important;
+  text-overflow:ellipsis;
+  overflow:hidden;
+}
+
+/* Task actions belong to the right edge of the actual card, not the
+   original 740px text column or the optional coach's former space. */
+.ax-entry-root .ax-a527449903{display:flex!important;align-items:center!important;gap:16px!important;min-height:78px;box-sizing:border-box}
+.ax-entry-root .ax-a527449903>.ax-ab582ba5d7{flex:0 0 40px!important;width:40px!important;align-self:center}
+.ax-entry-root .ax-a527449903>.ax-4c3c5ac993{flex:1 1 0!important;min-width:0!important;width:auto!important;overflow:visible!important;background:transparent!important}
+.ax-entry-root .ax-a527449903>.ax-4c3c5ac993>*{width:auto!important;max-width:100%!important;white-space:normal!important;overflow-wrap:anywhere}
+.ax-entry-root .ax-a527449903>.ax-2e9f829509{position:relative!important;inset:auto!important;transform:none!important;margin-left:auto!important;flex:0 0 auto!important;min-width:90px;align-self:center;white-space:nowrap}
+
+/* Preparation uses an older layout container rather than the stage workspace.
+   Keep the same header band and independently scroll the preparation form. */
+.ax-entry-root.ax-workspace-screen.ax-setup-screen .ax-setup-readable>[data-name="Entry layout"]{
+  position:absolute!important;left:200px!important;right:0!important;top:84px!important;bottom:0!important;
+  width:calc(100% - 200px)!important;height:auto!important;min-height:0!important;overflow:hidden!important
+}
+.ax-entry-root.ax-workspace-screen.ax-setup-screen [data-name="Page 3 / Main"]{
+  flex:1 1 0!important;width:100%!important;min-width:0!important;height:100%!important;min-height:0!important;
+  padding:28px 32px 36px!important;box-sizing:border-box!important;overflow-y:auto!important;
+}
+.ax-entry-root.ax-workspace-screen.ax-setup-screen [data-name="Form"]{
+  max-width:1200px;margin-inline:auto;
+}

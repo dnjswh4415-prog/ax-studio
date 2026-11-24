@@ -57,10 +57,16 @@ async function viewportOnly(page) {
     const page=await browser.newPage({viewport:{width:1920,height:900}});
     const browserErrors=[];
     const savedDrafts=[];
+    const createdProjects=[];
     page.on('pageerror',error=>browserErrors.push(error.message));
     // Expected 404s for an empty draft are network errors, not React crashes.
     await page.route('**/api/**',async route=>{
       const url=new URL(route.request().url());
+      if(url.pathname==='/api/ax/projects/goal' && route.request().method()==='POST') {
+        createdProjects.push(JSON.parse(route.request().postData()||'{}'));
+        return route.fulfill({json:{projectId:987,goalType:'ONLINE_FUNDING',status:'DRAFT'}});
+      }
+      if(url.pathname.endsWith('/preparation') && route.request().method()==='GET') return route.fulfill({status:204,body:''});
       if(url.pathname.endsWith('/draft') && route.request().method()==='PUT') {
         savedDrafts.push(JSON.parse(route.request().postData() || '{}'));
         return route.fulfill({status:204,body:''});
@@ -221,6 +227,155 @@ async function viewportOnly(page) {
       await page.locator('.ax-coach-drawer button').filter({hasText:'닫기'}).first().click();
       await page.locator('.ax-coach-drawer').waitFor({state:'detached'});
     }
+    // Regression: the original Figma sidebar used four absolute button
+    // coordinates, and the new fifth menu visually overlapped another item.
+    for (const workScreen of ['plan', 'shipping', 'sns_channel']) {
+      await page.goto(origin+'/tests/.layout-fixture.html?screen='+workScreen);
+      const links=page.locator('[data-name="Navigation - 워크스페이스"] .ax-sidebar-nav-item');
+      await links.first().waitFor();
+      assert.equal(await links.count(),5, workScreen+' has all five menu items');
+      const boxes=await links.evaluateAll(items=>items.map(item=>{
+        const r=item.getBoundingClientRect();
+        return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,height:r.height};
+      }));
+      assert.ok(boxes.every((item,i)=>item.height>=40 && (!i ||
+        item.top>=boxes[i-1].bottom+3)),workScreen+' sidebar items never overlap');
+      assert.ok(boxes.every(item=>item.left>=0 && item.right<=201),
+        workScreen+' navigation stays within sidebar');
+    }
+    await page.locator('.ax-sidebar-nav-item').filter({hasText:'상세페이지 제작'}).click();
+    await page.getByRole('heading',{name:'어떤 상품의 상세페이지를 만들까요?'}).waitFor();
+    await page.locator('.ax-shared-workspace-menu nav button').filter({hasText:'작업 목록'}).click();
+    await page.locator('[data-name="Navigation - 워크스페이스"] .ax-sidebar-nav-item').first().waitFor();
+    await viewportOnly(page);
+    // Preparation and auxiliary project screens must not fall back to the
+    // legacy Figma header. The same toolbar is used for every stage variant.
+    for(const width of [1700,1280,900]){
+      await page.setViewportSize({width,height:900});
+      let baseline;
+      for(const screen of ['setup','plan','product','target','brand','naming','pricing','shipping','sns_channel','sns_youtube','document','share','analytics']){
+        await page.goto(origin+'/tests/.layout-fixture.html?screen='+screen);
+        const header=page.locator('.ax-workspace-header');
+        await header.waitFor();
+        await page.locator('.ax-shared-workspace-menu').waitFor();
+        assert.equal(await header.count(),1,screen+' has exactly one shared project header');
+        assert.equal(await page.locator('.ax-entry-root [data-name="Header"]').count(),0,screen+' has no legacy toolbar');
+        const geometry=await header.evaluate(el=>{
+          const r=e=>{const b=e.getBoundingClientRect();return [b.x,b.y,b.width,b.height];};
+          return [r(el),...['.ax-workspace-project-icon','.ax-header-coach-toggle','.ax-draft-save-button','.ax-workspace-share'].map(q=>r(el.querySelector(q)))];
+        });
+        if(!baseline)baseline=geometry;
+        else geometry.forEach((g,i)=>g.forEach((v,j)=>assert.ok(Math.abs(v-baseline[i][j])<=2,
+          screen+' shared header geometry '+i+'/'+j+' at '+width)));
+        assert.equal(await header.locator('.ax-workspace-project-icon').innerText(),'');
+        assert.equal(await header.locator('.ax-workspace-project-icon svg').count(),1);
+        assert.ok(await header.locator('.ax-draft-save-button').isVisible());
+        if(screen==='setup'){
+          assert.equal(await page.locator('.ax-global-stage-bar').count(),0,'preparation does not bypass required setup');
+          const field=page.locator('#ax-project-name');
+          await field.fill('공통 헤더 테스트');
+          assert.equal(await header.locator('.ax-workspace-project-copy strong').innerText(),'공통 헤더 테스트');
+          assert.ok((await header.locator('.ax-workspace-project-copy').innerText()).includes('준비 상태 입력'));
+          const form=await rect(page,'.ax-setup-readable [data-name="Page 3 / Main"]');
+          assert.ok(form.top >= geometry[0][1]+geometry[0][3]-1,'preparation form starts below the toolbar');
+        }
+      }
+    }
+    // Home is the canonical sidebar: every work page must keep the same
+    // measured width, brand, menu positions and bottom logout coordinates.
+    for(const width of [1700,1280,900]){
+      await page.setViewportSize({width,height:900});
+      let baseline;
+      for(const screen of ['home','detail_page','setup','plan','product','shipping','document','analytics']){
+        await page.goto(origin+'/tests/.layout-fixture.html?screen='+screen);
+        const side=page.locator('.ax-shared-workspace-menu');
+        await side.waitFor();
+        assert.equal(await side.count(),1,screen+' only has one sidebar');
+        const geometry=await side.evaluate(el=>{
+          const selectors=['.ax-home-mark','.ax-home-wordmark','.ax-home-workspace','.ax-home-nav','.ax-home-person','.ax-sidebar-logout'];
+          const rect=e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height];};
+          return [rect(el),...selectors.map(q=>rect(el.querySelector(q)))];
+        });
+        assert.ok(Math.abs(geometry[0][2]-200)<1,screen+' keeps 200px navigation');
+        if(!baseline)baseline=geometry;
+        else geometry.forEach((r,i)=>r.forEach((v,j)=>assert.ok(Math.abs(v-baseline[i][j])<=2,
+          screen+' sidebar geometry matches Home at '+width+'px: '+i+'/'+j)));
+        assert.equal(await page.getByRole('button',{name:/로그아웃/}).count(),1);
+        if(screen==='plan'){
+          const cards=page.locator('[data-ax-step].ax-a527449903');
+          await cards.first().waitFor();
+          const aligned=()=>cards.evaluateAll(nodes=>nodes.every(card=>{
+            const c=card.getBoundingClientRect(), b=card.querySelector('.ax-2e9f829509').getBoundingClientRect();
+            return b.right<c.right&&c.right-b.right<32&&Math.abs((b.top+b.bottom)-(c.top+c.bottom))<4;
+          }));
+          assert.ok(await aligned(),'task buttons right aligned without coach');
+          await page.locator('.ax-header-coach-toggle').first().click();
+          await page.locator('.ax-coach-drawer').waitFor();
+          assert.ok(await aligned(),'task buttons right aligned with coach');
+          await page.locator('.ax-coach-drawer button').filter({hasText:'닫기'}).first().click();
+          await page.locator('.ax-coach-drawer').waitFor({state:'detached'});
+        }
+      }
+      for(const screen of ['login','signup','forgot','reset_sent']){
+        await page.goto(origin+'/tests/.layout-fixture.html?screen='+screen);
+        const mark=await rect(page,'.ax-auth-brand .ax-home-mark');
+        assert.ok(Math.abs(mark.width-34)<1&&Math.abs(mark.height-34)<1,screen+' uses same logo size at '+width);
+        assert.equal(await page.getByRole('button',{name:/로그아웃/}).count(),0);
+      }
+    }
+    await page.setViewportSize({width:1700,height:850});
+    // Starting from Home creates a fresh DB project and skips the retired sales choice.
+    await page.goto(origin+'/tests/.layout-fixture.html?screen=home');
+    await page.getByRole('button',{name:/첫 프로젝트 만들기/}).first().click();
+    await page.locator('#ax-project-name').waitFor();
+    assert.ok(page.url().endsWith('/setup'),'new project opens the preparation form directly');
+    assert.equal(createdProjects.length,1,'exactly one project created');
+    assert.equal(createdProjects[0].projectId,null,'must not update previously active project');
+    assert.equal(createdProjects[0].salesChannel,'ONLINE_STORE','internal compatibility default');
+    assert.equal(await page.locator('#ax-project-name').inputValue(),'','new project has empty inputs');
+    assert.equal(await page.evaluate(()=>sessionStorage.getItem('ax_active_project_1')),'987');
+    await page.getByRole('button',{name:'← 홈으로'}).click();
+    await page.locator('.ax-home-page').waitFor();
+    const logout=page.getByRole('button',{name:/로그아웃/});
+    await logout.waitFor();
+    page.once('dialog',dialog=>dialog.dismiss());
+    await logout.click();
+    assert.ok(await page.evaluate(()=>!!sessionStorage.getItem('ax_access_token')),'cancel retains login');
+    page.once('dialog',dialog=>dialog.accept());
+    await logout.click();
+    await page.waitForURL('**/login');
+    assert.deepEqual(await page.evaluate(()=>['ax_access_token','ax_token_type','ax_user','ax_active_project_1'].map(k=>sessionStorage.getItem(k))),[null,null,null,null]);
+    assert.equal(await page.getByRole('button',{name:/로그아웃/}).count(),0,'login page has no logout');
+    await page.goto(origin+'/detail_page');
+    await page.waitForURL('**/login');
+
+    // Brand navigates to the public index without ending the authenticated session.
+    for (const screen of ['home','detail_page','document']) {
+      await page.goto(origin+'/tests/.layout-fixture.html?screen='+screen);
+      await page.getByRole('button',{name:'AX Studio 서비스 소개로 이동'}).click();
+      await page.waitForURL(origin+'/');
+      await page.locator('.ax-landing-hero').waitFor();
+      assert.equal(await page.evaluate(()=>sessionStorage.getItem('ax_access_token')),'layout-test-only');
+      assert.equal(await page.evaluate(()=>sessionStorage.getItem('ax_active_project_1')),'1');
+      await page.getByRole('button',{name:'내 작업 공간'}).click();
+      await page.locator('.ax-home-page').waitFor();
+      await page.waitForURL('**/home');
+    }
+    await page.getByRole('button',{name:'AX Studio 서비스 소개로 이동'}).click();
+    await page.locator('.ax-landing-hero').waitFor();
+    const indexLogout=page.getByRole('button',{name:'로그아웃',exact:true});
+    await indexLogout.waitFor();
+    page.once('dialog',dialog=>dialog.dismiss());
+    await indexLogout.click();
+    assert.ok(await page.evaluate(()=>!!sessionStorage.getItem('ax_access_token')),'index logout cancel retains login');
+    page.once('dialog',dialog=>dialog.accept());
+    await indexLogout.click();
+    await page.waitForURL('**/login');
+    assert.deepEqual(await page.evaluate(()=>['ax_access_token','ax_token_type','ax_user','ax_active_project_1'].map(k=>sessionStorage.getItem(k))),[null,null,null,null]);
+    await page.goto(origin+'/');
+    await page.locator('.ax-landing-hero').waitFor();
+    assert.equal(await page.getByRole('button',{name:'로그아웃',exact:true}).count(),0,'public index has no logout');
+    await page.getByRole('button',{name:'로그인',exact:true}).waitFor();
     assert.deepEqual(browserErrors,[],'no client runtime exceptions');
     console.log('Chromium layout, stage return and autosave checks passed.');
   } finally {
