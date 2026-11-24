@@ -62,7 +62,11 @@ public class AxVideoFfmpegService {
             return "data:image/jpeg;base64," + Base64.getEncoder().encodeToString(Files.readAllBytes(jpg));
         } finally { Files.deleteIfExists(jpg); }
     }
-    /** 3–15s clips, muted H.264, matching dimensions/fps. One encode at a time. */
+    boolean hasAudio(Path file) throws IOException, InterruptedException {
+        return !run(ffprobe,30,"-v","error","-select_streams","a:0","-show_entries",
+                "stream=index","-of","csv=p=0",file.toString()).isBlank();
+    }
+    /** 3–15s clips, matched video and original audio; silence only for clips without audio. */
     void merge(List<Path> inputs, String aspect, Path output) throws IOException, InterruptedException {
         merge(inputs,Collections.nCopies(inputs.size(),15),aspect,output);
     }
@@ -78,24 +82,34 @@ public class AxVideoFfmpegService {
                 int target=durations.get(i);
                 if (actual < target-0.9 || actual > target+1.5)
                     throw new IOException("클립 " + (i+1) + "의 실제 길이가 요청한 "+target+"초와 달라 병합할 수 없어요.");
-                String name = String.format(Locale.ROOT, "clip-%02d.mp4", i+1);
+                String name = String.format(Locale.ROOT, "clip-%02d.mkv", i+1);
                 String filter = "scale=" + size + ":force_original_aspect_ratio=decrease,pad=" + size
                         + ":(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30,tpad=stop_mode=clone:stop_duration=1";
-                run(ffmpeg, 300, "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
-                        "-i", input.toString(), "-map", "0:v:0", "-an", "-filter_threads", "2", "-vf", filter,
-                        "-t", String.valueOf(target), "-c:v", "libx264", "-preset", "fast", "-crf", "18",
-                        "-threads", "2", "-pix_fmt", "yuv420p", work.resolve(name).toString());
+                boolean originalAudio=hasAudio(input);
+                List<String> args=new ArrayList<>(List.of("-hide_banner","-loglevel","error","-nostdin","-y","-i",input.toString()));
+                if (!originalAudio) args.addAll(List.of("-f","lavfi","-i","anullsrc=r=48000:cl=stereo"));
+                // PCM intermediate avoids AAC encoder priming/padding accumulating at every cut.
+                args.addAll(List.of("-map","0:v:0","-map",originalAudio?"0:a:0":"1:a:0",
+                        "-filter_threads","2","-vf",filter,
+                        "-af","aresample=48000:async=1:first_pts=0,apad,atrim=duration="+target,
+                        "-t",String.valueOf(target),"-c:v","libx264","-preset","fast","-crf","18",
+                        "-threads","2","-pix_fmt","yuv420p","-c:a","pcm_s16le","-ar","48000","-ac","2",
+                        work.resolve(name).toString()));
+                run(ffmpeg,300,args.toArray(String[]::new));
                 if (Math.abs(duration(work.resolve(name))-target) > .15) throw new IOException("클립 길이 정규화 실패");
                 list.add("file '" + name + "'");
+                list.add("duration "+target);
             }
             Path manifest = work.resolve("clips.txt");
             Files.write(manifest, list, StandardCharsets.UTF_8);
             Path merged = work.resolve("final.mp4");
+            int total=durations.stream().mapToInt(Integer::intValue).sum();
             run(ffmpeg, 120, "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
-                    "-f", "concat", "-safe", "1", "-i", manifest.toString(), "-c", "copy",
-                    "-movflags", "+faststart", merged.toString());
-            if (Math.abs(duration(merged)-durations.stream().mapToInt(Integer::intValue).sum()) > .25)
-                throw new IOException("최종 영상 길이 검증 실패");
+                    "-f","concat","-safe","1","-i",manifest.toString(),"-map","0:v:0","-map","0:a:0",
+                    "-c:v","copy","-c:a","aac","-b:a","192k","-ar","48000","-ac","2",
+                    "-t",String.valueOf(total),"-movflags","+faststart",merged.toString());
+            if (Math.abs(duration(merged)-total) > .25 || !hasAudio(merged))
+                throw new IOException("최종 영상 길이 또는 오디오 검증 실패");
             Files.move(merged, output, StandardCopyOption.REPLACE_EXISTING);
         } finally {
             try (var files = Files.walk(work)) {

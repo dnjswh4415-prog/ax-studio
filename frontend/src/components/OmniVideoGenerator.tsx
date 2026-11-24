@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { YouTubeScene } from '../youtubeStoryboard';
 import { downloadOmniVideo, getOmniConfig, getOmniVideoJob,
-  latestOmniVideo, saveOmniVideo, latestProduction, generateProduction, getProduction, retryProduction, downloadProduction, type OmniVideoConfig, type OmniVideoJob } from '../omniVideoApi';
+  latestOmniVideo, saveOmniVideo, latestProduction, generateProduction, getProduction, retryProduction, remergeProduction, downloadProduction, type OmniVideoConfig, type OmniVideoJob } from '../omniVideoApi';
 import { defaultTargetSeconds, buildClipPrompts, clipPlan } from '../videoProduction';
 
 type Brief = {
@@ -189,6 +189,17 @@ export default function OmniVideoGenerator({ brief, scenes, plannedLength, video
     catch(e){setError(e instanceof Error?e.message:'재시도 실패');}
     finally{setWaiting(false);}
   };
+  const restoreAudio = async () => {
+    if(!jobId || jobKind!=='production' || job?.status!=='completed' || waiting || loadingVideo ||
+      !window.confirm('저장된 원본 클립으로 소리를 유지해 다시 병합할까요? 새 AI 생성 요청은 없어요.'))return;
+    setWaiting(true);setError('');
+    try{
+      const updated=await remergeProduction(jobId);
+      onVideoReady(null);
+      setJob(updated);setPollVersion(v=>v+1);
+    }catch(e){setError(e instanceof Error?e.message:'영상 다시 병합 실패');}
+    finally{setWaiting(false);}
+  };
   const storeVideo = async () => {
     if (!jobId || job?.status !== 'completed' || savingVideo) return;
     setSavingVideo(true); setError('');
@@ -236,7 +247,7 @@ export default function OmniVideoGenerator({ brief, scenes, plannedLength, video
           {(plannedLength==='1~3분'?[60,90,120,150,180]:[defaultTargetSeconds(plannedLength)]).map(s=><option key={s} value={s}>{s<60?s+'초':Math.floor(s/60)+'분'+(s%60?' '+s%60+'초':'')}</option>)}
         </select>
       </label>
-      <p className="ax-yt-muted">{plan.length}개 클립을 자동 생성·병합합니다. 이번 버전은 음성 없이 제작됩니다.</p>
+      <p className="ax-yt-muted">{plan.length}개 클립을 자동 생성·병합합니다. Gemini 원본 클립의 목소리와 효과음을 유지해 병합합니다.</p>
       {photos.length>0 && <div className="ax-yt-note"><strong>사진별 클립 배정</strong><ol>{plan.map((c,i)=><li key={i}>클립 {i+1} · {c.seconds}초 · {([photos[lead],...photos.filter((_,j)=>j!==lead)])[c.photoIndex]?.name}</li>)}</ol></div>}
       <label>영상 비율
         <select value={aspect} onChange={event => setAspect(event.target.value === '9:16' ? '9:16' : '16:9')}>
@@ -307,6 +318,7 @@ export default function OmniVideoGenerator({ brief, scenes, plannedLength, video
           onClick={() => { void bringVideo(); }}>
           {loadingVideo ? '저장된 MP4 불러오는 중...' : '서버에 저장된 MP4 재생하기'}
         </button>
+        {jobKind==='production' && <button type="button" className="ax-yt-secondary" disabled={waiting||loadingVideo} onClick={()=>{void restoreAudio();}}>원본 소리 포함해 다시 병합 (AI 재생성 없음)</button>}
       </>}
       {video && <div>
         <video className="ax-omni-video" src={videoPreviewUrl} controls preload="metadata" />

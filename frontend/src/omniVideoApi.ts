@@ -78,6 +78,7 @@ export async function downloadOmniVideo(id: number): Promise<File> {
 export const latestProduction = () => api<{found:boolean;jobId?:number}>('/productions/latest');
 export const getProduction = (id:number) => api<OmniVideoJob>('/productions/'+id);
 export const retryProduction = (id:number) => api<OmniVideoJob>('/productions/'+id+'/retry',{method:'POST'});
+export const remergeProduction = (id:number) => api<OmniVideoJob>('/productions/'+id+'/remerge',{method:'POST'});
 export function generateProduction(photos:File[],durationSeconds:number,aspectRatio:'16:9'|'9:16',prompts:string[]) {
   const form=new FormData();
   photos.forEach(photo=>form.append('photos',photo));form.set('durationSeconds',String(durationSeconds));
@@ -86,7 +87,7 @@ export function generateProduction(photos:File[],durationSeconds:number,aspectRa
 }
 export async function downloadProduction(id:number,seconds:number):Promise<File> {
   const {path,token}=root();
-  const response=await fetch(path+'/productions/'+id+'/download',{headers:{Authorization:'Bearer '+token}});
+  const response=await fetch(path+'/productions/'+id+'/download',{cache:'no-store',headers:{Authorization:'Bearer '+token}});
   if(!response.ok)throw new Error(await parseError(response));
   const blob=await response.blob();
   if(!blob.size||!response.headers.get('Content-Type')?.includes('video/mp4'))throw new Error('최종 MP4를 받아오지 못했어요.');

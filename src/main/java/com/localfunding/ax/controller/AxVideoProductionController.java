@@ -49,6 +49,10 @@ public class AxVideoProductionController {
     public Map<String,Object> retry(@PathVariable long projectId,@AuthenticationPrincipal Long userId,@PathVariable long id) {
         return service.retry(projectId,userId,id);
     }
+    @PostMapping("/{id}/remerge")
+    public Map<String,Object> remerge(@PathVariable long projectId,@AuthenticationPrincipal Long userId,@PathVariable long id) {
+        return service.remerge(projectId,userId,id);
+    }
     @GetMapping("/{id}/download")
     public ResponseEntity<Resource> download(@PathVariable long projectId,@AuthenticationPrincipal Long userId,@PathVariable long id) throws IOException {
         return service.download(projectId,userId,id);

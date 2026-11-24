@@ -164,6 +164,22 @@ public class AxVideoProductionService {
         jdbc.update("UPDATE ax_video_productions SET status='queued',error_message=NULL WHERE id=?",id);
         return view(owned(projectId,userId,id));
     }
+    /** Reassemble saved clips only. No new paid Gateway generation. */
+    @Transactional
+    public Map<String,Object> remerge(long projectId,Long userId,long id) {
+        auth.requireOwner(projectId,userId);
+        jdbc.queryForList("SELECT id FROM ax_projects WHERE id=? AND user_id=? FOR UPDATE",projectId,userId);
+        Production p=owned(projectId,userId,id);
+        if (!"completed".equals(p.status())) throw conflict("완료된 영상만 다시 병합할 수 있어요.");
+        if (!query("WHERE ax_project_id=? AND user_id=? AND status IN ('queued','processing')",projectId,userId).isEmpty())
+            throw conflict("다른 영상 제작 작업이 진행 중이에요.");
+        List<Clip> saved=clips(id);
+        if (saved.isEmpty()||saved.stream().anyMatch(c->!"completed".equals(c.status())||c.jobId()==null))
+            throw conflict("원본 클립이 모두 저장되어 있어야 해요.");
+        for (Clip c:saved) omni.savedPath(projectId,userId,c.jobId());
+        jdbc.update("UPDATE ax_video_productions SET status='queued',error_message=NULL WHERE id=?",id);
+        return view(owned(projectId,userId,id));
+    }
     public ResponseEntity<Resource> download(long projectId,Long userId,long id) throws IOException {
         Production p=owned(projectId,userId,id);
         Path path=file(p,"-final.mp4");
