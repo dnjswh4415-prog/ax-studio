@@ -13,9 +13,22 @@ final class AxDetailPageCoverage {
             int target, int limit, String category) {
         int initial=sections.size();
         Set<String> covered=new LinkedHashSet<>();
+        Set<String> displayed=new LinkedHashSet<>();
+        Set<String> factualModules=Set.of("benefits","comparison","specs","faq","guide","measure","factstory");
         for(var block:sections) {
             if(block.get("evidenceKeys") instanceof List<?> keys)
-                for(Object key:keys) if(key instanceof String id)covered.add(id);
+                for(Object key:keys) if(key instanceof String id && evidence.containsKey(id)){
+                    covered.add(id);
+                    String value=evidence.get(id).replaceAll("\\s+","").strip();
+                    String copy=String.valueOf(block.get("body")).replaceAll("\\s+","");
+                    String module=String.valueOf(block.get("module"));
+                    // Linking a fact is not the same as actually displaying it.
+                    // Structured modules show exact values; steps/recommend filter by key.
+                    if(factualModules.contains(module) ||
+                       ("steps".equals(module)&&"usage_instructions".equals(id)) ||
+                       ("recommend".equals(module)&&List.of("target_customer","use_case").contains(id)) ||
+                       (!value.isBlank()&&copy.contains(value)))displayed.add(id);
+                }
         }
         List<String> added=new ArrayList<>();
         // Category-specific purchase questions; no guessed note, performance or benefit.
@@ -47,7 +60,7 @@ final class AxDetailPageCoverage {
         for(Group group:groups) {
             if(sections.size()>=limit)break;
             List<String> keys=group.keys().stream().filter(evidence::containsKey)
-                    .filter(k->!covered.contains(k)).limit(4).toList();
+                    .filter(k->!displayed.contains(k)).limit(4).toList();
             if(keys.isEmpty())continue;
             List<Map<String,String>> items=keys.stream().map(k->Map.of("key",k,"label",labels.get(k),"value",evidence.get(k))).toList();
             // Only add information not already covered by another planned board.
@@ -60,10 +73,10 @@ final class AxDetailPageCoverage {
             block.put("visual",Map.of("composition","statement","tone",group.tone(),"anchor","top","align","left"));
             block.put("module",group.module());block.put("evidenceKeys",keys);block.put("evidence",items);
             block.put("sourceOnly",true);
-            sections.add(block);covered.addAll(keys);added.add(group.title());
+            sections.add(block);covered.addAll(keys);displayed.addAll(keys);added.add(group.title());
         }
         return Map.of("target",target,"actual",sections.size(),"aiSections",initial,
-            "addedSections",added,"coveredFacts",covered.size(),"availableFacts",evidence.size(),
+            "addedSections",added,"coveredFacts",displayed.size(),"availableFacts",evidence.size(),
             "shortfall",sections.size()<target);
     }
 
