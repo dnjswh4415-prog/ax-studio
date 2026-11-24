@@ -245,7 +245,7 @@ async function viewportOnly(page) {
     }
     await page.locator('.ax-sidebar-nav-item').filter({hasText:'상세페이지 제작'}).click();
     await page.getByRole('heading',{name:'어떤 상품의 상세페이지를 만들까요?'}).waitFor();
-    await page.locator('.ax-detail-sidebar nav button').filter({hasText:'작업 목록'}).click();
+    await page.locator('.ax-shared-workspace-menu nav button').filter({hasText:'작업 목록'}).click();
     await page.locator('[data-name="Navigation - 워크스페이스"] .ax-sidebar-nav-item').first().waitFor();
     await viewportOnly(page);
     // Starting from Home creates a fresh DB project and skips the retired sales choice.
