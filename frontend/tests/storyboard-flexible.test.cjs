@@ -11,7 +11,17 @@ const compiled = ts.transpileModule(source,{compilerOptions:{
 }}).outputText;
 const moduleRef = {exports:{}};
 vm.runInNewContext(compiled,{module:moduleRef,exports:moduleRef.exports});
-const {timeStoryboard,manualStoryScenes} = moduleRef.exports;
+const {timeStoryboard,manualStoryScenes,plannedLengths,normalizePlannedLength} = moduleRef.exports;
+
+test('four selectable target lengths map to continuous timelines and legacy values are normalized',()=>{
+  assert.equal(plannedLengths.join(','),'15초,30초,1분,1~3분');
+  const scenes=[{title:'도입',direction:'제품'},{title:'마무리',direction:'안내'}];
+  for(const [length,end] of [['15초','0:15'],['30초','0:30'],['1분','1:00'],['1~3분','2:00']]) {
+    assert.ok(timeStoryboard(scenes,length).at(-1).time.endsWith(end));
+  }
+  assert.equal(normalizePlannedLength('1분 이내'),'1분');
+  assert.equal(normalizePlannedLength('20분 이상'),'1~3분');
+});
 
 test('custom scene structure is not restricted to five Figma titles',()=>{
   const scenes=manualStoryScenes('1. 오프닝\n2. 이 제품의 강점\n3. 할인 기간',

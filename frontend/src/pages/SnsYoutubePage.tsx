@@ -9,7 +9,7 @@ import { projectValues } from '../fields';
 import { applyStageConfirmation } from '../workflowEdits';
 import { getYouTubeStatus, startYouTubeOAuth, disconnectYouTube, uploadYouTubeVideo, suggestYouTubeMetadata,
   type ActiveYouTubeUpload, type YouTubeUploaded, type YouTubeChannelStatus } from '../youtubeApi';
-import { manualStoryScenes, timeStoryboard, extractFrames, showVideoTime, type VideoFrame, type YouTubeScene } from '../youtubeStoryboard';
+import { manualStoryScenes, timeStoryboard, extractFrames, showVideoTime, normalizePlannedLength, plannedLengths, type VideoFrame, type YouTubeScene } from '../youtubeStoryboard';
 import { suggestYouTubeStoryboard } from '../youtubeStoryboardApi';
 import OmniVideoGenerator from '../components/OmniVideoGenerator';
 import '../youtube-sns.css';
@@ -58,7 +58,7 @@ export default function SnsYoutubePage() {
   const brand = v(values,'brandName') || v(values,'projectName','브랜드');
   const product = v(values,'productName','상품');
   const topic = v(values,'youtubeTopic',v(values,'slogan',product + '의 이야기'));
-  const length = v(values,'youtubePlannedLength','15초');
+  const length = normalizePlannedLength(v(values,'youtubePlannedLength','15초'));
   const objective = v(values,'youtubeObjective','상품 보기');
   const outline = v(values,'youtubeOutline');
   const strengths = v(values,'youtubeStrengths',v(values,'differentiation'));
@@ -73,15 +73,34 @@ export default function SnsYoutubePage() {
   try { const saved = JSON.parse(v(values,'youtubeScenes','[]')) as unknown;
     if (Array.isArray(saved)) scenes = saved as YouTubeScene[]; } catch { /* 새 구성안 생성 */ }
 
+  const oauthResult = useRef(new URLSearchParams(window.location.search).get('youtube'));
   useEffect(() => {
     let alive = true;
-    void getYouTubeStatus().then(status => { if (alive) setChannel(status); })
-      .catch(e => { if (alive) setError(e instanceof Error ? e.message : '채널을 확인하지 못했어요.'); })
-      .finally(() => { if (alive) setLoading(false); });
-    const status = new URLSearchParams(window.location.search).get('youtube');
-    if (status === 'connected') setView('connect');
-    if (status === 'cancelled') setError('Google 채널 연결을 취소했어요.');
-    if (status) window.history.replaceState({},'',window.location.pathname);
+    const result = oauthResult.current;
+    void getYouTubeStatus().then(async status => {
+      if (!alive) return;
+      setChannel(status);
+      if (result === 'connected') {
+        if (!status.connected) {
+          setView('connect');
+          setError('채널 연결을 확인하지 못했어요. 다시 연결해주세요.');
+          return;
+        }
+        // Do not advance based solely on the URL; confirm the project's connection.
+        await saveAxDraft('sns_youtube',projectValues({...values,snsChannel:'유튜브',youtubeView:'choose'}));
+        if (!alive) return;
+        studio?.setValue('youtubeView','choose');
+        setView('choose');
+      } else if (result === 'cancelled') {
+        setView('connect');
+        setError('Google 채널 연결을 취소했어요.');
+      }
+    }).catch(e => { if (alive) { if (result) setView('connect'); setError(e instanceof Error ? e.message : '채널을 확인하지 못했어요.'); } })
+      .finally(() => {
+        if (!alive) return;
+        setLoading(false);
+        if (result) window.history.replaceState({},'',window.location.pathname);
+      });
     return () => { alive = false; };
   }, []);
 
@@ -167,7 +186,11 @@ export default function SnsYoutubePage() {
   const connect = async () => {
     if (busy) return;
     setBusy(true);setError('');
-    try { const result = await startYouTubeOAuth();window.location.assign(result.authorizationUrl); }
+    try {
+      await saveAxDraft('sns_youtube',projectValues({...values,snsChannel:'유튜브',youtubeView:'connect'}));
+      const result = await startYouTubeOAuth();
+      window.location.assign(result.authorizationUrl);
+    }
     catch (e) { setError(e instanceof Error ? e.message : 'Google 로그인을 시작할 수 없습니다.');setBusy(false); }
   };
   const unlink = async () => {
@@ -377,11 +400,11 @@ export default function SnsYoutubePage() {
                     ✦ 브랜드 문구로 채우기</button>
                   <label>영상 길이</label>
                   <div className="ax-yt-length-options">
-                    {['15초','1분 이내','1~3분','3~5분','5~10분','10~20분','20분 이상'].map(option=>
+                    {plannedLengths.map(option=>
                       <button type="button" key={option} className={length===option?'selected':''}
                         onClick={()=>set('youtubePlannedLength',option)}>{option}</button>)}
                   </div>
-                  <div className="ax-yt-length-note">구성안 분량과 별개로 현재 학교 AI는 15초 영상 1회 생성만 지원해요.</div>
+                  <div className="ax-yt-length-note">선택한 길이는 영상 구성안 기준이에요. AI 직접 생성은 1회 최대 15초이며, 더 긴 영상은 별도 편집이 필요해요.</div>
                   <label>영상에서 이루고 싶은 목표</label>
                   <div className="ax-yt-pills">{['댓글 참여','상품 보기','구독 유도','할인 안내'].map(goal=>
                     <button type="button" key={goal} className={objective===goal?'selected':''}

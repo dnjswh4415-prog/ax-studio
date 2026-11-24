@@ -26,15 +26,19 @@ function resolveInitialScreen(): StudioScreen {
   const candidate = hasSession && requested === 'login' ? 'home'
     : hasSession && ['goal', 'goal_selected', 'brand_goal', 'channel', 'channel_selected', 'store_goal'].includes(requested)
       ? (activeProjectId() ? 'setup' : 'home') : requested;
+  const youtubeResult = new URLSearchParams(window.location.search).get('youtube');
+  // Only OAuth return routes may hydrate an existing project before opening a stage.
+  const youtubeReturn = hasSession && candidate === 'sns_youtube' &&
+    (youtubeResult === 'connected' || youtubeResult === 'cancelled') && Boolean(activeProjectId());
   // All workspace routes require a session, not only /home.
   // A direct URL has no verified, hydrated project state; open Home to restore it safely.
   const guarded = !hasSession && !publicScreens.has(candidate) ? 'login'
-    : hasSession && (workflowStepForScreen(candidate) || (candidate === 'setup' && !activeProjectId())) ? 'home' : candidate;
+    : hasSession && !youtubeReturn && (workflowStepForScreen(candidate) || (candidate === 'setup' && !activeProjectId())) ? 'home' : candidate;
   const selected: StudioScreen = guarded in screenRoutes
     ? (guarded as StudioScreen) : 'landing';
   const canonicalPath = selected === 'landing' ? '/' : `/${selected}`;
   if (legacyHash || window.location.pathname !== canonicalPath || queryScreen) {
-    window.history.replaceState({}, '', canonicalPath);
+    window.history.replaceState({}, '', canonicalPath + (youtubeReturn ? window.location.search : ''));
   }
   return selected;
 }

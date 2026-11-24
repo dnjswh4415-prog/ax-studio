@@ -171,7 +171,7 @@ public class AxYoutubeAuthService {
     }
 
     /** Google OAuth 공개 콜백: 원래 로그인 상태 대신 일회용 state로 프로젝트/사용자를 검증합니다. */
-    public void callback(String state, String code) {
+    public long callback(String state, String code) {
         requireConfigured();
         if (state == null || code == null || state.length() > 200 || code.isBlank())
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "OAuth 요청이 올바르지 않습니다.");
@@ -213,6 +213,7 @@ public class AxYoutubeAuthService {
                   channel_title=VALUES(channel_title),channel_handle=VALUES(channel_handle),
                   refresh_token_encrypted=VALUES(refresh_token_encrypted),updated_at=NOW(6)
                 """, request.projectId(), request.userId(), channelId, title, handle, encrypt(refresh));
+        return request.projectId();
     }
 
     public String accessForUpload(long projectId, Long userId) {

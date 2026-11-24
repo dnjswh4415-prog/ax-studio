@@ -109,6 +109,9 @@ export default function StudioFlow({
   const savedRevision = useRef(0);
 
   const [restoring, setRestoring] = useState(false);
+  const youtubeReturn = useRef(initialScreen === 'sns_youtube' && ['connected','cancelled'].includes(new URLSearchParams(window.location.search).get('youtube') || '') ? window.location.search : '');
+  const [oauthRestoring, setOauthRestoring] = useState(Boolean(youtubeReturn.current));
+  const oauthStarted = useRef(false);
   const projectId = activeProjectId();
   const coachPageWriting = useRef<{screen:string;projectId:number;writing:StudioValues}|null>(null);
   const registerCoachWriting = useCallback((screen:string,projectId:number,writing:StudioValues)=>{
@@ -117,7 +120,7 @@ export default function StudioFlow({
     return ()=>{if(coachPageWriting.current===entry)coachPageWriting.current=null;};
   },[]);
   const [coachProject, setCoachProject] = useState<Pick<AxProjectSummary, 'id' | 'title'> | null>(null);
-  const chat = useCoachChat(restoring ? null : projectId, sessionStorage.getItem('ax_access_token'));
+  const chat = useCoachChat(restoring || oauthRestoring ? null : projectId, sessionStorage.getItem('ax_access_token'));
   const [showBrandingDecision, setShowBrandingDecision] = useState(false);
   const targetSavePending = useRef(false);
   const brandingSavePending = useRef(false);
@@ -590,8 +593,8 @@ export default function StudioFlow({
     });
   };
 
-  const continueProject = async (project: Pick<AxProjectSummary, 'id' | 'title' | 'lastScreen' | 'goalType' | 'fullyCompleted'>, target?: string) => {
-    if (restoring || goalSelectionPending.current) return;
+  const continueProject = async (project: Pick<AxProjectSummary, 'id' | 'title' | 'lastScreen' | 'goalType' | 'fullyCompleted'>, target?: string, oauthQuery?: string) => {
+    if (restoring || goalSelectionPending.current) return false;
     setRestoring(true);
     try {
       // 정식 저장된 브랜딩 정보도 이어하기에서 복원합니다.
@@ -633,11 +636,35 @@ export default function StudioFlow({
       setDraftStatus('saved');
       setInternal(safeScreen);
       onScreenChange?.(safeScreen);
-      window.history.pushState({}, '', `/${safeScreen}`);
+      if (oauthQuery) window.history.replaceState({}, '', `/${safeScreen}` + (safeScreen === 'sns_youtube' ? oauthQuery : ''));
+      else window.history.pushState({}, '', `/${safeScreen}`);
+      return true;
     } catch (e) {
       setNotice(e instanceof Error ? e.message : '프로젝트를 불러오지 못했어요.');
+      return false;
     } finally { setRestoring(false); }
   };
+
+  useEffect(() => {
+    if (!youtubeReturn.current || oauthStarted.current) return;
+    oauthStarted.current = true;
+    const restore = async () => {
+      try {
+        const query = new URLSearchParams(youtubeReturn.current);
+        const id = query.has('projectId') ? Number(query.get('projectId')) : activeProjectId();
+        const project = (await listAxProjects()).find(item => item.id === id);
+        if (!project || !await continueProject(project, 'sns_youtube', youtubeReturn.current))
+          throw new Error('연결한 프로젝트를 복원하지 못했어요. 작업 공간에서 다시 열어주세요.');
+      } catch (error) {
+        setNotice(error instanceof Error ? error.message : '프로젝트 복원 실패');
+        setInternal('home');
+        window.history.replaceState({}, '', '/home');
+      } finally { setOauthRestoring(false); }
+    };
+    void restore();
+    // One OAuth return per mount; the ref prevents StrictMode double requests.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const save = () => {
     if (!projectId || draftStatus === 'saving' || productSavePending.current) return;
@@ -827,7 +854,7 @@ export default function StudioFlow({
           onCancel={() => setShowBrandingDecision(false)}
         />
       )}
-      {restoring && <div role="status" style={{ position: 'fixed', zIndex: 1300, bottom: 20, left: 20, background: '#302d2a', color: 'white', padding: 14, borderRadius: 10 }}>프로젝트 복원 중...</div>}
+      {(restoring || oauthRestoring) && <div role="status" style={{ position: 'fixed', zIndex: 1300, bottom: 20, left: 20, background: '#302d2a', color: 'white', padding: 14, borderRadius: 10 }}>프로젝트 복원 중...</div>}
 
       <div
         className={'ax-studio-host' + (viewportScreen ? ' ax-viewport-host' : '')}
@@ -881,7 +908,7 @@ export default function StudioFlow({
           }}
         >
           <Suspense fallback={null}>
-            <Screen key={`${route.page}:${projectId ?? ''}`} variant={route.variant} />
+            {!oauthRestoring && <Screen key={`${route.page}:${projectId ?? ''}`} variant={route.variant} />}
           </Suspense>
           {workspaceScreen && <WorkspaceHeader />}
           {screen !== 'home' && !detailScreen && <GlobalStageBar />}
