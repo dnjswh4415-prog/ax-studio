@@ -187,7 +187,15 @@ function buildArtboards(draft: DetailDraft, projectName: string): string {
         // Dense factual content is never placed over a photo.
         const factual=['benefits','steps','faq','specs','recommend','comparison','factstory','guide','measure'].includes(s.module||'');
         if(factual)art={...art,composition:picture?'stack':'statement',anchor:'top',align:'left'};
-        if(visualRetail&&picture)art={...art,composition:'stack',anchor:'bottom',align:'left'};
+        if(visualRetail&&picture){
+          const brief=(s.body||'').length<=65;
+          const simple=!factual&&brief;
+          // Keep the model's copy-safe overlay only when explicitly planned.
+          // Other sections alternate full bleed and inset editorial compositions.
+          const composition=simple&&art.composition==='overlay'?'overlay':
+            simple&&art.composition==='split'?'split':i%3===1?'inset':'stack';
+          art={...art,composition,anchor:composition==='overlay'?art.anchor:'bottom',align:composition==='overlay'?art.align:'left'};
+        }
         return board('v4-story v5-module v5-'+module.kind,art,picture,module.html);
       }
     }
