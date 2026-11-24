@@ -1,4 +1,5 @@
 import '../pages/home-page.css';
+import { logoutSession } from '../sessionGuard';
 
 type Menu = 'home' | 'plan' | 'detail_page' | 'document' | 'analytics';
 type Props = {name:string; active:Menu; count?:number; onNavigate:(menu:Menu)=>void};
@@ -24,5 +25,6 @@ export default function WorkspaceMenu({name,active,count,onNavigate}:Props) {
       </button>)}
     </nav>
     <div className="ax-home-person"><span className="ax-home-avatar">{name.slice(0,1)}</span><span><strong>{name}님</strong><small>개인 워크스페이스</small></span></div>
+    {sessionStorage.getItem('ax_access_token') && <button type="button" className="ax-logout-button ax-sidebar-logout" onClick={logoutSession}><span aria-hidden="true">↪</span> 로그아웃</button>}
   </aside>;
 }
