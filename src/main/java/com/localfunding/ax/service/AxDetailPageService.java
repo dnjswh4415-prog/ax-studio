@@ -32,7 +32,7 @@ public class AxDetailPageService {
 
     public record ImageRequest(String role, String prompt, List<String> photos) {}
 
-    public record GenerateRequest(String style, List<String> focus, String notes, String layout, Integer photoCount, List<String> photos) {}
+    public record GenerateRequest(String style, List<String> focus, String notes, String layout, Integer photoCount, List<String> photos, String length) {}
 
     public AxDetailPageService(JdbcTemplate jdbc, JsonMapper json, AxCoachHistory owner, AxDetailPageAiWriter ai, AxDetailPageImageService imageAi) {
         this.jdbc = jdbc;
@@ -126,17 +126,21 @@ public class AxDetailPageService {
 
     public Map<String, Object> generateImage(long projectId, Long userId, ImageRequest request) {
         requireOwner(projectId, userId);
-        if (request == null || request.role() == null || !List.of("hero","story","detail","mood").contains(request.role()))
+        if (request == null || request.role() == null || !List.of("hero","story","detail","mood","benefit","scale","routine","finish").contains(request.role()))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "이미지 역할을 확인해주세요.");
         String composition = switch (request.role()) {
             case "hero" -> "Signature hero photograph. Strong recognizable product silhouette, precise original label, sophisticated studio light, all important product elements within central safe area.";
             case "story" -> "Lifestyle photograph, realistic use context appropriate to the actual product. Wide horizontal composition.";
+            case "benefit" -> "A visual demonstration of a verified product feature, without invented effects or measurements.";
+            case "scale" -> "Show the actual product proportions in context; never invent dimensions or include measurement labels.";
+            case "routine" -> "A different authentic use moment, only as described by the supplied product information.";
+            case "finish" -> "Distinctive closing campaign photograph, minimal props, faithful product and coordinated lighting.";
             case "detail" -> "Close-up editorial photograph of visible authentic product craftsmanship, surface, material or packaging. Do not invent internal components or ingredients.";
             default -> "Brand atmosphere photograph with a distinct artistic angle, coordinated palette and believable props. The original product remains recognizable.";
         };
         String aspect = switch(request.role()) {
             case "hero" -> "3:4";
-            case "detail" -> "1:1";
+            case "detail", "scale" -> "1:1";
             default -> "4:3";
         };
         return Map.of("role", request.role(), "data", imageAi.render(
@@ -185,8 +189,8 @@ public class AxDetailPageService {
         }
         JsonNode campaign = node.path("result").path("campaignImages");
         if (!campaign.isMissingNode() && !campaign.isNull()) {
-            if (!campaign.isArray() || campaign.size() > 4)
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "광고 이미지는 최대 4장입니다.");
+            if (!campaign.isArray() || campaign.size() > 8)
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "광고 이미지는 최대 8장입니다.");
             java.util.Set<String> roles = new java.util.HashSet<>();
             for (JsonNode asset : campaign) {
                 String role = asset.path("role").asText("");
@@ -204,7 +208,7 @@ public class AxDetailPageService {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "완성된 상세페이지를 저장할 수 없어요.");
         }
         String serialized = json.writeValueAsString(node);
-        if (serialized.length() > 8_000_000)
+        if (serialized.length() > 10_500_000)
             throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "첨부 사진 용량이 너무 커요.");
         return serialized;
     }
@@ -229,7 +233,7 @@ public class AxDetailPageService {
         int photoCount = photos.isEmpty() ? (options.photoCount() == null ? 3 : options.photoCount()) : photos.size();
         ai.requireConfigured();
         var projects = jdbc.queryForList("""
-                SELECT p.title AS project_title,p.description AS project_description,
+                SELECT p.title AS project_title,p.description AS project_description,p.category AS product_category,
                        d.product_name,d.material,d.product_contents,d.dimensions,
                        d.usage_instructions,d.creative_intent,
                        t.target_customer,t.use_case,t.differentiation,
@@ -246,6 +250,25 @@ public class AxDetailPageService {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "프로젝트를 찾을 수 없어요.");
         Map<String, Object> context = new LinkedHashMap<>(projects.getFirst());
         context.values().removeIf(value -> value == null);
+        String length = options.length()==null ? "standard" : options.length();
+        if(!List.of("standard","extended").contains(length))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"상세페이지 길이 설정을 확인해주세요.");
+        int maxSections = length.equals("extended") ? 16 : 10;
+        Map<String,String> evidence = new LinkedHashMap<>();
+        Map<String,String> labels = Map.ofEntries(
+                Map.entry("project_description","상품 소개"), Map.entry("material","소재"),
+                Map.entry("product_contents","제품 구성"),Map.entry("dimensions","크기·규격"),
+                Map.entry("usage_instructions","사용·관리 방법"),Map.entry("creative_intent","제작 의도"),
+                Map.entry("target_customer","추천 대상"),Map.entry("use_case","사용 상황"),
+                Map.entry("differentiation","차별점"),Map.entry("slogan","브랜드 메시지"));
+        for(var entry:labels.entrySet()) {
+            Object raw=context.get(entry.getKey());
+            if(raw!=null&&!raw.toString().isBlank()&&!raw.toString().matches("(?is).*(배송비|택배비|운송비|shipping fee).*"))
+                evidence.put(entry.getKey(),bounded(raw.toString().strip(),1000));
+        }
+        context.put("evidence",evidence);
+        context.put("length",length);
+        context.put("maxSections",maxSections);
         context.put("style", options.style());
         context.put("layoutPreference", requestedLayout);
         context.put("photoCount", photoCount);
@@ -263,8 +286,15 @@ public class AxDetailPageService {
                 typography는 editorial(세리프 제목), modern(산세리프), soft(부드러운 제목) 중 상품에 맞게 선택하고, motif는 line/curve/none 중 선택하세요. closing은 사실에 근거한 짧은 브랜드 마무리 문구(최대 36자), 필요 없으면 빈 문자열입니다.
                 모바일 쇼핑몰 상세페이지에 맞게 사진 중심으로 기획합니다.
                 headline 8~24자, subheading 12~45자, 섹션 제목 4~18자,
-                body는 20~65자 정도의 구체적이고 읽기 쉬운 한두 문장으로 작성하고, 확인된 정보가 충분하면 3~5개 섹션을 구성하세요. 정보가 부족하면 섹션 수를 줄이세요.
-                내용이 적으면 반복 문장을 추가하지 마세요.
+                body는 20~65자 정도의 구체적이고 읽기 쉬운 한두 문장으로 작성하고, 정보가 충분하면 standard는 본문 7~10개, extended는 12~16개를 목표로 하세요. 정보가 부족하면 줄이되 missingInformation에 필요한 추가 정보(최대 5개)를 알려주세요. maxSections를 넘지 마세요.
+                내용이 적으면 반복 문장을 추가하지 마세요. 각 지면은 서로 다른 구매 질문에 답해야 합니다.
+                category는 실제 상품에 맞게 fragrance/beauty/food/craft/fashion/electronics/living/other 중 고르세요.
+                향수는 향의 인상, 실제 용량, 사용 맥락, 제작 의도, 확인된 노트/성분만. 화장품은 실제 제형, 사용법, 확인된 성분·시험만. 식품은 확인된 원료, 풍미, 조리/보관. 공예는 소재와 제작 의도·구성. 패션은 실제 소재·핏·크기. 전자/생활은 기능·규격·사용법을 중심으로 합니다.
+                module은 story/benefits/steps/faq/specs/recommend/sensory/zoom/quote/comparison 중 선택하세요. benefits는 특징 요약, steps는 제공된 사용법, faq는 실제 정보 질문, specs는 규격, recommend는 대상과 상황, sensory는 감각, zoom은 디테일, quote는 브랜드 메시지, comparison은 실제 확인된 두 특징을 나란히 보여줍니다. 경쟁사 비교나 우월성 수치를 만들지 마세요.
+                모든 본문 evidenceKeys는 제공된 evidence 객체의 실제 키 중 1~4개만 선택하세요. 없는 키 금지. FAQ/규격/사용법은 서버가 원문 사실을 표시하므로 가상의 수치나 절차를 만들지 마세요.
+                가능하면 4가지 이상 module을 활용하며 한 가지 module을 3회 이상 반복하지 마세요. 같은 정보를 제목만 바꿔 반복하지 마세요.
+                standard 이미지 역할은 hero/story/detail/mood/benefit/scale, extended는 routine/finish도 선택 가능합니다. 본문에 배정한 이미지 역할은 한 번만 사용하세요. hero는 표지 전용입니다. 추가 이미지 프롬프트 benefitPrompt, scalePrompt, routinePrompt, finishPrompt도 작성하며, 불필요하면 빈 문자열로 반환하세요.
+                연출 소품(과일, 꽃 등)은 실제 성분이나 구성품이라는 증거가 아닙니다. 사진에서 보이지 않는 속성을 지어내지 마세요.
                 layout은 photo(사진 강조), editorial(브랜드 이야기), feature(특징 요약),
                 gallery(사진 갤러리) 중 하나입니다. layoutPreference가 auto이면
                 상품과 사진 수에 적합한 것을 고르고, 그 외에는 해당 값을 사용합니다.
@@ -277,7 +307,7 @@ public class AxDetailPageService {
                 heroPrompt, storyPrompt, detailPrompt, moodPrompt는 이미지 편집 모델에 넘길 영문 아트디렉션입니다.
                 hero는 강렬한 대표 컷, story는 실제 사용 맥락, detail은 확인 가능한 제품 디테일, mood는 브랜드 감성 컷을 각각 기획하세요.
                 purpose는 benefit(구매 이유), use(사용 상황), detail(실제 특징), brand(브랜드 이야기) 중 선택하세요.
-                imageRole은 해당 문구에 가장 잘 맞는 story, detail, mood 또는 none입니다. 각 광고 이미지는 최대 한 섹션에만 배정하세요.
+                imageRole은 위에서 허용된 역할 또는 none입니다. 각 광고 이미지는 최대 한 섹션에만 배정하세요.
                 문구를 상품 설명의 나열이 아니라 고객이 제품을 선택할 이유와 구체적 상황에 연결하세요.
                 '이 상품의 매력', '제품 특징', '상품 구성' 같은 범용 제목을 반복하지 마세요. 검증되지 않은 집중력 개선, 건강 효능 등 효과 주장은 금지합니다.
                 사진에 문서, 영수증, 화면 캡처가 있다면 광고 이미지의 제품 형태 참고 대상으로 해석하지 마세요. 제품 형태는 실제 제품 사진에서 확인하세요.
@@ -299,7 +329,7 @@ public class AxDetailPageService {
             String subheading = generated.path("subheading").asText("").strip();
             JsonNode array = generated.path("sections");
             if (headline.isBlank() || headline.length() > 40 || subheading.isBlank() ||
-                    subheading.length() > 80 || !array.isArray() || array.size() < 1 || array.size() > 5)
+                    subheading.length() > 80 || !array.isArray() || array.size() < 1 || array.size() > maxSections)
                 throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "AI 문구 형식이 올바르지 않아요.");
             List<Map<String, Object>> sections = new ArrayList<>();
             for (JsonNode section : array) {
@@ -310,12 +340,29 @@ public class AxDetailPageService {
                         body.length() > 130 || imageSlot < -1 || imageSlot >= photoCount ||
                         title.contains("<") || title.contains(">") || body.contains("<") || body.contains(">"))
                     throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "AI 섹션 형식이 올바르지 않아요.");
-                if (!(title + " " + body).matches("(?is).*?(배송비|택배비|운송비|배송 안내|shipping fee).*"))
-                    sections.add(Map.of("title", title, "body", body, "imageSlot", imageSlot,
-                            "presentation", choice(section.path("presentation").asText(""), List.of("full","split","quote","point"), "full"),
-                            "purpose", choice(section.path("purpose").asText(""), List.of("benefit","use","detail","brand"), "benefit"),
-                            "imageRole", choice(section.path("imageRole").asText(""), List.of("story","detail","mood","none"), "none"),
-                            "visual", visual(section.path("visual"), "stack")));
+                if ((title+" "+body).matches("(?is).*(배송비|택배비|운송비|배송 안내|shipping fee).*")) continue;
+                List<Map<String,String>> items=new ArrayList<>();
+                List<String> keys=new ArrayList<>();
+                for(JsonNode key:section.path("evidenceKeys")){
+                    String id=key.asText("");
+                    if(evidence.containsKey(id)&&!keys.contains(id)){
+                        keys.add(id);
+                        items.add(Map.of("key",id,"label",labels.get(id),"value",evidence.get(id)));
+                    }
+                    if(keys.size()>=4)break;
+                }
+                if(keys.isEmpty())continue;
+                String role=choice(section.path("imageRole").asText(""),List.of("story","detail","mood","benefit","scale","routine","finish","none"),"none");
+                if(length.equals("standard")&&List.of("routine","finish").contains(role))role="none";
+                Map<String,Object> block=new LinkedHashMap<>();
+                block.put("title",title); block.put("body",body); block.put("imageSlot",imageSlot);
+                block.put("presentation",choice(section.path("presentation").asText(""),List.of("full","split","quote","point"),"full"));
+                block.put("purpose",choice(section.path("purpose").asText(""),List.of("benefit","use","detail","brand"),"benefit"));
+                block.put("imageRole",role);
+                block.put("visual",visual(section.path("visual"),"stack"));
+                block.put("module",choice(section.path("module").asText(""),List.of("story","benefits","steps","faq","specs","recommend","sensory","zoom","quote","comparison"),"story"));
+                block.put("evidenceKeys",keys);block.put("evidence",items);
+                if(sections.stream().noneMatch(old->title.equals(old.get("title"))||body.equals(old.get("body"))))sections.add(block);
             }
             if (headline.contains("<") || headline.contains(">") ||
                     subheading.contains("<") || subheading.contains(">"))
@@ -355,10 +402,16 @@ public class AxDetailPageService {
             art.put("motif", choice(design.path("motif").asText(""), List.of("line","curve","none"), "line"));
             art.put("typography", choice(design.path("typography").asText(""), List.of("editorial","modern","soft"), "modern"));
             art.put("closing", bounded(design.path("closing").asText(""),36));
+            art.put("category",choice(design.path("category").asText(""),List.of("fragrance","beauty","food","craft","fashion","electronics","living","other"),"other"));
+            List<String> missing=new ArrayList<>();
+            for(JsonNode item:design.path("missingInformation")){String value=bounded(item.asText("").strip(),100);if(!value.isBlank())missing.add(value);if(missing.size()>=5)break;}
+            art.put("missingInformation",missing);
+            List<String> imageRoles=new ArrayList<>(List.of("hero"));
+            for(Map<String,Object> block:sections){String role=String.valueOf(block.get("imageRole"));if(!role.equals("none")&&!imageRoles.contains(role))imageRoles.add(role);}
             return Map.of("headline", headline, "subheading", subheading, "sections", sections, "design", art,
                     "facts", facts, "layout", layout,
                     "brandName", String.valueOf(context.getOrDefault("brand_name", "")),
-                    "aiGenerated", true, "engineVersion", 4);
+                    "aiGenerated", true, "engineVersion", 5, "imageRoles", imageRoles);
         } catch (ResponseStatusException ex) { throw ex; }
 catch (Exception ex) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
