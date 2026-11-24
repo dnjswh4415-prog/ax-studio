@@ -8,7 +8,7 @@ import templateCss from './detailPageTemplate.css?raw';
  * starting a Python/Playwright subprocess on the Spring Boot server.
  * All image URLs are validated inline data URLs. No network or HTML from AI.
  */
-export async function renderDetailPagePng(draft: DetailDraft, project: string): Promise<string> {
+export async function renderDetailPageParts(draft: DetailDraft, project: string): Promise<string[]> {
   const markup = buildDetailPageHtml(draft, project);
   const width = DETAIL_PAGE_WIDTH;
   const host = document.createElement('div');
@@ -57,34 +57,59 @@ export async function renderDetailPagePng(draft: DetailDraft, project: string): 
       }
     }
     const height = Math.ceil(wrapper.getBoundingClientRect().height);
-    if (!Number.isFinite(height) || height <= 0 || height > 12000)
-      throw new Error('상세페이지 길이가 너무 길어요. 문구와 상품 정보를 줄여주세요.');
-
-    // Serialization keeps the exact HTML/CSS layout measured above. Embed
-    // every image, with no external CSS, font URL or browser cookies.
-    const xhtml = new XMLSerializer().serializeToString(wrapper);
-    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="'+width+
-      '" height="'+height+'" viewBox="0 0 '+width+' '+height+'">'+
-      '<foreignObject width="100%" height="100%">'+xhtml+'</foreignObject></svg>';
-    const encoded = 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
-    const img = new Image();
-    img.src = encoded;
-    await img.decode();
-    const canvas = document.createElement('canvas');
-    canvas.width = width * 2;
-    canvas.height = height * 2;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('PNG 변환 기능을 사용할 수 없어요.');
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    const png = canvas.toDataURL('image/png');
-    if (!png.startsWith('data:image/png;base64,'))
-      throw new Error('PNG 생성에 실패했어요. 다른 사진 또는 짧은 문구로 다시 시도해 주세요.');
-    return png;
+    if (!Number.isFinite(height) || height<=0 || height>48_000)
+      throw new Error('상세페이지가 너무 길어요. 상품 정보를 줄여주세요.');
+    // A full 1340px canvas can exceed browser dimension/memory limits. Split
+    // at artboard boundaries, never through text or the middle of a photograph.
+    if(height<=6500)return [await rasterizeDetail(wrapper,width,height)];
+    const article=page.querySelector<HTMLElement>('article');
+    if(!article)throw new Error('상세페이지 지면을 찾을 수 없어요.');
+    const groups:HTMLElement[][]=[];
+    let current:HTMLElement[]=[];
+    let measured=0;
+    for(const child of Array.from(article.children) as HTMLElement[]){
+      const box=child.getBoundingClientRect();
+      const style=window.getComputedStyle(child);
+      const size=box.height+parseFloat(style.marginTop||'0')+parseFloat(style.marginBottom||'0');
+      if(size>6500)throw new Error('한 지면이 너무 길어요. 상품 문구나 사진을 줄여주세요.');
+      if(current.length&&measured+size>4800){groups.push(current);current=[];measured=0;}
+      current.push(child);measured+=size;
+    }
+    if(current.length)groups.push(current);
+    const parts:string[]=[];
+    const original=article.cloneNode(false) as HTMLElement;
+    for(const group of groups){
+      const part=original.cloneNode(false) as HTMLElement;
+      group.forEach(child=>part.appendChild(child.cloneNode(true)));
+      page.replaceChildren(part);
+      await Promise.all(Array.from(part.querySelectorAll('img')).map(img=>img.decode()));
+      const partHeight=Math.ceil(wrapper.getBoundingClientRect().height);
+      if(partHeight<=0||partHeight>6500)throw new Error('분할 이미지의 길이가 너무 길어요.');
+      parts.push(await rasterizeDetail(wrapper,width,partHeight));
+    }
+    return parts;
   } finally {
     host.remove();
   }
+}
+
+async function rasterizeDetail(wrapper:HTMLElement,width:number,height:number):Promise<string>{
+  const xhtml=new XMLSerializer().serializeToString(wrapper);
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'">'+
+    '<foreignObject width="100%" height="100%">'+xhtml+'</foreignObject></svg>';
+  const image=new Image();image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+  await image.decode();
+  const canvas=document.createElement('canvas');
+  canvas.width = width * 2;
+  canvas.height = height * 2;
+  const ctx=canvas.getContext('2d');
+  if(!ctx)throw new Error('PNG 변환 기능을 사용할 수 없어요.');
+  ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(image,0,0,canvas.width,canvas.height);
+  const png=canvas.toDataURL('image/png');
+  canvas.width=1;canvas.height=1;
+  if(!png.startsWith('data:image/png;base64,'))throw new Error('PNG 생성에 실패했어요.');
+  return png;
 }
 
 /** Review the actual exported pixels, not HTML or the original text brief. */
