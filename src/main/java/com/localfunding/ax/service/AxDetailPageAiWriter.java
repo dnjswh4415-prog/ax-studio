@@ -36,8 +36,8 @@ public class AxDetailPageAiWriter {
 
     public AxDetailPageAiWriter(JsonMapper json,
             @Value("${ax.coach.openai-api-key:}") String apiKey,
-            @Value("${ax.coach.model:gpt-6-sol}") String model,
-            @Value("${ax.coach.responses-url:https://api.openai.com/v1/responses}") URI endpoint) {
+            @Value("${ax.coach.model:gpt-6.2-sol}") String model,
+            @Value("${ax.coach.responses-url:https://factchat-cloud.mindlogic.ai/v1/gateway/responses/}") URI endpoint) {
         this.json = json;
         this.apiKey = apiKey;
         this.model = model;
@@ -47,7 +47,7 @@ public class AxDetailPageAiWriter {
     public void requireConfigured() {
         if (apiKey == null || apiKey.isBlank())
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                    "OPENAI_API_KEY가 설정되지 않았어요. 기본 구성으로 미리볼 수 있어요.");
+                    "SCHOOL_AI_API_KEY가 설정되지 않았어요. 기본 구성으로 미리볼 수 있어요.");
     }
 
     public String write(Map<String, Object> context, String instructions, List<String> photos) {
