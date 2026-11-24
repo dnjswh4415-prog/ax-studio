@@ -81,9 +81,12 @@ export default function DetailPageWizard() {
   const [dirty, setDirty] = useState(false);
   const [draft, setDraft] = useState<DetailDraft>(EMPTY_DETAIL_DRAFT);
   const [versions, setVersions] = useState<DetailVersion[]>([]);
-  const [png, setPng] = useState('');
+  const [pngParts,setPngParts]=useState<string[]>([]);
+  const [reviewPart,setReviewPart]=useState(0);
+  const png=pngParts[reviewPart]||pngParts[0]||'';
   const [review,setReview]=useState<DetailReview|null>(null);
-  useEffect(()=>{setReview(null);},[png]);
+  useEffect(()=>{setReview(null);setReviewPart(0);},[pngParts]);
+  useEffect(()=>{setReview(null);},[reviewPart]);
   const fileInputs = useRef<Array<HTMLInputElement | null>>([]);
   const lastSavedRef = useRef('');
   const latestDraftRef = useRef<DetailDraft>(EMPTY_DETAIL_DRAFT);
@@ -121,6 +124,7 @@ export default function DetailPageWizard() {
     setLoadingDraft(true);
     setDirty(false);
     setPngParts([]);
+    setSelectedRoles(null);
     void Promise.all([loadDetailDraft(projectId), listDetailVersions(projectId)])
       .then(async ([stored, existing]) => {
         if (!alive) return;
