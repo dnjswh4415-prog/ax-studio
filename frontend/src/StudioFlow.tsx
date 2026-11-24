@@ -7,7 +7,7 @@ import { validateProductData } from './productValidation';
 import { getOrGenerateTargetSuggestions } from './targetAiApi';
 import { saveBranding, loadBranding, type BrandingConcept } from './brandingApi';
 import { saveAxDraft, loadAxDraft } from './draftApi';
-import { activeProjectId, clearActiveProject, selectActiveProject, listAxProjects, loadSavedWorkspace, saveProductTarget, type AxProjectSummary } from './workspaceApi';
+import { activeProjectId, selectActiveProject, listAxProjects, loadSavedWorkspace, saveProductTarget, type AxProjectSummary } from './workspaceApi';
 import { BrandingDecision } from './components/BrandingDecision';
 import { handleAXPageClick, type DraftStatus } from './components/AXPageFixes';
 import { useCoachChat } from './useCoachChat';
@@ -56,9 +56,12 @@ export interface StudioFlowProps {
   draftKey?: string;
 }
 const aliases: Record<string, string> = {
-  goal: 'channel',
-  goal_selected: 'channel',
-  brand_goal: 'channel',
+  goal: 'setup',
+  goal_selected: 'setup',
+  brand_goal: 'setup',
+  channel: 'setup',
+  channel_selected: 'setup',
+  store_goal: 'setup',
   results: 'document',
   marketing: 'sns_channel',
   sns_format: 'sns_instagram',
@@ -247,7 +250,14 @@ export default function StudioFlow({
   useEffect(() => {
     const back = () => {
       // Browser History API: /goal, /plan 등 일반 경로에서 화면을 복원합니다.
-      const key = decodeURIComponent(window.location.pathname.replace(/^\/+|\/+$/g, '')) || 'landing';
+      if (goalSelectionPending.current) {
+        window.history.replaceState({}, '', screen === 'landing' ? '/' : `/${screen}`);
+        return;
+      }
+      const requested = decodeURIComponent(window.location.pathname.replace(/^\/+|\/+$/g, '')) || 'landing';
+      const mapped = aliases[requested] || requested;
+      const key = mapped === 'setup' && !activeProjectId() ? 'home' : mapped;
+      if (key !== requested) window.history.replaceState({}, '', `/${key}`);
       if (key in screenRoutes) {
         const step = workflowStepForScreen(key);
         const state = workflowStatus(values);
@@ -310,7 +320,9 @@ export default function StudioFlow({
   };
 
   const navigate = (target: string, set?: StudioValues) => {
+    if (goalSelectionPending.current) return;
     target = aliases[target] || target;
+    if (target === 'setup' && !activeProjectId()) target = 'home';
     const currentValues = latestValuesRef.current;
     if (!(target in screenRoutes)) {
       setNotice('연결된 화면을 찾을 수 없어요.');
@@ -342,30 +354,6 @@ export default function StudioFlow({
       return;
     }
     if (pendingNavigation.current) return;
-    // 목표 선택 화면에서만 서버에 저장한다. 저장 중 재클릭은 무시한다.
-    if ((screen === 'channel' && (target === 'channel_selected' || target === 'store_goal')) ||
-        (screen === 'goal' && (target === 'goal_selected' || target === 'brand_goal'))) {
-      if (goalSelectionPending.current) return;
-      goalSelectionPending.current = true;
-      setBusy(true);
-      const goalType = target === 'brand_goal' ? 'BRANDING' : 'ONLINE_FUNDING';
-      const salesChannel = target === 'store_goal' ? 'ONLINE_STORE' :
-        target === 'channel_selected' ? 'FUNDING' : undefined;
-      void saveAxGoal(goalType, salesChannel)
-        .then(() => {
-          // 판매 방법을 저장하고 바로 준비 정보 입력 단계로 진입한다.
-          completeNavigation(salesChannel ? 'setup' : target as StudioScreen,
-            { ...set, ...(salesChannel ? { salesChannel: salesChannel === 'FUNDING' ? '펀딩 판매' : '온라인 스토어', goal: '온라인 판매' } : {}) });
-        })
-        .catch((error: unknown) => {
-          setNotice(error instanceof Error ? error.message : '목표를 저장하지 못했어요.');
-        })
-        .finally(() => {
-          goalSelectionPending.current = false;
-          setBusy(false);
-        });
-      return;
-    }
     // The two product actions share strict validation and must persist real DB values.
     // Save -> target (2/3). AI review -> target_applied with current DB-based suggestions.
     if (screen === 'product' && (target === 'target' || target === 'target_applied')) {
@@ -524,10 +512,6 @@ export default function StudioFlow({
       setOverlay(next);
       return;
     }
-    if (next === 'goal_selected') setValue('goal', '온라인 판매');
-    if (next === 'brand_goal') setValue('goal', '브랜드 정리');
-    if (next === 'channel_selected') setValue('salesChannel', '펀딩 판매');
-    if (next === 'store_goal') setValue('salesChannel', '온라인 스토어');
     const fromStep = workflowStepForScreen(screen);
     const toStep = workflowStepForScreen(next);
     if (returnToScreen === next) updateReturnTarget(null);
@@ -562,22 +546,38 @@ export default function StudioFlow({
   };
 
   const beginNewProject = () => {
-    try { clearActiveProject(); }
-    catch (e) { setNotice(e instanceof Error ? e.message : '로그인 상태를 확인해주세요.'); return; }
-    setCoachProject(null);
-    updateReturnTarget(null);
-    draftRevision.current = 0;
-    savedRevision.current = 0;
-    setShowBrandingDecision(false);
-    setDraftStatus('idle');
-    setValues({ goal: '온라인 판매', projectNameEdited: false });
-    setInternal('channel');
-    onScreenChange?.('channel');
-    window.history.pushState({}, '', '/channel');
+    if (goalSelectionPending.current || restoring) return;
+    goalSelectionPending.current = true;
+    setBusy(true);
+    // Sales-channel selection is no longer a user-facing step.
+    // Keep the existing DB contract and use online store as the neutral default.
+    // Explicit createNew prevents accidentally updating the currently open project.
+    void saveAxGoal('ONLINE_FUNDING', 'ONLINE_STORE', true).then(created => {
+      setCoachProject({ id: created.projectId, title: '새 프로젝트' });
+      updateReturnTarget(null);
+      draftRevision.current = 0;
+      savedRevision.current = 0;
+      setShowBrandingDecision(false);
+      setDraftStatus('idle');
+      const fresh: StudioValues = {
+        goal: '온라인 판매', salesChannel: '온라인 스토어', projectNameEdited: false,
+      };
+      latestValuesRef.current = fresh;
+      setValues(fresh);
+      setOverlay(null);
+      setInternal('setup');
+      onScreenChange?.('setup');
+      window.history.pushState({}, '', '/setup');
+    }).catch((error: unknown) => {
+      setNotice(error instanceof Error ? error.message : '새 프로젝트를 만들지 못했어요. 다시 시도해주세요.');
+    }).finally(() => {
+      goalSelectionPending.current = false;
+      setBusy(false);
+    });
   };
 
   const continueProject = async (project: Pick<AxProjectSummary, 'id' | 'title' | 'lastScreen' | 'goalType' | 'fullyCompleted'>, target?: string) => {
-    if (restoring) return;
+    if (restoring || goalSelectionPending.current) return;
     setRestoring(true);
     try {
       // 정식 저장된 브랜딩 정보도 이어하기에서 복원합니다.
