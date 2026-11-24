@@ -141,6 +141,7 @@ function buildArtboards(draft: DetailDraft, projectName: string): string {
   const assets=new Map<CampaignRole,string>();
   for(const asset of result.campaignImages||[])if(asset&&roles.includes(asset.role)&&safePhoto(asset.data)&&!assets.has(asset.role))assets.set(asset.role,asset.data);
   const used=new Set<CampaignRole>();
+  const usedOriginal=new Set<number>(gallery);
   const take=(role:CampaignRole|undefined)=>{
     if(!role||used.has(role)||!assets.has(role))return '';
     used.add(role);
@@ -164,18 +165,23 @@ function buildArtboards(draft: DetailDraft, projectName: string): string {
   if(layout==='gallery')cover={...cover,composition:'stack',anchor:'bottom'};
   if(layout==='feature')cover={...cover,composition:'inset',anchor:'top'};
   if(layout==='editorial'&&draft.layout==='editorial'&&result.layout!=='editorial')cover={...cover,composition:'inset'};
-  const hero=take('hero')||photo(originals[primary],'실제 상품 사진','v4-visual');
+  const generatedHero=take('hero');
+  const hero=generatedHero||photo(originals[primary],'실제 상품 사진','v4-visual');
+  if(!generatedHero)usedOriginal.add(primary);
   const heroCopy='<div class="v4-brand">'+escape(brand)+'</div><h1>'+(text(result.headline)||escape(projectName))+'</h1>'+(text(result.subheading)?'<p>'+text(result.subheading)+'</p>':'')+'<div class="v4-motif" aria-hidden="true"></div>';
   const coverHtml=board('v4-cover',cover,hero,heroCopy);
   const sections=(result.sections||[]).filter(s=>s&&s.title?.trim()&&s.body?.trim()&&!shipping.test(s.title+' '+s.body)).slice(0,(result.engineVersion??0)>=5?16:5);
   const sectionHtml=sections.map((s,i)=>{
     const role=s.imageRole&&s.imageRole!=='none'?s.imageRole:undefined;
-    const picture=take(role);
+    let picture=take(role);
+    if(result.engineVersion===6&&!picture&&s.imageSlot>=0&&product.includes(s.imageSlot)&&!usedOriginal.has(s.imageSlot)){
+      picture=photo(originals[s.imageSlot],'실제 상품 사진','v4-visual');usedOriginal.add(s.imageSlot);
+    }
     let art=visual(s.visual,{composition:i%2===0?'inset':'stack',tone:i%2===0?'paper':'soft',anchor:i%2===0?'bottom':'top',align:'left'});
     if(layout==='feature'&&picture)art={...art,composition:'inset',anchor:'top'};
     if(layout==='gallery'&&picture)art={...art,composition:'stack',anchor:'bottom'};
     if((result.engineVersion??0)>=5){
-      const module=buildV5Module(s);
+      const module=buildV5Module(s,result.engineVersion===6);
       if(module){
         // Dense factual content is never placed over a photo.
         const factual=['benefits','steps','faq','specs','recommend','comparison','factstory','guide','measure'].includes(s.module||'');
@@ -202,7 +208,7 @@ function buildArtboards(draft: DetailDraft, projectName: string): string {
 /** Exact evidence is supplied by the server, never invented by the browser.
  * Marketing copy is distinct from factual modules; no made-up measurements,
  * procedures, performance comparison or customer reviews. */
-function buildV5Module(section:DetailSection):{kind:string;html:string}|null{
+function buildV5Module(section:DetailSection,retail=false):{kind:string;html:string}|null{
   const kind=section.module||'story';
   const valid=['story','benefits','steps','faq','specs','recommend','sensory','zoom','quote','comparison','factstory','guide','measure'];
   if(!valid.includes(kind))return null;
@@ -247,6 +253,14 @@ function buildV5Module(section:DetailSection):{kind:string;html:string}|null{
     return {kind,html:base+'<div class="v5-recommend-list">'+source.map(e=>'<div>'+glyph+'<div><h3>'+label(e)+'</h3><p>'+value(e)+'</p></div></div>').join('')+'</div>'};
   }
   if(kind==='quote')return {kind,html:'<div class="v5-quote-mark" aria-hidden="true">“</div>'+title+intro};
+  if(retail&&kind==='sensory'){
+    const sensory=items.filter(e=>/향|노트|풍미|맛|제형|질감|원료|성분/.test(e.label));
+    return {kind,html:'<div class="v6-sensory-title">'+title+'</div>'+intro+(sensory.length?'<div class="v6-sensory-facts">'+sensory.map(e=>'<div><span>'+label(e)+'</span><strong>'+value(e)+'</strong></div>').join('')+'</div>':'')};
+  }
+  if(retail&&kind==='zoom'){
+    const visible=items.filter(e=>['dimensions','material','product_contents'].includes(e.key));
+    return {kind,html:base+intro+(visible.length?'<div class="v6-detail-facts">'+visible.map(e=>'<div><span>'+label(e)+'</span><strong>'+value(e)+'</strong></div>').join('')+'</div>':'')};
+  }
   if(kind==='sensory')return {kind,html:'<div class="v5-sensory-mark" aria-hidden="true"><i></i><i></i><i></i></div>'+title+intro};
   if(kind==='zoom')return {kind,html:'<div class="v5-detail-mark" aria-hidden="true"><span>+</span><span></span></div>'+title+intro};
   return {kind:'story',html:base+intro};
