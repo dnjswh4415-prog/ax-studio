@@ -162,6 +162,7 @@ export default function DetailPageWizard() {
   const selected = projects.find(p => p.id === selectedId);
   const current = projects.find(p => p.id === projectId);
   const values = studio?.values || {};
+  const productPhotos = draft.photos.filter(photo=>!photo.excluded);
   const fields = useMemo(() => [
     { label: '상품명', value: txt(values.productName) || txt(values.projectName) },
     { label: '브랜드명', value: txt(values.brandName) },
@@ -216,7 +217,7 @@ export default function DetailPageWizard() {
   }
 
   async function createAiCopy() {
-    if (!projectId || !draft.photos.length) {
+    if (!projectId || !productPhotos.length) {
       setError('대표 상품 사진을 먼저 등록해주세요.');
       return;
     }
@@ -224,8 +225,8 @@ export default function DetailPageWizard() {
     try {
       const result = await generateDetailCopy(projectId, {
         style: draft.style, focus: draft.focus, notes: draft.notes,
-        layout: draft.layout || 'auto', photoCount: draft.photos.length,
-        photos: draft.photos.map(photo=>photo.data),
+        layout: draft.layout || 'auto', photoCount: productPhotos.length,
+        photos: productPhotos.map(photo=>photo.data),
       });
       const updated = { ...draft, result };
       await saveDetailDraft(projectId, updated);
@@ -239,7 +240,7 @@ export default function DetailPageWizard() {
         try {
           const asset = await generateCampaignImage(projectId, role,
             campaignPrompt(result,role),
-            draft.photos.map(photo=>photo.data));
+            productPhotos.map(photo=>photo.data));
           working={...working,result:{...working.result,campaignImages:[...(working.result.campaignImages||[]),asset]}};
           await saveDetailDraft(projectId,working);
           lastSavedRef.current=JSON.stringify(working);
@@ -259,10 +260,10 @@ export default function DetailPageWizard() {
   }
 
   async function regenerateCampaign(role: CampaignRole) {
-    if (!projectId || busy || !draft.result?.aiGenerated || !draft.photos.length) return;
+    if (!projectId || busy || !draft.result?.aiGenerated || !productPhotos.length) return;
     setBusy(true); setError(''); setNotice('학교 이미지 AI에서 광고 사진을 생성하고 있어요.');
     try {
-      const asset = await generateCampaignImage(projectId,role,campaignPrompt(draft.result,role),draft.photos.map(photo=>photo.data));
+      const asset = await generateCampaignImage(projectId,role,campaignPrompt(draft.result,role),productPhotos.map(photo=>photo.data));
       const updated={...draft,result:{...draft.result,campaignImages:[...(draft.result.campaignImages||[]).filter(item=>item.role!==role),asset]}};
       await saveDetailDraft(projectId,updated);
       lastSavedRef.current=JSON.stringify(updated);
@@ -273,7 +274,7 @@ export default function DetailPageWizard() {
   }
 
   function createBasicPreview() {
-    if (!draft.photos.length) { setError('대표 상품 사진을 먼저 등록해주세요.'); return; }
+    if (!productPhotos.length) { setError('대표 상품 사진을 먼저 등록해주세요.'); return; }
     setDraft(prev => ({ ...prev, result: basicDetailCopy(values) }));
     setDirty(true);
     setError('');
@@ -433,6 +434,9 @@ export default function DetailPageWizard() {
                   <small>{photo?.name || (index > draft.photos.length ? '앞 사진부터 등록해 주세요' : '이미지를 선택해 주세요')}</small>
                   {photo && <button type="button" className="ax-detail-link"
                     disabled={busy} onClick={() => removePhoto(index)}>사진 제거</button>}
+                  {photo && <label className="ax-detail-exclude-photo"><input type="checkbox" checked={!!photo.excluded}
+                    disabled={busy || (!photo.excluded && productPhotos.length<=1)}
+                    onChange={e=>{const excluded=e.target.checked;mutate({photos:draft.photos.map((p,i)=>i===index?{...p,excluded}:p)});}}/> 참고 자료 · AI 및 결과물 제외</label>}
                   <input type="file" hidden accept="image/jpeg,image/png,image/webp"
                     ref={node => { fileInputs.current[index] = node; }}
                     onChange={e => {
@@ -444,12 +448,12 @@ export default function DetailPageWizard() {
             </div>
             <div className="ax-detail-tip">
               <strong>원본 상품 사진을 활용해요</strong>
-              <p>사진은 브라우저에서 JPG로 축소된 뒤 인증된 프로젝트 작업에 저장돼요. AI가 없는 특징을 사진에 그려 넣지 않아요.</p>
+              <p>사진은 JPG로 압축해 프로젝트에 저장돼요. 문서, 메모, 화면 캡처 등은 참고 자료로 표시하면 생성 요청과 상세페이지 출력에서 제외됩니다. AI 광고 컷은 실제 상품과 비교해 주세요.</p>
             </div>
             <div className="ax-detail-actions">
               <button type="button" onClick={back} className="ax-detail-secondary">← 이전 단계</button>
               <button type="button" onClick={next} className="ax-detail-primary"
-                disabled={busy || !draft.photos[0]}>사진 등록 완료 →</button>
+                disabled={busy || !productPhotos.length}>사진 등록 완료 →</button>
             </div>
           </>}
 
@@ -524,7 +528,7 @@ export default function DetailPageWizard() {
                   <div role="status">상세페이지 이미지를 준비하는 중...</div>}
               </div>
               <div className="ax-detail-result-side">
-                <span className="ax-detail-pill">{draft.result?.aiGenerated ? 'AI 디자인 · 문구 (V3)' : '기본 템플릿 문구'}</span>
+                <span className="ax-detail-pill">{draft.result?.aiGenerated ? 'AI 디자인 · 문구' : '기본 템플릿 문구'}</span>
                 <h2>{draft.result?.headline || '상세페이지'}</h2>
                 <p>{draft.result?.subheading}</p>
                 {draft.result?.design?.rationale && <div className="ax-detail-note"><strong>AI 디자인 방향</strong><p>{draft.result.design.rationale}</p></div>}
@@ -541,10 +545,19 @@ export default function DetailPageWizard() {
                 {draft.result?.aiGenerated && <div className="ax-detail-note"><strong>AI 광고 이미지 · 학교 크레딧 사용</strong>
                   <p>생성 이미지는 실제 제품과 비교해 주세요. 원본 사진은 결과물에도 유지됩니다.</p>
                   <div className="ax-detail-focus">
-                    {campaignRoles.map(role=><button type="button" key={role} disabled={busy}
-                      className="ax-detail-layout-choice" onClick={()=>{void regenerateCampaign(role);}}>
-                      {campaignLabels[role]} {draft.result?.campaignImages?.some(a=>a.role===role)?'다시 생성':'생성'}
-                    </button>)}
+                    {campaignRoles.map(role=>{
+                      const asset=draft.result?.campaignImages?.find(a=>a.role===role);
+                      return <div className="ax-detail-campaign-card" key={role}>
+                        {asset&&<img src={asset.data} alt={campaignLabels[role]}/>}
+                        <strong>{campaignLabels[role]}</strong>
+                        <button type="button" disabled={busy} className="ax-detail-layout-choice" onClick={()=>{void regenerateCampaign(role);}}>
+                          {asset?'다시 생성':'생성'}
+                        </button>
+                        {asset&&<button type="button" disabled={busy} className="ax-detail-link" onClick={()=>{
+                          setPng('');setDraft(prev=>({...prev,result:prev.result?{...prev.result,campaignImages:(prev.result.campaignImages||[]).filter(a=>a.role!==role)}:null}));setDirty(true);
+                        }}>이 사진만 제외</button>}
+                      </div>;
+                    })}
                   </div>
                   <button type="button" disabled={busy||!draft.result.campaignImages?.length}
                     className="ax-detail-secondary full" onClick={()=>{setDraft(prev=>({...prev,result:prev.result?{...prev.result,campaignImages:[]}:null}));setDirty(true);}}>
@@ -566,7 +579,7 @@ export default function DetailPageWizard() {
                 <button type="button" onClick={() => { void saveVersion(); }} className="ax-detail-primary full"
                   disabled={!png || busy}>{busy ? '저장 중...' : '결과물 모음에 저장하기'}</button>
                 <button type="button" onClick={download} className="ax-detail-secondary full"
-                  disabled={!png}>PNG 이미지 다운로드 ↓</button>
+                  disabled={!png||busy}>PNG 이미지 다운로드 ↓</button>
               </div>
             </div>
           </>}
@@ -588,6 +601,7 @@ export default function DetailPageWizard() {
     <WorkspaceMenu name={actor} active="detail_page"
       count={projects.length?projects.filter(p=>!p.fullyCompleted && !['COMPLETE','COMPLETED','DONE'].includes(p.status.toUpperCase())).length:undefined}
       onNavigate={menu=>{
+        if(busy){setNotice('현재 제작 중인 작업을 마친 후 이동할 수 있어요.');return;}
         if(menu==='detail_page') {setStep(1);return;}
         if(menu==='home') {studio?.navigate('home');return;}
         const target=projects.find(p=>p.id===projectId)||projects[0];
