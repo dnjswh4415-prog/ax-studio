@@ -138,3 +138,44 @@
 .v4-page .v4-cover.v4-inset .v4-copy{padding-bottom:28px}
 .v4-page .v4-overlay .v4-copy h1{font-size:50px}
 .v4-page .v4-split .v4-copy h1{font-size:34px}
+
+/* V5 information graphics, distinct from plain photograph/copy artboards. */
+.v5-page .v5-module .v4-copy{padding-top:52px;padding-bottom:56px}
+.v5-page .v5-module .v4-copy h2{font-size:40px;line-height:1.24}
+.v5-page .v5-module .v4-copy p{font-size:23px;line-height:1.65}
+.v5-page .v5-rule{width:52px;height:3px;background:currentColor;opacity:.65;margin-bottom:22px}
+.v5-page .v4-align-center .v5-rule{margin-left:auto;margin-right:auto}
+.v5-feature-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:30px;text-align:left}
+.v5-feature{padding:26px 22px;border:1px solid currentColor;border-color:color-mix(in srgb,currentColor 24%,transparent);border-radius:3px}
+.v5-feature:only-child,.v5-feature:last-child:nth-child(odd){grid-column:1/-1}
+.v5-feature svg{display:block;margin-bottom:16px}
+.v5-page .v5-feature h3,.v5-page .v5-recommend-list h3{font-size:22px;margin:0 0 8px;line-height:1.4}
+.v5-page .v5-feature p,.v5-page .v5-recommend-list p{font-size:20px;margin:0;white-space:pre-wrap;line-height:1.6}
+.v5-step-list,.v5-recommend-list,.v5-faq-list,.v5-fact-list{margin-top:28px!important}
+.v5-step-list>div,.v5-recommend-list>div{display:flex;align-items:flex-start;gap:20px;padding:20px 0;border-top:1px solid currentColor;border-color:color-mix(in srgb,currentColor 22%,transparent)}
+.v5-step-list>div>span{flex:none;font-size:31px;line-height:1.2;font-weight:750}
+.v5-page .v5-step-list p{margin:0;white-space:pre-wrap}
+.v5-recommend-list svg{flex:none;width:42px;height:42px}
+.v5-faq-list>div{border-top:1px solid currentColor;border-color:color-mix(in srgb,currentColor 25%,transparent);padding:22px 0}
+.v5-page .v5-faq-list h3{display:flex;gap:13px;font-size:23px;line-height:1.4;margin:0 0 12px}
+.v5-faq-list h3 span{font-weight:800;opacity:.75}
+.v5-page .v5-faq-list p{margin:0 0 0 30px;font-size:21px;white-space:pre-wrap}
+.v5-fact-list>div{display:grid;grid-template-columns:135px minmax(0,1fr);gap:18px;border-top:1px solid currentColor;border-color:color-mix(in srgb,currentColor 25%,transparent);padding:18px 0}
+.v5-fact-list dt{font-size:19px;font-weight:700}
+.v5-fact-list dd{font-size:21px;white-space:pre-wrap}
+.v5-page .v5-quote .v4-copy{padding-top:45px;padding-bottom:65px;text-align:center}
+.v5-quote-mark{font:100px/.7 Georgia,serif;opacity:.55;margin-bottom:15px}
+.v5-sensory-mark{display:flex;gap:0;align-items:center;margin-bottom:24px}
+.v5-sensory-mark i{width:46px;height:46px;border-radius:50%;border:1px solid currentColor;opacity:.6}
+.v5-sensory-mark i+i{margin-left:-14px}
+.v5-sensory-mark i:nth-child(2){background:currentColor;opacity:.18}
+.v5-detail-mark{width:48px;height:48px;border:1px solid currentColor;border-radius:50%;display:flex;align-items:center;justify-content:center;margin-bottom:20px}
+.v5-detail-mark span:first-child{font-size:32px;font-weight:300;line-height:1}
+.v5-page .v4-align-center .v5-sensory-mark{justify-content:center}
+.v5-page .v4-align-center .v5-detail-mark{margin-left:auto;margin-right:auto}
+.v5-page .v4-overlay .v4-copy{padding-bottom:40px}
+.v5-page .v4-overlay .v5-rule,.v5-page .v4-overlay .v5-sensory-mark,.v5-page .v4-overlay .v5-detail-mark{display:none}
+.v5-page .v4-split .v4-copy h2{font-size:34px}
+.v5-page .v4-split .v4-copy p{font-size:22px}
+.v5-page .v4-split .v4-copy{padding:30px 24px}
+.v5-page .v4-trust{padding-top:45px}
