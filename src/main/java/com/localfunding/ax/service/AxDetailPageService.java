@@ -173,7 +173,7 @@ public class AxDetailPageService {
         return p!=null&&p.length()<=1_000_000&&p.matches("^data:image/jpeg;base64,[A-Za-z0-9+/=]+$");
     }
 
-    private String checkedContent(JsonNode node, boolean finalVersion) {
+    String checkedContent(JsonNode node, boolean finalVersion) {
         if (node == null || !node.isObject() ||
                 !List.of("minimal", "warm", "premium").contains(node.path("style").asText("")))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "상세페이지 저장 형식이 올바르지 않아요.");

@@ -314,3 +314,16 @@ test('V6 adds real retail purchase summary and source-only editorial detail',()=
   assert.match(java('service/AxDetailPageService.java'),/AxDetailPageCoverage\.complete/);
   assert.match(read('src/pages/DetailPageWizard.tsx'),/coverage\.shortfall/);
 });
+
+test('V8 displays each of eight selected campaign assets once, including unassigned detail shots',()=>{
+  const {buildDetailPageHtml}=loadTsSource('detailPageTemplate');
+  const campaignImages=['hero','story','detail','mood','benefit','scale','routine','finish'].map((role,i)=>({role,data:'data:image/jpeg;base64,'+'B'.repeat(4*(i+1))}));
+  const draft={style:'warm',photos:[{name:'original',data:'data:image/jpeg;base64,AAAA'}],result:{engineVersion:8,aiGenerated:true,headline:'실제 상품',subheading:'소개',campaignImages,sections:[{title:'사용 장면',body:'확인된 설명',imageSlot:-1,imageRole:'story'}],design:{closing:'마무리'}}};
+  const html=buildDetailPageHtml(draft,'상품');
+  assert.match(html,/v8-page/);assert.match(html,/v8-detail-board/);
+  for(const asset of campaignImages)assert.equal(html.split('src="'+asset.data+'"').length-1,1,asset.role);
+  assert.match(html,/실제 상품 확인/);
+  const wizard=read('src/pages/DetailPageWizard.tsx');
+  assert.match(wizard,/disabled=\{busy\|\|!approved\}/);
+  assert.match(wizard,/planApproved:false,approvedRoles:undefined/);
+});
