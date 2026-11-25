@@ -15,6 +15,7 @@ import { currentCoachWriting } from './coachWriting';
 import { GlobalStageBar } from './components/StageProgress';
 import { WorkspaceHeader } from './components/WorkspaceHeader';
 import { AXCoachPanel } from './components/AXCoachPanel';
+import { StageCoachmarks } from './components/StageCoachmarks';
 import { WorkflowFooterNav } from './components/WorkflowFooterNav';
 import './ax-unified-coach-ui.css';
 import { workflowSteps, workflowStepForScreen, workflowOrder, isProjectWorkspaceScreen, type WorkflowStep } from './workflow';
@@ -922,6 +923,7 @@ export default function StudioFlow({
           <AXCoachPanel />
         </aside>
       )}
+      <StageCoachmarks enabled={!restoring && !oauthRestoring && !overlay && !showBrandingDecision && !busy} />
       {Overlay && popup && (
         <div
           className="ax-overlay-backdrop"

@@ -388,18 +388,18 @@ export default function SnsYoutubePage() {
             {view==='story'&&<>
               {header('내 영상의 흐름을 정해요','상품 정보와 작성한 글·사진을 참고해 AI가 장면 순서를 추천해요. 직접 구성해도 됩니다.')}
               <div className="ax-yt-two-cols">
-                <div className="ax-yt-card ax-yt-form"><label>영상 주제 <small>{topic.length}/100</small>
+                <div className="ax-yt-card ax-yt-form" data-coachmark="video-brief"><label>영상 주제 <small>{topic.length}/100</small>
                   <input maxLength={100} value={topic} onChange={e=>set('youtubeTopic',e.target.value)}/></label>
                   <button type="button" className="ax-yt-brand-fill"
                     onClick={()=>set('youtubeTopic',v(values,'slogan')||v(values,'projectDescription').slice(0,100)||product)}>
                     ✦ 브랜드 문구로 채우기</button>
                   <label>영상 길이</label>
-                  <div className="ax-yt-length-options">
+                  <div className="ax-yt-length-options" data-coachmark="video-length">
                     {plannedLengths.map(option=>
                       <button type="button" key={option} className={length===option?'selected':''}
                         onClick={()=>set('youtubePlannedLength',option)}>{option}</button>)}
                   </div>
-                  <div className="ax-yt-length-note">등록한 사진을 3~15초 클립으로 나누어 순차 생성한 뒤 자동 병합해요. 1~3분을 선택하면 제작 화면에서 최종 길이를 설정할 수 있어요.</div>
+                  <div className="ax-yt-length-note">AI 영상은 15초부터 최대 3분까지 만들 수 있어요. 등록한 사진을 3~15초 클립으로 나누어 순차 생성한 뒤 자동 병합해요. 1~3분을 선택하면 제작 화면에서 최종 길이를 설정할 수 있어요.</div>
                   <label>영상에서 이루고 싶은 목표</label>
                   <div className="ax-yt-pills">{['댓글 참여','상품 보기','구독 유도','할인 안내'].map(goal=>
                     <button type="button" key={goal} className={objective===goal?'selected':''}
