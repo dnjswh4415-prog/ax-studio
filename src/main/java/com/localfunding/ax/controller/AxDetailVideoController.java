@@ -19,6 +19,8 @@ public class AxDetailVideoController {
     public Map<String,Object> status(@PathVariable long projectId,@AuthenticationPrincipal Long userId,@PathVariable long id){return service.status(projectId,userId,id);}
     @PostMapping("/{id}/save")
     public Map<String,Object> save(@PathVariable long projectId,@AuthenticationPrincipal Long userId,@PathVariable long id){return service.save(projectId,userId,id);}
+    @GetMapping("/{id}/gif")
+    public ResponseEntity<byte[]> gif(@PathVariable long projectId,@AuthenticationPrincipal Long userId,@PathVariable long id){return service.gif(projectId,userId,id);}
     @GetMapping("/{id}/download")
     public ResponseEntity<Resource> download(@PathVariable long projectId,@AuthenticationPrincipal Long userId,@PathVariable long id){return service.download(projectId,userId,id);}
 }

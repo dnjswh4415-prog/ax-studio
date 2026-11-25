@@ -8,12 +8,16 @@ async function request(projectId:number,suffix:string,method='GET',body?:unknown
   if(!response.ok){const err=await response.json().catch(()=>null);throw new Error(err?.detail||err?.message||'영상 요청 실패 (HTTP '+response.status+')');}
   return response;
 }
-export default function DetailProductVideo({projectId,approvalId}:{projectId:number;approvalId:string}){
+export type DetailInlineMedia={url:string;kind:'gif'|'video'};
+export default function DetailProductVideo({projectId,approvalId,onPreviewChange}:{projectId:number;approvalId:string;onPreviewChange:(media:DetailInlineMedia|null)=>void}){
   const [job,setJob]=useState<OmniVideoJob|null>(null);
   const [busy,setBusy]=useState(false);
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState('');
   const [url,setUrl]=useState('');
+  const [gifUrl,setGifUrl]=useState('');
+  const [gifError,setGifError]=useState('');
+  const autoSaved=useRef<number|null>(null);
   const pending=useRef(false);
   useEffect(()=>{
     let alive=true;
@@ -37,6 +41,26 @@ export default function DetailProductVideo({projectId,approvalId}:{projectId:num
     void request(projectId,'/'+job.id+'/download').then(r=>r.blob()).then(blob=>{if(alive){objectUrl=URL.createObjectURL(blob);setUrl(objectUrl);}}).catch(e=>{if(alive)setError(e.message);});
     return()=>{alive=false;if(objectUrl)URL.revokeObjectURL(objectUrl);};
   },[projectId,job?.id,job?.saved]);
+  useEffect(()=>{
+    setGifUrl('');setGifError('');
+    if(!job?.saved)return;
+    let alive=true,objectUrl='';
+    void request(projectId,'/'+job.id+'/gif').then(r=>r.blob()).then(blob=>{
+      if(blob.type!=='image/gif')throw new Error('GIF 파일 형식을 확인하지 못했어요.');
+      if(alive){objectUrl=URL.createObjectURL(blob);setGifUrl(objectUrl);}
+    }).catch(e=>{if(alive)setGifError(e instanceof Error?e.message:'GIF 변환 실패');});
+    return()=>{alive=false;if(objectUrl)URL.revokeObjectURL(objectUrl);};
+  },[projectId,job?.id,job?.saved]);
+  useEffect(()=>{
+    onPreviewChange(gifUrl?{url:gifUrl,kind:'gif'}:url?{url,kind:'video'}:null);
+    return()=>onPreviewChange(null);
+  },[gifUrl,url,onPreviewChange]);
+  // Save finished jobs automatically; manual button remains available after a failure.
+  useEffect(()=>{
+    if(!job||job.status!=='completed'||job.saved||pending.current||autoSaved.current===job.id)return;
+    autoSaved.current=job.id;
+    void save();
+  },[job,busy]);
   async function generate(){
     if(pending.current||busy||loading||job?.status==='processing'||!window.confirm('실제 상품 사진으로 5초 광고 영상을 생성할까요? 학교 AI 크레딧이 사용됩니다.'))return;
     pending.current=true;setBusy(true);setError('');
@@ -52,12 +76,15 @@ export default function DetailProductVideo({projectId,approvalId}:{projectId:num
   }
   return <div className="ax-detail-note">
     <strong>상품 소개 영상 · 5초</strong>
-    <p>실제 상품 대표 사진 기반의 짧은 Gemini 광고 영상입니다. 5초 영상이 자동으로 반복 재생됩니다. PNG와 별도 MP4로 저장되며 상품 외형과 라벨을 직접 확인해주세요.</p>
+    <p>실제 상품 대표 사진 기반의 짧은 Gemini 광고 영상입니다. 5초 영상이 자동으로 반복 재생됩니다. 대표 상품 이미지 바로 아래에 자동 삽입됩니다. 원본 MP4 및 판매처 업로드용 GIF는 별도로 내려받을 수 있어요.</p>
     {loading?<p>저장된 영상 확인 중...</p>:null}
     {job?.status==='processing'&&<p role="status">5초 영상 제작 중 · 생성 완료 여부를 확인하고 있어요.</p>}
     {error&&<p role="alert">{error}</p>}
     {job?.status==='failed'&&<p role="alert">{job.errorMessage||'영상 생성 실패'}</p>}
-    {url&&<><video src={url} autoPlay loop muted playsInline controls preload="auto" style={{width:'100%',borderRadius:8}}/><a href={url} download="ax-detail-product-5s.mp4">MP4 다운로드 ↓</a></>}
+    {url&&<p>본문에 자동 재생 영상이 적용됐어요. <a href={url} download="ax-detail-product-5s.mp4">MP4 다운로드 ↓</a></p>}
+    {job?.saved&&!gifUrl&&!gifError&&<p role="status">판매처 등록용 GIF 변환 중...</p>}
+    {gifUrl&&<p><a href={gifUrl} download="ax-detail-product-5s.gif">GIF 다운로드 ↓</a> · 5초 반복 재생</p>}
+    {gifError&&<p role="status">GIF 변환에 실패했어요. 본문에서는 MP4 자동 재생을 유지합니다. {gifError}</p>}
     {job?.status==='completed'&&!job.saved&&<button type="button" disabled={busy} className="ax-detail-secondary full" onClick={()=>void save()}>생성된 영상 저장하기</button>}
     <button type="button" className="ax-detail-secondary full" disabled={loading||busy||job?.status==='processing'||(job?.status==='completed'&&!job.saved)} onClick={()=>void generate()}>{busy?'요청 중...':job?.saved?'5초 영상 다시 생성':'5초 AI 상품 영상 생성'}</button>
   </div>;

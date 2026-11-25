@@ -13,7 +13,7 @@ class AxDetailVideoServiceTest {
         var detail=mock(AxDetailPageService.class);
         var omni=mock(AxOmniVideoService.class);
         var jdbc=mock(JdbcTemplate.class);
-        var service=new AxDetailVideoService(detail,omni,jdbc);
+        var service=new AxDetailVideoService(detail,omni,jdbc,mock(AxVideoFfmpegService.class));
         var draft=JsonMapper.builder().build().createObjectNode().put("planApproved",true).put("approvalId","approved");
         String photo="data:image/jpeg;base64,AAAA";
         draft.putArray("photos").addObject().put("data",photo);

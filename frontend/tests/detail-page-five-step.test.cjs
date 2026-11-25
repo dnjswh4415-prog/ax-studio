@@ -117,7 +117,7 @@ test('product page AI uses strict Responses JSON schema instead of prose coach f
   assert.match(writer, /json_schema/);
   assert.match(writer, /additionalProperties/);
   assert.match(writer, /store", false/);
-  assert.match(service, /ai\.write\(context, instruction, photos\)/);
+  assert.match(service, /ai\.write\(context, instruction \+ AxDetailPageSkill\.planningRules\(context\), photos\)/);
   assert.match(writer, /input_image/);
   assert.match(writer, /heroSlot/);
   assert.match(writer, /gpt-6\.2-sol/);
@@ -311,7 +311,7 @@ test('V6 adds real retail purchase summary and source-only editorial detail',()=
   assert.match(html,/v6-source-list/);
   assert.ok(html.indexOf('25,000원')<html.indexOf('크기와 구성 한눈에'));
   assert.doesNotMatch(html,/배송비|3,000원/);
-  assert.match(java('service/AxDetailPageService.java'),/AxDetailPageCoverage\.complete/);
+  assert.doesNotMatch(java('service/AxDetailPageService.java'),/AxDetailPageCoverage\.complete\(/);
   assert.match(read('src/pages/DetailPageWizard.tsx'),/coverage\.shortfall/);
 });
 

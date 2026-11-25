@@ -8,7 +8,7 @@ import templateCss from './detailPageTemplate.css?raw';
  * starting a Python/Playwright subprocess on the Spring Boot server.
  * All image URLs are validated inline data URLs. No network or HTML from AI.
  */
-export async function renderDetailPageParts(draft: DetailDraft, project: string): Promise<string[]> {
+export async function renderDetailPageParts(draft: DetailDraft, project: string, splitCover=false): Promise<string[]> {
   const markup = buildDetailPageHtml(draft, project);
   const width = DETAIL_PAGE_WIDTH;
   const host = document.createElement('div');
@@ -61,7 +61,7 @@ export async function renderDetailPageParts(draft: DetailDraft, project: string)
       throw new Error('상세페이지가 너무 길어요. 상품 정보를 줄여주세요.');
     // A full 1340px canvas can exceed browser dimension/memory limits. Split
     // at artboard boundaries, never through text or the middle of a photograph.
-    if(height<=6500)return [await rasterizeDetail(wrapper,width,height)];
+    if(height<=6500&&!splitCover)return [await rasterizeDetail(wrapper,width,height)];
     const article=page.querySelector<HTMLElement>('article');
     if(!article)throw new Error('상세페이지 지면을 찾을 수 없어요.');
     const groups:HTMLElement[][]=[];
@@ -74,6 +74,8 @@ export async function renderDetailPageParts(draft: DetailDraft, project: string)
       if(size>6500)throw new Error('한 지면이 너무 길어요. 상품 문구나 사진을 줄여주세요.');
       if(current.length&&measured+size>4800){groups.push(current);current=[];measured=0;}
       current.push(child);measured+=size;
+      // The first artboard is a standalone PNG when an animated product clip follows it.
+      if(splitCover&&child===article.firstElementChild){groups.push(current);current=[];measured=0;}
     }
     if(current.length)groups.push(current);
     const parts:string[]=[];

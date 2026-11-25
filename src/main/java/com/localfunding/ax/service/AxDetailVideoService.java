@@ -15,8 +15,10 @@ public class AxDetailVideoService {
     private final AxDetailPageService detail;
     private final AxOmniVideoService omni;
     private final JdbcTemplate jdbc;
-    public AxDetailVideoService(AxDetailPageService detail,AxOmniVideoService omni,JdbcTemplate jdbc){
-        this.detail=detail;this.omni=omni;this.jdbc=jdbc;
+    private final AxVideoFfmpegService ffmpeg;
+    private final java.util.concurrent.Semaphore gifSlots=new java.util.concurrent.Semaphore(2);
+    public AxDetailVideoService(AxDetailPageService detail,AxOmniVideoService omni,JdbcTemplate jdbc,AxVideoFfmpegService ffmpeg){
+        this.detail=detail;this.omni=omni;this.jdbc=jdbc;this.ffmpeg=ffmpeg;
     }
     public Map<String,Object> latest(long projectId,Long userId,String approvalId){
         detail.draft(projectId,userId); // existing ownership guard
@@ -61,4 +63,17 @@ public class AxDetailVideoService {
     public Map<String,Object> status(long projectId,Long userId,long id){requireJob(projectId,userId,id);return omni.status(projectId,userId,id,false);}
     public Map<String,Object> save(long projectId,Long userId,long id){requireJob(projectId,userId,id);return omni.save(projectId,userId,id);}
     public ResponseEntity<Resource> download(long projectId,Long userId,long id){requireJob(projectId,userId,id);return omni.download(projectId,userId,id);}
+    public ResponseEntity<byte[]> gif(long projectId,Long userId,long id){
+        requireJob(projectId,userId,id);
+        var source=omni.savedPath(projectId,userId,id);
+        if(!gifSlots.tryAcquire())throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,"다른 GIF 변환이 진행 중이에요.");
+        try{
+            byte[] bytes=ffmpeg.loopingGif(source);
+            return ResponseEntity.ok().contentType(MediaType.IMAGE_GIF).contentLength(bytes.length)
+                .header(HttpHeaders.CACHE_CONTROL,"no-store")
+                .header(HttpHeaders.CONTENT_DISPOSITION,"attachment; filename=\"ax-detail-product-5s.gif\"").body(bytes);
+        }catch(java.io.IOException ex){throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,"GIF 변환에 실패했어요.",ex);}
+        catch(InterruptedException ex){Thread.currentThread().interrupt();throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"GIF 변환이 중단됐어요.",ex);}
+        finally{gifSlots.release();}
+    }
 }

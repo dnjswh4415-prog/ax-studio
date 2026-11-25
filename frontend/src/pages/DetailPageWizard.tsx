@@ -1,4 +1,6 @@
-import DetailProductVideo from '../components/DetailProductVideo';
+import DetailProductVideo, { type DetailInlineMedia } from '../components/DetailProductVideo';
+import { AiAnalysisOverlay } from '../components/AiAnalysisOverlay';
+import { createPortal } from 'react-dom';
 import { CoachToggle } from '../components/CoachToggle';
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
@@ -83,6 +85,10 @@ export default function DetailPageWizard() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  const [aiProgress,setAiProgress]=useState<{title:string;detail:string}|null>(null);
+  const [previewRendering,setPreviewRendering]=useState(false);
+  const [inlineMedia,setInlineMedia]=useState<DetailInlineMedia|null>(null);
+  const splitCover=Boolean(inlineMedia);
   const [selectedRoles,setSelectedRoles]=useState<CampaignRole[]|null>(null);
   const [dirty, setDirty] = useState(false);
   const [draft, setDraft] = useState<DetailDraft>(EMPTY_DETAIL_DRAFT);
@@ -195,15 +201,16 @@ export default function DetailPageWizard() {
 
   // Re-render precisely the version shown. PNG bytes are not stored in the DB.
   useEffect(() => {
-    if (!draft.result || !draft.photos.length || step !== 5) { setPngParts([]); return; }
+    if (!draft.result || !draft.photos.length || step !== 5) { setPngParts([]);setPreviewRendering(false);return; }
     let alive = true;
-    setPngParts([]);
+    setPngParts([]);setPreviewRendering(true);
     void renderDetailPageParts(draft, txt(studio?.values?.productName) ||
-      projects.find(p => p.id === projectId)?.title || '내 상품').then(result => {
+      projects.find(p => p.id === projectId)?.title || '내 상품',splitCover).then(result => {
       if (alive) setPngParts(result);
-    }).catch(err => { if (alive) setError(err instanceof Error ? err.message : '미리보기 생성 실패'); });
+    }).catch(err => { if (alive) setError(err instanceof Error ? err.message : '미리보기 생성 실패'); })
+      .finally(()=>{if(alive)setPreviewRendering(false);});
     return () => { alive = false; };
-  }, [step, draft, projectId, projects, studio?.values?.productName]);
+  }, [step, draft, projectId, projects, studio?.values?.productName,splitCover]);
 
   const selected = projects.find(p => p.id === selectedId);
   const current = projects.find(p => p.id === projectId);
@@ -271,6 +278,7 @@ export default function DetailPageWizard() {
     }
     actionPending.current=true;
     setBusy(true); setError(''); setNotice('');
+    setAiProgress({title:'상세페이지 기획안을 만드는 중입니다',detail:'상품 정보와 원본 사진을 분석하고 있어요.'});
     try {
       const result = await generateDetailCopy(projectId, {
         style: draft.style, length: draft.length||'extended', extraFacts: draft.extraFacts||'', focus: draft.focus, notes: draft.notes,
@@ -286,7 +294,7 @@ export default function DetailPageWizard() {
       setNotice('기획안이 준비됐어요. 지면 순서와 광고 이미지 수를 확인한 후 제작해 주세요.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'AI 구성에 실패했어요.');
-    } finally { actionPending.current=false;setBusy(false); }
+    } finally { actionPending.current=false;setBusy(false);setAiProgress(null); }
   }
 
   async function approvePlan(){
@@ -310,10 +318,12 @@ export default function DetailPageWizard() {
     const chosen=(draft.approvedRoles||[]).filter(role=>plannedRoles(result).includes(role));
     let working={...draft,result:{...result,campaignImages:(result.campaignImages||[]).filter(a=>chosen.includes(a.role))}};
     actionPending.current=true;setBusy(true);setError('');
+    setAiProgress({title:'상세페이지를 제작 중입니다',detail:'승인한 기획안과 사진을 준비하고 있어요.'});
     try {
       const remaining=chosen.filter(role=>!working.result?.campaignImages?.some(a=>a.role===role));
       for(const [index,role] of remaining.entries()){
         setNotice('광고 이미지 '+(index+1)+'/'+remaining.length+' · '+campaignLabels[role]+' 제작 중');
+        setAiProgress({title:'이미지를 생성 중입니다',detail:'새 이미지 '+index+' / '+remaining.length+'장 완료 · '+campaignLabels[role]+' 생성 중'});
         try{
           const asset=await generateCampaignImage(projectId,role,campaignPrompt(result,role),campaignReferences(result,productPhotos),draft.approvalId!);
           const next={...working,result:{...result,campaignImages:[...(working.result?.campaignImages||[]),asset]}};
@@ -324,18 +334,20 @@ export default function DetailPageWizard() {
           break;
         }
       }
+      setAiProgress({title:'상세페이지를 제작 중입니다',detail:'완료된 이미지를 배치하고 결과를 저장하고 있어요.'});
       await saveDetailDraft(projectId,working);
       lastSavedRef.current=JSON.stringify(working);setDraft(working);setDirty(false);
       setStep(5);
       setNotice('상세페이지를 준비했어요. 생성된 사진과 실제 상품 정보가 일치하는지 확인해 주세요.');
     }catch(err){setError(err instanceof Error?err.message:'상세페이지 저장 실패');}
-    finally{actionPending.current=false;setBusy(false);}
+    finally{actionPending.current=false;setBusy(false);setAiProgress(null);}
   }
 
   async function regenerateCampaign(role: CampaignRole) {
-    if (!projectId || busy || !draft.result?.aiGenerated || !productPhotos.length) return;
+    if (!projectId || busy || actionPending.current || !draft.result?.aiGenerated || !productPhotos.length) return;
     if(!approved||!draft.approvedRoles?.includes(role)){setStep(4);setNotice('현재 기획안에서 해당 이미지 역할을 선택하고 다시 승인해주세요.');return;}
-    setBusy(true); setError(''); setNotice('학교 이미지 AI에서 광고 사진을 생성하고 있어요.');
+    actionPending.current=true;setBusy(true); setError(''); setNotice('학교 이미지 AI에서 광고 사진을 생성하고 있어요.');
+    setAiProgress({title:'이미지를 생성 중입니다',detail:campaignLabels[role]+' 다시 생성 중 · 0 / 1장 완료'});
     try {
       const asset = await generateCampaignImage(projectId,role,campaignPrompt(draft.result,role),campaignReferences(draft.result,productPhotos),draft.approvalId!);
       const updated={...draft,result:{...draft.result,campaignImages:[...(draft.result.campaignImages||[]).filter(item=>item.role!==role),asset]}};
@@ -344,7 +356,7 @@ export default function DetailPageWizard() {
       setDraft(updated);setDirty(false);
       setNotice('광고 이미지 생성 완료. 원본 제품의 형태, 색상, 라벨과 일치하는지 확인해주세요.');
     } catch(err) {setError(err instanceof Error?err.message:'광고 이미지 생성 실패');}
-    finally{setBusy(false);}
+    finally{actionPending.current=false;setBusy(false);setAiProgress(null);}
   }
 
   function createBasicPreview() {
@@ -649,13 +661,13 @@ export default function DetailPageWizard() {
                   </div>
                 </div>
                 <div className={'ax-detail-preview'+(overview?' ax-detail-preview-overview':'')} aria-label="상세페이지 전체 미리보기">
-                  {pngParts.length ? <div className="ax-detail-preview-sheet" style={overview&&overviewRatio>0?{maxWidth:"min(260px, calc(65vh / "+overviewRatio+"))"}:undefined}>{pngParts.map((part,i)=><img key={i} src={part} alt={"생성된 상품 상세페이지 미리보기 "+(i+1)}/>)}</div> :
+                  {pngParts.length ? <div className="ax-detail-preview-sheet" style={overview&&overviewRatio>0?{maxWidth:"min(260px, calc(65vh / "+(overviewRatio+(inlineMedia?9/16:0))+"))"}:undefined}>{pngParts.map((part,i)=><div key={i} className="ax-detail-preview-part"><img src={part} alt={"생성된 상품 상세페이지 미리보기 "+(i+1)}/>{i===0&&inlineMedia&&pngParts.length>1&&<figure className="ax-detail-inline-media" aria-label="본문에 삽입된 5초 상품 소개 영상">{inlineMedia.kind==='gif'?<img src={inlineMedia.url} alt="AI 연출 상품 영상, 5초 반복"/>:<video src={inlineMedia.url} autoPlay loop muted playsInline controls preload="auto" aria-label="AI 연출 상품 영상"/>}<figcaption>AI 연출 영상</figcaption></figure>}</div>)}</div> :
                     <div role="status">상세페이지 이미지를 준비하는 중...</div>}
                 </div>
                 <p className="ax-detail-preview-help">{overview?'전체 구성을 한눈에 확인하세요. 글자를 자세히 보려면 너비 맞춤을 선택하세요.':'모든 지면을 위에서 아래로 이어서 표시합니다. 다운로드 없이 확인하세요.'}</p>
               </div>
               <div className="ax-detail-result-side">
-                {projectId&&approved&&draft.approvalId&&<DetailProductVideo key={projectId+":"+draft.approvalId} projectId={projectId} approvalId={draft.approvalId}/>}
+                {projectId&&approved&&draft.approvalId&&<DetailProductVideo key={projectId+":"+draft.approvalId} projectId={projectId} approvalId={draft.approvalId} onPreviewChange={setInlineMedia}/>}
                 <span className="ax-detail-pill">{draft.result?.aiGenerated ? 'AI 디자인 · 문구' : '기본 템플릿 문구'}</span>
                 <h2>{draft.result?.headline || '상세페이지'}</h2>
                 <p>{draft.result?.subheading}</p>
@@ -716,7 +728,7 @@ export default function DetailPageWizard() {
                 <button type="button" disabled={busy} onClick={() => setStep(4)} className="ax-detail-secondary full">← 구성·스타일 다시 선택</button>
                 <button type="button" onClick={() => { void saveVersion(); }} className="ax-detail-primary full"
                   disabled={!png || busy}>{busy ? '저장 중...' : '결과물 모음에 저장하기'}</button>
-                {pngParts.length>1&&<p>긴 상세페이지를 지면 단위로 분할했어요. 위에서부터 순서대로 등록하면 됩니다.</p>}
+                {pngParts.length>1&&<p>{inlineMedia?'판매처 등록 순서: PNG 1 → 상품 GIF → PNG 2 이후 순서. GIF 지원 여부는 판매처에서 확인해주세요.':'긴 상세페이지를 지면 단위로 분할했어요. 위에서부터 순서대로 등록하면 됩니다.'}</p>}
                 {(pngParts.length?pngParts:['']).map((part,i)=><button type="button" key={i} onClick={()=>download(i)} className="ax-detail-secondary full"
                   disabled={!part||busy}>{pngParts.length>1?'PNG '+(i+1)+' / '+pngParts.length+' 다운로드 ↓':'PNG 이미지 다운로드 ↓'}</button>)}
               </div>
@@ -749,6 +761,7 @@ export default function DetailPageWizard() {
       }}/>
     <main className="ax-detail-content" style={{ '--ax-detail-step': step } as CSSProperties}>
       {content}
+      {createPortal(<AiAnalysisOverlay open={Boolean(aiProgress)||previewRendering} title={aiProgress?.title||'상세페이지 미리보기를 만드는 중입니다'} detail={aiProgress?.detail||'이미지와 문구를 정리하고 고해상도 결과를 준비하고 있어요.'}/>,document.body)}
     </main>
   </div>;
 }

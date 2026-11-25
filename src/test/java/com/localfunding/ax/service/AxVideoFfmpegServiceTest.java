@@ -70,6 +70,18 @@ class AxVideoFfmpegServiceTest {
         var color=new java.awt.Color(decoded.getRGB(decoded.getWidth()/2,decoded.getHeight()/2));
         assertTrue(color.getBlue()>200 && color.getRed()<30,"Last frame must retain the original blue photo, not the generated red clip");
     }
+    @Test void createsFiveSecondLoopingGif() throws Exception {
+        var service=new AxVideoFfmpegService(new MockEnvironment());
+        try {service.checkAvailable();} catch(java.io.IOException ex){assumeTrue(false,"FFmpeg required");}
+        Path clip=dir.resolve("gif-source.mp4");
+        sample(clip,"blue",320,240,5);
+        byte[] gif=service.loopingGif(clip);
+        assertEquals("GIF89a",new String(gif,0,6,java.nio.charset.StandardCharsets.US_ASCII));
+        assertTrue(new String(gif,java.nio.charset.StandardCharsets.ISO_8859_1).contains("NETSCAPE2.0"));
+        Path output=dir.resolve("output.gif");Files.write(output,gif);
+        assertEquals(5.0,service.duration(output),.15);
+        assertFalse(service.hasAudio(output));
+    }
     private static void tone(Path out,int frequency) throws Exception {
         Process p=new ProcessBuilder("ffmpeg","-hide_banner","-loglevel","error","-y",
                 "-f","lavfi","-i","color=c=red:s=320x240:r=24",

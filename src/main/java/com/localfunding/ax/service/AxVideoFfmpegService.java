@@ -62,6 +62,18 @@ public class AxVideoFfmpegService {
             return "data:image/jpeg;base64," + Base64.getEncoder().encodeToString(Files.readAllBytes(jpg));
         } finally { Files.deleteIfExists(jpg); }
     }
+    byte[] loopingGif(Path input) throws IOException, InterruptedException {
+        Path output=Files.createTempFile("ax-detail-gif-",".gif");
+        try{
+            run(ffmpeg,90,"-hide_banner","-loglevel","error","-nostdin","-y","-i",input.toString(),
+                "-filter_complex_threads","1","-filter_complex",
+                "[0:v]trim=duration=5,setpts=PTS-STARTPTS,fps=12,scale=670:-2:flags=lanczos,split[a][b];[a]palettegen=max_colors=256[p];[b][p]paletteuse=dither=sierra2_4a[out]",
+                "-map","[out]","-an","-t","5","-loop","0",output.toString());
+            long bytes=Files.size(output);
+            if(bytes<32||bytes>20_000_000)throw new IOException("GIF 파일 크기가 허용 범위를 벗어났어요.");
+            return Files.readAllBytes(output);
+        }finally{Files.deleteIfExists(output);}
+    }
     boolean hasAudio(Path file) throws IOException, InterruptedException {
         return !run(ffprobe,30,"-v","error","-select_streams","a:0","-show_entries",
                 "stream=index","-of","csv=p=0",file.toString()).isBlank();
