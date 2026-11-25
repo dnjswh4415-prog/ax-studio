@@ -260,3 +260,15 @@
 .v9-page .v5-module .v4-copy h2{font-size:41px;line-height:1.25}
 .v9-page .v4-spec dd{font-size:25px;line-height:1.65}
 .v9-page .v4-copy{overflow-wrap:anywhere}
+
+/* V10 editorial retail: coherent visual groups, no production labels as headings. */
+.v10-page .v10-photo-group{padding:18px 34px 26px;background:var(--paper)}
+.v10-page .v10-photo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+.v10-page .v10-photo-grid>figure{margin:0;min-width:0}
+.v10-page .v10-photo-grid>figure:only-child,.v10-page .v10-photo-grid>figure:last-child:nth-child(odd){grid-column:1/-1}
+.v10-page .v10-photo-grid img{display:block;width:100%;height:auto}
+.v10-page .v4-cover .v4-copy{padding:38px 40px 35px}
+.v10-page .v4-cover .v4-brand{letter-spacing:2px}
+.v10-page .v5-module .v4-copy{padding:30px 38px 38px}
+.v10-page .v4-spec dl>div{align-items:start}
+.v10-page .v4-spec dd{overflow-wrap:anywhere}

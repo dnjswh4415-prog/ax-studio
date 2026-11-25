@@ -341,3 +341,14 @@ test('V9 uses original hero pixels and retains every AI support image separately
   assert.match(java('service/AxDetailPageService.java'),/AxDetailPageSkill\.planningRules\(context\)/);
   assert.match(java('service/AxDetailPageService.java'),/AxDetailPageApproval\.requireImage/);
 });
+
+ test('V10 groups supplemental pictures without exposing internal asset role headings',()=>{
+  const {buildDetailPageHtml}=loadTsSource('detailPageTemplate');
+  const campaignImages=['hero','story','detail','mood','scale'].map((role,i)=>({role,data:'data:image/jpeg;base64,'+'B'.repeat(4*(i+1))}));
+  const draft={style:'warm',photos:[{name:'actual',data:'data:image/jpeg;base64,AAAA'}],result:{engineVersion:10,aiGenerated:true,headline:'실제 상품',subheading:'소개',campaignImages,sections:[{title:'사용 장면',body:'확인된 설명',purpose:'use',imageSlot:-1,imageRole:'story'}],design:{heroSlot:0,closing:'마무리'}}};
+  const html=buildDetailPageHtml(draft,'상품');
+  assert.match(html,/v10-page/);assert.match(html,/v10-photo-grid/);
+  assert.doesNotMatch(html,/<h2>(대표 광고|상품의 전체 모습|상품 디테일|브랜드 무드|특징 강조)<\/h2>/);
+  for(const asset of campaignImages)assert.equal(html.split('src="'+asset.data+'"').length-1,1,asset.role);
+  assert.equal(html.split('src="data:image/jpeg;base64,AAAA"').length-1,1);
+ });

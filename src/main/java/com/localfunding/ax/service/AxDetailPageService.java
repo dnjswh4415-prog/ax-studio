@@ -396,7 +396,7 @@ public class AxDetailPageService {
                 사진에 있는 문구 또는 과일·꽃의 연출만으로 원료, 향 노트, 유기농 인증, 성능을 확정하지 마세요. 이 정보는 명시적으로 제공된 상품 데이터에 있을 때만 쓰세요. 사진으로 확인할 수 없는 성능, 규격, 인증은 추측하지 마세요. 소재·규격·가격은 하단 사양표에서
                 직접 보여주므로 설명에 반복하지 마세요. 배송비·배송 조건은 작성하지 마세요.
                 입력에 없는 인증, 효능, 리뷰, 할인, 원산지, 판매량을 지어내지 마세요.
-                focus 항목을 우선 반영하고, 창작자 브랜드에 맞는 자연스러운 표현을 쓰세요.
+                구매자가 무엇을 사는지, 어떤 느낌인지, 어떤 상황에 쓰는지, 실제 형태와 규격이 무엇인지 순서대로 이해하도록 설계하세요. 확인된 향 정보는 구체적으로 표현하되 원료/탑·미들·베이스 노트/부향률을 추측하지 마세요. 제목에 대표 광고, 상품의 전체 모습, 브랜드 무드 컷, 특징 강조 컷 등 내부 제작 역할명을 쓰지 마세요. 이미지별 서로 다른 구매 질문에 연결하고, 분위기 컷만 반복하지 마세요. 사진이 없는 사실 설명은 짧고 명료하게 구성하세요.\n                focus 항목을 우선 반영하고, 창작자 브랜드에 맞는 자연스러운 표현을 쓰세요.
                 """;
         try {
             String response = ai.write(context, instruction + AxDetailPageSkill.planningRules(context), photos);
@@ -492,13 +492,12 @@ public class AxDetailPageService {
             art.put("missingInformation",missing);
             List<String> imageRoles=new ArrayList<>(List.of("hero"));
             for(Map<String,Object> block:sections){String role=String.valueOf(block.get("imageRole"));if(!role.equals("none")&&!imageRoles.contains(role))imageRoles.add(role);}
-            // Add up to two distinct close-up / full-product / closing shots, not filler text sections.
+            // At most two supplemental images, only with a distinct approved photographic brief.
             int cap=length.equals("standard")?6:8;
             int target=Math.min(cap,imageRoles.size()+2);
-            for(String role:List.of("detail","scale","finish","mood","benefit","story","routine")){
+            for(String role:List.of("detail","scale")){
                 if(imageRoles.size()>=target)break;
-                if(length.equals("standard")&&List.of("finish","routine").contains(role))continue;
-                if(!imageRoles.contains(role))imageRoles.add(role);
+                if(!imageRoles.contains(role)&&!String.valueOf(art.getOrDefault(role+"Prompt","")).isBlank())imageRoles.add(role);
             }
             art.put("skillVersion",AxDetailPageSkill.VERSION);
             art.put("planVersion",java.util.UUID.randomUUID().toString());
@@ -506,7 +505,7 @@ public class AxDetailPageService {
             return Map.of("headline", headline, "subheading", subheading, "sections", sections, "design", art,
                     "facts", facts, "layout", layout,
                     "brandName", String.valueOf(context.getOrDefault("brand_name", "")),
-                    "aiGenerated", true, "engineVersion", 9, "imageRoles", imageRoles);
+                    "aiGenerated", true, "engineVersion", 10, "imageRoles", imageRoles);
         } catch (ResponseStatusException ex) { throw ex; }
 catch (Exception ex) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
