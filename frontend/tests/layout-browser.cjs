@@ -209,7 +209,8 @@ async function viewportOnly(page) {
     await page.setViewportSize({width:1700,height:850});
     for (const screen of ['product','brand','pricing','shipping','sns_channel','sns_youtube']) {
       await page.goto(origin+'/tests/.layout-fixture.html?screen='+screen);
-      await page.locator('.ax-workspace-header').waitFor({timeout:10000});
+      try { await page.locator('.ax-workspace-header').waitFor({timeout:10000}); }
+      catch(error){console.error('Workspace header missing',{screen,url:page.url(),body:(await page.locator('body').innerText()).slice(0,1200),errors:browserErrors});throw error;}
       const headerBefore=await rect(page,'.ax-workspace-header');
       const saveBefore=await rect(page,'.ax-workspace-header .ax-draft-save-button');
       await page.locator('.ax-header-coach-toggle').first().click();

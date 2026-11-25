@@ -42,7 +42,7 @@ async function ready() {
     const seenRoles=[];
     const coachRequests=[];
     const coachMessages=[];
-    page.route('**/api/**',async route=>{
+    await page.route('**/api/**',async route=>{
       const url = new URL(route.request().url());
       const p = url.pathname;
       const method = route.request().method();
