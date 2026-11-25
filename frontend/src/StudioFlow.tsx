@@ -19,7 +19,7 @@ import { WorkflowFooterNav } from './components/WorkflowFooterNav';
 import './ax-unified-coach-ui.css';
 import { workflowSteps, workflowStepForScreen, workflowOrder, isProjectWorkspaceScreen, type WorkflowStep } from './workflow';
 import { workflowStatus, firstIncompletePrerequisite } from './workflowStatus';
-import { applyWorkflowEdit, applyStageConfirmation, impactedStagesForEdit, removeReviewStep } from './workflowEdits';
+import { applyWorkflowEdit, applyStageConfirmation, impactedStagesForEdit } from './workflowEdits';
 import { restoreWorkspaceValues } from './workspaceRestore';
 import { applyCoachPatch } from './coachApply';
 import { useState, useRef, useEffect, useCallback, Suspense, type CSSProperties } from 'react';
@@ -482,9 +482,9 @@ export default function StudioFlow({
             ...latestValuesRef.current, ...set, brandName, slogan, tone,
             brandingConcept: conceptCode,
           }, 'brand');
-          latestValuesRef.current = confirmedValues;
           // Persist the re-confirmation so a subsequent reload cannot revive a stale dirty flag.
           await saveAxDraft('pricing', projectValues(confirmedValues));
+          latestValuesRef.current = confirmedValues;
           savedRevision.current = draftRevision.current;
           completeNavigation('pricing', confirmedValues);
         })

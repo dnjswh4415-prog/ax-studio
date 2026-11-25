@@ -197,7 +197,9 @@ test('campaign output uses generated and original photos, with honest labeling',
 test('school gateway credentials and Google image edit contract',()=>{
   const service=java('service/AxDetailPageImageService.java');
   const config=fs.readFileSync(path.join(__dirname,'../../src/main/resources/application.yml'),'utf8');
-  assert.match(config,/openai-api-key: \$\{SCHOOL_AI_API_KEY:/);
+  assert.match(config,/api-key: \$\{SCHOOL_AI_API_KEY:/);
+  assert.match(java('service/AxDetailPageAiWriter.java'),/school-ai\.api-key:/);
+  assert.match(java('service/AxDetailPageAiWriter.java'),/school-ai\.text-responses-url:/);
   assert.match(config,/SCHOOL_AI_TEXT_MODEL:gpt-6\.2-sol/);
   assert.match(config,/SCHOOL_AI_IMAGE_MODEL:gpt-image-2\.5-sunburst/);
   assert.match(service,/"input_images",refs/);
