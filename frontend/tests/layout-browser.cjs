@@ -307,6 +307,7 @@ async function viewportOnly(page) {
         await page.locator('.ax-shared-workspace-menu').waitFor();
         assert.equal(await header.count(),1,screen+' has exactly one shared project header');
         assert.equal(await page.locator('.ax-entry-root [data-name="Header"]').count(),0,screen+' has no legacy toolbar');
+        await page.evaluate(async()=>{await document.fonts.ready; await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));});
         const geometry=await header.evaluate(el=>{
           const r=e=>{const b=e.getBoundingClientRect();return [b.x,b.y,b.width,b.height];};
           return [r(el),...['.ax-workspace-project-icon','.ax-header-coach-toggle','.ax-draft-save-button','.ax-workspace-share'].map(q=>r(el.querySelector(q)))];

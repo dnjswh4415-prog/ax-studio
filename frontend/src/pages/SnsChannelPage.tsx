@@ -27,13 +27,13 @@ export default function SnsChannelPage() {
               </header>
               <div className="ax-yt-channel-cards">
                 <button type="button" className={'ax-yt-channel-card' + (instagramSelected ? ' selected' : '')}
-                  aria-pressed={instagramSelected} onClick={() => studio?.setValue('snsChannel', '인스타그램')}>
+                  aria-pressed={instagramSelected} onClick={() => studio?.setValue('snsChannel','인스타그램')}>
                   <div className="ax-yt-platform-icon"><img src={instagramIcon} alt="" /></div>
                   <div><h2>인스타그램</h2><p>사진과 짧은 영상으로 브랜드의 분위기를 전해요.</p></div>
                   <span className="ax-yt-check">{instagramSelected ? '✓' : '+'}</span>
                 </button>
                 <button type="button" className={'ax-yt-channel-card' + (selected ? ' selected' : '')}
-                  aria-pressed={selected} onClick={() => studio?.setValue('snsChannel', '유튜브')}>
+                  aria-pressed={selected} onClick={() => studio?.setValue('snsChannel','유튜브')}>
                   <span className="ax-yt-platform-icon"><img src={youtubeIcon} alt="" /></span>
                   <span><strong>유튜브</strong><small>영상으로 상품의 이야기와 사용 장면을 자세히 전해요.</small></span>
                   <span className="ax-yt-check">{selected ? '✓' : '+'}</span>
@@ -44,8 +44,8 @@ export default function SnsChannelPage() {
                 <p>{instagramSelected ? '계정을 연결하거나, 사진과 문구로 카드 콘텐츠를 준비해 직접 게시할 수 있어요.' : '내 채널 연결부터 영상 구성안 작성, 썸네일 선택, 제목과 설명 준비, 영상 게시까지 이어갈 수 있어요.'}</p>
               </div>
               <footer className="ax-yt-actions">
-                <button type="button" className="ax-yt-ghost" onClick={() => studio?.navigate('shipping')}>← 이전 단계</button>
-                <button type="button" className="ax-yt-primary" disabled={!selected && !instagramSelected} onClick={instagramSelected ? () => studio?.navigate('sns_instagram', { snsChannel:'인스타그램' }) : goToYouTube}>{instagramSelected ? '인스타그램' : '유튜브'}으로 계속하기 →</button>
+                <button type="button" className="ax-yt-ghost" onClick={()=>studio?.navigate('shipping')}>← 이전 단계</button>
+                <button type="button" className="ax-yt-primary" disabled={!selected&&!instagramSelected} onClick={instagramSelected?()=>studio?.navigate('sns_instagram',{snsChannel:'인스타그램'}):goToYouTube}>{instagramSelected?'인스타그램':'유튜브'}으로 계속하기 →</button>
               </footer>
             </section>
           </DesignNode>

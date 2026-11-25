@@ -25,6 +25,8 @@ public class InstagramAutomationController {
     }
     @GetMapping("/api/ax/projects/{project}/instagram/assets")
     public List<Map<String,Object>> sources(@PathVariable long project,@AuthenticationPrincipal Long user){return assets.sources(project,user);}
+    @PostMapping("/api/ax/projects/{project}/instagram/assets/selection")
+    public Map<String,Object> selectSources(@PathVariable long project,@AuthenticationPrincipal Long user,@RequestBody InstagramAssets.Selection request) throws IOException {return assets.select(project,user,request);}
     @GetMapping("/api/ax/projects/{project}/instagram/assets/{id}/file")
     public ResponseEntity<org.springframework.core.io.Resource> source(@PathVariable long project,@AuthenticationPrincipal Long user,@PathVariable String id) throws IOException {
         var path=assets.sourcePath(project,user,id);

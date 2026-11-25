@@ -54,10 +54,12 @@ test('Instagram validates actual image signatures, MIME type, size and decode di
   const fake=(bytes,type='image/png',size=bytes.length) => ({type,size,name:'image.png',slice:()=>new Blob([new Uint8Array(bytes)])});
   await assert.rejects(api.validateInstagramImage(fake([1,2,3])),/실제 이미지/);
   await assert.rejects(api.validateInstagramImage(fake([1],'image/svg+xml')),/JPG/);
-  await assert.rejects(api.validateInstagramImage(fake([1],'image/png',11*1024*1024)),/10MB/);
+  await assert.rejects(api.validateInstagramImage(fake([1],'image/png',15*1024*1024+1)),/15MB/);
   assert.equal(decodes,0);
   const image=await api.validateInstagramImage(fake([137,80,78,71,13,10,26,10]));
   assert.equal(image.width,400);assert.equal(decodes,1);
+  await api.validateInstagramImage(fake([137,80,78,71,13,10,26,10],'image/png',15*1024*1024));assert.equal(decodes,2);
+  assert.deepEqual(Array.from(api.instagramViews),['connect','format','settings','content','review']);
 });
 
 test('Instagram export ZIP contains correct CRC and UTF-8 filenames for external ZIP readers', async () => {
@@ -89,3 +91,5 @@ test('Instagram route has layout metadata and its own fifth-stage progress', () 
     assert.equal(result.stage,'sns_channel');assert.ok(!result.current.includes('영상'));
   }
 });
+
+test('source image capacity follows the chosen carousel length',()=>{const api=studio();for(const count of [3,5,7])assert.equal(api.instagramImageLimit(count),count);for(const value of [null,0,4,'bad'])assert.equal(api.instagramImageLimit(value),5);});

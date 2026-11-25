@@ -245,3 +245,18 @@
 .ax-entry-root .ax-coach-topbar .ax-header-coach-toggle svg{width:16px;height:16px;flex:none}
 .ax-coach-drawer .ax-coach-scope-note{font-size:11px;line-height:1.55;color:#756e68;margin:0 14px 8px;padding:8px 10px;background:#faf5f0;border-radius:7px}
 @media(max-width:1200px){.ax-entry-root .ax-coach-topbar .ax-header-coach-toggle{padding-inline:9px!important}}
+
+/* Fixed action widths keep the coach aligned across screens, including while
+   the asynchronous save label changes or the icon/font finishes loading. */
+.ax-entry-root.ax-workspace-screen > .ax-workspace-header .ax-header-coach-toggle {
+  width: 112px !important;
+  flex: 0 0 112px;
+}
+.ax-entry-root.ax-workspace-screen > .ax-workspace-header .ax-draft-save-button {
+  width: 112px !important;
+  flex: 0 0 112px;
+}
+.ax-entry-root.ax-workspace-screen > .ax-workspace-header .ax-workspace-share {
+  width: 82px !important;
+  flex: 0 0 82px;
+}
