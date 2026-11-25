@@ -157,8 +157,14 @@ async function ready() {
     await page.getByRole('button',{name:/AI 상세페이지 기획하기/}).click();
     const approval=page.getByRole('button',{name:/기획안 승인/});
     await approval.waitFor();
+    const production=page.getByRole('button',{name:/AI 상세페이지 제작하기/});
+    assert.ok(await production.isDisabled(),'production locked before approval');
+    assert.ok(await page.getByRole('button',{name:/기본 구성으로 미리보기/}).isDisabled());
     assert.equal(imageCalls,0,'no image charge before approval');
     await approval.click();
+    await page.getByRole('button',{name:/기획안 승인 완료/}).waitFor();
+    assert.equal(imageCalls,0,'approval alone must not call image API');
+    await production.click();
     await page.getByRole('heading',{name:'상세페이지를 확인해 주세요'}).waitFor();
     await page.locator('.ax-detail-preview img').first().waitFor({timeout:30000});
     assert.ok((await page.locator('.ax-detail-preview img').first().getAttribute('src')).startsWith('data:image/png;base64,'));

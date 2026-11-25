@@ -38,7 +38,7 @@ function photo(src:string,label:string,cls:string,generated=false):string {
 }
 export function buildDetailPageHtml(draft: DetailDraft, projectName: string): string {
   const result=draft.result;
-  if (result?.engineVersion === 4 || result?.engineVersion === 5 || result?.engineVersion === 6 || result?.engineVersion === 7) return buildArtboards(draft,projectName);
+  if (result?.engineVersion === 4 || result?.engineVersion === 5 || result?.engineVersion === 6 || result?.engineVersion === 7 || result?.engineVersion === 8) return buildArtboards(draft,projectName);
   if (!result) throw new Error('상세페이지 문구를 먼저 생성해주세요.');
   const photos=draft.photos.filter(p=>p&&!p.excluded&&safePhoto(p.data)).slice(0,5).map(p=>p.data);
   if (!photos.length) throw new Error('상품 사진이 필요해요.');
@@ -116,7 +116,8 @@ export function buildDetailPageHtml(draft: DetailDraft, projectName: string): st
 function buildArtboards(draft: DetailDraft, projectName: string): string {
   const result=draft.result!;
   const plan=result.design;
-  const visualRetail=result.engineVersion===7;
+  const visualRetail=(result.engineVersion??0)>=7;
+  const enhanced=result.engineVersion===8;
   const layout=resolveDetailLayout(draft);
   const originals=draft.photos.filter(p=>p&&!p.excluded&&safePhoto(p.data)).slice(0,5).map(p=>p.data);
   if(!originals.length)throw new Error('상품 사진이 필요해요.');
@@ -207,11 +208,17 @@ function buildArtboards(draft: DetailDraft, projectName: string): string {
   const closing=text(plan?.closing);
   const unused=closing?(take('finish')||take('mood')||take('story')||take('detail')):'';
   const ending=closing?board('v4-ending',{composition:unused?'stack':'statement',tone:'ink',anchor:'bottom',align:'center'},unused,'<h2>'+closing+'</h2>'):'';
+  const supplemental=enhanced?(['detail','scale','benefit','story','routine','mood','finish'] as CampaignRole[]).map(role=>{
+    const picture=take(role);
+    if(!picture)return '';
+    const heading=role==='detail'?'가까이 보는 상품 디테일':role==='scale'?'상품의 전체 모습':roleNames[role];
+    return board('v4-story v8-detail-board',{composition:'inset',tone:role==='detail'?'soft':'paper',anchor:'bottom',align:'left'},picture,'<h2>'+escape(heading)+'</h2>');
+  }).join(''):'';
   const galleryHtml='<section class="v4-trust"><div class="v4-small-title">실제 상품 확인</div><div class="v4-original-row">'+gallery.map(i=>photo(originals[i],'실제 상품 사진','v4-original')).join('')+'</div></section>';
   const facts=(result.facts||[]).filter(f=>f&&f.label?.trim()&&f.value?.trim()&&!/배송|운송|택배|shipping/i.test(f.label));
   const purchase=result.engineVersion===6||visualRetail?buildPurchasePanel(facts,projectName):'';
   const specs=facts.length?'<section class="v4-spec"><h2>상품 정보</h2><dl>'+facts.map(f=>'<div><dt>'+escape(f.label)+'</dt><dd>'+escape(f.value)+'</dd></div>').join('')+'</dl></section>':'';
-  return '<article class="ppa-page v4-page '+((result.engineVersion??0)>=5?'v5-page '+((result.engineVersion??0)>=6?'v6-page ':'')+(visualRetail?'v7-page ':''):'')+'ppa-'+style+' ppa-layout-'+layout+' v4-type-'+typography+' v4-motif-'+motif+'" lang="ko"'+palette+'>'+coverHtml+purchase+sectionHtml+ending+galleryHtml+specs+'<footer class="v4-footer">'+escape(brand)+'</footer></article>';
+  return '<article class="ppa-page v4-page '+((result.engineVersion??0)>=5?'v5-page '+((result.engineVersion??0)>=6?'v6-page ':'')+(visualRetail?'v7-page ':'')+(enhanced?'v8-page ':''):'')+'ppa-'+style+' ppa-layout-'+layout+' v4-type-'+typography+' v4-motif-'+motif+'" lang="ko"'+palette+'>'+coverHtml+purchase+sectionHtml+supplemental+ending+galleryHtml+specs+'<footer class="v4-footer">'+escape(brand)+'</footer></article>';
 }
 
 

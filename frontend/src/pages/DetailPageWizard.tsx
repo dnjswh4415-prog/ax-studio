@@ -3,7 +3,7 @@ import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { StudioContext } from '../interaction';
 import { activeProjectId, listAxProjects, type AxProjectSummary } from '../workspaceApi';
-import { EMPTY_DETAIL_DRAFT, basicDetailCopy, compressDetailPhoto,
+import { EMPTY_DETAIL_DRAFT, compressDetailPhoto,
   generateDetailCopy, generateCampaignImage, reviewDetailPage, type DetailReview, listDetailVersions, loadDetailDraft, loadDetailVersion,
   saveDetailDraft, saveDetailVersion, type DetailDraft, type DetailStyle, type DetailLayout, type CampaignRole,
   type DetailVersion } from '../detailPageApi';
@@ -85,6 +85,8 @@ export default function DetailPageWizard() {
   const [selectedRoles,setSelectedRoles]=useState<CampaignRole[]|null>(null);
   const [dirty, setDirty] = useState(false);
   const [draft, setDraft] = useState<DetailDraft>(EMPTY_DETAIL_DRAFT);
+  const approved = draft.planApproved === true && Boolean(draft.result?.aiGenerated);
+  const actionPending = useRef(false);
   const [versions, setVersions] = useState<DetailVersion[]>([]);
   const [pngParts,setPngParts]=useState<string[]>([]);
   const [reviewPart,setReviewPart]=useState(0);
@@ -148,6 +150,7 @@ export default function DetailPageWizard() {
         const next = stored && Array.isArray(stored.photos) &&
           ['minimal','warm','premium'].includes(stored.style) ? stored : { ...EMPTY_DETAIL_DRAFT };
         setDraft(next);
+        setSelectedRoles(next.approvedRoles || null);
         lastSavedRef.current = JSON.stringify(next);
         setVersions(existing);
         const requestedVersion = Number(sessionStorage.getItem(versionLaunchKey));
@@ -214,7 +217,7 @@ export default function DetailPageWizard() {
 
   function mutate(change: Partial<DetailDraft>) {
     setSelectedRoles(null);
-    setDraft(prev => ({ ...prev, ...change, result: null }));
+    setDraft(prev => ({ ...prev, ...change, result: null, planApproved:false, approvedRoles:undefined }));
     setDirty(true);
     setError('');
     setNotice('');
@@ -252,10 +255,12 @@ export default function DetailPageWizard() {
   }
 
   async function createAiCopy() {
+    if(busy || actionPending.current)return;
     if (!projectId || !productPhotos.length) {
       setError('대표 상품 사진을 먼저 등록해주세요.');
       return;
     }
+    actionPending.current=true;
     setBusy(true); setError(''); setNotice('');
     try {
       const result = await generateDetailCopy(projectId, {
@@ -263,7 +268,7 @@ export default function DetailPageWizard() {
         layout: draft.layout || 'auto', photoCount: productPhotos.length,
         photos: productPhotos.map(photo=>photo.data),
       });
-      const updated = { ...draft, result };
+      const updated = { ...draft, result, planApproved:false, approvedRoles:undefined };
       await saveDetailDraft(projectId, updated);
       lastSavedRef.current = JSON.stringify(updated);
       setDraft(updated);
@@ -272,15 +277,25 @@ export default function DetailPageWizard() {
       setNotice('기획안이 준비됐어요. 지면 순서와 광고 이미지 수를 확인한 후 제작해 주세요.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'AI 구성에 실패했어요.');
-    } finally { setBusy(false); }
+    } finally { actionPending.current=false;setBusy(false); }
+  }
+
+  async function approvePlan(){
+    if(!projectId || busy || actionPending.current || !draft.result?.aiGenerated || !productPhotos.length)return;
+    const chosen=(selectedRoles||plannedRoles(draft.result)).filter(role=>plannedRoles(draft.result!).includes(role));
+    const updated={...draft,planApproved:true,approvedRoles:chosen};
+    actionPending.current=true;setBusy(true);setError('');
+    try{await saveDetailDraft(projectId,updated);lastSavedRef.current=JSON.stringify(updated);setDraft(updated);setDirty(false);setNotice('기획안 승인 완료. 하단에서 미리보기 또는 AI 이미지 제작을 선택해주세요.');}
+    catch(err){setError(err instanceof Error?err.message:'기획안 승인 저장 실패');}
+    finally{actionPending.current=false;setBusy(false);}
   }
 
   async function createCampaign(){
-    if(!projectId||busy||!draft.result||!productPhotos.length)return;
+    if(!projectId||busy||actionPending.current||!approved||!draft.result||!productPhotos.length)return;
     const result=draft.result;
-    const chosen=(selectedRoles||plannedRoles(result)).filter(role=>plannedRoles(result).includes(role));
-    let working=draft;
-    setBusy(true);setError('');
+    const chosen=(draft.approvedRoles||[]).filter(role=>plannedRoles(result).includes(role));
+    let working={...draft,result:{...result,campaignImages:(result.campaignImages||[]).filter(a=>chosen.includes(a.role))}};
+    actionPending.current=true;setBusy(true);setError('');
     try {
       const remaining=chosen.filter(role=>!working.result?.campaignImages?.some(a=>a.role===role));
       for(const [index,role] of remaining.entries()){
@@ -295,9 +310,12 @@ export default function DetailPageWizard() {
           break;
         }
       }
+      await saveDetailDraft(projectId,working);
+      lastSavedRef.current=JSON.stringify(working);setDraft(working);setDirty(false);
       setStep(5);
       setNotice('상세페이지를 준비했어요. 생성된 사진과 실제 상품 정보가 일치하는지 확인해 주세요.');
-    }finally{setBusy(false);}
+    }catch(err){setError(err instanceof Error?err.message:'상세페이지 저장 실패');}
+    finally{actionPending.current=false;setBusy(false);}
   }
 
   async function regenerateCampaign(role: CampaignRole) {
@@ -315,12 +333,10 @@ export default function DetailPageWizard() {
   }
 
   function createBasicPreview() {
-    if (!productPhotos.length) { setError('대표 상품 사진을 먼저 등록해주세요.'); return; }
-    setDraft(prev => ({ ...prev, result: basicDetailCopy(values) }));
-    setDirty(true);
+    if(busy||actionPending.current||!approved||!draft.result)return;
     setError('');
     setStep(5);
-    setNotice('기본 템플릿 미리보기입니다. AI를 호출하지 않았어요.');
+    setNotice('승인한 기획안으로 미리봅니다. 추가 AI 이미지 호출 없이 등록한 사진과 기존 결과를 사용해요.');
   }
 
   async function inspectDesign(){
@@ -569,6 +585,9 @@ export default function DetailPageWizard() {
               <strong>더 풍부한 상세페이지를 제작해요</strong>
               <p>GPT-6.2가 상품 유형별 구매 질문과 근거 정보를 연결해 기획안을 먼저 만들어요. 기획안을 확인하고 광고 이미지 수를 선택할 수 있습니다. 사진은 학교 Gateway로 전송되며 기획과 선택한 이미지 생성마다 학교 크레딧이 사용돼요. 상품 정보가 부족하면 억지로 길게 만들지 않아요.</p>
             </div>
+            <div className="ax-detail-actions" style={{justifyContent:'flex-start'}}>
+              <button type="button" className="ax-detail-secondary" disabled={busy||loadingDraft||!productPhotos.length} onClick={()=>{void createAiCopy();}}>{busy?'학교 AI 작업 중...':draft.result?.aiGenerated?'기획안 다시 만들기':'✦ AI 상세페이지 기획하기 →'}</button>
+            </div>
             {draft.result?.aiGenerated&&<div className="ax-detail-plan">
               <h2>AI 기획안 · 본문 {draft.result.sections.length}개</h2>
               {draft.result.design?.visualPlan&&<div className="ax-detail-note"><strong>시각 중심 구성</strong><p>중복 설명 {draft.result.design.visualPlan.removed}개 통합 · 실제 상품 정보는 하단 정보표 및 관련 지면에 표시해요.</p></div>}
@@ -578,18 +597,19 @@ export default function DetailPageWizard() {
               <h3>광고 이미지 선택</h3>
               <div className="ax-detail-focus">{plannedRoles(draft.result).map(role=><label key={role}>
                 <input type="checkbox" disabled={busy} checked={(selectedRoles||plannedRoles(draft.result!)).includes(role)}
-                  onChange={e=>{const checked=e.target.checked;setSelectedRoles(old=>{const current=old||plannedRoles(draft.result!);return checked?[...current,role]:current.filter(r=>r!==role);});}}/>{campaignLabels[role]}</label>)}</div>
+                  onChange={e=>{const checked=e.target.checked;setSelectedRoles(old=>{const current=old||plannedRoles(draft.result!);return checked?[...current,role]:current.filter(r=>r!==role);});setDraft(prev=>({...prev,planApproved:false,approvedRoles:undefined}));setDirty(true);}}/>{campaignLabels[role]}</label>)}</div>
               <p>선택한 이미지: {(selectedRoles||plannedRoles(draft.result)).length}장 · 이미지별 크레딧 사용</p>
-              <button type="button" disabled={busy} className="ax-detail-primary full" onClick={()=>{void createCampaign();}}>기획안 승인 · 상세페이지 제작하기</button>
+              <button type="button" disabled={busy||approved} className="ax-detail-primary full" onClick={()=>{void approvePlan();}}>{approved?'✓ 기획안 승인 완료':'기획안 승인'}</button>
             </div>}
+            {!approved&&<p className="ax-detail-note" role="status">먼저 기획안을 만들고 승인해야 아래 제작 버튼이 활성화됩니다.</p>}
             <div className="ax-detail-actions">
               <button type="button" onClick={back} disabled={busy} className="ax-detail-secondary">← 이전 단계</button>
               <div className="ax-detail-actions-right">
-                <button type="button" className="ax-detail-secondary" disabled={busy}
+                <button type="button" className="ax-detail-secondary" disabled={busy||!approved}
                   onClick={createBasicPreview}>기본 구성으로 미리보기</button>
-                <button type="button" className="ax-detail-primary" disabled={busy}
-                  onClick={() => { void createAiCopy(); }}>
-                  {busy ? '학교 AI 작업 중...' : '✦ AI 상세페이지 기획하기 →'}
+                <button type="button" className="ax-detail-primary" disabled={busy||!approved}
+                  onClick={() => { void createCampaign(); }}>
+                  {busy ? '학교 AI 작업 중...' : '✦ AI 상세페이지 제작하기 →'}
                 </button>
               </div>
             </div>

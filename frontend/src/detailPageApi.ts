@@ -39,6 +39,8 @@ export type DetailDraft = {
   notes: string;
   photos: DetailPhoto[];
   result: DetailCopy | null;
+  planApproved?: boolean;
+  approvedRoles?: CampaignRole[];
 };
 export type DetailVersion = {
   id: number;

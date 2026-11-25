@@ -247,3 +247,8 @@
 .v7-page .v4-trust{padding:31px 37px}
 .v7-page .v4-spec{padding:33px 37px}
 .v7-page .v4-spec dd{font-size:20px;line-height:1.55}
+
+/* V8: dedicated photo detail boards without unverified marketing text. */
+.v8-page .v8-detail-board .v4-copy{padding:22px 36px 32px}
+.v8-page .v8-detail-board h2{font-size:38px;line-height:1.25;letter-spacing:-.8px;margin:0}
+.v8-page .v8-detail-board.v4-inset{padding:26px 26px 0}
