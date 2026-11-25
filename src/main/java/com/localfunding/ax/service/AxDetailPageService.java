@@ -121,6 +121,16 @@ public class AxDetailPageService {
         String encoded = checkedContent(content, true);
         jdbc.queryForList("SELECT id FROM ax_projects WHERE id=? AND user_id=? FOR UPDATE",
                 Long.class, projectId, userId);
+        if(content.path("result").path("engineVersion").asInt(0)>=9){
+            JsonNode stored=storedDraft(projectId,userId);
+            if(!AxDetailPageApproval.approved(stored,content.path("approvalId").asText(""))
+                ||!AxDetailPageApproval.samePlan(stored,content))
+                throw AxDetailPageApproval.conflict("현재 기획안을 다시 승인한 후 결과물을 저장해주세요.");
+            for(JsonNode asset:content.path("result").path("campaignImages")){
+                if(!AxDetailPageApproval.roles(stored).contains(asset.path("role").asText("")))
+                    throw AxDetailPageApproval.conflict("승인되지 않은 광고 이미지가 포함되어 있어요.");
+            }
+        }
         Long count = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM ax_artifacts WHERE ax_project_id=? AND user_id=? AND artifact_type=?
                 """, Long.class, projectId, userId, VERSION);

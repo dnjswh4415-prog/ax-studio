@@ -89,11 +89,19 @@ async function ready() {
         ],facts:[{label:'소재',value:'도자기'},{label:'판매 가격',value:'22,000원'}],brandName:'머그 스튜디오',layout:'photo',design:{heroSlot:2,heroMode:'wide',accent:'#795747',paper:'#FAF7F2',ink:'#27231F',rationale:'상품 색상을 강조',cover:{composition:'overlay',tone:'ink',anchor:'bottom',align:'left'},productPhotoSlots:[0,1,2,3],galleryPhotoSlots:[0,2],typography:'editorial',motif:'line',closing:''},aiGenerated:true,engineVersion:5,imageRoles:['hero','story','detail','mood','benefit','scale']
       }});
       }
+      if(p.endsWith('/detail-page/approve') && method==='POST') {
+        const payload=JSON.parse(route.request().postData());
+        assert.deepEqual(payload.plan.result,draft.result);
+        draft={...draft,planApproved:true,approvalId:'mock-approved-plan',approvedRoles:payload.roles};
+        return route.fulfill({json:{approvalId:draft.approvalId}});
+      }
       if(p.endsWith('/detail-page/images') && method==='POST') {
         imageCalls++;
         const payload=JSON.parse(route.request().postData());
         assert.ok(payload.photos.length>=1&&payload.photos.length<=4);
         assert.ok(['hero','story','detail','mood','benefit','scale'].includes(payload.role));
+        assert.equal(payload.approvalId,'mock-approved-plan');
+        assert.ok(draft.approvedRoles.includes(payload.role));
         seenRoles.push(payload.role);
         const image=await page.evaluate(role=>{
           const dimensions={hero:[600,400],story:[400,600],detail:[400,400],mood:[640,360],benefit:[400,400],scale:[400,400]};

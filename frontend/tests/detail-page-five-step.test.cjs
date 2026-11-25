@@ -327,3 +327,17 @@ test('V8 displays each of eight selected campaign assets once, including unassig
   assert.match(wizard,/disabled=\{busy\|\|!approved\}/);
   assert.match(wizard,/planApproved:false,approvalId:undefined,approvedRoles:undefined/);
 });
+
+
+test('V9 uses original hero pixels and retains every AI support image separately',()=>{
+  const {buildDetailPageHtml}=loadTsSource('detailPageTemplate');
+  const actual='data:image/jpeg;base64,AAAA';
+  const generated='data:image/jpeg;base64,BBBB';
+  const draft={style:'warm',photos:[{name:'actual',data:actual}],result:{engineVersion:9,aiGenerated:true,headline:'실제 상품',subheading:'설명',sections:[{id:'section-1',title:'상품',body:'확인된 사실',purpose:'detail',imageSlot:0}],campaignImages:[{role:'hero',data:generated}],design:{heroSlot:0,productPhotoSlots:[0],galleryPhotoSlots:[0]}}};
+  const html=buildDetailPageHtml(draft,'상품');
+  assert.match(html,/v9-page/);
+  assert.ok(html.indexOf(actual)<html.indexOf(generated));
+  assert.equal(html.split('src="'+generated+'"').length-1,1);
+  assert.match(java('service/AxDetailPageService.java'),/AxDetailPageSkill\.planningRules\(context\)/);
+  assert.match(java('service/AxDetailPageService.java'),/AxDetailPageApproval\.requireImage/);
+});
