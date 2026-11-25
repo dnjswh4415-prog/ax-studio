@@ -34,8 +34,9 @@ public class AxDetailVideoService {
         Object content=detail.draft(projectId,userId).get("content");
         if(!(content instanceof JsonNode draft)||!AxDetailPageApproval.approved(draft,approvalId))
             throw AxDetailPageApproval.conflict("현재 상세페이지 기획안을 먼저 승인해주세요.");
-        if(!Boolean.TRUE.equals(omni.config(projectId,userId).get("enabled"))||
-           !"google/gemini-omni-flash/v1.2".equals(omni.config(projectId,userId).get("model")))
+        Map<String,Object> config=omni.config(projectId,userId);
+        if(!Boolean.TRUE.equals(config.get("enabled"))||
+           !"google/gemini-omni-flash/v1.2".equals(config.get("model")))
             throw new ResponseStatusException(HttpStatus.CONFLICT,"Gemini Omni Flash 1.2 영상 설정을 확인해주세요.");
         Integer active=jdbc.queryForObject("SELECT COUNT(*) FROM ax_video_productions WHERE ax_project_id=? AND user_id=? AND status IN ('queued','processing')",Integer.class,projectId,userId);
         if(active!=null&&active>0)throw AxDetailPageApproval.conflict("유튜브 영상 제작을 먼저 완료해주세요.");

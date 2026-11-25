@@ -132,7 +132,7 @@ public class AxOmniVideoService {
         auth.requireOwner(projectId, userId);
         boolean ready = !key().isBlank() && !model().isBlank()
                 && !setting("school-ai.gateway-base-url").isBlank();
-        return Map.of("enabled", ready, "durationSeconds", SECONDS, "resolution", RESOLUTION,
+        return Map.of("enabled", ready, "model", model(), "durationSeconds", SECONDS, "resolution", RESOLUTION,
                 "maxPhotos", 5, "gatewayReferenceImages", 1,
                 "message", ready
                         ? "학교 AI API가 설정됐어요. 사진은 표준 JPEG로 변환해 직접 전송합니다. ngrok이 필요하지 않아요."
