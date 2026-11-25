@@ -37,3 +37,12 @@ test('storyboard review is opt-in, direct creation does not call coach',()=>{
   assert.match(page,/onClick=\{\(\)=>\{void transition\('coach'\);\}\}[\s\S]{0,140}이 구성안으로 바로 제작/);
   assert.doesNotMatch(page,/void sendScenes\(\)/);
 });
+
+ test('video downloads share one guarded path and paid generation uses an immediate lock',()=>{
+  const source=require('node:fs').readFileSync(require('node:path').join(__dirname,'../src/components/OmniVideoGenerator.tsx'),'utf8');
+  assert.equal((source.match(/await \(jobKind==='production'\?downloadProduction\(/g)||[]).length,1);
+  assert.match(source,/await bringSavedVideo\(jobId\)/);
+  assert.match(source,/if\(downloadPending.current\|\|mutationPending.current\)return/);
+  assert.match(source,/mutationPending.current=true;setWaiting\(true\)/);
+  assert.match(source,/finally \{ mutationPending.current=false;setWaiting\(false\); \}/);
+ });

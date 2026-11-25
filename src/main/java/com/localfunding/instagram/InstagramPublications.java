@@ -103,7 +103,8 @@ public class InstagramPublications {
         return get(project,user,id);
     }
     public Map<String,Object> retry(long project,Long user,String id) {
-        owned(project,user,id);access.requireEnabled();
+        var row=owned(project,user,id);access.requireEnabled();
+        if(Set.of("INVALID_USER_TAG","INVALID_COLLABORATOR","INVALID_ACCOUNT").contains(Objects.toString(present(row).get("errorCode"),"")))throw fail(HttpStatus.CONFLICT,"게시 설정을 수정한 뒤 새 게시 요청을 승인해 주세요. 잘못된 설정을 그대로 재시도할 수 없습니다.");
         if(db.update("""
             UPDATE ax_instagram_publications SET status='QUEUED',stage='QUEUED',scheduled_at=NULL,child_ids=NULL,
                 container_id=NULL,completed_items=0,error_code=NULL,error_message=NULL,locked_until=NULL,started_at=NULL,updated_at=CURRENT_TIMESTAMP(6)
@@ -125,7 +126,11 @@ public class InstagramPublications {
                 {"createdAt","created_at"},{"updatedAt","updated_at"},{"permalink","permalink"},{"mediaId","media_id"},
                 {"errorCode","error_code"},{"errorMessage","error_message"}};
         for(var field:fields) result.put(field[0],InstagramTime.api(row.get(field[1])));
-        result.put("mediaType",json.readTree(String.valueOf(row.get("snapshot"))).path("_mediaType").asText("IMAGE"));return result;
+        var snapshot=json.readTree(String.valueOf(row.get("snapshot")));
+        if("FAILED".equals(row.get("status"))&&Objects.toString(row.get("error_message"),"").contains("(코드 110)")&&row.get("child_ids")==null&&snapshot.path("_userTags").isArray()&&!snapshot.path("_userTags").isEmpty()){
+            result.put("errorCode","INVALID_USER_TAG");result.put("errorMessage","인물 태그에 입력한 계정을 확인할 수 없습니다. 인물 태그를 수정하거나 삭제한 뒤 새로 게시해 주세요. (Meta 110)");
+        }
+        result.put("mediaType",snapshot.path("_mediaType").asText("IMAGE"));return result;
     }
     @Scheduled(fixedDelayString="${instagram.publish-poll-ms:5000}",initialDelayString="${instagram.scheduler-initial-delay-ms:5000}")
     public void poll() {
@@ -197,6 +202,7 @@ public class InstagramPublications {
             boolean unknown=publishing && !(ex instanceof InstagramMetaClient.Rejected);
             int status=ex instanceof ResponseStatusException re?re.getStatusCode().value():500;
             String code=unknown?"PUBLISH_RESULT_UNKNOWN":status==401?"TOKEN_EXPIRED":status==403?"PERMISSION_DENIED":status==429?"RATE_LIMIT":"PUBLISH_FAILED";
+            if(!unknown&&ex instanceof InstagramMetaClient.Rejected rejected&&rejected.errorCode!=null)code=rejected.errorCode;
             String message=unknown?"게시 요청 이후 결과를 확인하지 못했습니다. 재게시 전에 Instagram과 외부 상태를 확인해 주세요."
                     :ex instanceof ResponseStatusException re?Objects.toString(re.getReason(),"게시 요청에 실패했습니다."):"게시 준비 중 오류가 발생했습니다. 입력 내용은 유지됩니다.";
             db.update("UPDATE ax_instagram_publications SET status=?,stage=?,error_code=?,error_message=?,locked_until=NULL,updated_at=CURRENT_TIMESTAMP(6) WHERE id=? AND locked_until=?",unknown?"UNKNOWN":"FAILED",unknown?"VERIFY_EXTERNAL":"FAILED",code,message,id,lease);

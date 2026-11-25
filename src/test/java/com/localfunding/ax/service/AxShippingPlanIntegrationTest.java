@@ -71,9 +71,12 @@ class AxShippingPlanIntegrationTest {
         var saved = call(f, "PUT", "", inputs(10), f.token());
         assertEquals(200, saved.statusCode(), saved.body());
         assertEquals("DRAFT", json.readTree(saved.body()).path("status").asText());
+        assertFalse(json.readTree(saved.body()).path("salesPlanChanged").asBoolean(),saved.body());
+        assertEquals(1, db.queryForObject("SELECT COUNT(*) FROM ax_shipping_plans sh JOIN ax_sales_plans sa ON sa.ax_project_id=sh.ax_project_id WHERE sh.ax_project_id=? AND sh.sales_updated_at_snapshot=sa.updated_at", Integer.class, f.project()), "Snapshot must preserve the exact MySQL DATETIME(6) value");
         var loaded = call(f, "GET", "", null, f.token());
         assertEquals(200, loaded.statusCode());
         assertEquals(10, json.readTree(loaded.body()).path("inputs").path("dailyCapacity").asInt());
+        assertFalse(json.readTree(loaded.body()).path("salesPlanChanged").asBoolean(),loaded.body());
         assertEquals(200, call(f, "PUT", "", inputs(20), f.token()).statusCode());
         assertEquals(1, db.queryForObject("SELECT COUNT(*) FROM ax_shipping_plans WHERE ax_project_id=?", Integer.class, f.project()));
         var confirmed = call(f, "POST", "/confirm", null, f.token());

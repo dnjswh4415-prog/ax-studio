@@ -3,7 +3,7 @@ on:
   push:
     branches: [integration/instagram-youtube-detail-20261125]
   pull_request:
-    branches: [main]
+    branches: [main, integration/instagram-youtube-detail-20261125]
   workflow_dispatch:
 permissions:
   contents: read
@@ -49,6 +49,8 @@ jobs:
       NAVER_CLIENT_SECRET: test
       NAVER_REDIRECT_URI: http://localhost:8080/api/auth/naver/callback
       TOSS_SECRET_KEY: test
+      AX_SHIPPING_TEST: 'true'
+      AX_DETAIL_HTTP_TEST: 'true'
       AX_INSTAGRAM_TEST: 'true'
       AX_INSTAGRAM_LIVE_TEST: 'false'
       AX_INSTAGRAM_UI_TEST: 'false'
@@ -60,4 +62,4 @@ jobs:
           java-version: '25'
           cache: maven
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg
-      - run: mvn -B -ntp '-Dtest=AxDetailVideoServiceTest,AxDetailPageSkillTest,AxDetailPageStorageTest,AxBrandServiceTest,AxCoachContextTest,AxCoachOpenAiTest,AxCoachSuggestionServiceTest,AxProjectProgressTest,AxDetailPhotoRolesTest,AxDetailPageLengthPlanTest,AxDetailPageCoverageTest,AxDetailPageVisualPlanTest,AxOmniImageEncoderTest,AxVideoFfmpegServiceTest,AxVideoProductionTest,InstagramAutomationValidationTest,InstagramUnifiedIntegrationTest,InstagramAutomationIntegrationTest' test
+      - run: mvn -B -ntp test

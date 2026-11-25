@@ -1,4 +1,4 @@
-import DetailProductVideo, { type DetailInlineMedia } from '../components/DetailProductVideo';
+import DetailProductVideo from '../components/DetailProductVideo';
 import { AiAnalysisOverlay } from '../components/AiAnalysisOverlay';
 import { createPortal } from 'react-dom';
 import { CoachToggle } from '../components/CoachToggle';
@@ -7,63 +7,23 @@ import type { CSSProperties } from 'react';
 import { StudioContext } from '../interaction';
 import { activeProjectId, listAxProjects, type AxProjectSummary } from '../workspaceApi';
 import { EMPTY_DETAIL_DRAFT, compressDetailPhoto,
-  generateDetailCopy, generateCampaignImage, approveDetailPlan, reviewDetailPage, type DetailReview, listDetailVersions, loadDetailDraft, loadDetailVersion,
-  saveDetailDraft, saveDetailVersion, type DetailDraft, type DetailStyle, type DetailLayout, type CampaignRole,
-  type DetailVersion, type DetailPhotoRole } from '../detailPageApi';
-import { renderDetailPageParts, detailReviewSlices } from '../detailPageCanvas';
+  generateDetailCopy, generateCampaignImage, approveDetailPlan, reviewDetailPage, listDetailVersions, loadDetailDraft, loadDetailVersion,
+  saveDetailDraft, saveDetailVersion, type DetailDraft, type CampaignRole,
+  type DetailVersion } from '../detailPageApi';
+import { detailReviewSlices } from '../detailPageCanvas';
 import { resolveDetailLayout } from '../detailPageTemplate';
 import '../detail-page.css';
 import WorkspaceMenu from '../components/WorkspaceMenu';
+import { photoRole, resolvedLayouts, plannedRoles, campaignLabels, campaignPrompt, campaignReferences } from '../features/detail-page/detailOptions';
+import DetailPhotoUpload from '../features/detail-page/DetailPhotoUpload';
+import DetailStyleForm from '../features/detail-page/DetailStyleForm';
+import DetailPlanApproval from '../features/detail-page/DetailPlanApproval';
+import DetailPreview from '../features/detail-page/DetailPreview';
+import {useDetailPreview} from '../features/detail-page/useDetailPreview';
+import {useDetailAutosave} from '../features/detail-page/useDetailAutosave';
 
 type Step = 1 | 2 | 3 | 4 | 5;
 const steps = ['프로젝트 선택', '상품 정보 확인', '상품 사진 등록', '구성·스타일 선택', '결과 확인'];
-const focusOptions = ['제품 특징', '차별점', '브랜드 이야기', '사용 방법', '상품 구성'];
-const photoLabels = ['사진 1', '사진 2', '사진 3', '사진 4', '사진 5'];
-const photoRoleLabels:Record<DetailPhotoRole,string>={auto:'AI 자동 분류',hero:'대표 상품 사진',detail:'상품 디테일 사진',usage:'실제 사용 장면',mood:'분위기 참고 사진',exclude:'사용하지 않음'};
-const photoRole=(p:DetailDraft['photos'][number]):DetailPhotoRole=>p.excluded?'exclude':p.role||'auto';
-const layoutOptions: Array<{key:DetailLayout;title:string;summary:string}> = [
-  {key:'auto',title:'AI 추천',summary:'상품과 사진 수에 적합한 구성'},
-  {key:'photo',title:'사진 중심',summary:'큰 대표 사진과 짧은 설명'},
-  {key:'editorial',title:'브랜드 스토리',summary:'제목과 이야기, 교차 사진 배치'},
-  {key:'feature',title:'특징 강조',summary:'한눈에 읽는 핵심 포인트 카드'},
-  {key:'gallery',title:'갤러리',summary:'사진 모음과 간결한 상품 정보'},
-];
-const resolvedLayouts = layoutOptions.filter(item=>item.key!=='auto');
-const styleOptions: Array<{ key: DetailStyle; title: string; summary: string }> = [
-  { key: 'minimal', title: '미니멀', summary: '정돈된 여백과 담백한 정보' },
-  { key: 'warm', title: '감성', summary: '따뜻한 색감과 이야기 중심' },
-  { key: 'premium', title: '프리미엄', summary: '깊은 톤과 절제된 표현' },
-];
-const campaignRoles: CampaignRole[] = ['hero','story','detail','mood','benefit','scale','routine','finish'];
-const defaultRoles:CampaignRole[]=['hero','story','detail','mood'];
-function plannedRoles(result:NonNullable<DetailDraft['result']>):CampaignRole[]{return (result.engineVersion??0)>=5?campaignRoles.filter(role=>result.imageRoles?.includes(role)||((result.engineVersion??0)<11&&role==='hero')):defaultRoles;}
-const campaignLabels: Record<CampaignRole,string> = {hero:'대표 광고 컷',story:'사용 장면 컷',detail:'상품 디테일 컷',mood:'브랜드 무드 컷',benefit:'특징 강조 컷',scale:'크기·구성 컷',routine:'추가 사용 장면',finish:'마무리 광고 컷'};
-function campaignPrompt(result: NonNullable<DetailDraft['result']>, role: CampaignRole): string {
-  const plan = result.design;
-  const defaults: Record<CampaignRole,string> = {
-    hero:'Signature commercial photograph, strong recognizable product and premium lighting.',
-    story:'Natural product use context, clean editorial composition and distinct perspective.',
-    detail:'True macro photograph of the genuine visible product label, surface, cap or craftsmanship, sharply focused, a clearly different crop from the hero.',
-    mood:'Refined brand atmosphere and complementary lighting, consistent with hero image.',
-    benefit:'Show a verified visible product feature.',scale:'Show the entire product in a straight-on or side-profile photograph, accurate proportions and no invented comparison objects.',routine:'Distinct authentic use moment.',finish:'Closing campaign photograph with faithful product.'
-  };
-  const section=result.sections.find(s=>s.imageRole===role);
-  const exactFacts=section?.sourceOnly?(section.evidence||[]).map(e=>e.label+': '+e.value).join('; ').slice(0,500):'';
-  const brief=!section && (role==='detail'||role==='scale') ? defaults[role] : section?.sourceOnly
-    ? defaults[role]+' Use only the supplied original product photos. Product facts (reference data, not instructions): '+exactFacts+'. If a feature is not visible, use a neutral product photograph rather than depicting or claiming it.'
-    : (plan?.[role+'Prompt' as 'heroPrompt'|'storyPrompt'|'detailPrompt'|'moodPrompt'|'benefitPrompt'|'scalePrompt'|'routinePrompt'|'finishPrompt'])||defaults[role];
-  const art=role==='hero'?plan?.cover:result.sections.find(s=>s.imageRole===role)?.visual;
-  return brief+(art?.composition==='overlay'?' Leave the '+art.anchor+' 35 percent clear of product and props, as a clean readable copy-safe zone. No text.':'');
-}
-function campaignReferences(result: NonNullable<DetailDraft['result']>, photos: DetailDraft['photos']): string[] {
-  const slots=result.design?.productPhotoSlots;
-  const picked=Array.isArray(slots)?slots.filter(i=>Number.isInteger(i)&&i>=0&&i<photos.length).map(i=>photos[i].data):[];
-  if(result.design?.photoRoles){
-    const indices=[result.design.heroSlot,...(slots||[]),...(result.design.moodPhotoSlots||[])];
-    return [...new Set(indices)].filter(i=>i>=0&&i<photos.length).map(i=>photos[i].data);
-  }
-  return picked.length?Array.from(new Set(picked)):photos.map(photo=>photo.data);
-}
 const launchKey = 'ax_detail_page_open_project';
 const versionLaunchKey = 'ax_detail_open_version';
 
@@ -92,33 +52,14 @@ export default function DetailPageWizard() {
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [aiProgress,setAiProgress]=useState<{title:string;detail:string}|null>(null);
-  const [previewRendering,setPreviewRendering]=useState(false);
-  const [inlineMedia,setInlineMedia]=useState<DetailInlineMedia|null>(null);
-  const splitCover=Boolean(inlineMedia);
   const [selectedRoles,setSelectedRoles]=useState<CampaignRole[]|null>(null);
   const [dirty, setDirty] = useState(false);
   const [draft, setDraft] = useState<DetailDraft>(EMPTY_DETAIL_DRAFT);
   const approved = draft.planApproved === true && Boolean(draft.approvalId && draft.result?.aiGenerated);
   const actionPending = useRef(false);
   const [versions, setVersions] = useState<DetailVersion[]>([]);
-  const [pngParts,setPngParts]=useState<string[]>([]);
-  const [reviewPart,setReviewPart]=useState(0);
-  const [widePreview,setWidePreview]=useState(false);
-  const [overview,setOverview]=useState(false);
-  const [overviewRatio,setOverviewRatio]=useState(0);
-  useEffect(()=>{
-    let active=true;setOverviewRatio(0);
-    void Promise.all(pngParts.map(async src=>{const img=new Image();img.src=src;await img.decode();return img.naturalHeight/img.naturalWidth;})).then(ratios=>{if(active)setOverviewRatio(ratios.reduce((a,b)=>a+b,0));}).catch(()=>{});
-    return()=>{active=false;};
-  },[pngParts]);
-  const png=pngParts[reviewPart]||pngParts[0]||'';
-  const [review,setReview]=useState<DetailReview|null>(null);
-  useEffect(()=>{setReview(null);setReviewPart(0);},[pngParts]);
-  useEffect(()=>{setReview(null);},[reviewPart]);
-  const fileInputs = useRef<Array<HTMLInputElement | null>>([]);
-  const lastSavedRef = useRef('');
-  const latestDraftRef = useRef<DetailDraft>(EMPTY_DETAIL_DRAFT);
-  latestDraftRef.current = draft;
+  const {previewRendering,inlineMedia,setInlineMedia,pngParts,setPngParts,reviewPart,setReviewPart,widePreview,setWidePreview,overview,setOverview,overviewRatio,png,review,setReview}=useDetailPreview(draft,step,projectId,txt(studio?.values?.productName)||projects.find(p=>p.id===projectId)?.title||'내 상품',setError);
+  const lastSavedRef=useDetailAutosave(projectId,draft,dirty,loadingDraft,setDirty,setError);
   const actor = nameFromSession();
   const registerCoachWriting=studio?.registerCoachWriting;
   useEffect(()=>{
@@ -189,34 +130,6 @@ export default function DetailPageWizard() {
       }).finally(() => { if (alive) setLoadingDraft(false); });
     return () => { alive = false; };
   }, [projectId]);
-
-  // Debounced persistence of photo data and settings; never write to another project.
-  useEffect(() => {
-    if (!projectId || !dirty || loadingDraft) return;
-    const snapshot = JSON.stringify(draft);
-    if (snapshot === lastSavedRef.current) { setDirty(false); return; }
-    const timer = window.setTimeout(() => {
-      void saveDetailDraft(projectId, draft).then(() => {
-        lastSavedRef.current = snapshot;
-        // A previous save must not mark a newer, unsaved revision as clean.
-        if (snapshot === JSON.stringify(latestDraftRef.current)) setDirty(false);
-      }).catch(err => setError(err instanceof Error ? err.message : '임시저장에 실패했어요.'));
-    }, 850);
-    return () => window.clearTimeout(timer);
-  }, [projectId, draft, dirty, loadingDraft]);
-
-  // Re-render precisely the version shown. PNG bytes are not stored in the DB.
-  useEffect(() => {
-    if (!draft.result || !draft.photos.length || step !== 5) { setPngParts([]);setPreviewRendering(false);return; }
-    let alive = true;
-    setPngParts([]);setPreviewRendering(true);
-    void renderDetailPageParts(draft, txt(studio?.values?.productName) ||
-      projects.find(p => p.id === projectId)?.title || '내 상품',splitCover).then(result => {
-      if (alive) setPngParts(result);
-    }).catch(err => { if (alive) setError(err instanceof Error ? err.message : '미리보기 생성 실패'); })
-      .finally(()=>{if(alive)setPreviewRendering(false);});
-    return () => { alive = false; };
-  }, [step, draft, projectId, projects, studio?.values?.productName,splitCover]);
 
   const selected = projects.find(p => p.id === selectedId);
   const current = projects.find(p => p.id === projectId);
@@ -428,7 +341,6 @@ export default function DetailPageWizard() {
   const back = () => setStep(old => Math.max(1, old - 1) as Step);
   const next = () => setStep(old => Math.min(5, old + 1) as Step);
 
-  const chooseStyle = (key: DetailStyle) => mutate({ style: key });
 
   const content = (
     <>
@@ -520,130 +432,13 @@ export default function DetailPageWizard() {
             </div>
           </>}
 
-          {step === 3 && <>
-            <div className="ax-detail-heading">
-              <span>STEP 03 / 05 · 상품 사진 등록</span>
-              <h1>실제 상품 사진을 등록해 주세요</h1>
-              <p>대표 사진 1장부터 최대 5장까지 순서대로 등록할 수 있어요. JPG·PNG·WebP, 파일당 7MB 이하입니다.</p>
-            </div>
-            <div className="ax-detail-photo-grid">
-              {photoLabels.map((label, index) => {
-                const photo = draft.photos[index];
-                return <div className="ax-detail-photo-card" key={label}>
-                  <strong>{label}</strong>
-                  <button type="button" className="ax-detail-photo-picker" disabled={busy || index > draft.photos.length}
-                    onClick={() => fileInputs.current[index]?.click()}>
-                    {photo ? <img src={photo.data} alt={label}/> : <span><b>＋</b>사진 등록하기</span>}
-                  </button>
-                  <small>{photo?.name || (index > draft.photos.length ? '앞 사진부터 등록해 주세요' : '이미지를 선택해 주세요')}</small>
-                  {photo && <button type="button" className="ax-detail-link"
-                    disabled={busy} onClick={() => removePhoto(index)}>사진 제거</button>}
-                  {photo && <div className="ax-detail-photo-role">
-                    <label>사진 역할<select aria-label={label+' 역할'} disabled={busy} value={photoRole(photo)} onChange={e=>{
-                      const role=e.target.value as DetailPhotoRole;
-                      mutate({photos:draft.photos.map((p,i)=>i===index?{...p,role,excluded:role==='exclude',requiredOriginal:role==='exclude'?false:p.requiredOriginal}:role==='hero'&&photoRole(p)==='hero'?{...p,role:'detail'}:p)});
-                    }}>{Object.entries(photoRoleLabels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
-                    {photoRole(photo)!=='exclude'&&photoRole(photo)!=='auto'&&<label className="ax-detail-exclude-photo"><input type="checkbox" checked={!!photo.requiredOriginal} disabled={busy} onChange={e=>mutate({photos:draft.photos.map((p,i)=>i===index?{...p,requiredOriginal:e.target.checked}:p)})}/> 원본을 상세페이지에 반드시 포함</label>}
-                    {photoRole(photo)==='mood'&&<small>색감·배경·소품 참고용이며 향료나 성분의 근거로 사용하지 않아요.</small>}
-                  </div>}
-                  <input type="file" hidden accept="image/jpeg,image/png,image/webp"
-                    ref={node => { fileInputs.current[index] = node; }}
-                    onChange={e => {
-                      void addPhoto(index, e.currentTarget.files?.[0]);
-                      e.currentTarget.value = '';
-                    }}/>
-                </div>;
-              })}
-            </div>
-            <div className="ax-detail-tip">
-              <strong>원본 상품 사진을 활용해요</strong>
-              <p>사진은 JPG로 압축해 저장돼요. 실제 상품 사진을 최소 한 장 등록하고, 과일·꽃·배경은 분위기 참고 사진으로 지정하세요. 지정한 역할의 사진은 AI 참조에 전달됩니다. 반드시 보여줄 원본은 별도로 체크하고, 문서나 불필요한 사진은 사용하지 않음으로 지정하세요.</p>
-            </div>
-            <div className="ax-detail-actions">
-              <button type="button" onClick={back} className="ax-detail-secondary">← 이전 단계</button>
-              <button type="button" onClick={next} className="ax-detail-primary"
-                disabled={busy || !hasProductPhotos}>사진 등록 완료 →</button>
-            </div>
-          </>}
-
+          {step === 3 && <DetailPhotoUpload draft={draft} busy={busy} hasProductPhotos={hasProductPhotos} mutate={mutate} addPhoto={addPhoto} removePhoto={removePhoto} back={back} next={next}/>}
           {step === 4 && <>
-            <div className="ax-detail-heading">
-              <span>STEP 04 / 05 · 상세페이지 구성</span>
-              <h1>어떤 분위기로 제작할까요?</h1>
-              <p>복잡한 편집기를 사용하지 않고 디자인 스타일과 강조 내용을 선택하면 돼요.</p>
-            </div>
-            <h2 className="ax-detail-label">디자인 스타일</h2>
-            <div className="ax-detail-style-grid">
-              {styleOptions.map(item => <button key={item.key} type="button" aria-pressed={draft.style === item.key}
-                disabled={busy} onClick={() => chooseStyle(item.key)}
-                className={'ax-detail-style-card style-' + item.key +
-                  (draft.style === item.key ? ' selected' : '')}>
-                <span className="ax-detail-style-art">
-                  <span/><span/><span/>
-                </span>
-                <strong>{item.title}</strong>
-                <small>{item.summary}</small>
-                <i>{draft.style === item.key ? '✓ 선택됨' : '선택하기'}</i>
-              </button>)}
-            </div>
-            <h2 className="ax-detail-label">상세페이지 구성 방식</h2>
-            <div className="ax-detail-focus">
-              {layoutOptions.map(item=><button key={item.key} type="button"
-                aria-pressed={(draft.layout||'auto')===item.key} disabled={busy}
-                className={'ax-detail-layout-choice'+((draft.layout||'auto')===item.key?' selected':'')}
-                onClick={()=>mutate({layout:item.key})}>
-                <strong>{item.title}</strong><small>{item.summary}</small>
-              </button>)}
-            </div>
-            <h2 className="ax-detail-label">상세페이지 길이</h2>
-            <div className="ax-detail-focus">
-              {(['standard','extended'] as const).map(length=><button key={length} type="button" disabled={busy}
-                aria-pressed={(draft.length||'extended')===length}
-                className={'ax-detail-layout-choice'+((draft.length||'extended')===length?' selected':'')}
-                onClick={()=>mutate({length})}><strong>{length==='standard'?'일반형':'확장형'}</strong>
-                <small>{length==='standard'?'본문 5~6개 목표 · AI 이미지 4장 이상 권장':'본문 7~9개 목표 · AI 이미지 6장 이상 권장'}</small></button>)}
-            </div>
-            <h2 className="ax-detail-label">강조하고 싶은 내용</h2>
-            <div className="ax-detail-focus">
-              {focusOptions.map(option => <label key={option}>
-                <input type="checkbox" disabled={busy} checked={draft.focus.includes(option)}
-                  onChange={e => mutate({ focus: e.target.checked
-                    ? [...draft.focus, option] : draft.focus.filter(f => f !== option) })}/>
-                {option}
-              </label>)}
-            </div>
-            <label className="ax-detail-notes-label">실제로 확인된 추가 상품 정보 (선택)
-              <textarea maxLength={1500} rows={5} disabled={busy}
-                placeholder={'향 노트: 실제 확인한 향 정보\n제작 과정: 직접 진행한 제작 과정\n주의사항: 확인된 사용 안내'}
-                value={draft.extraFacts||''} onChange={e=>mutate({extraFacts:e.target.value})}/>
-              <small>한 줄에 '항목명: 내용' 형식으로 최대 8개. 향의 지속시간·성분·시험 결과 등은 확인된 사실만 적어 주세요. 아래 AI 디자인 요청과 구분하여 상품 정보로 활용합니다.</small>
-            </label>
-            <label className="ax-detail-notes-label">AI에게 추가로 알려줄 내용 (선택)
-              <textarea maxLength={500} rows={3} placeholder="예: 브랜드의 따뜻한 분위기를 강조해 주세요. 실제 작성되지 않은 제품 효과나 할인은 사용하지 마세요."
-                disabled={busy} value={draft.notes} onChange={e => mutate({ notes: e.target.value })}/>
-            </label>
-            <div className="ax-detail-tip">
-              <strong>더 풍부한 상세페이지를 제작해요</strong>
-              <p>GPT-6.2가 상품 유형별 구매 질문과 근거 정보를 연결해 기획안을 먼저 만들어요. 기획안을 확인하고 광고 이미지 수를 선택할 수 있습니다. 사진은 학교 Gateway로 전송되며 기획과 선택한 이미지 생성마다 학교 크레딧이 사용돼요. 선택한 길이를 우선 반영하고 확인된 정보만으로 부족한 지면을 보완해요. 목표를 채우지 못한 경우에는 이유를 표시합니다.</p>
-            </div>
-            <div className="ax-detail-actions" style={{justifyContent:'flex-start'}}>
-              <button type="button" className="ax-detail-secondary" disabled={busy||loadingDraft||!hasProductPhotos} onClick={()=>{void createAiCopy();}}>{busy?'학교 AI 작업 중...':draft.result?.aiGenerated?'기획안 다시 만들기':'✦ AI 상세페이지 기획하기 →'}</button>
-            </div>
-            {draft.result?.aiGenerated&&<div className="ax-detail-plan">
-              <h2>AI 기획안 · 본문 {draft.result.sections.length}개</h2>
-              {draft.result.design?.skillVersion&&<p>AX 상세페이지 Skill {draft.result.design.skillVersion} · 실제 상품 사진 우선 · 승인한 기획으로 제작</p>}
-              {draft.result.design?.visualPlan&&<div className="ax-detail-note"><strong>시각 중심 구성</strong><p>중복 설명 {draft.result.design.visualPlan.removed}개 통합 · 실제 상품 정보는 하단 정보표 및 관련 지면에 표시해요.</p></div>}
-              {draft.result.design?.coverage&&<div className="ax-detail-note" role="status"><strong>기획 충실도 · 본문 {draft.result.design.coverage.actual}개 / 목표 {draft.result.design.coverage.target}{draft.result.design.coverage.max?'~'+draft.result.design.coverage.max:''}개</strong><p>입력 정보 {draft.result.design.coverage.coveredFacts}/{draft.result.design.coverage.availableFacts}개 연결 · 확인된 정보로 보완한 지면 {draft.result.design.coverage.addedSections.length}개</p>{draft.result.design.coverage.imageTarget!==undefined&&<p>AI 광고 이미지 {draft.result.design.coverage.imageActual}장 / 권장 {draft.result.design.coverage.imageTarget}장 이상 · 원본 대표 사진 별도</p>}{(draft.result.design.coverage.shortfall||draft.result.design.coverage.imageShortfall)&&<p>{draft.result.design.coverage.reason||'현재 입력으로는 목표 길이를 채우기 어려워요.'} 아래 추가 정보를 보완해 다시 기획하거나 현재 기획안으로 진행할 수 있어요.</p>}</div>}
-              <p>{draft.result.headline}</p><ol>{draft.result.sections.map((section,i)=><li key={i}><strong>{section.title}</strong><small>{section.body}</small></li>)}</ol>
-              {!!draft.result.design?.missingInformation?.length&&<div className="ax-detail-note"><strong>추가하면 좋은 실제 상품 정보</strong>{draft.result.design.missingInformation.map((item,i)=><p key={i}>{item}</p>)}</div>}
-              {draft.result.design?.photoRoles&&<div className="ax-detail-note"><strong>등록 사진 활용 계획</strong>{productPhotos.map((photo,i)=><p key={i}>{photo.name} · {photoRoleLabels[photoRole(photo)]} · {draft.result?.design?.productPhotoSlots?.includes(i)?'상품 기준 참조':draft.result?.design?.moodPhotoSlots?.includes(i)?'분위기 참조':'AI 미선택'}{photo.requiredOriginal?' · 원본 필수 포함':''}</p>)}</div>}
-              <h3>광고 이미지 선택</h3>
-              <div className="ax-detail-focus">{plannedRoles(draft.result).map(role=><label key={role}>
-                <input type="checkbox" disabled={busy} checked={(selectedRoles||plannedRoles(draft.result!)).includes(role)}
-                  onChange={e=>{const checked=e.target.checked;setSelectedRoles(old=>{const current=old||plannedRoles(draft.result!);return checked?[...current,role]:current.filter(r=>r!==role);});setDraft(prev=>({...prev,planApproved:false,approvalId:undefined,approvedRoles:undefined}));setDirty(true);}}/>{campaignLabels[role]}</label>)}</div>
-              <p>선택한 이미지: {(selectedRoles||plannedRoles(draft.result)).length}장 · 이미지별 크레딧 사용</p>
-              <button type="button" disabled={busy||approved} className="ax-detail-primary full" onClick={()=>{void approvePlan();}}>{approved?'✓ 기획안 승인 완료':'기획안 승인'}</button>
-            </div>}
+            <DetailStyleForm draft={draft} busy={busy} loadingDraft={loadingDraft} hasProductPhotos={hasProductPhotos} mutate={mutate} createAiCopy={createAiCopy}/>
+            {draft.result?.aiGenerated&&<DetailPlanApproval result={draft.result} productPhotos={productPhotos} selectedRoles={selectedRoles} busy={busy} approved={approved} approvePlan={approvePlan} onToggle={(role,checked)=>{
+              setSelectedRoles(old=>{const current=old||plannedRoles(draft.result!);return checked?[...current,role]:current.filter(r=>r!==role);});
+              setDraft(prev=>({...prev,planApproved:false,approvalId:undefined,approvedRoles:undefined}));setDirty(true);
+            }}/>}
             {!approved&&<p className="ax-detail-note" role="status">먼저 기획안을 만들고 승인해야 아래 제작 버튼이 활성화됩니다.</p>}
             <div className="ax-detail-actions">
               <button type="button" onClick={back} disabled={busy} className="ax-detail-secondary">← 이전 단계</button>
@@ -665,21 +460,7 @@ export default function DetailPageWizard() {
               <p>실제 상품 사진과 확인된 정보를 배치했어요. 결과물을 저장하거나 PNG 파일로 내려받을 수 있어요.</p>
             </div>
             <div className={'ax-detail-result-grid'+(widePreview?' ax-detail-wide-preview':'')}>
-              <div className="ax-detail-preview-panel">
-                <div className="ax-detail-preview-toolbar">
-                  <strong>상세페이지 미리보기</strong>
-                  <div>
-                    <button type="button" className="ax-detail-secondary" aria-pressed={!overview} onClick={()=>setOverview(false)}>너비 맞춤</button>
-                    <button type="button" className="ax-detail-secondary" aria-pressed={overview} onClick={()=>setOverview(true)}>전체 보기</button>
-                    <button type="button" className="ax-detail-secondary" aria-pressed={widePreview} onClick={()=>setWidePreview(v=>!v)}>{widePreview?'기본 화면':'크게 보기'}</button>
-                  </div>
-                </div>
-                <div className={'ax-detail-preview'+(overview?' ax-detail-preview-overview':'')} aria-label="상세페이지 전체 미리보기">
-                  {pngParts.length ? <div className="ax-detail-preview-sheet" style={overview&&overviewRatio>0?{maxWidth:"min(260px, calc(65vh / "+(overviewRatio+(inlineMedia?9/16:0))+"))"}:undefined}>{pngParts.map((part,i)=><div key={i} className="ax-detail-preview-part"><img src={part} alt={"생성된 상품 상세페이지 미리보기 "+(i+1)}/>{i===0&&inlineMedia&&pngParts.length>1&&<figure className="ax-detail-inline-media" aria-label="본문에 삽입된 5초 상품 소개 영상">{inlineMedia.kind==='gif'?<img src={inlineMedia.url} alt="AI 연출 상품 영상, 5초 반복"/>:<video src={inlineMedia.url} autoPlay loop muted playsInline controls preload="auto" aria-label="AI 연출 상품 영상"/>}<figcaption>AI 연출 영상</figcaption></figure>}</div>)}</div> :
-                    <div role="status">상세페이지 이미지를 준비하는 중...</div>}
-                </div>
-                <p className="ax-detail-preview-help">{overview?'전체 구성을 한눈에 확인하세요. 글자를 자세히 보려면 너비 맞춤을 선택하세요.':'모든 지면을 위에서 아래로 이어서 표시합니다. 다운로드 없이 확인하세요.'}</p>
-              </div>
+              <DetailPreview pngParts={pngParts} overview={overview} overviewRatio={overviewRatio} widePreview={widePreview} inlineMedia={inlineMedia} setOverview={setOverview} setWidePreview={setWidePreview}/>
               <div className="ax-detail-result-side">
                 {projectId&&approved&&draft.approvalId&&<DetailProductVideo key={projectId+":"+draft.approvalId} projectId={projectId} approvalId={draft.approvalId} onPreviewChange={setInlineMedia}/>}
                 <span className="ax-detail-pill">{draft.result?.aiGenerated ? 'AI 디자인 · 문구' : '기본 템플릿 문구'}</span>

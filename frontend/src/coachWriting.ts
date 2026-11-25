@@ -7,9 +7,10 @@ const fieldsByScreen: [RegExp, string[]][] = [
   [/^target/, ['targetCustomer', 'useCase', 'differentiation']],
   [/^(brand|naming)/, ['brand', 'brandName', 'slogan', 'brandTone', 'tone']],
   [/^sns_instagram$/, ['snsChannel', 'snsFormat', 'snsCount', 'snsGoal', 'instagramView', 'instagramTitle', 'instagramDescription', 'instagramCaption', 'instagramCards', 'instagramImageCount']],
+  [/^sns_youtube$/, ['snsChannel', 'snsFormat', 'snsCount', 'snsGoal', 'youtubeTopic', 'youtubeObjective', 'youtubeTitle', 'youtubeDescription', 'youtubeTags']],
   [/^sns_/, ['snsChannel', 'snsFormat', 'snsCount', 'snsGoal']],
   [/^pricing/, ['unitCost', 'productionQuantity', 'expectedSales', 'unitPrice', 'shippingCost', 'shippingCharged', 'fixedCost', 'salesFeePercent']],
-  [/^shipping/, ['productionMethod', 'productionCapacity', 'productionSchedule', 'fulfillmentSchedule', 'initialInventory', 'shippingPolicy']],
+  [/^shipping/, ['productionMethod', 'productionCapacity', 'productionSchedule', 'fulfillmentSchedule', 'initialInventory', 'shippingPolicy', 'shippingStartDate', 'shippingDailyCapacity', 'shippingBufferDays', 'shippingPackingDays', 'shippingSampleCount', 'shippingDefectCount']],
   [/^(story|preview|document)/, ['storyTitle', 'storyBody']],
   [/^faq/, ['faqDelivery', 'faqContents', 'faqShipping']],
 ];
@@ -22,7 +23,7 @@ export function currentCoachWriting(screen: string, values: StudioValues, sample
     if (value === samples[key]) continue;
     if (typeof value === 'number' && Number.isFinite(value)) result[key] = value;
     if (typeof value === 'string') result[key] = [...value].slice(0,
-      key === 'instagramCaption' ? 2200 : key === 'instagramCards' ? 7000 : 900).join('');
+      key === 'youtubeDescription' ? 3500 : key === 'instagramCaption' ? 2200 : key === 'instagramCards' ? 7000 : 900).join('');
   }
   return result;
 }

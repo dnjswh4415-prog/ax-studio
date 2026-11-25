@@ -174,3 +174,23 @@ test('substep bars are positioned outside the scrollable task surface', () => {
   assert.match(css, /Task content/);
   assert.match(source, /stageMicroProgress\(ctx\.screen, ctx\.values\)/);
 });
+
+ test('coach sees current shipping and YouTube values without credentials or example values', () => {
+  const { currentCoachWriting } = load('coachWriting');
+  const shipping = currentCoachWriting('shipping', {
+    shippingStartDate:'2026-12-01', shippingDailyCapacity:18, shippingSampleCount:0,
+    shippingBufferDays:3, password:'secret'
+  }, { shippingBufferDays:3 });
+  assert.equal(shipping.shippingStartDate,'2026-12-01');
+  assert.equal(shipping.shippingDailyCapacity,18);
+  assert.equal(shipping.shippingSampleCount,0);
+  assert.equal(shipping.shippingBufferDays,undefined);
+  assert.equal(shipping.password,undefined);
+  const youtube = currentCoachWriting('sns_youtube', {
+    youtubeTitle:'현재 제목', youtubeDescription:'가'.repeat(3500), accessToken:'secret'
+  }, {});
+  assert.equal(youtube.youtubeTitle,'현재 제목');
+  assert.equal(youtube.youtubeDescription.length,3500);
+  assert.equal(youtube.accessToken,undefined);
+  assert.equal(currentCoachWriting('sns_instagram', {youtubeTitle:'다른 채널'}, {}).youtubeTitle,undefined);
+});

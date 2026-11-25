@@ -59,7 +59,8 @@ public class AxShippingPlanService {
         List<SalesInfo> rows = jdbc.query(sql, (rs, n) -> new SalesInfo(
                 rs.getInt("production_quantity"), rs.getInt("expected_sales"),
                 rs.getLong("shipping_cost"), rs.getString("status"),
-                rs.getTimestamp("updated_at").toLocalDateTime()), projectId);
+                // MySQL DATETIME is a wall-clock value, not an instant. Avoid timezone conversion via Timestamp.
+                rs.getObject("updated_at", LocalDateTime.class)), projectId);
         if (rows.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "판매 계획을 먼저 저장해주세요.");
         }
@@ -214,7 +215,7 @@ public class AxShippingPlanService {
     }
 
     private SavedPlan parseSaved(ResultSet rs) throws SQLException {
-        var confirmed = rs.getTimestamp("confirmed_at");
+        var confirmed = rs.getObject("confirmed_at", LocalDateTime.class);
         return new SavedPlan(
                 new AxShippingPlanRequest(
                         rs.getString("production_method"), rs.getDate("production_start_date").toLocalDate(),
@@ -222,9 +223,9 @@ public class AxShippingPlanService {
                         rs.getInt("sample_quantity"), rs.getInt("defect_quantity")),
                 rs.getString("status"), rs.getInt("sales_quantity_snapshot"),
                 rs.getInt("sales_expected_snapshot"), rs.getLong("sales_shipping_cost_snapshot"),
-                rs.getTimestamp("sales_updated_at_snapshot").toLocalDateTime(),
-                rs.getTimestamp("created_at").toLocalDateTime(),
-                rs.getTimestamp("updated_at").toLocalDateTime(),
-                confirmed == null ? null : confirmed.toLocalDateTime());
+                rs.getObject("sales_updated_at_snapshot", LocalDateTime.class),
+                rs.getObject("created_at", LocalDateTime.class),
+                rs.getObject("updated_at", LocalDateTime.class),
+                confirmed);
     }
 }

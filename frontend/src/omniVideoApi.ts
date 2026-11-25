@@ -1,3 +1,4 @@
+import {checkedAxFetch} from './api/axHttp';
 import { activeProjectId } from './workspaceApi';
 
 export type VideoVisualMode = 'photo_preserve'|'ai_motion';
@@ -34,21 +35,9 @@ const root = () => {
   if (!token || !projectId) throw new Error('로그인하고 프로젝트를 선택해주세요.');
   return { path: '/api/ax/projects/' + projectId + '/ai-video', token };
 };
-async function parseError(response: Response): Promise<string> {
-  try {
-    const text = await response.text();
-    const data = JSON.parse(text) as { message?: string; detail?: string };
-    return data.detail || data.message || 'AI 영상 요청 실패 (HTTP ' + response.status + ')';
-  } catch {
-    return 'AI 영상 요청 실패 (HTTP ' + response.status + ')';
-  }
-}
-async function api<T>(resource: string, options: RequestInit = {}): Promise<T> {
-  const { path, token } = root();
-  const response = await fetch(path + resource, {
-    ...options, headers: { Authorization: 'Bearer ' + token, ...options.headers },
-  });
-  if (!response.ok) throw new Error(await parseError(response));
+async function api<T>(resource:string,options:RequestInit={}):Promise<T>{
+  const {path,token}=root();
+  const response=await checkedAxFetch(path+resource,options,'AI 영상 요청 실패',token);
   return response.json() as Promise<T>;
 }
 export const getOmniConfig = () => api<OmniVideoConfig>('/config');
@@ -67,10 +56,7 @@ export function generateOmniVideo(photo: File, prompt: string, aspectRatio: '16:
 }
 export async function downloadOmniVideo(id: number): Promise<File> {
   const { path, token } = root();
-  const response = await fetch(path + '/jobs/' + id + '/download', {
-    headers: { Authorization: 'Bearer ' + token },
-  });
-  if (!response.ok) throw new Error(await parseError(response));
+  const response=await checkedAxFetch(path+'/jobs/'+id+'/download',{},'AI 영상 요청 실패',token);
   const body = await response.blob();
   if (!body.size || !response.headers.get('Content-Type')?.includes('video/mp4'))
     throw new Error('MP4 영상을 받아오지 못했어요. 작업 결과를 확인해주세요.');
@@ -89,8 +75,7 @@ export function generateProduction(photos:File[],durationSeconds:number,aspectRa
 }
 export async function downloadProduction(id:number,seconds:number):Promise<File> {
   const {path,token}=root();
-  const response=await fetch(path+'/productions/'+id+'/download',{cache:'no-store',headers:{Authorization:'Bearer '+token}});
-  if(!response.ok)throw new Error(await parseError(response));
+  const response=await checkedAxFetch(path+'/productions/'+id+'/download',{cache:'no-store'},'AI 영상 요청 실패',token);
   const blob=await response.blob();
   if(!blob.size||!response.headers.get('Content-Type')?.includes('video/mp4'))throw new Error('최종 MP4를 받아오지 못했어요.');
   return new File([blob],'ax-studio-'+seconds+'s.mp4',{type:'video/mp4'});

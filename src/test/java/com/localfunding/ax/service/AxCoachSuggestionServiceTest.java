@@ -47,7 +47,7 @@ class AxCoachSuggestionServiceTest {
         var proposed = json.createObjectNode();
         proposed.putObject("changes").put("instagramCaption", "가".repeat(2200))
                 .put("youtubeTitle", "다른 플랫폼").put("instagramTitle", "나".repeat(31));
-        when(ai.generate(anyString(), anyList(), anyString(), any())).thenReturn(
+        when(ai.generateSuggestion(anyString(), anyList(), anyString(), any())).thenReturn(
                 new AxCoachOpenAi.Reply(json.writeValueAsString(proposed), "test", 1, 1));
         var service = new AxCoachSuggestionService(db, history, ai, context, json);
         var result = service.suggest(7, 9L,
@@ -56,7 +56,7 @@ class AxCoachSuggestionServiceTest {
         assertEquals(1, changes.size());
         assertEquals("가".repeat(2200), changes.get("instagramCaption"));
 
-        when(ai.generate(anyString(), anyList(), anyString(), any())).thenReturn(
+        when(ai.generateSuggestion(anyString(), anyList(), anyString(), any())).thenReturn(
                 new AxCoachOpenAi.Reply("{\"changes\":{}}", "test", 1, 1));
         var error = assertThrows(ResponseStatusException.class, () -> service.suggest(7, 9L,
                 new AxCoachSuggestionService.ApplyRequest(3, "sns_instagram", json.createObjectNode())));

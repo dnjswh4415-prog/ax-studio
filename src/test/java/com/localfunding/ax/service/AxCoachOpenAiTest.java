@@ -64,10 +64,38 @@ class AxCoachOpenAiTest {
         assertEquals(new AxCoachOpenAi.Reply("설명과 예시", "test-version", 20, 5), result);
         assertEquals("Bearer test-key", authorization.get());
         var body = mapper.readTree(request.get());
+        assertTrue(body.path("instructions").asText().contains("200~400자"));
+        assertTrue(body.path("instructions").asText().contains("평문과 빈 줄"));
+        assertTrue(body.path("instructions").asText().contains("현재 호출: 일반 코치 대화"));
+        assertFalse(body.path("instructions").asText().contains("현재 호출: 기존 답변을 입력 변경 JSON으로 변환"));
         assertFalse(body.path("store").asBoolean());
         assertTrue(body.path("stream").asBoolean());
         assertEquals("이전 조언", body.path("input").path(1).path("content").asText());
         assertEquals("더 구체적으로?", body.path("input").path(2).path("content").asText());
+    }
+
+    @Test
+    void suggestionUsesSeparateJsonRulesAndPreservesOutput() throws IOException {
+        var request = new AtomicReference<String>();
+        server.createContext("/v1/responses", exchange -> {
+            request.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+            exchange.getResponseHeaders().set("Content-Type", "text/event-stream");
+            exchange.sendResponseHeaders(200, 0);
+            try (var stream = exchange.getResponseBody()) {
+                var event = mapper.createObjectNode();
+                event.put("type", "response.output_text.delta");
+                event.put("delta", "{\"changes\":{}}");
+                stream.write(("data: " + mapper.writeValueAsString(event) + "\n\n"
+                        + "data: {\"type\":\"response.completed\",\"response\":{}}\n\n")
+                        .getBytes(StandardCharsets.UTF_8));
+            }
+        });
+        var result = client().generateSuggestion("{}", List.of(), "기존 답변", ignored -> {});
+        assertEquals("{\"changes\":{}}", result.text());
+        String instructions = mapper.readTree(request.get()).path("instructions").asText();
+        assertTrue(instructions.contains("JSON 객체 하나만"));
+        assertTrue(instructions.contains("조건부 권고"));
+        assertFalse(instructions.contains("200~400자"));
     }
 
     @Test

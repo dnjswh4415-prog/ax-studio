@@ -1,4 +1,4 @@
-import { handleProtectedUnauthorized } from './sessionGuard';
+import { axFetch, requireAxToken } from './api/axHttp';
 
 export interface InstagramAccount {
   id: number;
@@ -17,16 +17,12 @@ export interface InstagramStatus {
 }
 
 async function request<T>(projectId: number, method: string, resource: string): Promise<T> {
-  const token = sessionStorage.getItem('ax_access_token');
-  if (!token) throw new Error('로그인 후 Instagram 계정을 연결해 주세요.');
+  const token=requireAxToken('로그인 후 Instagram 계정을 연결해 주세요.');
   if (!Number.isSafeInteger(projectId) || projectId <= 0) throw new Error('프로젝트를 먼저 선택해 주세요.');
   const abort = new AbortController();
   const timer = window.setTimeout(() => abort.abort(), 20_000);
   try {
-    const response = await fetch(`/api/ax/projects/${projectId}/instagram/${resource}`, {
-      method, headers: { Authorization: `Bearer ${token}` }, signal: abort.signal,
-    });
-    handleProtectedUnauthorized(response.status, token);
+    const response=await axFetch(`/api/ax/projects/${projectId}/instagram/${resource}`,{method,signal:abort.signal},token);
     const body = await response.json().catch(() => null) as (T & { message?: string }) | null;
     if (!response.ok) throw new Error(body?.message || `Instagram 요청에 실패했습니다. (HTTP ${response.status})`);
     if (!body) throw new Error('Instagram 응답을 확인하지 못했습니다.');

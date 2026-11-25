@@ -21,7 +21,37 @@ import java.util.*;
 @Service
 public class InstagramAssets {
     private final JdbcTemplate db; private final InstagramAccess access; private final Environment env;
-    public InstagramAssets(JdbcTemplate db, InstagramAccess access, Environment env) { this.db=db;this.access=access;this.env=env; }
+    private final com.localfunding.ax.service.AxDraftService drafts;
+    public InstagramAssets(JdbcTemplate db, InstagramAccess access, Environment env,com.localfunding.ax.service.AxDraftService drafts) { this.db=db;this.access=access;this.env=env;this.drafts=drafts; }
+    public int sourceLimit(long project,Long user) {
+        access.owner(project,user);
+        if(db.queryForObject("SELECT COUNT(*) FROM ax_artifacts WHERE ax_project_id=? AND user_id=? AND artifact_type='DRAFT_SNAPSHOT'",Integer.class,project,user)==0)return 5;
+        int count=drafts.load(project,user).path("values").path("snsCount").asInt(5);
+        return Set.of(3,5,7).contains(count)?count:5;
+    }
+    public record Selection(int count,java.util.List<String> imageIds){}
+    @org.springframework.transaction.annotation.Transactional
+    public Map<String,Object> select(long project,Long user,Selection request) throws IOException {
+        access.owner(project,user);
+        if(request==null||!Set.of(3,5,7).contains(request.count())||request.imageIds()==null||new HashSet<>(request.imageIds()).size()!=request.imageIds().size())throw InstagramPublications.fail(HttpStatus.BAD_REQUEST,"카드 장수와 이미지 순서를 확인해 주세요.");
+        db.queryForList("SELECT id FROM ax_projects WHERE id=? FOR UPDATE",project);
+        var current=sources(project,user).stream().map(row->String.valueOf(row.get("id"))).toList();
+        if(!new HashSet<>(current).equals(new HashSet<>(request.imageIds())))throw InstagramPublications.fail(HttpStatus.CONFLICT,"이미지 목록이 변경됐습니다. 새로고침 후 다시 선택해 주세요.");
+        var keep=request.imageIds().stream().limit(request.count()).toList();
+        var json=tools.jackson.databind.json.JsonMapper.builder().build();
+        var values=json.createObjectNode();
+        if(db.queryForObject("SELECT COUNT(*) FROM ax_artifacts WHERE ax_project_id=? AND user_id=? AND artifact_type='DRAFT_SNAPSHOT'",Integer.class,project,user)>0){var stored=drafts.load(project,user).path("values");if(stored.isObject())values=(tools.jackson.databind.node.ObjectNode)stored.deepCopy();}
+        values.put("snsCount",request.count()).put("instagramImageCount",keep.size()).put("instagramImageOrder",json.writeValueAsString(keep));
+        if(values.hasNonNull("instagramCards")){
+            var cards=json.readTree(values.path("instagramCards").asText());
+            if(cards.isArray()){for(var card:cards)if(card.isObject()&&!keep.contains(card.path("imageId").asText()))((tools.jackson.databind.node.ObjectNode)card).put("imageId",keep.isEmpty()?"":keep.getFirst());values.put("instagramCards",json.writeValueAsString(cards));}
+        }
+        drafts.save(project,user,"sns_instagram",values);
+        var removed=new ArrayList<Path>();
+        for(String id:current)if(!keep.contains(id)){removed.add(sourcePath(project,user,id));db.update("DELETE FROM ax_instagram_assets WHERE id=? AND ax_project_id=? AND user_id=?",id,project,user);}
+        org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(new org.springframework.transaction.support.TransactionSynchronization(){@Override public void afterCommit(){for(Path path:removed)try{Files.deleteIfExists(path);}catch(IOException ex){org.slf4j.LoggerFactory.getLogger(InstagramAssets.class).warn("Unused Instagram source file cleanup failed");}}});
+        var result=new LinkedHashMap<String,Object>();for(String field:java.util.List.of("snsCount","instagramImageCount","instagramImageOrder","instagramCards"))if(values.has(field))result.put(field,field.equals("snsCount")||field.equals("instagramImageCount")?values.path(field).asInt():values.path(field).asText());return result;
+    }
     private Path root() throws IOException {
         Path root=Path.of(env.getProperty("instagram.storage-dir","instagram-private")).toAbsolutePath().normalize();
         Files.createDirectories(root); return root;
@@ -36,13 +66,14 @@ public class InstagramAssets {
     public Map<String,Object> upload(long project,Long user,MultipartFile file,boolean sourceImage,String replace) throws IOException {
         access.owner(project,user);
         if(sourceImage){db.queryForList("SELECT id FROM ax_projects WHERE id=? FOR UPDATE",project);if(replace!=null)sourcePath(project,user,replace);}
-        if(sourceImage&&replace==null&&db.queryForObject("SELECT COUNT(*) FROM ax_instagram_assets WHERE ax_project_id=? AND user_id=? AND storage_name LIKE 'source-%'",Integer.class,project,user)>=5)
-            throw InstagramPublications.fail(HttpStatus.BAD_REQUEST,"이미지는 최대 5장까지 저장할 수 있습니다.");
+        int limit=sourceImage?sourceLimit(project,user):7;
+        if(sourceImage&&replace==null&&db.queryForObject("SELECT COUNT(*) FROM ax_instagram_assets WHERE ax_project_id=? AND user_id=? AND storage_name LIKE 'source-%'",Integer.class,project,user)>=limit)
+            throw InstagramPublications.fail(HttpStatus.BAD_REQUEST,"선택한 카드 장수에 따라 이미지는 최대 "+limit+"장까지 저장할 수 있습니다.");
         if(db.queryForObject("SELECT COUNT(*) FROM ax_instagram_assets WHERE ax_project_id=? AND created_at>CURRENT_TIMESTAMP(6)-INTERVAL 1 DAY",Integer.class,project)>=100)
             throw InstagramPublications.fail(HttpStatus.TOO_MANY_REQUESTS,"프로젝트별 하루 이미지 저장 한도(100개)에 도달했습니다.");
         if("video/mp4".equals(file.getContentType()))throw InstagramMetaClient.failure(HttpStatus.BAD_REQUEST,"JPG·PNG 이미지 업로드만 지원합니다.");
-        if(file.isEmpty() || file.getSize()>10*1024*1024 || !Set.of("image/png","image/jpeg").contains(Objects.toString(file.getContentType(),"")))
-            throw InstagramMetaClient.failure(HttpStatus.BAD_REQUEST,"JPG·PNG 이미지를 10MB 이하로 올려 주세요.");
+        if(file.isEmpty() || file.getSize()>15*1024*1024 || !Set.of("image/png","image/jpeg").contains(Objects.toString(file.getContentType(),"")))
+            throw InstagramMetaClient.failure(HttpStatus.BAD_REQUEST,"JPG·PNG 이미지를 15MB 이하로 올려 주세요.");
         byte[] bytes=file.getBytes();
         boolean png=bytes.length>8 && bytes[0]==(byte)137 && bytes[1]==80 && bytes[2]==78 && bytes[3]==71;
         boolean jpg=bytes.length>3 && bytes[0]==(byte)255 && bytes[1]==(byte)216 && bytes[2]==(byte)255;

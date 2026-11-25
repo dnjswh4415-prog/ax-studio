@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const read=p=>fs.readFileSync(path.join(__dirname,'../src',p),'utf8');
 test('detail product GIF is inline after first PNG, video fallback loops muted',()=>{
-  const source=read('pages/DetailPageWizard.tsx');
+  const source=read('features/detail-page/DetailPreview.tsx');
   const video=source.match(/<video\b[^>]*>/)?.[0];
   assert.ok(video);
   for(const attr of ['autoPlay','loop','muted','playsInline','controls'])assert.match(video,new RegExp('\\b'+attr+'\\b'));

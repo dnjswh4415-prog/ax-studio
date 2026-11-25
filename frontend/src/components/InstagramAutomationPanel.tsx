@@ -6,7 +6,7 @@ import { instagramExportIssues, renderInstagramCard, type InstagramCard, type In
 import {instagramQuickTime,instagramScheduleInstant} from '../instagramScheduling';
 
 export type InstagramPublishMode = 'publish'|'schedule'|null;
-type Props={project:number;account:InstagramAccount|undefined;mode:InstagramPublishMode;close:()=>void;connect:()=>void;schedule:()=>void;download:()=>void;done:()=>void;
+type Props={project:number;account:InstagramAccount|undefined;mode:InstagramPublishMode;close:()=>void;connect:()=>void;schedule:()=>void;download:()=>void;prepareNext:()=>void;editTags:()=>void;editCollaborators:()=>void;
   cards:InstagramCard[];images:InstagramImage[];caption:string;brand:string;color:string;userTags?:string[];collaborators?:string[]};
 const statusLabel:Record<string,string>={QUEUED:'게시 대기',UPLOADING:'카드 업로드 중',PROCESSING:'Instagram 미디어 처리 중',PUBLISHING:'Instagram에 게시 중',PUBLISHED:'게시 완료',FAILED:'게시 실패',CANCELLED:'예약 취소',UNKNOWN:'결과 확인 필요'};
 const message=(error:unknown)=>error instanceof Error?error.message:'요청을 처리하지 못했습니다.';
@@ -16,6 +16,7 @@ export function InstagramAutomationPanel(props:Props){
   const [error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
   const [schedule,setSchedule]=useState(()=>instagramQuickTime('tomorrow'));
   const [progress,setProgress]=useState(0);
+  const [permissionCheck,setPermissionCheck]=useState(0);
   const mediaType='IMAGE';
   const [visibleJob,setVisibleJob]=useState<string|null>(null);
   const dialog=useRef<HTMLDialogElement>(null),locked=useRef(false),prepared=useRef<PublicationRequest|null>(null);
@@ -28,9 +29,10 @@ export function InstagramAutomationPanel(props:Props){
     return()=>{disposed=true;live.current=false;window.clearInterval(timer);};},[project]);
   useEffect(()=>{setCapabilities(null);
     if(!account)return;let disposed=false;
-    void api<InstagramCapabilities>(project,`accounts/${account.id}/capabilities`)
-      .then(caps=>{if(!disposed)setCapabilities(caps);}).catch(e=>{if(!disposed)setError(message(e));});
-    return()=>{disposed=true;};},[project,account?.id]);
+    const check=()=>{setCapabilities(null);void api<InstagramCapabilities>(project,`accounts/${account.id}/capabilities`)
+      .then(caps=>{if(!disposed){setCapabilities(caps);setError('');}}).catch(e=>{if(!disposed)setError(message(e));});};
+    check();window.addEventListener('focus',check);
+    return()=>{disposed=true;window.removeEventListener('focus',check);};},[project,account?.id,mode,permissionCheck]);
   useEffect(()=>{setError('');setProgress(0);prepared.current=null;if(mode)setVisibleJob(null);},[mode,account?.id,props.caption,JSON.stringify(props.cards),JSON.stringify(props.userTags),JSON.stringify(props.collaborators)]);
   useEffect(()=>{if((mode||visibleJob)&&!dialog.current?.open)dialog.current?.showModal();else if(!mode&&!visibleJob)dialog.current?.close();},[mode,visibleJob]);
   const visiblePublication=jobs.find(job=>job.id===visibleJob);
@@ -61,20 +63,9 @@ export function InstagramAutomationPanel(props:Props){
   const jobAction=(job:InstagramPublication,action:'retry'|'cancel'|'reconcile')=>void task(async()=>{
     const result=await api<{message?:string}>(project,`publications/${job.id}/${action==='cancel'?'schedule':action}`,action==='cancel'?'DELETE':'POST');
     if(result.message)setNotice(result.message);await refresh();});
-  return <section className="ig-automation" aria-label="Instagram 게시 상태">
+  return <section className="ig-automation" aria-label="Instagram 게시">
     {error&&!mode&&<p className="ig-alert" role="alert">{error}</p>}{notice&&<p className="ig-notice" role="status">{notice}</p>}
     {account&&capabilities&&!capabilities.serverEnabled&&<p className="ig-tip">현재 실제 게시가 꺼져 있습니다. 서버 게시 설정을 확인해 주세요.</p>}
-    {jobs.length>0&&<section className="ig-panel"><h2>게시 상태</h2>{jobs.slice(0,1).map(job=><article key={job.id} className="ig-publication">
-      <strong>{statusLabel[job.status]||job.status}</strong><button type="button" className="ig-text-button" onClick={()=>setVisibleJob(job.id)}>상세 보기</button>
-      {job.scheduledAt&&<p>예약 시각: {new Date(job.scheduledAt).toLocaleString()}</p>}
-      {['UPLOADING','PROCESSING','PUBLISHING'].includes(job.status)&&<><progress max={job.totalItems} value={job.completedItems}/><p>{'카드'} {job.totalItems}개 중 {job.completedItems}개 업로드 준비 완료</p></>}
-      {job.errorMessage&&<p role="alert">{job.errorMessage}</p>}
-      {job.permalink&&/^https:\/\/www\.instagram\.com\//.test(job.permalink)&&<a href={job.permalink} target="_blank" rel="noreferrer">Instagram에서 게시물 보기</a>}
-      {job.status==='PUBLISHED'&&!job.permalink&&<p>게시가 완료됐습니다. Instagram에서 확인해 주세요.</p>}
-      {job.status==='FAILED'&&<button type="button" disabled={busy} className="ig-secondary" onClick={()=>jobAction(job,'retry')}>다시 시도</button>}
-      {job.status==='QUEUED'&&<button type="button" disabled={busy} className="ig-secondary" onClick={()=>jobAction(job,'cancel')}>예약·대기 취소</button>}
-      {job.status==='UNKNOWN'&&<button type="button" disabled={busy} className="ig-secondary" onClick={()=>jobAction(job,'reconcile')}>외부 상태 확인</button>}
-    </article>)}</section>}
     <dialog ref={dialog} className={`ig-dialog${terminal?' ig-publication-result':''}`} aria-labelledby="ig-publish-title" onCancel={e=>{if(busy)e.preventDefault();else closeDialog();}}>
       {visiblePublication?<>
         {terminal&&<span className={`ig-dialog-icon ${visiblePublication.status==='PUBLISHED'?'ig-result-success':'ig-result-error'}`} aria-hidden="true">{visiblePublication.status==='PUBLISHED'?'✓':visiblePublication.errorCode==='RATE_LIMIT'?'◷':'!'}</span>}
@@ -82,18 +73,19 @@ export function InstagramAutomationPanel(props:Props){
         {visiblePublication.scheduledAt&&visiblePublication.status==='QUEUED'&&<p>{new Date(visiblePublication.scheduledAt).toLocaleString()}에 게시합니다.</p>}
         {['QUEUED','UPLOADING','PROCESSING','PUBLISHING'].includes(visiblePublication.status)&&<><progress max={visiblePublication.totalItems} value={visiblePublication.completedItems}/><p>미디어 {visiblePublication.totalItems}개 중 {visiblePublication.completedItems}개 준비 완료</p><p>창을 닫아도 서버에서 작업을 계속합니다.</p></>}
         {visiblePublication.errorMessage&&<p role="alert">{visiblePublication.errorMessage}</p>}
-        {visiblePublication.status==='FAILED'&&!visiblePublication.errorCode?.match(/TOKEN_EXPIRED|RATE_LIMIT/)&&<p>작성한 내용은 그대로 남아 있어요.<br/>잠시 후 다시 시도해 주세요.</p>}
+        {visiblePublication.status==='FAILED'&&!visiblePublication.errorCode?.match(/TOKEN_EXPIRED|RATE_LIMIT|INVALID_/)&&<p>작성한 내용은 그대로 남아 있어요.<br/>잠시 후 다시 시도해 주세요.</p>}
         {visiblePublication.errorCode==='RATE_LIMIT'&&<><button type="button" className="ig-secondary" onClick={()=>{closeDialog();props.download();}}>내려받기</button><button type="button" className="ig-primary" onClick={()=>{closeDialog();setSchedule(instagramQuickTime('tomorrow'));props.schedule();}}>내일로 예약하기</button></>}
-        {visiblePublication.errorCode==='TOKEN_EXPIRED'&&<button type="button" className="ig-primary" onClick={()=>{closeDialog();props.connect();}}>다시 연결하기</button>}
-        {visiblePublication.permalink&&/^https:\/\/www\.instagram\.com\//.test(visiblePublication.permalink)&&<a className="ig-primary" href={visiblePublication.permalink} target="_blank" rel="noreferrer">게시물 보러 가기</a>}
-        {visiblePublication.status==='FAILED'&&!['TOKEN_EXPIRED','RATE_LIMIT'].includes(visiblePublication.errorCode||'')&&<button type="button" className="ig-primary" disabled={busy} onClick={()=>jobAction(visiblePublication,'retry')}>다시 시도</button>}
+        {visiblePublication.errorCode==='INVALID_USER_TAG'&&<button type="button" className="ig-primary" onClick={()=>{closeDialog();props.editTags();}}>인물 태그 수정</button>}{visiblePublication.errorCode==='INVALID_COLLABORATOR'&&<button type="button" className="ig-primary" onClick={()=>{closeDialog();props.editCollaborators();}}>공동 작업자 수정</button>}
+        {['TOKEN_EXPIRED','INVALID_ACCOUNT'].includes(visiblePublication.errorCode||'')&&<button type="button" className="ig-primary" onClick={()=>{closeDialog();props.connect();}}>다시 연결하기</button>}
+        {visiblePublication.permalink&&/^https:\/\/www\.instagram\.com\//.test(visiblePublication.permalink)&&<a className="ig-primary" onClick={closeDialog} href={visiblePublication.permalink} target="_blank" rel="noreferrer">게시물 보러 가기</a>}
+        {visiblePublication.status==='FAILED'&&!['TOKEN_EXPIRED','RATE_LIMIT','INVALID_USER_TAG','INVALID_COLLABORATOR','INVALID_ACCOUNT'].includes(visiblePublication.errorCode||'')&&<button type="button" className="ig-primary" disabled={busy} onClick={()=>jobAction(visiblePublication,'retry')}>다시 시도</button>}
         {visiblePublication.status==='UNKNOWN'&&<button type="button" className="ig-secondary" disabled={busy} onClick={()=>jobAction(visiblePublication,'reconcile')}>외부 상태 확인</button>}
-        {visiblePublication.status==='PUBLISHED'&&<><p>게시물을 인스타그램에서 바로 확인할 수 있어요.</p><button type="button" className="ig-primary" onClick={()=>{closeDialog();props.done();}}>판매 계획으로</button></>}{error&&<p role="alert">{error}</p>}{visiblePublication.status!=='PUBLISHED'&&visiblePublication.errorCode!=='RATE_LIMIT'&&<button type="button" className="ig-secondary" onClick={closeDialog}>닫기</button>}
+        {visiblePublication.status==='PUBLISHED'&&<button type="button" className="ig-dialog-close" aria-label="게시 완료 창 닫기" onClick={closeDialog}>×</button>}{error&&<p role="alert">{error}</p>}{visiblePublication.status!=='PUBLISHED'&&visiblePublication.errorCode!=='RATE_LIMIT'&&<button type="button" className="ig-secondary" onClick={closeDialog}>닫기</button>}
       </>:<>
       <h2 id="ig-publish-title">{busy?'게시물을 준비하고 있어요':mode==='schedule'?'언제 게시할까요?':'이대로 게시해 볼까요?'}</h2>
       {error&&<p role="alert">{error}</p>}
       {account?<p>대상 계정: @{account.username}</p>:<p>연결된 계정이 없습니다. 카드와 캡션을 내려받아 직접 게시하거나 계정을 연결해 주세요.</p>}
-      {account&&!capabilities&&<p>게시 권한을 확인하고 있습니다.</p>}
+      {account&&!capabilities&&<><p>게시 권한을 확인하고 있습니다.</p>{error&&<button type="button" className="ig-secondary" onClick={()=>setPermissionCheck(value=>value+1)}>게시 권한 다시 확인</button>}</>}
       {capabilities&&!capabilities.publish&&<p>Instagram 게시 권한이 없습니다. 계정을 다시 연결해 주세요.</p>}
       {capabilities&&!capabilities.serverEnabled&&<p>실제 게시가 서버 설정에서 꺼져 있습니다.</p>}
       <p>{`카드 ${props.cards.length}장`} · {mode==='schedule'?'선택한 시각에 자동 게시':'지금 게시'}</p><p className="ig-approval-caption">{props.caption||'캡션 없음'}</p>

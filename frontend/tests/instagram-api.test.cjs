@@ -6,17 +6,25 @@ const vm = require('node:vm');
 const ts = require('typescript');
 
 function api(fetch, token = 'session-token') {
-  const mod = { exports: {} };
   const unauthorized = [];
-  const compiled = ts.transpileModule(fs.readFileSync(path.join(__dirname, '../src/instagramApi.ts'), 'utf8'), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  }).outputText;
-  vm.runInNewContext(compiled, {
-    module: mod, exports: mod.exports, fetch, AbortController,
-    sessionStorage: { getItem: () => token }, window: { setTimeout, clearTimeout },
-    require: () => ({ handleProtectedUnauthorized: (...args) => unauthorized.push(args) }),
-  });
-  return { ...mod.exports, unauthorized };
+  // Load the real shared HTTP transport instead of mocking away the new dependency.
+  const load = name => {
+    const mod = { exports: {} };
+    const compiled = ts.transpileModule(fs.readFileSync(path.join(__dirname, '../src', name + '.ts'), 'utf8'), {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    }).outputText;
+    vm.runInNewContext(compiled, {
+      module: mod, exports: mod.exports, fetch, AbortController, Headers,
+      sessionStorage: { getItem: () => token }, window: { setTimeout, clearTimeout },
+      require: id => {
+        if (id === './api/axHttp') return load('api/axHttp');
+        if (id === '../sessionGuard') return { handleProtectedUnauthorized: (...args) => unauthorized.push(args) };
+        throw new Error('Unexpected test dependency: ' + id);
+      },
+    });
+    return mod.exports;
+  };
+  return { ...load('instagramApi'), unauthorized };
 }
 
 test('Instagram API uses authenticated project-specific endpoints and account-specific disconnect', async () => {
@@ -33,7 +41,7 @@ test('Instagram API uses authenticated project-specific endpoints and account-sp
     ['/api/ax/projects/42/instagram/authorize', 'POST'],
     ['/api/ax/projects/42/instagram/connection?accountId=7', 'DELETE'],
   ]);
-  assert.ok(calls.every(c => c.options.headers.Authorization === 'Bearer session-token'));
+  assert.ok(calls.every(c => c.options.headers.get('Authorization') === 'Bearer session-token'));
 });
 
 test('Instagram API rejects missing session or invalid project without sending requests', async () => {

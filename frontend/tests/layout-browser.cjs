@@ -5,9 +5,9 @@ const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { spawn } = require('node:child_process');
+const { startBrowserFixture } = require('./browser-fixture-server.cjs');
 const root = path.join(__dirname, '..');
-const fixture = path.join(root, 'tests', '.layout-fixture.html');
+const fixture = path.join(root, 'tests', 'layout-fixture.qa.html');
 const port = 5187;
 const origin = 'http://127.0.0.1:' + port;
 fs.writeFileSync(fixture, `<!doctype html><html lang="ko"><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0"><div id="root"></div><script type="module">
@@ -16,9 +16,10 @@ import { createRoot } from 'react-dom/client';
 import StudioFlow from '/src/StudioFlow.tsx';
 const screen = new URLSearchParams(location.search).get('screen') || 'landing';
 if (screen !== 'landing') {
-  sessionStorage.setItem('ax_access_token','layout-test-only');
-  sessionStorage.setItem('ax_user',JSON.stringify({id:1,name:'테스트'}));
-  sessionStorage.setItem('ax_active_project_1','1');
+  const qaUser = Number(new URLSearchParams(location.search).get('coachUser') || '1');
+  sessionStorage.setItem('ax_access_token',qaUser === 1 ? 'layout-test-only' : 'coachmark-qa-'+qaUser);
+  sessionStorage.setItem('ax_user',JSON.stringify({id:qaUser,name:'테스트'}));
+  sessionStorage.setItem('ax_active_project_'+qaUser,'1');
 }
 createRoot(document.getElementById('root')).render(createElement(StudioFlow,{
   initialScreen: screen,
@@ -28,14 +29,7 @@ createRoot(document.getElementById('root')).render(createElement(StudioFlow,{
     shippingPackingDays:'4',shippingSampleCount:'5',shippingDefectCount:'10'}
 }));
 </script></body></html>`);
-const server = spawn(process.execPath, [path.join(root, 'node_modules/vite/bin/vite.js'), '--host','127.0.0.1','--port',String(port),'--strictPort'], {cwd:root,stdio:'inherit'});
-async function ready() {
-  for(let i=0;i<80;i++){
-    try { if((await fetch(origin)).ok) return; } catch {}
-    await new Promise(r=>setTimeout(r,250));
-  }
-  throw new Error('Vite did not start');
-}
+
 async function rect(page, selector) {
   return page.locator(selector).first().evaluate(el=>{
     const r=el.getBoundingClientRect();
@@ -50,9 +44,9 @@ async function viewportOnly(page) {
   assert.ok(dimensions.sh<=dimensions.h+2, 'no second document scrollbar: '+JSON.stringify(dimensions));
 }
 (async()=>{
-  let browser;
+  let browser, stopServer;
   try {
-    await ready();
+    stopServer=await startBrowserFixture(root,fixture,port);
     browser=await chromium.launch({headless:true});
     const page=await browser.newPage({viewport:{width:1920,height:900}});
     const browserErrors=[];
@@ -60,8 +54,20 @@ async function viewportOnly(page) {
     const createdProjects=[];
     page.on('pageerror',error=>browserErrors.push(error.message));
     // Expected 404s for an empty draft are network errors, not React crashes.
-    await page.route('**/api/**',async route=>{
+    const coachmarkRows=new Map();
+    const routeApi=async route=>{
       const url=new URL(route.request().url());
+      const token=route.request().headers().authorization;
+      if(url.pathname==='/api/ax/coachmarks' || url.pathname.startsWith('/api/ax/coachmarks/')){
+        if(token==='Bearer layout-test-only') return route.fulfill({json:['product','brand','pricing','shipping','sns_channel','sns_youtube']});
+        const rows=coachmarkRows.get(token)||new Set();
+        coachmarkRows.set(token,rows);
+        if(route.request().method()==='PUT'){
+          rows.add(url.pathname.split('/').at(-1));
+          return route.fulfill({status:204,body:''});
+        }
+        return route.fulfill({json:[...rows]});
+      }
       if(url.pathname==='/api/ax/projects/goal' && route.request().method()==='POST') {
         createdProjects.push(JSON.parse(route.request().postData()||'{}'));
         return route.fulfill({json:{projectId:987,goalType:'ONLINE_FUNDING',status:'DRAFT'}});
@@ -75,10 +81,50 @@ async function viewportOnly(page) {
       if(url.pathname.endsWith('/shipping-plan')) return route.fulfill({status:404,contentType:'application/json',body:'{}'});
       if(/\/coach(?:\/|$)/.test(url.pathname)) return route.fulfill({status:200,json:{messages:[],before:null}});
       return route.fulfill({status:200,json:[]});
-    });
+    };
+    await page.route('**/api/**',routeApi);
+
+    // Separate Chromium contexts simulate a different device with no browser history.
+    const openCoachPage=async user=>{
+      const p=await browser.newPage({viewport:{width:1440,height:900}});
+      p.on('pageerror',error=>browserErrors.push(error.message));
+      await p.route('**/api/**',routeApi);
+      return p;
+    };
+    const coachUrl=user=>origin+'/tests/layout-fixture.qa.html?screen=product&coachUser='+user;
+    const first=await openCoachPage(11);
+    await first.goto(coachUrl(11));
+    const coachDialog=first.locator('.ax-stage-coachmarks');
+    await coachDialog.waitFor({timeout:15000});
+    const save=first.waitForResponse(r=>r.url().endsWith('/api/ax/coachmarks/product')&&r.request().method()==='PUT'&&r.status()===204);
+    await coachDialog.getByRole('button',{name:'다음',exact:true}).click();
+    await save;
+    await coachDialog.getByRole('button',{name:'확인',exact:true}).click();
+    await coachDialog.waitFor({state:'hidden'});
+    assert.ok(coachmarkRows.get('Bearer coachmark-qa-11').has('product'));
+    await first.context().close();
+
+    const second=await openCoachPage(11);
+    const loaded=second.waitForResponse(r=>r.url().endsWith('/api/ax/coachmarks')&&r.status()===200);
+    await second.goto(coachUrl(11));
+    assert.deepEqual(await (await loaded).json(),['product']);
+    await second.locator('.ax-workspace-header').waitFor();
+    await second.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    assert.equal(await second.locator('.ax-stage-coachmarks').count(),0,'same account on fresh browser has no guide');
+    assert.equal(await second.evaluate(()=>localStorage.getItem('ax_coachmark_seen_v1:11:product')),null,'no local history needed');
+    await second.context().close();
+
+    const other=await openCoachPage(22);
+    await other.goto(coachUrl(22));
+    await other.locator('.ax-stage-coachmarks').waitFor({timeout:15000});
+    await other.keyboard.press('Escape');
+    await other.locator('.ax-stage-coachmarks').waitFor({state:'hidden'});
+    await other.context().close();
+    console.log('Chromium coachmark account persistence across browser contexts: PASS');
+
     for (const size of [{width:1920,height:900},{width:1280,height:720},{width:550,height:660}]) {
       await page.setViewportSize(size);
-      await page.goto(origin+'/tests/.layout-fixture.html?screen=landing');
+      await page.goto(origin+'/tests/layout-fixture.qa.html?screen=landing');
       await page.locator('.ax-landing-hero').waitFor();
       const hero=await rect(page,'.ax-landing-hero');
       assert.ok(hero.left<=1 && hero.right>=size.width-20, 'landing fills viewport: '+JSON.stringify(hero));
@@ -89,7 +135,7 @@ async function viewportOnly(page) {
       assert.ok(await scroller.evaluate(el=>el.scrollTop>0));
     }
     await page.setViewportSize({width:1280,height:640});
-    await page.goto(origin+'/tests/.layout-fixture.html?screen=shipping');
+    await page.goto(origin+'/tests/layout-fixture.qa.html?screen=shipping');
     try { await page.locator('.ax-ship-page').waitFor({timeout:9000}); }
     catch (error) {
       console.error('Shipping view failed',{url:page.url(),body:(await page.locator('body').innerText()).slice(0,1200),errors:browserErrors});
@@ -151,7 +197,7 @@ async function viewportOnly(page) {
 
     // At 1700px, dock the coach beside a fluid workspace at 1:1 CSS scale.
     await page.setViewportSize({width:1700,height:850});
-    await page.goto(origin+'/tests/.layout-fixture.html?screen=shipping');
+    await page.goto(origin+'/tests/layout-fixture.qa.html?screen=shipping');
     await page.locator('.ax-workspace-header').waitFor();
     const baseHost=await rect(page,'.ax-studio-host');
     const baseSave=await rect(page,'.ax-draft-save-button');
@@ -192,7 +238,7 @@ async function viewportOnly(page) {
     assert.ok(savedDrafts.some(row=>String(row.values?.shippingDailyCapacity)==='18'), 'input autosaved after debounce');
     // Verify shared toolbar placement on the previously inconsistent page variants.
     for (const screen of ['pricing','sns_channel']) {
-      await page.goto(origin+'/tests/.layout-fixture.html?screen='+screen);
+      await page.goto(origin+'/tests/layout-fixture.qa.html?screen='+screen);
       await page.locator('.ax-workspace-header').waitFor();
       const shared=await rect(page,'.ax-workspace-header');
       const steps=await rect(page,'.ax-global-stage-bar');
@@ -208,8 +254,9 @@ async function viewportOnly(page) {
     // coach docked, not only shipping and pricing variants.
     await page.setViewportSize({width:1700,height:850});
     for (const screen of ['product','brand','pricing','shipping','sns_channel','sns_youtube']) {
-      await page.goto(origin+'/tests/.layout-fixture.html?screen='+screen);
-      await page.locator('.ax-workspace-header').waitFor({timeout:10000});
+      await page.goto(origin+'/tests/layout-fixture.qa.html?screen='+screen);
+      try { await page.locator('.ax-workspace-header').waitFor({timeout:10000}); }
+      catch(error){console.error('Workspace header missing',{screen,url:page.url(),body:(await page.locator('body').innerText()).slice(0,1200),errors:browserErrors});throw error;}
       const headerBefore=await rect(page,'.ax-workspace-header');
       const saveBefore=await rect(page,'.ax-workspace-header .ax-draft-save-button');
       await page.locator('.ax-header-coach-toggle').first().click();
@@ -230,7 +277,7 @@ async function viewportOnly(page) {
     // Regression: the original Figma sidebar used four absolute button
     // coordinates, and the new fifth menu visually overlapped another item.
     for (const workScreen of ['plan', 'shipping', 'sns_channel']) {
-      await page.goto(origin+'/tests/.layout-fixture.html?screen='+workScreen);
+      await page.goto(origin+'/tests/layout-fixture.qa.html?screen='+workScreen);
       const links=page.locator('[data-name="Navigation - 워크스페이스"] .ax-sidebar-nav-item');
       await links.first().waitFor();
       assert.equal(await links.count(),5, workScreen+' has all five menu items');
@@ -254,12 +301,13 @@ async function viewportOnly(page) {
       await page.setViewportSize({width,height:900});
       let baseline;
       for(const screen of ['setup','plan','product','target','brand','naming','pricing','shipping','sns_channel','sns_youtube','document','share','analytics']){
-        await page.goto(origin+'/tests/.layout-fixture.html?screen='+screen);
+        await page.goto(origin+'/tests/layout-fixture.qa.html?screen='+screen);
         const header=page.locator('.ax-workspace-header');
         await header.waitFor();
         await page.locator('.ax-shared-workspace-menu').waitFor();
         assert.equal(await header.count(),1,screen+' has exactly one shared project header');
         assert.equal(await page.locator('.ax-entry-root [data-name="Header"]').count(),0,screen+' has no legacy toolbar');
+        await page.evaluate(async()=>{await document.fonts.ready; await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));});
         const geometry=await header.evaluate(el=>{
           const r=e=>{const b=e.getBoundingClientRect();return [b.x,b.y,b.width,b.height];};
           return [r(el),...['.ax-workspace-project-icon','.ax-header-coach-toggle','.ax-draft-save-button','.ax-workspace-share'].map(q=>r(el.querySelector(q)))];
@@ -287,7 +335,7 @@ async function viewportOnly(page) {
       await page.setViewportSize({width,height:900});
       let baseline;
       for(const screen of ['home','detail_page','setup','plan','product','shipping','document','analytics']){
-        await page.goto(origin+'/tests/.layout-fixture.html?screen='+screen);
+        await page.goto(origin+'/tests/layout-fixture.qa.html?screen='+screen);
         const side=page.locator('.ax-shared-workspace-menu');
         await side.waitFor();
         assert.equal(await side.count(),1,screen+' only has one sidebar');
@@ -317,7 +365,7 @@ async function viewportOnly(page) {
         }
       }
       for(const screen of ['login','signup','forgot','reset_sent']){
-        await page.goto(origin+'/tests/.layout-fixture.html?screen='+screen);
+        await page.goto(origin+'/tests/layout-fixture.qa.html?screen='+screen);
         const mark=await rect(page,'.ax-auth-brand .ax-home-mark');
         assert.ok(Math.abs(mark.width-34)<1&&Math.abs(mark.height-34)<1,screen+' uses same logo size at '+width);
         assert.equal(await page.getByRole('button',{name:/로그아웃/}).count(),0);
@@ -325,7 +373,7 @@ async function viewportOnly(page) {
     }
     await page.setViewportSize({width:1700,height:850});
     // Starting from Home creates a fresh DB project and skips the retired sales choice.
-    await page.goto(origin+'/tests/.layout-fixture.html?screen=home');
+    await page.goto(origin+'/tests/layout-fixture.qa.html?screen=home');
     await page.getByRole('button',{name:/첫 프로젝트 만들기/}).first().click();
     await page.locator('#ax-project-name').waitFor();
     assert.ok(page.url().endsWith('/setup'),'new project opens the preparation form directly');
@@ -351,7 +399,7 @@ async function viewportOnly(page) {
 
     // Brand navigates to the public index without ending the authenticated session.
     for (const screen of ['home','detail_page','document']) {
-      await page.goto(origin+'/tests/.layout-fixture.html?screen='+screen);
+      await page.goto(origin+'/tests/layout-fixture.qa.html?screen='+screen);
       await page.getByRole('button',{name:'AX Studio 서비스 소개로 이동'}).click();
       await page.waitForURL(origin+'/');
       await page.locator('.ax-landing-hero').waitFor();
@@ -380,7 +428,7 @@ async function viewportOnly(page) {
     console.log('Chromium layout, stage return and autosave checks passed.');
   } finally {
     await browser?.close();
-    server.kill();
+    await stopServer?.();
     fs.rmSync(fixture,{force:true});
   }
 })().catch(error=>{console.error(error);process.exitCode=1;});
