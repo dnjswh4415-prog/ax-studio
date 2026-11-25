@@ -184,6 +184,24 @@ async function viewportOnly(page) {
     const initialHeader=await rect(page,'.ax-workspace-header');
     await toggle.click();
     await page.locator('.ax-coach-drawer').waitFor();
+    const drawerMark=page.locator('.ax-coach-drawer .ax-coach-header .ax-coach-mark-icon');
+    await drawerMark.waitFor();
+    const markStyle=await drawerMark.evaluate(async el=>{
+      const img=el.querySelector('img');
+      await img.decode();
+      const style=getComputedStyle(el), imageStyle=getComputedStyle(img);
+      return {width:el.clientWidth,height:el.clientHeight,radius:style.borderRadius,
+        background:style.backgroundImage,iconWidth:parseFloat(imageStyle.width),
+        iconHeight:parseFloat(imageStyle.height),loaded:img.naturalWidth>0};
+    });
+    assert.equal(markStyle.width,38);
+    assert.equal(markStyle.height,38);
+    assert.equal(markStyle.radius,'50%');
+    assert.match(markStyle.background,/linear-gradient/);
+    assert.equal(markStyle.iconWidth,24);
+    assert.equal(markStyle.iconHeight,24);
+    assert.ok(markStyle.loaded,'original Figma star asset loads');
+    console.log('Chromium AX coach drawer icon: PASS');
     // At 1280px the coach is a dismissible drawer instead of squeezing
     // a 1709px Figma layout into less than 900px.
     const host=await rect(page,'.ax-studio-host');
