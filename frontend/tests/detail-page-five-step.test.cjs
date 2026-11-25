@@ -312,6 +312,7 @@ test('V6 adds real retail purchase summary and source-only editorial detail',()=
   assert.ok(html.indexOf('25,000원')<html.indexOf('크기와 구성 한눈에'));
   assert.doesNotMatch(html,/배송비|3,000원/);
   assert.doesNotMatch(java('service/AxDetailPageService.java'),/AxDetailPageCoverage\.complete\(/);
+  assert.match(java('service/AxDetailPageService.java'),/AxDetailPageLengthPlan\.complete\(/);
   assert.match(read('src/pages/DetailPageWizard.tsx'),/coverage\.shortfall/);
 });
 

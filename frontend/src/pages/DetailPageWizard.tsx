@@ -588,7 +588,7 @@ export default function DetailPageWizard() {
                 aria-pressed={(draft.length||'extended')===length}
                 className={'ax-detail-layout-choice'+((draft.length||'extended')===length?' selected':'')}
                 onClick={()=>mutate({length})}><strong>{length==='standard'?'일반형':'확장형'}</strong>
-                <small>{length==='standard'?'본문 5~6개 목표 · 이미지 최대 6장':'본문 7~9개 목표 · 이미지 최대 8장'}</small></button>)}
+                <small>{length==='standard'?'본문 5~6개 목표 · AI 이미지 4장 이상 권장':'본문 7~9개 목표 · AI 이미지 6장 이상 권장'}</small></button>)}
             </div>
             <h2 className="ax-detail-label">강조하고 싶은 내용</h2>
             <div className="ax-detail-focus">
@@ -611,7 +611,7 @@ export default function DetailPageWizard() {
             </label>
             <div className="ax-detail-tip">
               <strong>더 풍부한 상세페이지를 제작해요</strong>
-              <p>GPT-6.2가 상품 유형별 구매 질문과 근거 정보를 연결해 기획안을 먼저 만들어요. 기획안을 확인하고 광고 이미지 수를 선택할 수 있습니다. 사진은 학교 Gateway로 전송되며 기획과 선택한 이미지 생성마다 학교 크레딧이 사용돼요. 상품 정보가 부족하면 억지로 길게 만들지 않아요.</p>
+              <p>GPT-6.2가 상품 유형별 구매 질문과 근거 정보를 연결해 기획안을 먼저 만들어요. 기획안을 확인하고 광고 이미지 수를 선택할 수 있습니다. 사진은 학교 Gateway로 전송되며 기획과 선택한 이미지 생성마다 학교 크레딧이 사용돼요. 선택한 길이를 우선 반영하고 확인된 정보만으로 부족한 지면을 보완해요. 목표를 채우지 못한 경우에는 이유를 표시합니다.</p>
             </div>
             <div className="ax-detail-actions" style={{justifyContent:'flex-start'}}>
               <button type="button" className="ax-detail-secondary" disabled={busy||loadingDraft||!productPhotos.length} onClick={()=>{void createAiCopy();}}>{busy?'학교 AI 작업 중...':draft.result?.aiGenerated?'기획안 다시 만들기':'✦ AI 상세페이지 기획하기 →'}</button>
@@ -620,7 +620,7 @@ export default function DetailPageWizard() {
               <h2>AI 기획안 · 본문 {draft.result.sections.length}개</h2>
               {draft.result.design?.skillVersion&&<p>AX 상세페이지 Skill {draft.result.design.skillVersion} · 실제 상품 사진 우선 · 승인한 기획으로 제작</p>}
               {draft.result.design?.visualPlan&&<div className="ax-detail-note"><strong>시각 중심 구성</strong><p>중복 설명 {draft.result.design.visualPlan.removed}개 통합 · 실제 상품 정보는 하단 정보표 및 관련 지면에 표시해요.</p></div>}
-              {draft.result.design?.coverage&&<div className="ax-detail-note"><strong>기획 충실도 · {draft.result.design.coverage.actual}/{draft.result.design.coverage.target}개 목표</strong><p>입력 정보 {draft.result.design.coverage.coveredFacts}/{draft.result.design.coverage.availableFacts}개 활용 · 누락된 정보로 보완한 지면 {draft.result.design.coverage.addedSections.length}개</p>{draft.result.design.coverage.shortfall&&<p>현재 입력으로는 목표 길이를 채우기 어려워요. 아래 추가 정보 항목을 확인하고 필요한 사실을 입력한 다음 다시 기획하거나 현재 기획안으로 진행할 수 있어요.</p>}</div>}
+              {draft.result.design?.coverage&&<div className="ax-detail-note" role="status"><strong>기획 충실도 · 본문 {draft.result.design.coverage.actual}개 / 목표 {draft.result.design.coverage.target}{draft.result.design.coverage.max?'~'+draft.result.design.coverage.max:''}개</strong><p>입력 정보 {draft.result.design.coverage.coveredFacts}/{draft.result.design.coverage.availableFacts}개 연결 · 확인된 정보로 보완한 지면 {draft.result.design.coverage.addedSections.length}개</p>{draft.result.design.coverage.imageTarget!==undefined&&<p>AI 광고 이미지 {draft.result.design.coverage.imageActual}장 / 권장 {draft.result.design.coverage.imageTarget}장 이상 · 원본 대표 사진 별도</p>}{(draft.result.design.coverage.shortfall||draft.result.design.coverage.imageShortfall)&&<p>{draft.result.design.coverage.reason||'현재 입력으로는 목표 길이를 채우기 어려워요.'} 아래 추가 정보를 보완해 다시 기획하거나 현재 기획안으로 진행할 수 있어요.</p>}</div>}
               <p>{draft.result.headline}</p><ol>{draft.result.sections.map((section,i)=><li key={i}><strong>{section.title}</strong><small>{section.body}</small></li>)}</ol>
               {!!draft.result.design?.missingInformation?.length&&<div className="ax-detail-note"><strong>추가하면 좋은 실제 상품 정보</strong>{draft.result.design.missingInformation.map((item,i)=><p key={i}>{item}</p>)}</div>}
               <h3>광고 이미지 선택</h3>
