@@ -466,12 +466,12 @@ export default function StudioFlow({
     if (screen.startsWith('naming') && target === 'pricing') {
       if (brandingSavePending.current) return;
       const brandName = String(set?.brandName ?? currentValues.brandName ?? '').trim();
-      const conceptCode: BrandingConcept = currentValues.brandingConcept === 'B' || screen === 'naming_b' ? 'B' : 'A';
+      const conceptCode: BrandingConcept = screen === 'naming_manual' ? 'MANUAL' : currentValues.brandingConcept === 'B' || screen === 'naming_b' ? 'B' : 'A';
       // 하드코딩된 예시 슬로건을 사용하지 않습니다. AI 추천 또는 사용자 입력만 확정합니다.
       const slogan = String(set?.slogan ?? currentValues.slogan ?? '').trim();
       const tone = String(set?.tone ?? currentValues.tone ?? '').trim();
-      if (!brandName || !slogan) {
-        setNotice('브랜드명과 슬로건을 입력해주세요.');
+      if (!brandName || (conceptCode !== 'MANUAL' && !slogan)) {
+        setNotice(conceptCode === 'MANUAL' ? '브랜드명을 입력해주세요.' : '브랜드명과 슬로건을 입력해주세요.');
         return;
       }
       brandingSavePending.current = true;
@@ -482,6 +482,7 @@ export default function StudioFlow({
             ...latestValuesRef.current, ...set, brandName, slogan, tone,
             brandingConcept: conceptCode,
           }, 'brand');
+          latestValuesRef.current = confirmedValues;
           // Persist the re-confirmation so a subsequent reload cannot revive a stale dirty flag.
           await saveAxDraft('pricing', projectValues(confirmedValues));
           savedRevision.current = draftRevision.current;
@@ -507,8 +508,8 @@ export default function StudioFlow({
         const confirmed = applyStageConfirmation(previous, 'product');
         const existing = previous.brandingExists === 'YES';
         const selected = String(previous.brandingConcept ?? '') === 'B' ? 'naming_b' : 'naming';
-        const nextEditor: StudioScreen = existing
-          ? previous.brandingDirty === 'YES' ? 'brand' : 'pricing'
+        const nextEditor: StudioScreen = existing || previous.brandingConcept === 'MANUAL'
+          ? previous.brandingDirty === 'YES' || !String(previous.brandName ?? '').trim() ? 'naming_manual' : 'pricing'
           : previous.brandingConcept ? selected : 'brand';
         void saveAxDraft(nextEditor, projectValues(confirmed)).then(() => {
           savedRevision.current = draftRevision.current;
@@ -543,19 +544,20 @@ export default function StudioFlow({
   };
 
   const chooseBranding = async (hasBrand: boolean) => {
-    const nextScreen: StudioScreen = hasBrand ? 'pricing' : 'brand';
+    const nextScreen: StudioScreen = hasBrand ? 'naming_manual' : 'brand';
     const brandingExists = hasBrand ? 'YES' : 'NO';
     const nextValues: StudioValues = {
-      ...removeReviewStep(applyStageConfirmation(values, 'product'), hasBrand ? 'brand' : 'product'),
+      ...applyStageConfirmation(latestValuesRef.current, 'product'),
       brandingExists,
-      status: hasBrand ? '상품기획 완료 · 기존 브랜딩 보유' : '상품기획 완료 · 브랜딩 준비 중',
-      next: hasBrand ? '판매 가격과 예상 수익을 계획해요' : '브랜드 콘셉트와 이름을 정해요',
+      status: hasBrand ? '상품기획 완료 · 기존 브랜드 등록' : '상품기획 완료 · 브랜딩 준비 중',
+      next: hasBrand ? '기존 브랜드명을 입력해요' : '브랜드 콘셉트와 이름을 정해요',
       p1: '완료',
-      ...(hasBrand ? { p2: '보유 · 생략', brandingDirty: 'NO' } : { p2: '진행 중', brandingDirty: 'YES' }),
+      p2: '진행 중', brandingDirty: 'YES',
     };
     // 결정 내용을 기존 임시저장 DB에 보관하여 이어하기에서도 경로가 복원됩니다.
     await saveAxDraft(nextScreen, projectValues(nextValues));
     savedRevision.current = draftRevision.current;
+    latestValuesRef.current = nextValues;
     setValues(nextValues);
     setDraftStatus('saved');
     setShowBrandingDecision(false);

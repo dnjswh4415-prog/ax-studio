@@ -45,21 +45,21 @@ export function BrandingDecision({ onExisting, onCreate, onCancel }: BrandingDec
           기존에 준비한 브랜드가 있나요?
         </h2>
         <p style={{ fontSize: 14, color: '#756e68', margin: '0 0 20px', lineHeight: 1.7 }}>
-          이미 브랜드 이름과 방향을 정했다면 2단계 브랜딩을 건너뛰고 3단계 판매 계획부터 시작할 수 있어요.
+          이미 정한 브랜드는 AI 추천 없이 직접 등록하고 판매 계획으로 넘어갈 수 있어요.
         </p>
         <button type="button" disabled={saving} onClick={() => void choose(onExisting)}
           style={{ width: '100%', display: 'block', textAlign: 'left', border: '1px solid #e5dfd8',
             background: '#fff', borderRadius: 11, padding: '15px 17px', marginBottom: 10,
             cursor: saving ? 'wait' : 'pointer', color: '#302d2a' }}>
           <strong style={{ display: 'block', marginBottom: 4, fontSize: 15 }}>네, 이미 브랜드가 있어요</strong>
-          <span style={{ fontSize: 13, color: '#756e68' }}>2단계 건너뛰기 → 3단계 판매 계획</span>
+          <span style={{ fontSize: 13, color: '#756e68' }}>기존 브랜드명 직접 입력 → 3단계 판매 계획</span>
         </button>
         <button type="button" disabled={saving} onClick={() => void choose(onCreate)}
           style={{ width: '100%', display: 'block', textAlign: 'left', border: '1px solid #a6533b',
             background: '#fbf5f1', borderRadius: 11, padding: '15px 17px', marginBottom: 10,
             cursor: saving ? 'wait' : 'pointer', color: '#302d2a' }}>
           <strong style={{ display: 'block', marginBottom: 4, fontSize: 15 }}>아니요, 지금부터 만들래요</strong>
-          <span style={{ fontSize: 13, color: '#756e68' }}>2단계 브랜딩 → 예시 콘셉트 2개에서 선택</span>
+          <span style={{ fontSize: 13, color: '#756e68' }}>직접 이름을 작성하거나 AI 추천으로 브랜드 만들기</span>
         </button>
         {error && <p role="alert" style={{ color: '#b23625', fontSize: 13 }}>{error}</p>}
         <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 14 }}>
