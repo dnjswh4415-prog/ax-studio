@@ -34,7 +34,7 @@ class InstagramAutomationBrowserTest extends InstagramAutomationIntegrationTest 
    for(String key:List.of("p1","p2","p4","p5"))values.put(key,"완료");
    values.put("projectName","Instagram 자동화 화면 검증").put("brandName","검증 도예").put("brandingExists","YES")
      .put("snsChannel","인스타그램").put("snsFormat","제품 소개 글").put("snsCount",3).put("snsGoal","저장 유도")
-     .put("instagramView","content").put("instagramTitle","손으로 만든 도자기 컵").put("instagramDescription","직접 만든 컵을 소개합니다.");
+     .put("instagramView","format").put("instagramTitle","손으로 만든 도자기 컵").put("instagramDescription","직접 만든 컵을 소개합니다.");
    var payload=json.createObjectNode().put("screen","sns_instagram");payload.set("values",values);
    drafts.save(project,user,"sns_instagram",values);
    when(ai.generate(anyString(),anyList(),anyString(),any(),anyInt())).thenAnswer(call->{
@@ -45,6 +45,7 @@ class InstagramAutomationBrowserTest extends InstagramAutomationIntegrationTest 
      result.put("caption","직접 만든 도자기 컵을 소개합니다. #도자기컵").put("coaching","프로젝트 정보를 바탕으로 구성했습니다.");result.putArray("needsConfirmation").add("가격과 구매 링크 확인");
      return new com.localfunding.ax.service.AxCoachOpenAi.Reply(json.writeValueAsString(result),"mock-ui-provider",20,30);
    });
+   when(meta.post(anyString(),anyString(),anyMap())).thenAnswer(call->{var body=(Map<?,?>)call.getArgument(2);if(body.containsKey("user_tags")&&json.valueToTree(body.get("user_tags")).toString().contains("\"mi\""))throw InstagramMetaClient.rejected(400,json.readTree("{\"code\":110,\"error_subcode\":2207018}"),(Map<String,?>)body);return json.readTree("{\"id\":\""+external.incrementAndGet()+"\"}");});
    Files.writeString(Path.of("/tmp/instagram-ui-ready.json"),json.writeValueAsString(Map.of("email",email,"projectId",project,"accountId",account,"userId",user)));
    long deadline=System.currentTimeMillis()+1800000;
    while(!Files.exists(Path.of("/tmp/instagram-ui-finish"))&&System.currentTimeMillis()<deadline)Thread.sleep(1000);

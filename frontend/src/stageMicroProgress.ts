@@ -38,8 +38,8 @@ export function stageMicroProgress(screen: string, values: Readonly<StudioValues
       break;
     case 'sns_channel': {
       if (screen === 'sns_instagram') {
-        labels = ['홍보 채널 선택','계정 연결','홍보 형식','내용 입력','구성·분량','결과 확인'];
-        const steps = ['connect','format','content','settings','review'];
+        labels = ['홍보 채널 선택','계정 연결','홍보 형식','구성·분량','내용 입력','결과 확인'];
+        const steps = ['connect','format','settings','content','review'];
         index = Math.max(0, steps.indexOf(String(values.instagramView || 'connect'))) + 1;
         break;
       }

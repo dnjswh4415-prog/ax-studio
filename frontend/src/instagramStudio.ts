@@ -1,6 +1,7 @@
-export const instagramViews = ['connect', 'format', 'content', 'settings', 'review'] as const;
+export const instagramViews = ['connect', 'format', 'settings', 'content', 'review'] as const;
 export type InstagramView = typeof instagramViews[number];
 export const instagramFormats = ['제품 소개 글', '브랜드 이야기', '사용 가이드'] as const;
+export function instagramImageLimit(count:unknown):number {const value=Number(count);return [3,5,7].includes(value)?value:5;}
 export const instagramGoals = ['저장 유도', '댓글 참여', '상품 보기'] as const;
 export interface InstagramCard {
   id: string; role: string; title: string; body: string; imageId: string;
@@ -42,7 +43,7 @@ export function buildInstagramCards(input: {
 }
 export async function validateInstagramImage(file: File): Promise<InstagramImage> {
   if (!['image/jpeg', 'image/png'].includes(file.type)) throw new Error('JPG·PNG 파일만 추가할 수 있습니다.');
-  if (file.size > 10 * 1024 * 1024 || file.size === 0) throw new Error('이미지는 장당 10MB 이하의 빈 파일이 아닌 이미지여야 합니다.');
+  if (file.size > 15 * 1024 * 1024 || file.size === 0) throw new Error('이미지는 장당 15MB 이하의 빈 파일이 아닌 이미지여야 합니다.');
   const bytes = new Uint8Array(await file.slice(0, 8).arrayBuffer());
   const png = [137,80,78,71,13,10,26,10].every((v, i) => bytes[i] === v);
   const jpeg = bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255;

@@ -204,4 +204,54 @@ class InstagramAutomationIntegrationTest {
    assertThrows(ResponseStatusException.class,()->generation.reviseCaption(project,user,new InstagramGeneration.CaptionRequest("기존 카드 문구","담백하게",UUID.randomUUID().toString(),"card")));
    assertEquals("FAILED",db.queryForObject("SELECT status FROM ax_instagram_generation_jobs WHERE ax_project_id=?",String.class,project));
  }
+
+ @Test void sourcePhotosAcceptFifteenMbAndRejectLargerFiles() throws Exception {
+   var buffer=new ByteArrayOutputStream();ImageIO.write(new BufferedImage(400,600,BufferedImage.TYPE_INT_RGB),"png",buffer);
+   var allowed=Arrays.copyOf(buffer.toByteArray(),15*1024*1024);
+   assertEquals("image/png",assets.upload(project,user,new MockMultipartFile("file","large.png","image/png",allowed),true,null).get("mimeType"));
+   assertThrows(ResponseStatusException.class,()->assets.upload(project,user,new MockMultipartFile("file","too-large.png","image/png",Arrays.copyOf(allowed,allowed.length+1)),true,null));
+ }
+ @Test void completedPostDoesNotBlockANewApprovedPublication() {
+   String first=String.valueOf(publications.create(project,user,request(3,null)).get("id"));publications.tick();
+   assertEquals("PUBLISHED",publications.get(project,user,first).get("status"));
+   String next=String.valueOf(publications.create(project,user,request(3,null)).get("id"));assertNotEquals(first,next);publications.tick();
+   assertEquals("PUBLISHED",publications.get(project,user,next).get("status"));verify(meta,times(2)).post(eq("123456789/media_publish"),anyString(),anyMap());
+ }
+
+ @Autowired com.localfunding.ax.service.AxDraftService draftService;
+ @Test void sourceCapacityFollowsSavedThreeFiveSevenWithoutDeletingPhotos() throws Exception {
+   var buffer=new ByteArrayOutputStream();ImageIO.write(new BufferedImage(400,600,BufferedImage.TYPE_INT_RGB),"png",buffer);
+   var file=new MockMultipartFile("file","source.png","image/png",buffer.toByteArray());
+   for(int limit:new int[]{3,5,7}){
+     for(var row:assets.sources(project,user))assets.removeSource(project,user,String.valueOf(row.get("id")));
+     draftService.save(project,user,"sns_instagram",json.createObjectNode().put("snsCount",limit));
+     assertEquals(limit,assets.sourceLimit(project,user));
+     for(int n=0;n<limit;n++)assets.upload(project,user,file,true,null);
+     assertThrows(ResponseStatusException.class,()->assets.upload(project,user,file,true,null));
+     String first=String.valueOf(assets.sources(project,user).getFirst().get("id"));assets.upload(project,user,file,true,first);
+     assertEquals(limit,assets.sources(project,user).size());
+   }
+   draftService.save(project,user,"sns_instagram",json.createObjectNode().put("snsCount",3));
+   assertEquals(7,assets.sources(project,user).size());assertEquals(3,assets.sourceLimit(project,user));
+   assertThrows(ResponseStatusException.class,()->assets.upload(project,user,file,true,null));
+   assertThrows(ResponseStatusException.class,()->assets.upload(project,user+1000,file,true,null));
+ }
+
+ @Test void reducingFivePhotosToThreeUpdatesTheSavedSelectionAndCardReferences() throws Exception {
+   var buffer=new ByteArrayOutputStream();ImageIO.write(new BufferedImage(400,600,BufferedImage.TYPE_INT_RGB),"png",buffer);
+   var file=new MockMultipartFile("file","source.png","image/png",buffer.toByteArray());
+   draftService.save(project,user,"sns_instagram",json.createObjectNode().put("snsCount",5));
+   var ids=new ArrayList<String>();for(int n=0;n<5;n++)ids.add(String.valueOf(assets.upload(project,user,file,true,null).get("id")));
+   var values=json.createObjectNode().put("snsCount",5).put("instagramCards","[{\"imageId\":\""+ids.getLast()+"\"}]");draftService.save(project,user,"sns_instagram",values);
+   var removedPath=assets.sourcePath(project,user,ids.getLast());
+   var changes=assets.select(project,user,new InstagramAssets.Selection(3,ids));assertEquals(3,changes.get("instagramImageCount"));assertEquals(3,assets.sources(project,user).size());assertFalse(java.nio.file.Files.exists(removedPath));
+   var stored=draftService.load(project,user).path("values");assertEquals(3,stored.path("snsCount").asInt());assertEquals(3,json.readTree(stored.path("instagramImageOrder").asText()).size());assertEquals(ids.getFirst(),json.readTree(stored.path("instagramCards").asText()).get(0).path("imageId").asText());
+   assertThrows(ResponseStatusException.class,()->assets.select(project,user,new InstagramAssets.Selection(3,ids)));
+   assertEquals(3,assets.sources(project,user).size());
+ }
+ @Test void invalidUserTagsAreActionableAndNeverRetriedUnchanged() {
+   when(meta.post(eq("123456789/media"),anyString(),anyMap())).thenThrow(InstagramMetaClient.rejected(400,json.readTree("{\"code\":110,\"error_subcode\":2207018}"),Map.of("user_tags",List.of("mi"))));
+   var body=new InstagramPublications.Request(account,Collections.nCopies(3,asset),"입력",json.createObjectNode(),UUID.randomUUID().toString(),true,null,"IMAGE",List.of("mi"),List.of());
+   String id=String.valueOf(publications.create(project,user,body).get("id"));publications.tick();assertEquals("INVALID_USER_TAG",publications.get(project,user,id).get("errorCode"));db.update("UPDATE ax_instagram_publications SET error_code='PERMISSION_DENIED',error_message='Meta가 요청을 거절했습니다. (코드 110)' WHERE id=?",id);assertEquals("INVALID_USER_TAG",publications.get(project,user,id).get("errorCode"));assertThrows(ResponseStatusException.class,()->publications.retry(project,user,id));verify(meta,never()).post(eq("123456789/media_publish"),anyString(),anyMap());
+ }
 }

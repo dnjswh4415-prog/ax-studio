@@ -17,12 +17,7 @@ function routes(screen: string, selectedChannel: unknown): ScreenLinks | null {
   if (screen.startsWith('naming')) return {
     previous: 'brand', next: 'pricing', nextLabel: '브랜딩 저장하고 다음 →',
   };
-  if (screen === 'sns_channel' || screen === 'sns_channel_variant') {
-    return { previous:'shipping',
-      next: selectedChannel === '유튜브' ? 'sns_youtube' : null,
-      nextLabel: selectedChannel === '유튜브' ? '유튜브 영상 준비하기 →' : '홍보 채널을 먼저 선택하세요',
-    };
-  }
+  if (screen === 'sns_channel' || screen === 'sns_channel_variant') return null;
   return null;
 }
 

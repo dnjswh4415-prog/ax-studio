@@ -39,7 +39,19 @@ public class InstagramMetaClient {
 
     /** A rejected POST is distinguishable from an ambiguous transport failure. Never retry publication blindly. */
     public static class Rejected extends org.springframework.web.server.ResponseStatusException {
-        public Rejected(HttpStatus status, String message) { super(status, message); }
+        public final String errorCode;
+        public Rejected(HttpStatus status, String message) { this(status,message,null); }
+        public Rejected(HttpStatus status,String message,String errorCode){super(status,message);this.errorCode=errorCode;}
+    }
+
+    static Rejected rejected(int httpStatus,JsonNode error,Map<String,?> request) {
+        int code=error.path("code").asInt(),subcode=error.path("error_subcode").asInt();
+        if(code==110&&request.containsKey("user_tags"))return new Rejected(HttpStatus.BAD_REQUEST,"인물 태그의 계정을 찾을 수 없거나 태그할 수 없습니다. 인물 태그에서 정확한 사용자 이름으로 수정하거나 삭제한 뒤 새로 게시해 주세요. (Meta "+code+" / "+subcode+")","INVALID_USER_TAG");
+        if(code==110&&request.containsKey("collaborators"))return new Rejected(HttpStatus.BAD_REQUEST,"공동 작업자 계정을 확인할 수 없습니다. 사용자 이름을 수정하거나 초대를 삭제한 뒤 새로 게시해 주세요.","INVALID_COLLABORATOR");
+        if(code==110)return new Rejected(HttpStatus.BAD_REQUEST,"Instagram 계정 ID를 확인할 수 없습니다. 계정을 다시 연결해 주세요.","INVALID_ACCOUNT");
+        if(code==190)return new Rejected(HttpStatus.UNAUTHORIZED,"계정 인증이 만료됐습니다. 다시 연결해 주세요.","TOKEN_EXPIRED");
+        if(httpStatus==429||code==4||code==32||code==613||code==36003)return new Rejected(HttpStatus.TOO_MANY_REQUESTS,"Meta 요청·게시 한도에 도달했습니다.","RATE_LIMIT");
+        return new Rejected(HttpStatus.FORBIDDEN,"Meta가 요청을 거절했습니다. 계정 권한·미디어 규격을 확인해 주세요. (코드 "+code+")",null);
     }
 
     public JsonNode post(String path, String token, Map<String, ?> body) {
@@ -53,11 +65,7 @@ public class InstagramMetaClient {
             if (response.statusCode() >= 500) throw failure(HttpStatus.BAD_GATEWAY, "Meta 응답을 확인하지 못했습니다.");
             var result = json.readTree(response.body());
             if (response.statusCode() >= 400 || result.hasNonNull("error")) {
-                int code = result.path("error").path("code").asInt();
-                if (code == 190) throw new Rejected(HttpStatus.UNAUTHORIZED, "계정 인증이 만료됐습니다. 다시 연결해 주세요.");
-                if (response.statusCode() == 429 || code == 4 || code == 32 || code == 613 || code == 36003)
-                    throw new Rejected(HttpStatus.TOO_MANY_REQUESTS, "Meta 요청·게시 한도에 도달했습니다.");
-                throw new Rejected(HttpStatus.FORBIDDEN, "Meta가 요청을 거절했습니다. 계정 권한·미디어 규격을 확인해 주세요. (코드 " + code + ")");
+                throw rejected(response.statusCode(),result.path("error"),body);
             }
             return result;
         } catch (InterruptedException ex) {
