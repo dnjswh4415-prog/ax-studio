@@ -1,12 +1,11 @@
+import {checkedAxFetch,projectApiPath} from '../api/axHttp';
 import {useEffect,useRef,useState} from 'react';
 import type {OmniVideoJob} from '../omniVideoApi';
 
-const path=(projectId:number)=>'/api/ax/projects/'+projectId+'/detail-page/video';
 async function request(projectId:number,suffix:string,method='GET',body?:unknown){
-  const token=sessionStorage.getItem('ax_access_token');
-  const response=await fetch(path(projectId)+suffix,{method,headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});
-  if(!response.ok){const err=await response.json().catch(()=>null);throw new Error(err?.detail||err?.message||'영상 요청 실패 (HTTP '+response.status+')');}
-  return response;
+  return checkedAxFetch(projectApiPath(projectId,'detail-page/video')+suffix,{
+    method,...(body===undefined?{}:{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+  },'영상 요청 실패');
 }
 export type DetailInlineMedia={url:string;kind:'gif'|'video'};
 export default function DetailProductVideo({projectId,approvalId,onPreviewChange}:{projectId:number;approvalId:string;onPreviewChange:(media:DetailInlineMedia|null)=>void}){

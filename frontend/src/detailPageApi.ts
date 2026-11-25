@@ -1,3 +1,4 @@
+import {checkedAxFetch,projectApiPath} from './api/axHttp';
 import type { StudioValues } from './interaction';
 
 export type DetailStyle = 'minimal' | 'warm' | 'premium';
@@ -60,31 +61,11 @@ export const EMPTY_DETAIL_DRAFT: DetailDraft = {
   result: null,
 };
 
-function credentials(): string {
-  const token = sessionStorage.getItem('ax_access_token');
-  if (!token) throw new Error('로그인 후 이용해주세요.');
-  return token;
-}
-
-async function request<T>(projectId: number, subpath: string,
-  options: { method?: string; data?: unknown } = {}): Promise<T> {
-  if (!Number.isSafeInteger(projectId) || projectId <= 0) {
-    throw new Error('프로젝트를 먼저 선택해주세요.');
-  }
-  const response = await fetch('/api/ax/projects/' + projectId + '/detail-page' + subpath, {
-    method: options.method || 'GET',
-    headers: {
-      Authorization: 'Bearer ' + credentials(),
-      ...(options.data === undefined ? {} : { 'Content-Type': 'application/json' }),
-    },
-    ...(options.data === undefined ? {} : { body: JSON.stringify(options.data) }),
-  });
-  if (!response.ok) {
-    const error = await response.json().catch(() => null) as
-      { message?: string; detail?: string } | null;
-    throw new Error(error?.detail || error?.message ||
-      '상세페이지 요청 실패 (HTTP ' + response.status + ')');
-  }
+async function request<T>(projectId:number,subpath:string,options:{method?:string;data?:unknown}={}):Promise<T>{
+  const response=await checkedAxFetch(projectApiPath(projectId,'detail-page')+subpath,{
+    method:options.method||'GET',
+    ...(options.data===undefined?{}:{headers:{'Content-Type':'application/json'},body:JSON.stringify(options.data)})
+  },'상세페이지 요청 실패');
   return response.json() as Promise<T>;
 }
 

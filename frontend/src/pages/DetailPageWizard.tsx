@@ -1,4 +1,4 @@
-import DetailProductVideo, { type DetailInlineMedia } from '../components/DetailProductVideo';
+import DetailProductVideo from '../components/DetailProductVideo';
 import { AiAnalysisOverlay } from '../components/AiAnalysisOverlay';
 import { createPortal } from 'react-dom';
 import { CoachToggle } from '../components/CoachToggle';
@@ -7,10 +7,10 @@ import type { CSSProperties } from 'react';
 import { StudioContext } from '../interaction';
 import { activeProjectId, listAxProjects, type AxProjectSummary } from '../workspaceApi';
 import { EMPTY_DETAIL_DRAFT, compressDetailPhoto,
-  generateDetailCopy, generateCampaignImage, approveDetailPlan, reviewDetailPage, type DetailReview, listDetailVersions, loadDetailDraft, loadDetailVersion,
+  generateDetailCopy, generateCampaignImage, approveDetailPlan, reviewDetailPage, listDetailVersions, loadDetailDraft, loadDetailVersion,
   saveDetailDraft, saveDetailVersion, type DetailDraft, type CampaignRole,
   type DetailVersion } from '../detailPageApi';
-import { renderDetailPageParts, detailReviewSlices } from '../detailPageCanvas';
+import { detailReviewSlices } from '../detailPageCanvas';
 import { resolveDetailLayout } from '../detailPageTemplate';
 import '../detail-page.css';
 import WorkspaceMenu from '../components/WorkspaceMenu';
@@ -19,6 +19,8 @@ import DetailPhotoUpload from '../features/detail-page/DetailPhotoUpload';
 import DetailStyleForm from '../features/detail-page/DetailStyleForm';
 import DetailPlanApproval from '../features/detail-page/DetailPlanApproval';
 import DetailPreview from '../features/detail-page/DetailPreview';
+import {useDetailPreview} from '../features/detail-page/useDetailPreview';
+import {useDetailAutosave} from '../features/detail-page/useDetailAutosave';
 
 type Step = 1 | 2 | 3 | 4 | 5;
 const steps = ['프로젝트 선택', '상품 정보 확인', '상품 사진 등록', '구성·스타일 선택', '결과 확인'];
@@ -50,32 +52,14 @@ export default function DetailPageWizard() {
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [aiProgress,setAiProgress]=useState<{title:string;detail:string}|null>(null);
-  const [previewRendering,setPreviewRendering]=useState(false);
-  const [inlineMedia,setInlineMedia]=useState<DetailInlineMedia|null>(null);
-  const splitCover=Boolean(inlineMedia);
   const [selectedRoles,setSelectedRoles]=useState<CampaignRole[]|null>(null);
   const [dirty, setDirty] = useState(false);
   const [draft, setDraft] = useState<DetailDraft>(EMPTY_DETAIL_DRAFT);
   const approved = draft.planApproved === true && Boolean(draft.approvalId && draft.result?.aiGenerated);
   const actionPending = useRef(false);
   const [versions, setVersions] = useState<DetailVersion[]>([]);
-  const [pngParts,setPngParts]=useState<string[]>([]);
-  const [reviewPart,setReviewPart]=useState(0);
-  const [widePreview,setWidePreview]=useState(false);
-  const [overview,setOverview]=useState(false);
-  const [overviewRatio,setOverviewRatio]=useState(0);
-  useEffect(()=>{
-    let active=true;setOverviewRatio(0);
-    void Promise.all(pngParts.map(async src=>{const img=new Image();img.src=src;await img.decode();return img.naturalHeight/img.naturalWidth;})).then(ratios=>{if(active)setOverviewRatio(ratios.reduce((a,b)=>a+b,0));}).catch(()=>{});
-    return()=>{active=false;};
-  },[pngParts]);
-  const png=pngParts[reviewPart]||pngParts[0]||'';
-  const [review,setReview]=useState<DetailReview|null>(null);
-  useEffect(()=>{setReview(null);setReviewPart(0);},[pngParts]);
-  useEffect(()=>{setReview(null);},[reviewPart]);
-  const lastSavedRef = useRef('');
-  const latestDraftRef = useRef<DetailDraft>(EMPTY_DETAIL_DRAFT);
-  latestDraftRef.current = draft;
+  const {previewRendering,inlineMedia,setInlineMedia,pngParts,setPngParts,reviewPart,setReviewPart,widePreview,setWidePreview,overview,setOverview,overviewRatio,png,review,setReview}=useDetailPreview(draft,step,projectId,txt(studio?.values?.productName)||projects.find(p=>p.id===projectId)?.title||'내 상품',setError);
+  const lastSavedRef=useDetailAutosave(projectId,draft,dirty,loadingDraft,setDirty,setError);
   const actor = nameFromSession();
   const registerCoachWriting=studio?.registerCoachWriting;
   useEffect(()=>{
@@ -146,34 +130,6 @@ export default function DetailPageWizard() {
       }).finally(() => { if (alive) setLoadingDraft(false); });
     return () => { alive = false; };
   }, [projectId]);
-
-  // Debounced persistence of photo data and settings; never write to another project.
-  useEffect(() => {
-    if (!projectId || !dirty || loadingDraft) return;
-    const snapshot = JSON.stringify(draft);
-    if (snapshot === lastSavedRef.current) { setDirty(false); return; }
-    const timer = window.setTimeout(() => {
-      void saveDetailDraft(projectId, draft).then(() => {
-        lastSavedRef.current = snapshot;
-        // A previous save must not mark a newer, unsaved revision as clean.
-        if (snapshot === JSON.stringify(latestDraftRef.current)) setDirty(false);
-      }).catch(err => setError(err instanceof Error ? err.message : '임시저장에 실패했어요.'));
-    }, 850);
-    return () => window.clearTimeout(timer);
-  }, [projectId, draft, dirty, loadingDraft]);
-
-  // Re-render precisely the version shown. PNG bytes are not stored in the DB.
-  useEffect(() => {
-    if (!draft.result || !draft.photos.length || step !== 5) { setPngParts([]);setPreviewRendering(false);return; }
-    let alive = true;
-    setPngParts([]);setPreviewRendering(true);
-    void renderDetailPageParts(draft, txt(studio?.values?.productName) ||
-      projects.find(p => p.id === projectId)?.title || '내 상품',splitCover).then(result => {
-      if (alive) setPngParts(result);
-    }).catch(err => { if (alive) setError(err instanceof Error ? err.message : '미리보기 생성 실패'); })
-      .finally(()=>{if(alive)setPreviewRendering(false);});
-    return () => { alive = false; };
-  }, [step, draft, projectId, projects, studio?.values?.productName,splitCover]);
 
   const selected = projects.find(p => p.id === selectedId);
   const current = projects.find(p => p.id === projectId);

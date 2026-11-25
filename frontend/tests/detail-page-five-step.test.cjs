@@ -7,7 +7,7 @@ const ts = require('typescript');
 const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 const java = file => fs.readFileSync(path.join(__dirname,
   '../../src/main/java/com/localfunding/ax', file), 'utf8');
-const detailSources=()=>['src/pages/DetailPageWizard.tsx','src/features/detail-page/detailOptions.ts','src/features/detail-page/DetailPhotoUpload.tsx','src/features/detail-page/DetailStyleForm.tsx','src/features/detail-page/DetailPlanApproval.tsx','src/features/detail-page/DetailPreview.tsx'].map(read).join('\n');
+const detailSources=()=>['src/pages/DetailPageWizard.tsx','src/features/detail-page/detailOptions.ts','src/features/detail-page/DetailPhotoUpload.tsx','src/features/detail-page/DetailStyleForm.tsx','src/features/detail-page/DetailPlanApproval.tsx','src/features/detail-page/DetailPreview.tsx','src/features/detail-page/useDetailPreview.ts','src/features/detail-page/useDetailAutosave.ts'].map(read).join('\n');
 const serviceSources=()=>['AxDetailPageService','AxDetailPagePlanner','AxDetailPageContentValidator'].map(n=>java('service/'+n+'.java')).join('\n');
 
 function loadTsSource(moduleName) {
@@ -15,7 +15,7 @@ function loadTsSource(moduleName) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText;
   const module = { exports: {} };
-  vm.runInNewContext(compiled, { module, exports: module.exports });
+  vm.runInNewContext(compiled, { module, exports: module.exports, require: id => loadTsSource(path.posix.normalize(path.posix.join(path.posix.dirname(moduleName),id))) });
   return module.exports;
 }
 
@@ -62,7 +62,7 @@ test('manual fallback copies existing handmade-mug project fields only', () => {
 });
 
 test('photos and drafts require authenticated owned-project endpoints and are versioned', () => {
-  const client = read('src/detailPageApi.ts');
+  const client = read('src/detailPageApi.ts')+'\n'+read('src/api/axHttp.ts');
   const service = serviceSources();
   const controller = java('controller/AxDetailPageController.java');
   assert.match(client, /ax_access_token/);

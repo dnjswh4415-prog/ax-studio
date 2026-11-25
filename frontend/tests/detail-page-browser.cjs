@@ -142,6 +142,7 @@ async function ready() {
     await page.locator('.ax-detail-project-card').first().click();
     await page.getByRole('button',{name:/선택한 프로젝트로 시작하기/}).click();
     await page.getByRole('heading',{name:'상품 정보를 확인해 주세요'}).waitFor();
+    await page.getByText('직접 빚은 도자기 컵').first().waitFor({timeout:15000});
     assert.ok(await page.getByText('직접 빚은 도자기 컵').count());
     await page.getByRole('button',{name:/정보 확인하고 다음/}).click();
     await page.getByRole('heading',{name:'실제 상품 사진을 등록해 주세요'}).waitFor();
