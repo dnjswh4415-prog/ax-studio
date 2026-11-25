@@ -1,0 +1,36 @@
+{
+  "version": "1.0",
+  "purpose": "자체 템플릿 초기 제안. 판매처 업로드 규격이 아님.",
+  "baseViewportPx": 390,
+  "reviewViewportWidthsPx": [
+    360,
+    390,
+    768
+  ],
+  "typographyPx": {
+    "hero": 32,
+    "sectionHeading": 24,
+    "body": 16,
+    "caption": 14
+  },
+  "bodyLineHeight": 1.65,
+  "spacingPx": {
+    "pageInset": 24,
+    "sectionGap": 64,
+    "headingToBody": 16,
+    "bodyToImage": 24
+  },
+  "colors": {
+    "background": "#FAF8F4",
+    "surface": "#FFFFFF",
+    "text": "#222222",
+    "secondaryText": "#555555",
+    "accent": "#5B5146"
+  },
+  "imageRules": {
+    "preserveAspectRatio": true,
+    "allowUpscaleAsQualityProof": false,
+    "keepFinalCopyAsTextLayer": true
+  },
+  "notes": "승인한 브랜드 스타일에 맞춰 조정하고 모바일 실제 출력과 대비를 확인할 것."
+}

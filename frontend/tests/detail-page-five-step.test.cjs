@@ -325,5 +325,5 @@ test('V8 displays each of eight selected campaign assets once, including unassig
   assert.match(html,/실제 상품 확인/);
   const wizard=read('src/pages/DetailPageWizard.tsx');
   assert.match(wizard,/disabled=\{busy\|\|!approved\}/);
-  assert.match(wizard,/planApproved:false,approvedRoles:undefined/);
+  assert.match(wizard,/planApproved:false,approvalId:undefined,approvedRoles:undefined/);
 });

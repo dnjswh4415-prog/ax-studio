@@ -12,8 +12,8 @@ export type ArtDirection = { composition: ArtComposition; tone: ArtTone; anchor:
 export type DetailLength = 'standard' | 'extended';
 export type DetailModule = 'story' | 'benefits' | 'steps' | 'faq' | 'specs' | 'recommend' | 'sensory' | 'zoom' | 'quote' | 'comparison' | 'factstory' | 'guide' | 'measure';
 export type EvidenceItem = {key:string; label:string; value:string};
-export type DetailSection = { title: string; body: string; imageSlot: number; presentation?: DetailBlock; purpose?: SectionPurpose; imageRole?: Exclude<CampaignRole,'hero'> | 'none'; visual?: ArtDirection; module?: DetailModule; evidence?: EvidenceItem[]; evidenceKeys?: string[]; sourceOnly?: boolean };
-export type DetailDesign = { heroSlot: number; heroMode: 'wide' | 'split' | 'poster'; accent: string; paper: string; ink: string; rationale: string; heroPrompt?: string; storyPrompt?: string; detailPrompt?: string; moodPrompt?: string; cover?: ArtDirection; productPhotoSlots?: number[]; galleryPhotoSlots?: number[]; motif?: 'line' | 'curve' | 'none'; typography?: 'editorial' | 'modern' | 'soft'; closing?: string; benefitPrompt?: string; scalePrompt?: string; routinePrompt?: string; finishPrompt?: string; category?: string; missingInformation?: string[]; visualPlan?: {before:number;after:number;removed:number}; coverage?: {target:number;actual:number;aiSections:number;addedSections:string[];coveredFacts:number;availableFacts:number;shortfall:boolean} };
+export type DetailSection = { id?:string; title: string; body: string; imageSlot: number; presentation?: DetailBlock; purpose?: SectionPurpose; imageRole?: Exclude<CampaignRole,'hero'> | 'none'; visual?: ArtDirection; module?: DetailModule; evidence?: EvidenceItem[]; evidenceKeys?: string[]; sourceOnly?: boolean };
+export type DetailDesign = { skillVersion?:string; planVersion?:string; heroSlot: number; heroMode: 'wide' | 'split' | 'poster'; accent: string; paper: string; ink: string; rationale: string; heroPrompt?: string; storyPrompt?: string; detailPrompt?: string; moodPrompt?: string; cover?: ArtDirection; productPhotoSlots?: number[]; galleryPhotoSlots?: number[]; motif?: 'line' | 'curve' | 'none'; typography?: 'editorial' | 'modern' | 'soft'; closing?: string; benefitPrompt?: string; scalePrompt?: string; routinePrompt?: string; finishPrompt?: string; category?: string; missingInformation?: string[]; visualPlan?: {before:number;after:number;removed:number}; coverage?: {target:number;actual:number;aiSections:number;addedSections:string[];coveredFacts:number;availableFacts:number;shortfall:boolean} };
 export type CampaignImage = { role: CampaignRole; data: string };
 export type DetailFact = { label: string; value: string };
 export type DetailCopy = {
@@ -40,6 +40,7 @@ export type DetailDraft = {
   photos: DetailPhoto[];
   result: DetailCopy | null;
   planApproved?: boolean;
+  approvalId?: string;
   approvedRoles?: CampaignRole[];
 };
 export type DetailVersion = {
@@ -108,8 +109,11 @@ export function generateDetailCopy(projectId: number, options: {
 }): Promise<DetailCopy> {
   return request(projectId, '/generate', { method: 'POST', data: options });
 }
-export function generateCampaignImage(projectId: number, role: CampaignImage['role'], prompt: string, photos: string[]): Promise<CampaignImage> {
-  return request(projectId, '/images', {method:'POST',data:{role,prompt,photos}});
+export function approveDetailPlan(projectId:number,plan:DetailDraft,roles:CampaignRole[]):Promise<{approvalId:string}>{
+  return request(projectId,'/approve',{method:'POST',data:{plan,roles}});
+}
+export function generateCampaignImage(projectId: number, role: CampaignImage['role'], prompt: string, photos: string[],approvalId:string): Promise<CampaignImage> {
+  return request(projectId, '/images', {method:'POST',data:{role,prompt,photos,approvalId}});
 }
 export type DetailReview = { verdict: 'ready' | 'revise'; summary: string; issues: string[] };
 export function reviewDetailPage(projectId:number,screenshots:string[],reference:string):Promise<DetailReview>{

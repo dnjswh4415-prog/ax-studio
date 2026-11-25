@@ -252,3 +252,11 @@
 .v8-page .v8-detail-board .v4-copy{padding:22px 36px 32px}
 .v8-page .v8-detail-board h2{font-size:38px;line-height:1.25;letter-spacing:-.8px;margin:0}
 .v8-page .v8-detail-board.v4-inset{padding:26px 26px 0}
+
+/* Skill 1.0: 390px mobile design proposal scaled to the existing 670px artboard. */
+.v9-page .v4-cover .v4-copy h1{font-size:55px;line-height:1.2}
+.v9-page .v4-cover.v4-split .v4-copy h1{font-size:34px}
+.v9-page .v4-cover .v4-copy p,.v9-page .v5-module .v4-copy p{font-size:28px;line-height:1.65}
+.v9-page .v5-module .v4-copy h2{font-size:41px;line-height:1.25}
+.v9-page .v4-spec dd{font-size:25px;line-height:1.65}
+.v9-page .v4-copy{overflow-wrap:anywhere}

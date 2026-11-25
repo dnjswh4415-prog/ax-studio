@@ -1,0 +1,14 @@
+interface:
+  display_name: AX 상세페이지 제작
+  short_description: 실제 상품 사진과 섹션별 설계로 판매용 상세페이지를 제작하고 검수합니다
+  default_prompt: $ax-detail-page-production을 사용해 확정 상품 정보와 실제 사진으로 상세페이지 기획안을 만들고,
+    승인 후 섹션별로 제작하고 검수해줘.
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true

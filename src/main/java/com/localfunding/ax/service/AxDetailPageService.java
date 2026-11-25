@@ -30,7 +30,9 @@ public class AxDetailPageService {
     private final AxDetailPageAiWriter ai;
     private final AxDetailPageImageService imageAi;
 
-    public record ImageRequest(String role, String prompt, List<String> photos) {}
+    public record ImageRequest(String role, String prompt, List<String> photos, String approvalId) {}
+    public record ApprovalRequest(JsonNode plan, List<String> roles) {}
+    private final java.util.Set<String> activeImages=java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     public record GenerateRequest(String style, List<String> focus, String notes, String layout, Integer photoCount, List<String> photos, String length, String extraFacts) {}
 
@@ -60,10 +62,43 @@ public class AxDetailPageService {
     @Transactional
     public Map<String, Object> saveDraft(long projectId, Long userId, JsonNode content) {
         requireOwner(projectId, userId);
-        String encoded = checkedContent(content, false);
-        // Lock owning project row to serialize the one-draft-per-project write.
-        jdbc.queryForList("SELECT id FROM ax_projects WHERE id=? AND user_id=? FOR UPDATE",
-                Long.class, projectId, userId);
+        checkedContent(content,false);
+        lockProject(projectId,userId);
+        JsonNode old=storedDraft(projectId,userId);
+        var next=(tools.jackson.databind.node.ObjectNode)content.deepCopy();
+        String token=content.path("approvalId").asText("");
+        if(!content.path("planApproved").asBoolean(false)||!AxDetailPageApproval.approved(old,token)
+            ||!AxDetailPageApproval.samePlan(old,content)||!AxDetailPageApproval.roles(old).equals(AxDetailPageApproval.roles(content))){
+            next.put("planApproved",false);next.remove("approvalId");next.remove("approvedRoles");
+        }
+        return persistDraft(projectId,userId,next);
+    }
+
+    private void lockProject(long projectId,Long userId){
+        jdbc.queryForList("SELECT id FROM ax_projects WHERE id=? AND user_id=? FOR UPDATE",Long.class,projectId,userId);
+    }
+    private JsonNode storedDraft(long projectId,Long userId) {
+        var rows=jdbc.queryForList("SELECT content FROM ax_artifacts WHERE ax_project_id=? AND user_id=? AND artifact_type=? ORDER BY id DESC LIMIT 1",String.class,projectId,userId,DRAFT);
+        return rows.isEmpty()?null:json.readTree(rows.getFirst());
+    }
+    @Transactional
+    public Map<String,Object> approve(long projectId,Long userId,ApprovalRequest request){
+        requireOwner(projectId,userId);
+        if(request==null||request.plan()==null)throw AxDetailPageApproval.conflict("저장된 기획안이 필요해요.");
+        lockProject(projectId,userId);
+        JsonNode old=storedDraft(projectId,userId);
+        if(!AxDetailPageApproval.samePlan(old,request.plan()))throw AxDetailPageApproval.conflict("기획안이 변경됐어요. 최신 내용을 저장한 후 다시 승인해주세요.");
+        AxDetailPageApproval.validateRoles(old,request.roles());
+        var approved=(tools.jackson.databind.node.ObjectNode)old.deepCopy();
+        String token=java.util.UUID.randomUUID().toString();
+        approved.put("planApproved",true).put("approvalId",token);
+        var roles=approved.putArray("approvedRoles");
+        request.roles().forEach(roles::add);
+        persistDraft(projectId,userId,approved);
+        return Map.of("approvalId",token);
+    }
+    private Map<String,Object> persistDraft(long projectId,Long userId,JsonNode content){
+        String encoded=checkedContent(content,false);
         var ids = jdbc.queryForList("""
                 SELECT id FROM ax_artifacts WHERE ax_project_id=? AND user_id=? AND artifact_type=?
                 ORDER BY id DESC LIMIT 1
@@ -128,6 +163,8 @@ public class AxDetailPageService {
         requireOwner(projectId, userId);
         if (request == null || request.role() == null || !List.of("hero","story","detail","mood","benefit","scale","routine","finish").contains(request.role()))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "이미지 역할을 확인해주세요.");
+        JsonNode stored=storedDraft(projectId,userId);
+        AxDetailPageApproval.requireImage(stored,request.approvalId(),request.role(),request.photos());
         String composition = switch (request.role()) {
             case "hero" -> "Signature hero photograph. Strong recognizable product silhouette, precise original label, sophisticated studio light, all important product elements within central safe area.";
             case "story" -> "Lifestyle photograph, realistic use context appropriate to the actual product. Wide horizontal composition.";
@@ -143,8 +180,13 @@ public class AxDetailPageService {
             case "detail", "scale" -> "1:1";
             default -> "4:3";
         };
-        return Map.of("role", request.role(), "data", imageAi.render(
-                composition + "\n" + (request.prompt() == null ? "" : request.prompt()), request.photos(), aspect));
+        String key=projectId+":"+request.approvalId()+":"+request.role();
+        if(!activeImages.add(key))throw AxDetailPageApproval.conflict("동일한 광고 이미지 제작이 진행 중이에요.");
+        try{
+            String image=imageAi.render(composition+"\n"+(request.prompt()==null?"":request.prompt()),request.photos(),aspect);
+            AxDetailPageApproval.requireImage(storedDraft(projectId,userId),request.approvalId(),request.role(),request.photos());
+            return Map.of("role",request.role(),"data",image);
+        }finally{activeImages.remove(key);}
     }
 
     public record ReviewRequest(List<String> screenshots, String reference) {}
@@ -347,7 +389,7 @@ public class AxDetailPageService {
                 focus 항목을 우선 반영하고, 창작자 브랜드에 맞는 자연스러운 표현을 쓰세요.
                 """;
         try {
-            String response = ai.write(context, instruction, photos);
+            String response = ai.write(context, instruction + AxDetailPageSkill.planningRules(context), photos);
             JsonNode generated = json.readTree(response);
             String headline = generated.path("headline").asText("").strip();
             String subheading = generated.path("subheading").asText("").strip();
@@ -448,10 +490,13 @@ public class AxDetailPageService {
                 if(length.equals("standard")&&List.of("finish","routine").contains(role))continue;
                 if(!imageRoles.contains(role))imageRoles.add(role);
             }
+            art.put("skillVersion",AxDetailPageSkill.VERSION);
+            art.put("planVersion",java.util.UUID.randomUUID().toString());
+            for(int i=0;i<sections.size();i++)sections.get(i).put("id","section-"+(i+1));
             return Map.of("headline", headline, "subheading", subheading, "sections", sections, "design", art,
                     "facts", facts, "layout", layout,
                     "brandName", String.valueOf(context.getOrDefault("brand_name", "")),
-                    "aiGenerated", true, "engineVersion", 8, "imageRoles", imageRoles);
+                    "aiGenerated", true, "engineVersion", 9, "imageRoles", imageRoles);
         } catch (ResponseStatusException ex) { throw ex; }
 catch (Exception ex) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,

@@ -38,6 +38,11 @@ public class AxDetailPageController {
         return service.generate(projectId, userId, request);
     }
 
+    @PostMapping("/approve")
+    public Map<String,Object> approve(@PathVariable long projectId,@AuthenticationPrincipal Long userId,@RequestBody AxDetailPageService.ApprovalRequest request) {
+        return service.approve(projectId,userId,request);
+    }
+
     @PostMapping("/images")
     public Map<String,Object> generateImage(@PathVariable long projectId,
             @AuthenticationPrincipal Long userId, @RequestBody AxDetailPageService.ImageRequest request) {
