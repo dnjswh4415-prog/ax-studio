@@ -137,7 +137,7 @@ async function ready() {
     await page.getByRole('heading',{name:'어떤 상품의 상세페이지를 만들까요?'}).waitFor();
     await page.getByRole('button',{name:'AX 코치 열기',exact:true}).click();
     await page.locator('.ax-coach-drawer').waitFor();
-    assert.equal(await page.locator('.ax-coach-form button').isDisabled(),true,'select project before sending');
+    assert.equal(await page.locator('.ax-coach-drawer .ax-coach-form button[type=submit]').isDisabled(),true,'select project before sending');
     await page.locator('.ax-coach-drawer button').filter({hasText:'닫기'}).first().click();
     await page.locator('.ax-detail-project-card').first().click();
     await page.getByRole('button',{name:/선택한 프로젝트로 시작하기/}).click();
@@ -203,7 +203,7 @@ async function ready() {
     await page.getByRole('button',{name:'AX 코치 열기',exact:true}).click();
     await page.locator('.ax-coach-drawer').waitFor();
     await page.getByRole('textbox',{name:'AX 코치에게 질문'}).fill('현재 상세페이지 카피를 검토해 주세요.');
-    await page.locator('.ax-coach-form button').click();
+    await page.locator('.ax-coach-drawer .ax-coach-form button[type=submit]').click();
     await page.getByText('현재 상품 정보를 확인했어요.',{exact:true}).waitFor();
     assert.equal(coachRequests.at(-1).screen,'detail_page');
     assert.equal(coachRequests.at(-1).writing.detailHeadline,'손으로 빚은 핸드메이드 머그컵');
@@ -233,7 +233,7 @@ async function ready() {
     await page.getByRole('button',{name:'AX 코치 열기',exact:true}).click();
     await page.locator('.ax-coach-drawer').waitFor();
     await page.getByRole('textbox',{name:'AX 코치에게 질문'}).fill('저장된 결과물은 무엇인가요?');
-    await page.locator('.ax-coach-form button').click();
+    await page.locator('.ax-coach-drawer .ax-coach-form button[type=submit]').click();
     await page.waitForFunction(()=>document.querySelectorAll('.ax-coach-assistant').length>=2);
     assert.equal(coachRequests.at(-1).screen,'document');
     assert.equal(coachRequests.at(-1).writing.detailSavedCount,1);

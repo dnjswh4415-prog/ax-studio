@@ -1,0 +1,20 @@
+import type { DetailDraft, DetailCopy, CampaignRole } from '../../detailPageApi';
+import { plannedRoles, campaignLabels, photoRoleLabels, photoRole } from './detailOptions';
+type Props={result:DetailCopy;productPhotos:DetailDraft['photos'];selectedRoles:CampaignRole[]|null;busy:boolean;approved:boolean;onToggle:(role:CampaignRole,checked:boolean)=>void;approvePlan:()=>Promise<void>};
+export default function DetailPlanApproval({result,productPhotos,selectedRoles,busy,approved,onToggle,approvePlan}:Props){
+ return (<div className="ax-detail-plan">
+              <h2>AI 기획안 · 본문 {result.sections.length}개</h2>
+              {result.design?.skillVersion&&<p>AX 상세페이지 Skill {result.design.skillVersion} · 실제 상품 사진 우선 · 승인한 기획으로 제작</p>}
+              {result.design?.visualPlan&&<div className="ax-detail-note"><strong>시각 중심 구성</strong><p>중복 설명 {result.design.visualPlan.removed}개 통합 · 실제 상품 정보는 하단 정보표 및 관련 지면에 표시해요.</p></div>}
+              {result.design?.coverage&&<div className="ax-detail-note" role="status"><strong>기획 충실도 · 본문 {result.design.coverage.actual}개 / 목표 {result.design.coverage.target}{result.design.coverage.max?'~'+result.design.coverage.max:''}개</strong><p>입력 정보 {result.design.coverage.coveredFacts}/{result.design.coverage.availableFacts}개 연결 · 확인된 정보로 보완한 지면 {result.design.coverage.addedSections.length}개</p>{result.design.coverage.imageTarget!==undefined&&<p>AI 광고 이미지 {result.design.coverage.imageActual}장 / 권장 {result.design.coverage.imageTarget}장 이상 · 원본 대표 사진 별도</p>}{(result.design.coverage.shortfall||result.design.coverage.imageShortfall)&&<p>{result.design.coverage.reason||'현재 입력으로는 목표 길이를 채우기 어려워요.'} 아래 추가 정보를 보완해 다시 기획하거나 현재 기획안으로 진행할 수 있어요.</p>}</div>}
+              <p>{result.headline}</p><ol>{result.sections.map((section,i)=><li key={i}><strong>{section.title}</strong><small>{section.body}</small></li>)}</ol>
+              {!!result.design?.missingInformation?.length&&<div className="ax-detail-note"><strong>추가하면 좋은 실제 상품 정보</strong>{result.design.missingInformation.map((item,i)=><p key={i}>{item}</p>)}</div>}
+              {result.design?.photoRoles&&<div className="ax-detail-note"><strong>등록 사진 활용 계획</strong>{productPhotos.map((photo,i)=><p key={i}>{photo.name} · {photoRoleLabels[photoRole(photo)]} · {result.design?.productPhotoSlots?.includes(i)?'상품 기준 참조':result.design?.moodPhotoSlots?.includes(i)?'분위기 참조':'AI 미선택'}{photo.requiredOriginal?' · 원본 필수 포함':''}</p>)}</div>}
+              <h3>광고 이미지 선택</h3>
+              <div className="ax-detail-focus">{plannedRoles(result).map(role=><label key={role}>
+                <input type="checkbox" disabled={busy} checked={(selectedRoles||plannedRoles(result)).includes(role)}
+                  onChange={e=>onToggle(role,e.target.checked)}/>{campaignLabels[role]}</label>)}</div>
+              <p>선택한 이미지: {(selectedRoles||plannedRoles(result)).length}장 · 이미지별 크레딧 사용</p>
+              <button type="button" disabled={busy||approved} className="ax-detail-primary full" onClick={()=>{void approvePlan();}}>{approved?'✓ 기획안 승인 완료':'기획안 승인'}</button>
+            </div>);
+}

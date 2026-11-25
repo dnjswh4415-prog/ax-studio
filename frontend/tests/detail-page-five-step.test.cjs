@@ -7,6 +7,8 @@ const ts = require('typescript');
 const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 const java = file => fs.readFileSync(path.join(__dirname,
   '../../src/main/java/com/localfunding/ax', file), 'utf8');
+const detailSources=()=>['src/pages/DetailPageWizard.tsx','src/features/detail-page/detailOptions.ts','src/features/detail-page/DetailPhotoUpload.tsx','src/features/detail-page/DetailStyleForm.tsx','src/features/detail-page/DetailPlanApproval.tsx','src/features/detail-page/DetailPreview.tsx'].map(read).join('\n');
+const serviceSources=()=>['AxDetailPageService','AxDetailPagePlanner','AxDetailPageContentValidator'].map(n=>java('service/'+n+'.java')).join('\n');
 
 function loadTsSource(moduleName) {
   const compiled = ts.transpileModule(read('src/' + moduleName + '.ts'), {
@@ -18,7 +20,7 @@ function loadTsSource(moduleName) {
 }
 
 test('a real project selection leads into all five independent detail-page screens', () => {
-  const ui = read('src/pages/DetailPageWizard.tsx');
+  const ui = detailSources();
   const routing = read('src/routing.ts');
   const home = read('src/pages/HomePage.tsx');
   const host = read('src/StudioFlow.tsx');
@@ -61,7 +63,7 @@ test('manual fallback copies existing handmade-mug project fields only', () => {
 
 test('photos and drafts require authenticated owned-project endpoints and are versioned', () => {
   const client = read('src/detailPageApi.ts');
-  const service = java('service/AxDetailPageService.java');
+  const service = serviceSources();
   const controller = java('controller/AxDetailPageController.java');
   assert.match(client, /ax_access_token/);
   assert.match(client, /Bearer /);
@@ -113,7 +115,7 @@ test('PNG rasterizes measured self-contained HTML/CSS at 2x without Python', () 
 
 test('product page AI uses strict Responses JSON schema instead of prose coach formatting', () => {
   const writer = java('service/AxDetailPageAiWriter.java');
-  const service = java('service/AxDetailPageService.java');
+  const service = serviceSources();
   assert.match(writer, /json_schema/);
   assert.match(writer, /additionalProperties/);
   assert.match(writer, /store", false/);
@@ -155,7 +157,7 @@ test('five photos appear exactly once in all four compositions; delivery fee sta
     return html;
   });
   assert.equal(new Set(outputs).size,4);
-  assert.match(java('service/AxDetailPageService.java'),/photos\.size\(\) > 5/);
+  assert.match(serviceSources(),/photos\.size\(\) > 5/);
   assert.match(read('nginx.conf'),/client_max_body_size 12m/);
 });
 
@@ -238,7 +240,7 @@ test('V3 excludes reference documents without deleting them from the draft',()=>
   assert.match(html,/base64,AAAA/);
   assert.doesNotMatch(html,/base64,BBBB/);
   assert.equal(draft.photos.length,2);
-  assert.match(read('src/pages/DetailPageWizard.tsx'),/productPhotos\.map\(photo=>photo\.data\)/);
+  assert.match(detailSources(),/productPhotos\.map\(photo=>photo\.data\)/);
 });
 
 test('V4 builds distinct artboards, excludes documents and keeps verified facts',()=>{
@@ -266,7 +268,7 @@ test('V4 builds distinct artboards, excludes documents and keeps verified facts'
   assert.doesNotMatch(html,/PRODUCT EDITION|IN YOUR DAY|ORIGINAL PHOTOGRAPHS/);
   assert.match(read('src/detailPageCanvas.ts'),/v4-overflow/);
   assert.match(read('src/detailPageCanvas.ts'),/naturalWidth\/img.naturalHeight/);
-  assert.match(read('src/pages/DetailPageWizard.tsx'),/campaignReferences\(result,productPhotos\)/);
+  assert.match(detailSources(),/campaignReferences\(result,productPhotos\)/);
 });
 
 
@@ -289,10 +291,10 @@ test('V5 preserves more than five sections and renders distinct fact-backed modu
   assert.match(html,/15mL/);
   assert.match(html,/25,000원/);
   assert.doesNotMatch(html,/배송비|3,000원/);
-  assert.match(java('service/AxDetailPageService.java'),/evidence\.containsKey\(id\)/);
-  assert.match(java('service/AxDetailPageService.java'),/campaign.size\(\) > 8/);
+  assert.match(serviceSources(),/evidence\.containsKey\(id\)/);
+  assert.match(serviceSources(),/campaign.size\(\) > 8/);
   assert.match(read('src/detailPageCanvas.ts'),/measured\+size>4800/);
-  assert.match(read('src/pages/DetailPageWizard.tsx'),/기획안 승인/);
+  assert.match(detailSources(),/기획안 승인/);
 });
 
 test('V6 adds real retail purchase summary and source-only editorial detail',()=>{
@@ -311,9 +313,9 @@ test('V6 adds real retail purchase summary and source-only editorial detail',()=
   assert.match(html,/v6-source-list/);
   assert.ok(html.indexOf('25,000원')<html.indexOf('크기와 구성 한눈에'));
   assert.doesNotMatch(html,/배송비|3,000원/);
-  assert.doesNotMatch(java('service/AxDetailPageService.java'),/AxDetailPageCoverage\.complete\(/);
-  assert.match(java('service/AxDetailPageService.java'),/AxDetailPageLengthPlan\.complete\(/);
-  assert.match(read('src/pages/DetailPageWizard.tsx'),/coverage\.shortfall/);
+  assert.doesNotMatch(serviceSources(),/AxDetailPageCoverage\.complete\(/);
+  assert.match(serviceSources(),/AxDetailPageLengthPlan\.complete\(/);
+  assert.match(detailSources(),/coverage\.shortfall/);
 });
 
 test('V8 displays each of eight selected campaign assets once, including unassigned detail shots',()=>{
@@ -324,7 +326,7 @@ test('V8 displays each of eight selected campaign assets once, including unassig
   assert.match(html,/v8-page/);assert.match(html,/v8-detail-board/);
   for(const asset of campaignImages)assert.equal(html.split('src="'+asset.data+'"').length-1,1,asset.role);
   assert.match(html,/실제 상품 확인/);
-  const wizard=read('src/pages/DetailPageWizard.tsx');
+  const wizard=detailSources();
   assert.match(wizard,/disabled=\{busy\|\|!approved\}/);
   assert.match(wizard,/planApproved:false,approvalId:undefined,approvedRoles:undefined/);
 });
@@ -339,8 +341,8 @@ test('V9 uses original hero pixels and retains every AI support image separately
   assert.match(html,/v9-page/);
   assert.ok(html.indexOf(actual)<html.indexOf(generated));
   assert.equal(html.split('src="'+generated+'"').length-1,1);
-  assert.match(java('service/AxDetailPageService.java'),/AxDetailPageSkill\.planningRules\(context\)/);
-  assert.match(java('service/AxDetailPageService.java'),/AxDetailPageApproval\.requireImage/);
+  assert.match(serviceSources(),/AxDetailPageSkill\.planningRules\(context\)/);
+  assert.match(serviceSources(),/AxDetailPageApproval\.requireImage/);
 });
 
  test('V10 groups supplemental pictures without exposing internal asset role headings',()=>{

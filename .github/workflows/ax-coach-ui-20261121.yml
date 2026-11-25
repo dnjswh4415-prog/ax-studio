@@ -3,7 +3,7 @@ on:
   push:
     branches: [feature/coach-drawer-asta-stage-apply-20261121, feature/detail-page-v3-quality-engine-20261124]
   pull_request:
-    branches: [main]
+    branches: [main, integration/instagram-youtube-detail-20261125]
   workflow_dispatch:
 permissions:
   contents: read
