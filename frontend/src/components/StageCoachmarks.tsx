@@ -1,8 +1,8 @@
 import { useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { StudioContext } from '../interaction';
-import { coachmarkGuides, coachmarkGuideForScreen, coachmarkUserId, hasSeenCoachmark,
-  rememberCoachmark, spotlightRect, type SpotlightRect } from '../coachmarks';
+import { coachmarkGuides, coachmarkGuideForScreen, coachmarkUserId, coachmarkStorage,
+  loadSeenCoachmarks, persistCoachmark, rememberCoachmark, spotlightRect, type SpotlightRect } from '../coachmarks';
 import './stage-coachmarks.css';
 
 /** Draw only an overlay over live elements; never render a second copy of the workspace. */
@@ -10,29 +10,40 @@ export function StageCoachmarks({enabled}: {enabled:boolean}) {
   const studio = useContext(StudioContext);
   const guide = coachmarkGuideForScreen(studio?.screen || '');
   const user = coachmarkUserId(sessionStorage);
+  const token = sessionStorage.getItem('ax_access_token');
   const project = studio?.chat?.projectId;
-  const [tour,setTour] = useState<{user:string;guide:string;project:number;index:number}|null>(null);
+  const [tour,setTour] = useState<{user:string;token:string;guide:string;project:number;index:number}|null>(null);
   const [rect,setRect] = useState<SpotlightRect|null>(null);
   const [placement,setPlacement] = useState({left:24,top:100});
   const dialog = useRef<HTMLDivElement>(null);
   const tip = useRef<HTMLDivElement>(null);
   const maskId = useId().replaceAll(':','');
   const step = tour ? coachmarkGuides[tour.guide][tour.index] : null;
-  const active = enabled && tour?.user === user && tour?.guide === guide && tour?.project === project;
+  const active = enabled && tour?.user === user && tour?.token === token && tour?.guide === guide && tour?.project === project;
 
   useEffect(() => {
-    if (!enabled || !guide || !user || !project) { setTour(null); return; }
-    // Reading preferences can be blocked by browser policy; memory fallback remains available.
-    let seen = false;
-    try { seen = hasSeenCoachmark(localStorage,user,guide); }
-    catch { seen = hasSeenCoachmark({getItem:()=>null,setItem:()=>{}},user,guide); }
-    setTour(seen ? null : {user,guide,project,index:0});
-  },[enabled,guide,user,project]);
+    setTour(null);
+    if (!enabled || !guide || !user || !token || !project) return;
+    const controller = new AbortController();
+    // No overlay until the authenticated account's history has loaded.
+    // A failed lookup must not block the workspace with repeated onboarding.
+    void loadSeenCoachmarks(coachmarkStorage(), user, token, controller.signal)
+      .then(seen => {
+        if (!controller.signal.aborted && !seen.has(guide)
+          && sessionStorage.getItem('ax_access_token') === token
+          && coachmarkUserId(sessionStorage) === user)
+          setTour({user,token,guide,project,index:0});
+      }).catch(() => {});
+    return () => controller.abort();
+  },[enabled,guide,user,token,project]);
 
   const remember = () => {
     if (!tour) return;
-    try { rememberCoachmark(localStorage,tour.user,tour.guide); }
-    catch { rememberCoachmark({getItem:()=>null,setItem:()=>{}},tour.user,tour.guide); }
+    if (sessionStorage.getItem('ax_access_token') !== tour.token
+        || coachmarkUserId(sessionStorage) !== tour.user) return;
+    rememberCoachmark(coachmarkStorage(),tour.user,tour.guide);
+    // Keep local dismissal immediate; keepalive can finish even during navigation.
+    void persistCoachmark(tour.token,tour.guide).catch(() => {});
   };
   const close = () => { remember(); setTour(null); };
   const next = () => {

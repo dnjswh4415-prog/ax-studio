@@ -32,7 +32,7 @@ export function coachmarkGuideForScreen(screen: string): string | null {
   return ['pricing','shipping','sns_channel','sns_youtube'].includes(screen) ? screen : null;
 }
 
-type PreferenceStorage = Pick<Storage,'getItem'|'setItem'>;
+export type PreferenceStorage = Pick<Storage,'getItem'|'setItem'>;
 const dismissed = new Set<string>();
 export function coachmarkUserId(storage: Pick<Storage,'getItem'>): string | null {
   try {
@@ -53,6 +53,43 @@ export function rememberCoachmark(storage: PreferenceStorage, user: string, guid
   const key = preferenceKey(user,guide);
   dismissed.add(key);
   try { storage.setItem(key,'1'); } catch { /* Keep this tab usable when browser storage is unavailable. */ }
+}
+
+/** Only the authenticated API decides which account's rows are read or written.
+ *  Local flags are retained for legacy migration and retry after a failed write. */
+export async function persistCoachmark(token: string, guide: string, request: typeof fetch = fetch): Promise<void> {
+  if (!Object.hasOwn(coachmarkGuides, guide)) throw new Error('Unknown coachmark');
+  const response = await request('/api/ax/coachmarks/' + encodeURIComponent(guide), {
+    method: 'PUT', cache: 'no-store', keepalive: true,
+    headers: {Authorization: 'Bearer ' + token},
+  });
+  if (response.status !== 204) throw new Error('Coachmark save failed: ' + response.status);
+}
+
+export async function loadSeenCoachmarks(storage: PreferenceStorage, user: string, token: string,
+  signal: AbortSignal, request: typeof fetch = fetch): Promise<Set<string>> {
+  const response = await request('/api/ax/coachmarks', {
+    cache: 'no-store', signal, headers: {Authorization: 'Bearer ' + token},
+  });
+  if (!response.ok) throw new Error('Coachmark lookup failed: ' + response.status);
+  const data: unknown = await response.json();
+  if (!Array.isArray(data) || !data.every(key => typeof key === 'string' && Object.hasOwn(coachmarkGuides, key)))
+    throw new Error('Invalid coachmark history');
+  if (signal.aborted) throw new Error('Coachmark lookup cancelled');
+  const seen = new Set<string>(data);
+  for (const guide of Object.keys(coachmarkGuides)) {
+    if (!hasSeenCoachmark(storage, user, guide) || seen.has(guide)) continue;
+    seen.add(guide);
+    // Legacy flags and unsynced confirmations are retried on future visits.
+    // The API is idempotent, and uses the captured JWT, never a supplied user ID.
+    void persistCoachmark(token, guide, request).catch(() => {});
+  }
+  return seen;
+}
+
+export function coachmarkStorage(): PreferenceStorage {
+  try { return localStorage; }
+  catch { return {getItem:()=>null,setItem:()=>{}}; }
 }
 
 export type SpotlightRect = { left:number; top:number; width:number; height:number };

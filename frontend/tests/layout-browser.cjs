@@ -16,9 +16,10 @@ import { createRoot } from 'react-dom/client';
 import StudioFlow from '/src/StudioFlow.tsx';
 const screen = new URLSearchParams(location.search).get('screen') || 'landing';
 if (screen !== 'landing') {
-  sessionStorage.setItem('ax_access_token','layout-test-only');
-  sessionStorage.setItem('ax_user',JSON.stringify({id:1,name:'테스트'}));
-  sessionStorage.setItem('ax_active_project_1','1');
+  const qaUser = Number(new URLSearchParams(location.search).get('coachUser') || '1');
+  sessionStorage.setItem('ax_access_token',qaUser === 1 ? 'layout-test-only' : 'coachmark-qa-'+qaUser);
+  sessionStorage.setItem('ax_user',JSON.stringify({id:qaUser,name:'테스트'}));
+  sessionStorage.setItem('ax_active_project_'+qaUser,'1');
 }
 createRoot(document.getElementById('root')).render(createElement(StudioFlow,{
   initialScreen: screen,
@@ -53,8 +54,20 @@ async function viewportOnly(page) {
     const createdProjects=[];
     page.on('pageerror',error=>browserErrors.push(error.message));
     // Expected 404s for an empty draft are network errors, not React crashes.
-    await page.route('**/api/**',async route=>{
+    const coachmarkRows=new Map();
+    const routeApi=async route=>{
       const url=new URL(route.request().url());
+      const token=route.request().headers().authorization;
+      if(url.pathname==='/api/ax/coachmarks' || url.pathname.startsWith('/api/ax/coachmarks/')){
+        if(token==='Bearer layout-test-only') return route.fulfill({json:['product','brand','pricing','shipping','sns_channel','sns_youtube']});
+        const rows=coachmarkRows.get(token)||new Set();
+        coachmarkRows.set(token,rows);
+        if(route.request().method()==='PUT'){
+          rows.add(url.pathname.split('/').at(-1));
+          return route.fulfill({status:204,body:''});
+        }
+        return route.fulfill({json:[...rows]});
+      }
       if(url.pathname==='/api/ax/projects/goal' && route.request().method()==='POST') {
         createdProjects.push(JSON.parse(route.request().postData()||'{}'));
         return route.fulfill({json:{projectId:987,goalType:'ONLINE_FUNDING',status:'DRAFT'}});
@@ -68,7 +81,47 @@ async function viewportOnly(page) {
       if(url.pathname.endsWith('/shipping-plan')) return route.fulfill({status:404,contentType:'application/json',body:'{}'});
       if(/\/coach(?:\/|$)/.test(url.pathname)) return route.fulfill({status:200,json:{messages:[],before:null}});
       return route.fulfill({status:200,json:[]});
-    });
+    };
+    await page.route('**/api/**',routeApi);
+
+    // Separate Chromium contexts simulate a different device with no browser history.
+    const openCoachPage=async user=>{
+      const p=await browser.newPage({viewport:{width:1440,height:900}});
+      p.on('pageerror',error=>browserErrors.push(error.message));
+      await p.route('**/api/**',routeApi);
+      return p;
+    };
+    const coachUrl=user=>origin+'/tests/layout-fixture.qa.html?screen=product&coachUser='+user;
+    const first=await openCoachPage(11);
+    await first.goto(coachUrl(11));
+    const coachDialog=first.locator('.ax-stage-coachmarks');
+    await coachDialog.waitFor({timeout:15000});
+    const save=first.waitForResponse(r=>r.url().endsWith('/api/ax/coachmarks/product')&&r.request().method()==='PUT'&&r.status()===204);
+    await coachDialog.getByRole('button',{name:'다음',exact:true}).click();
+    await save;
+    await coachDialog.getByRole('button',{name:'확인',exact:true}).click();
+    await coachDialog.waitFor({state:'hidden'});
+    assert.ok(coachmarkRows.get('Bearer coachmark-qa-11').has('product'));
+    await first.context().close();
+
+    const second=await openCoachPage(11);
+    const loaded=second.waitForResponse(r=>r.url().endsWith('/api/ax/coachmarks')&&r.status()===200);
+    await second.goto(coachUrl(11));
+    assert.deepEqual(await (await loaded).json(),['product']);
+    await second.locator('.ax-workspace-header').waitFor();
+    await second.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    assert.equal(await second.locator('.ax-stage-coachmarks').count(),0,'same account on fresh browser has no guide');
+    assert.equal(await second.evaluate(()=>localStorage.getItem('ax_coachmark_seen_v1:11:product')),null,'no local history needed');
+    await second.context().close();
+
+    const other=await openCoachPage(22);
+    await other.goto(coachUrl(22));
+    await other.locator('.ax-stage-coachmarks').waitFor({timeout:15000});
+    await other.keyboard.press('Escape');
+    await other.locator('.ax-stage-coachmarks').waitFor({state:'hidden'});
+    await other.context().close();
+    console.log('Chromium coachmark account persistence across browser contexts: PASS');
+
     for (const size of [{width:1920,height:900},{width:1280,height:720},{width:550,height:660}]) {
       await page.setViewportSize(size);
       await page.goto(origin+'/tests/layout-fixture.qa.html?screen=landing');

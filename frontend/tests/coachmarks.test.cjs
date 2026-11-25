@@ -60,3 +60,50 @@ test('video guidance matches the current supported range',()=>{
   assert.match(text,/15초·30초·1분·1~3분/);
   assert.doesNotMatch(text,/5~10분|10~20분|20분 이상/);
 });
+
+test('DB history applies on a fresh browser, scoped to the authenticated token', async()=>{
+  const api = load(), fresh = storage();
+  const requests = [];
+  const request = async (url, options) => {
+    requests.push([url, options.headers.Authorization]);
+    return {ok:true,status:200,json:async()=>['product','brand']};
+  };
+  const seen = await api.loadSeenCoachmarks(fresh,'11','new-device-token',new AbortController().signal,request);
+  assert.equal(seen.has('product'),true);
+  assert.equal(seen.has('brand'),true);
+  assert.equal(seen.has('shipping'),false);
+  assert.deepEqual(requests,[['/api/ax/coachmarks','Bearer new-device-token']]);
+});
+test('legacy and failed-write flags migrate only for the current account', async()=>{
+  const api = load(), local = storage();
+  api.rememberCoachmark(local,'11','pricing');
+  api.rememberCoachmark(local,'22','brand');
+  const requests = [];
+  let fail = true;
+  const request = async (url, options) => {
+    requests.push([url,options.method,options.headers.Authorization]);
+    if (options.method === 'PUT') return {status:fail?503:204};
+    return {ok:true,status:200,json:async()=>[]};
+  };
+  const seen = await api.loadSeenCoachmarks(local,'11','account11',new AbortController().signal,request);
+  assert.equal(seen.has('pricing'),true);
+  assert.equal(seen.has('brand'),false);
+  fail = false;
+  await api.loadSeenCoachmarks(local,'11','account11',new AbortController().signal,request);
+  assert.equal(requests.filter(r=>r[0]==='/api/ax/coachmarks/pricing'&&r[2]==='Bearer account11').length,2);
+  assert.equal(requests.some(r=>r[0].endsWith('/brand')),false);
+});
+test('lookup failure and aborted account requests never authorize an overlay', async()=>{
+  const api = load(), local = storage(), signal = new AbortController();
+  await assert.rejects(api.loadSeenCoachmarks(local,'11','token',signal.signal,async()=>({ok:false,status:503})),/lookup failed/);
+  await assert.rejects(api.loadSeenCoachmarks(local,'11','token',signal.signal,async()=>({ok:true,json:async()=>({})})),/Invalid/);
+  signal.abort();
+  await assert.rejects(api.loadSeenCoachmarks(local,'11','token',signal.signal,async()=>({ok:true,json:async()=>[]})),/cancelled/);
+});
+test('acknowledgement PUT is idempotent by API contract and never accepts arbitrary guide keys', async()=>{
+  const api = load(), requests = [];
+  const request = async (url, options)=>{ requests.push([url,options.method,options.keepalive]);return {status:204}; };
+  await api.persistCoachmark('token','shipping',request);
+  await assert.rejects(api.persistCoachmark('token','__proto__',request),/Unknown/);
+  assert.deepEqual(requests,[['/api/ax/coachmarks/shipping','PUT',true]]);
+});
