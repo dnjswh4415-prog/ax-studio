@@ -37,6 +37,7 @@ final class AxDetailPageApproval {
         if(!draft.path("result").path("aiGenerated").asBoolean(false)||!draft.path("result").path("sections").isArray()
                 ||draft.path("result").path("sections").isEmpty()||draft.path("photos").isEmpty())
             throw conflict("유효한 기획안과 실제 상품 사진이 필요해요.");
+        AxDetailPhotoRoles.validateApproved(draft);
         List<String> allowed=new ArrayList<>();
         for(JsonNode role:draft.path("result").path("imageRoles"))if(ROLES.contains(role.asText("")))allowed.add(role.asText(""));
         if(allowed.isEmpty()&&draft.path("result").path("engineVersion").asInt(0)<11)allowed.addAll(List.of("hero","story","detail","mood"));

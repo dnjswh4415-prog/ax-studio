@@ -13,8 +13,8 @@ export type DetailLength = 'standard' | 'extended';
 export type DetailModule = 'story' | 'benefits' | 'steps' | 'faq' | 'specs' | 'recommend' | 'sensory' | 'zoom' | 'quote' | 'comparison' | 'factstory' | 'guide' | 'measure';
 export type EvidenceItem = {key:string; label:string; value:string};
 export type DetailSection = { id?:string; title: string; body: string; imageSlot: number; presentation?: DetailBlock; purpose?: SectionPurpose; imageRole?: Exclude<CampaignRole,'hero'> | 'none'; visual?: ArtDirection; module?: DetailModule; evidence?: EvidenceItem[]; evidenceKeys?: string[]; sourceOnly?: boolean };
-export type DetailDesign = { skillVersion?:string; planVersion?:string; heroSlot: number; heroMode: 'wide' | 'split' | 'poster'; accent: string; paper: string; ink: string; rationale: string; heroPrompt?: string; storyPrompt?: string; detailPrompt?: string; moodPrompt?: string; cover?: ArtDirection; productPhotoSlots?: number[]; galleryPhotoSlots?: number[]; motif?: 'line' | 'curve' | 'none'; typography?: 'editorial' | 'modern' | 'soft'; closing?: string; benefitPrompt?: string; scalePrompt?: string; routinePrompt?: string; finishPrompt?: string; category?: string; missingInformation?: string[]; visualPlan?: {before:number;after:number;removed:number}; coverage?: {target:number;actual:number;aiSections:number;addedSections:string[];coveredFacts:number;availableFacts:number;shortfall:boolean; max?:number; imageTarget?:number; imageActual?:number; imageShortfall?:boolean; reason?:string} };
-export type CampaignImage = { role: CampaignRole; data: string };
+export type DetailDesign = { skillVersion?:string; planVersion?:string; heroSlot: number; heroMode: 'wide' | 'split' | 'poster'; accent: string; paper: string; ink: string; rationale: string; heroPrompt?: string; storyPrompt?: string; detailPrompt?: string; moodPrompt?: string; cover?: ArtDirection; productPhotoSlots?: number[]; galleryPhotoSlots?: number[]; photoRoles?: DetailPhotoRole[]; moodPhotoSlots?: number[]; motif?: 'line' | 'curve' | 'none'; typography?: 'editorial' | 'modern' | 'soft'; closing?: string; benefitPrompt?: string; scalePrompt?: string; routinePrompt?: string; finishPrompt?: string; category?: string; missingInformation?: string[]; visualPlan?: {before:number;after:number;removed:number}; coverage?: {target:number;actual:number;aiSections:number;addedSections:string[];coveredFacts:number;availableFacts:number;shortfall:boolean; max?:number; imageTarget?:number; imageActual?:number; imageShortfall?:boolean; reason?:string} };
+export type CampaignImage = { role: CampaignRole; data: string; referenceSlots?: number[] };
 export type DetailFact = { label: string; value: string };
 export type DetailCopy = {
   headline: string;
@@ -29,7 +29,8 @@ export type DetailCopy = {
   imageRoles?: CampaignRole[];
   aiGenerated: boolean;
 };
-export type DetailPhoto = { name: string; data: string; excluded?: boolean };
+export type DetailPhotoRole = 'auto' | 'hero' | 'detail' | 'usage' | 'mood' | 'exclude';
+export type DetailPhoto = { name: string; data: string; excluded?: boolean; role?: DetailPhotoRole; requiredOriginal?: boolean };
 export type DetailDraft = {
   style: DetailStyle;
   length?: DetailLength;
@@ -105,7 +106,7 @@ export function saveDetailDraft(projectId: number, draft: DetailDraft): Promise<
   return current;
 }
 export function generateDetailCopy(projectId: number, options: {
-  style: DetailStyle; length?: DetailLength; extraFacts?: string; focus: string[]; notes: string; layout?: DetailLayout; photoCount?: number; photos?: string[];
+  style: DetailStyle; length?: DetailLength; extraFacts?: string; focus: string[]; notes: string; layout?: DetailLayout; photoCount?: number; photos?: string[]; photoRoles?: DetailPhotoRole[];
 }): Promise<DetailCopy> {
   return request(projectId, '/generate', { method: 'POST', data: options });
 }

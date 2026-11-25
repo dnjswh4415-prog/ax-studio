@@ -46,7 +46,8 @@ public class AxDetailVideoService {
         for(JsonNode photo:draft.path("photos"))if(!photo.path("excluded").asBoolean(false)&&photo.path("data").asText("").startsWith("data:image/jpeg;base64,"))photos.add(photo.path("data").asText());
         if(photos.isEmpty())throw AxDetailPageApproval.conflict("실제 상품 사진을 등록해주세요.");
         int hero=draft.path("result").path("design").path("heroSlot").asInt(0);
-        String photo=photos.get(Math.max(0,Math.min(photos.size()-1,hero)));
+        var refs=AxDetailPhotoRoles.references(draft);
+        String photo=refs!=null?refs.images().getFirst():photos.get(Math.max(0,Math.min(photos.size()-1,hero)));
         String prompt="A five-second premium product commercial, one continuous shot. Use the supplied ORIGINAL product image as the identity reference. Keep the same exact product, shape, proportions, color, material, cap, label and logo from start to finish. Gentle slow camera push-in, restrained natural light, no cuts, no morphing, no new objects, no invented letters or captions. No dialogue or music. Do not change the product design.";
         Map<String,Object> job=omni.startEncoded(projectId,userId,photo,prompt,"16:9",SECONDS);
         jdbc.update("INSERT INTO ax_detail_video_jobs(job_id,approval_id) VALUES (?,?)",((Number)job.get("id")).longValue(),approvalId);

@@ -123,11 +123,15 @@ function buildArtboards(draft: DetailDraft, projectName: string): string {
   const skillV2=(result.engineVersion??0)>=11;
   const commercial=result.engineVersion===12;
   const layout=resolveDetailLayout(draft);
-  const originals=draft.photos.filter(p=>p&&!p.excluded&&safePhoto(p.data)).slice(0,5).map(p=>p.data);
+  const sourcePhotos=draft.photos.filter(p=>p&&!p.excluded&&p.role!=='exclude'&&safePhoto(p.data)).slice(0,5);
+  const originals=sourcePhotos.map(p=>p.data);
   if(!originals.length)throw new Error('상품 사진이 필요해요.');
   const slots=(values:number[]|undefined,limit:number)=>(Array.isArray(values)?values:[]).filter((i,n,all)=>Number.isInteger(i)&&i>=0&&i<originals.length&&all.indexOf(i)===n).slice(0,limit);
   const selected=slots(plan?.productPhotoSlots,5);
-  const product=selected.length?selected:originals.map((_,i)=>i);
+  const roleAware=Array.isArray(plan?.photoRoles);
+  const eligible=originals.map((_,i)=>i).filter(i=>!roleAware||sourcePhotos[i].role!=='mood');
+  const product=(selected.length?selected:eligible).filter(i=>eligible.includes(i));
+  if(!product.length)throw new Error('실제 상품 사진이 필요해요.');
   const primary=product.includes(plan?.heroSlot??-1)?plan!.heroSlot:product[0];
   const gallerySlots=slots(plan?.galleryPhotoSlots,2).filter(i=>product.includes(i));
   const gallery=gallerySlots.length?gallerySlots:[primary];
@@ -184,7 +188,7 @@ function buildArtboards(draft: DetailDraft, projectName: string): string {
   const sectionHtml=sections.map((s,i)=>{
     const role=s.imageRole&&s.imageRole!=='none'?s.imageRole:undefined;
     let picture='';
-    if(sourceFirst&&s.purpose==='detail'&&s.imageSlot>=0&&product.includes(s.imageSlot)&&!usedOriginal.has(s.imageSlot)){
+    if(sourceFirst&&(s.purpose==='detail'||(roleAware&&sourcePhotos[s.imageSlot]?.requiredOriginal))&&s.imageSlot>=0&&product.includes(s.imageSlot)&&!usedOriginal.has(s.imageSlot)){
       picture=photo(originals[s.imageSlot],'실제 상품 디테일','v4-visual');usedOriginal.add(s.imageSlot);
     }
     if(!picture)picture=take(role);
@@ -236,12 +240,15 @@ function buildArtboards(draft: DetailDraft, projectName: string): string {
     const heading=role==='detail'?'가까이 보는 상품 디테일':role==='scale'?'상품의 전체 모습':roleNames[role];
     return board('v4-story v8-detail-board',{composition:'inset',tone:role==='detail'?'soft':'paper',anchor:'bottom',align:'left'},picture,'<h2>'+escape(heading)+'</h2>');
   }).join(''):'';
-  const actualGallery=retailEditorial?[...new Set([...gallery,...product])].filter(i=>!usedOriginal.has(i)).slice(0,4):gallery;
+  const requiredProduct=roleAware?eligible.filter(i=>sourcePhotos[i].requiredOriginal):[];
+  const actualGallery=retailEditorial?[...new Set([...requiredProduct,...gallery,...product])].filter(i=>!usedOriginal.has(i)).slice(0,4):gallery;
+  const moodGallery=roleAware?sourcePhotos.map((p,i)=>p.role==='mood'&&p.requiredOriginal?photo(originals[i],'분위기 참고 사진','v4-original'):'').filter(Boolean):[];
+  const moodHtml=moodGallery.length?'<section class="v4-trust"><div class="v4-small-title">분위기 연출 참고 · 실제 구성품이 아닙니다</div><div class="v4-original-row">'+moodGallery.join('')+'</div></section>':'';
   const galleryHtml=actualGallery.length?'<section class="v4-trust"><div class="v4-small-title">실제 상품 확인</div><div class="v4-original-row">'+actualGallery.map(i=>photo(originals[i],'실제 상품 사진','v4-original')).join('')+'</div></section>':'';
   const facts=(result.facts||[]).filter(f=>f&&f.label?.trim()&&f.value?.trim()&&!/배송|운송|택배|shipping/i.test(f.label));
   const purchase=!skillV2&&(result.engineVersion===6||visualRetail)?buildPurchasePanel(facts,projectName):'';
   const specs=facts.length?'<section class="v4-spec"><h2>상품 정보</h2><dl>'+facts.map(f=>'<div><dt>'+escape(f.label)+'</dt><dd>'+escape(f.value)+'</dd></div>').join('')+'</dl></section>':'';
-  return '<article class="ppa-page v4-page '+((result.engineVersion??0)>=5?'v5-page '+((result.engineVersion??0)>=6?'v6-page ':'')+(visualRetail?'v7-page ':'')+(enhanced?'v8-page ':'')+(sourceFirst?'v9-page ':'')+(retailEditorial?'v10-page ':'')+(skillV2?'v11-page ':'')+(commercial?'v12-page ':''):'')+'ppa-'+style+' ppa-layout-'+layout+' v4-type-'+typography+' v4-motif-'+motif+'" lang="ko"'+palette+'>'+coverHtml+purchase+sectionHtml+supplemental+ending+galleryHtml+specs+'<footer class="v4-footer">'+escape(brand)+'</footer></article>';
+  return '<article class="ppa-page v4-page '+((result.engineVersion??0)>=5?'v5-page '+((result.engineVersion??0)>=6?'v6-page ':'')+(visualRetail?'v7-page ':'')+(enhanced?'v8-page ':'')+(sourceFirst?'v9-page ':'')+(retailEditorial?'v10-page ':'')+(skillV2?'v11-page ':'')+(commercial?'v12-page ':''):'')+'ppa-'+style+' ppa-layout-'+layout+' v4-type-'+typography+' v4-motif-'+motif+'" lang="ko"'+palette+'>'+coverHtml+purchase+sectionHtml+supplemental +ending+galleryHtml+moodHtml+specs+'<footer class="v4-footer">'+escape(brand)+'</footer></article>';
 }
 
 

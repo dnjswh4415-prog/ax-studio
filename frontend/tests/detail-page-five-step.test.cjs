@@ -370,3 +370,14 @@ test('V11 uses planned art direction and omits unassigned generated pictures',()
   assert.match(html,/사용 맥락을 구체적으로 설명합니다\./);
   assert.equal(html.split('15mL').length-1,1);
  });
+
+ test('role-aware rendering keeps selected original photos and separates required mood images',()=>{
+  const {buildDetailPageHtml}=loadTsSource('detailPageTemplate');
+  const photos=[{name:'fruit',role:'mood',requiredOriginal:true,data:'data:image/jpeg;base64,AAAA'},{name:'bottle',role:'hero',data:'data:image/jpeg;base64,BBBB'},{name:'label',role:'detail',requiredOriginal:true,data:'data:image/jpeg;base64,CCCC'},{name:'ignored',role:'exclude',excluded:true,data:'data:image/jpeg;base64,DDDD'}];
+  const draft={style:'warm',photos,result:{engineVersion:12,aiGenerated:true,headline:'상품',subheading:'소개',sections:[{title:'디테일',body:'실제 정보',purpose:'detail',imageSlot:2}],design:{heroSlot:1,photoRoles:['mood','hero','detail'],productPhotoSlots:[1,2],moodPhotoSlots:[0]}}};
+  const html=buildDetailPageHtml(draft,'상품');
+  assert.equal(html.match(/src="([^"]+)"/)[1],photos[1].data);
+  assert.match(html,/분위기 연출 참고 · 실제 구성품이 아닙니다/);
+  for(const photo of photos.slice(0,3))assert.equal(html.split('src="'+photo.data+'"').length-1,1);
+  assert.ok(!html.includes(photos[3].data));
+ });

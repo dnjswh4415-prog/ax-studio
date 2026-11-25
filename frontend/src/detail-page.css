@@ -297,3 +297,8 @@
 .ax-entry-root.ax-detail-screen .ax-detail-inline-media img,.ax-entry-root.ax-detail-screen .ax-detail-inline-media video{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;margin:0}
 .ax-entry-root.ax-detail-screen .ax-detail-inline-media figcaption{position:absolute;right:6px;bottom:6px;background:#222d;color:white;font-size:10px;padding:3px 6px;border-radius:2px;pointer-events:none}
 .ax-entry-root.ax-detail-screen .ax-detail-preview-overview .ax-detail-inline-media figcaption{display:none}
+
+.ax-entry-root.ax-detail-screen .ax-detail-photo-role{display:flex;flex-direction:column;gap:8px;min-width:0}
+.ax-entry-root.ax-detail-screen .ax-detail-photo-role>label:first-child{display:flex;flex-direction:column;gap:5px;font-size:12px}
+.ax-entry-root.ax-detail-screen .ax-detail-photo-role select{width:100%;min-width:0;padding:8px;border:1px solid #e2d6cd;border-radius:7px;background:white;color:#352c26;font:inherit}
+.ax-entry-root.ax-detail-screen .ax-detail-photo-role small{line-height:1.5;white-space:normal}

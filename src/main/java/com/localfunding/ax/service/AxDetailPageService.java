@@ -34,7 +34,7 @@ public class AxDetailPageService {
     public record ApprovalRequest(JsonNode plan, List<String> roles) {}
     private final java.util.Set<String> activeImages=java.util.concurrent.ConcurrentHashMap.newKeySet();
 
-    public record GenerateRequest(String style, List<String> focus, String notes, String layout, Integer photoCount, List<String> photos, String length, String extraFacts) {}
+    public record GenerateRequest(String style, List<String> focus, String notes, String layout, Integer photoCount, List<String> photos, String length, String extraFacts, List<String> photoRoles) {}
 
     public AxDetailPageService(JdbcTemplate jdbc, JsonMapper json, AxCoachHistory owner, AxDetailPageAiWriter ai, AxDetailPageImageService imageAi) {
         this.jdbc = jdbc;
@@ -175,6 +175,7 @@ public class AxDetailPageService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "이미지 역할을 확인해주세요.");
         JsonNode stored=storedDraft(projectId,userId);
         AxDetailPageApproval.requireImage(stored,request.approvalId(),request.role(),request.photos());
+        var references=AxDetailPhotoRoles.references(stored);
         String composition = switch (request.role()) {
             case "hero" -> "Signature hero photograph. Strong recognizable product silhouette, precise original label, sophisticated studio light, all important product elements within central safe area.";
             case "story" -> "Lifestyle photograph, realistic use context appropriate to the actual product. Wide horizontal composition.";
@@ -193,9 +194,9 @@ public class AxDetailPageService {
         String key=projectId+":"+request.approvalId()+":"+request.role();
         if(!activeImages.add(key))throw AxDetailPageApproval.conflict("동일한 광고 이미지 제작이 진행 중이에요.");
         try{
-            String image=imageAi.render(composition+"\n"+(request.prompt()==null?"":request.prompt()),request.photos(),aspect);
+            String image=imageAi.render(references==null?composition+"\n"+(request.prompt()==null?"":request.prompt()):references.brief()+"\n"+composition+"\n"+(request.prompt()==null?"":request.prompt()),references==null?request.photos():references.images(),aspect);
             AxDetailPageApproval.requireImage(storedDraft(projectId,userId),request.approvalId(),request.role(),request.photos());
-            return Map.of("role",request.role(),"data",image);
+            return references==null?Map.of("role",request.role(),"data",image):Map.of("role",request.role(),"data",image,"referenceSlots",references.slots());
         }finally{activeImages.remove(key);}
     }
 
@@ -233,6 +234,7 @@ public class AxDetailPageService {
         if (!photos.isArray() || photos.size() > 5)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "사진은 최대 5장까지 저장할 수 있어요.");
         for (JsonNode photo : photos) {
+            if(!AxDetailPhotoRoles.validStoredRole(photo))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"사진 역할을 확인해주세요.");
             String data = photo.path("data").asText("");
             if (data.length() > 1_000_000 ||
                     !data.matches("^data:image/jpeg;base64,[A-Za-z0-9+/=]+$") ||
@@ -284,6 +286,8 @@ public class AxDetailPageService {
                 !p.matches("^data:image/jpeg;base64,[A-Za-z0-9+/=]+$")))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "상품 사진 형식 또는 용량을 확인해주세요.");
         int photoCount = photos.isEmpty() ? (options.photoCount() == null ? 3 : options.photoCount()) : photos.size();
+        List<String> photoRoles=AxDetailPhotoRoles.validate(options.photoRoles(),photoCount);
+        if(!photoRoles.isEmpty()&&photos.isEmpty())throw AxDetailPageApproval.conflict("실제 상품 사진을 등록해주세요.");
         ai.requireConfigured();
         var projects = jdbc.queryForList("""
                 SELECT p.title AS project_title,p.description AS project_description,p.category AS product_category,
@@ -350,6 +354,7 @@ public class AxDetailPageService {
         context.put("style", options.style());
         context.put("layoutPreference", requestedLayout);
         context.put("photoCount", photoCount);
+        if(!photoRoles.isEmpty())context.put("photoRolesByZeroBasedIndex",photoRoles);
         context.put("focus", options.focus().stream().filter(item -> !item.contains("배송")).toList());
         context.put("creatorNotes", options.notes() == null ? "" : options.notes().strip());
         String instruction = """
@@ -401,6 +406,7 @@ public class AxDetailPageService {
                 구매자가 무엇을 사는지, 어떤 느낌인지, 어떤 상황에 쓰는지, 실제 형태와 규격이 무엇인지 순서대로 이해하도록 설계하세요. 확인된 향 정보는 구체적으로 표현하되 원료/탑·미들·베이스 노트/부향률을 추측하지 마세요. 제목에 대표 광고, 상품의 전체 모습, 브랜드 무드 컷, 특징 강조 컷 등 내부 제작 역할명을 쓰지 마세요. 이미지별 서로 다른 구매 질문에 연결하고, 분위기 컷만 반복하지 마세요. 사진이 없는 사실 설명은 짧고 명료하게 구성하세요.\n                focus 항목을 우선 반영하고, 창작자 브랜드에 맞는 자연스러운 표현을 쓰세요.
                 """;
         try {
+            if(!photoRoles.isEmpty())instruction+="\n[사용자 지정 사진 역할 우선] photoRolesByZeroBasedIndex는 첨부 이미지 순서와 일치합니다. hero는 대표 실물, detail은 실물 확대, usage는 실물 사용 장면, mood는 색감·배경·소품 참고, auto는 AI 판단입니다. 명시된 실물 사진을 productPhotoSlots에서 제외하지 말고 mood는 heroSlot/productPhotoSlots/galleryPhotoSlots에 넣지 마세요. mood 사진의 과일·꽃은 연출 참고일 뿐 향료, 향 노트, 성분 또는 실제 구성품의 증거가 아닙니다. 사용자 지정 mood는 상품 정체성을 결정하지 않도록 하세요.";
             String response = ai.write(context, instruction + AxDetailPageSkill.planningRules(context), photos);
             JsonNode generated = json.readTree(response);
             String headline = generated.path("headline").asText("").strip();
@@ -466,6 +472,10 @@ public class AxDetailPageService {
             String rationale = design.path("rationale").asText("").strip();
             List<Integer> selectedSlots = slots(design.path("productPhotoSlots"), photoCount, 5);
             List<Integer> productSlots = selectedSlots.isEmpty() ? List.of(heroSlot) : selectedSlots;
+            if(!photoRoles.isEmpty()){
+                productSlots=AxDetailPhotoRoles.productSlots(photoRoles,selectedSlots,heroSlot);
+                heroSlot=AxDetailPhotoRoles.hero(photoRoles,productSlots,heroSlot);
+            }
             if (!productSlots.contains(heroSlot)) heroSlot = productSlots.getFirst();
             List<Integer> gallerySlots = slots(design.path("galleryPhotoSlots"), photoCount, 5).stream()
                     .filter(productSlots::contains).limit(2).toList();
@@ -482,6 +492,7 @@ public class AxDetailPageService {
             art.put("cover", visual(design.path("cover"), "inset"));
             art.put("productPhotoSlots", productSlots);
             art.put("galleryPhotoSlots", gallerySlots);
+            if(!photoRoles.isEmpty()){art.put("photoRoles",photoRoles);art.put("moodPhotoSlots",AxDetailPhotoRoles.moodSlots(photoRoles));}
             art.put("motif", choice(design.path("motif").asText(""), List.of("line","curve","none"), "line"));
             art.put("typography", choice(design.path("typography").asText(""), List.of("editorial","modern","soft"), "modern"));
             art.put("closing", bounded(design.path("closing").asText(""),36));
