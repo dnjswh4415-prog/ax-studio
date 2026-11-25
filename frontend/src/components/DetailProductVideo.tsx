@@ -52,12 +52,12 @@ export default function DetailProductVideo({projectId,approvalId}:{projectId:num
   }
   return <div className="ax-detail-note">
     <strong>상품 소개 영상 · 5초</strong>
-    <p>실제 상품 대표 사진 기반의 짧은 Gemini 광고 영상입니다. PNG와 별도 MP4로 저장되며 상품 외형과 라벨을 직접 확인해주세요.</p>
+    <p>실제 상품 대표 사진 기반의 짧은 Gemini 광고 영상입니다. 5초 영상이 자동으로 반복 재생됩니다. PNG와 별도 MP4로 저장되며 상품 외형과 라벨을 직접 확인해주세요.</p>
     {loading?<p>저장된 영상 확인 중...</p>:null}
     {job?.status==='processing'&&<p role="status">5초 영상 제작 중 · 생성 완료 여부를 확인하고 있어요.</p>}
     {error&&<p role="alert">{error}</p>}
     {job?.status==='failed'&&<p role="alert">{job.errorMessage||'영상 생성 실패'}</p>}
-    {url&&<><video src={url} controls muted playsInline preload="metadata" style={{width:'100%',borderRadius:8}}/><a href={url} download="ax-detail-product-5s.mp4">MP4 다운로드 ↓</a></>}
+    {url&&<><video src={url} autoPlay loop muted playsInline controls preload="auto" style={{width:'100%',borderRadius:8}}/><a href={url} download="ax-detail-product-5s.mp4">MP4 다운로드 ↓</a></>}
     {job?.status==='completed'&&!job.saved&&<button type="button" disabled={busy} className="ax-detail-secondary full" onClick={()=>void save()}>생성된 영상 저장하기</button>}
     <button type="button" className="ax-detail-secondary full" disabled={loading||busy||job?.status==='processing'||(job?.status==='completed'&&!job.saved)} onClick={()=>void generate()}>{busy?'요청 중...':job?.saved?'5초 영상 다시 생성':'5초 AI 상품 영상 생성'}</button>
   </div>;
