@@ -18,6 +18,4 @@
 .ax-stage-coachmarks-actions .primary { background:#ad5036; border-color:#d47b5f; font-weight:700; }
 .ax-stage-coachmarks button:focus-visible { outline:3px solid #ffd0bd; outline-offset:3px; }
 .ax-stage-coachmarks button:hover { background:#6e3729; }
-.ax-header-coach-toggle .ax-coach-mark-icon { display:inline-flex; align-items:center; justify-content:center;
-  width:26px; height:26px; border-radius:50%; flex:none; background:linear-gradient(135deg,#f68a60,#ac4931); }
-.ax-entry-root .ax-header-coach-toggle .ax-coach-mark-icon img { width:20px; height:20px; object-fit:contain; }
+

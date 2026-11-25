@@ -7,6 +7,7 @@ import { workflowStepForScreen, workflowSteps, type WorkflowStep } from '../work
 import { workflowStatus } from '../workflowStatus';
 import coachIcon from '../assets/29c3c2fe-c407-4fe8-9f55-daf8b3dbc6d3.svg';
 import './ax-coach.css';
+import './coach-mark-icon.css';
 
 const recommendedWork: Record<WorkflowStep, { title: string; question: string }> = {
   product: { title:'상품 소개 다듬기', question:'내가 입력한 상품 설명을 더 명확하게 개선해 주세요.' },
@@ -98,7 +99,7 @@ export function AXCoachPanel({ variant = 'default' }: { variant?: string }) {
       }}
     >
       <header className="ax-coach-header">
-        <img src={coachIcon} alt="" />
+        <span className="ax-coach-mark-icon" aria-hidden="true"><img src={coachIcon} alt="" /></span>
         <div className="ax-coach-header-info"><h2>AX 코치</h2>
           <small>{chat.projectId?'● 프로젝트 정보 반영 중':'프로젝트 선택 후 대화 가능'}</small></div>
         <button type="button" aria-expanded={chat.open} onClick={() => chat.setOpen(!chat.open)}>
