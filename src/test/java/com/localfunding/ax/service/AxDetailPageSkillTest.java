@@ -15,6 +15,9 @@ class AxDetailPageSkillTest {
         assertTrue(fragrance.contains("# 향수 지침"));
         assertTrue(fragrance.contains("# 디자인과 사진 규칙"));
         assertTrue(fragrance.contains("baseViewportPx"));
+        assertEquals("2.0",AxDetailPageSkill.VERSION);
+        assertTrue(fragrance.contains("# V2 판매용 아트디렉션"));
+        assertTrue(fragrance.contains("# V2 완성 결과 검수표"));
         assertFalse(AxDetailPageSkill.planningRules(Map.of("product_name","도자기 컵")).contains("# 향수 지침"));
     }
     private ObjectNode draft() {

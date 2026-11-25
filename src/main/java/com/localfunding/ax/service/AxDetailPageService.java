@@ -362,7 +362,7 @@ public class AxDetailPageService {
                 typography는 editorial(세리프 제목), modern(산세리프), soft(부드러운 제목) 중 상품에 맞게 선택하고, motif는 line/curve/none 중 선택하세요. closing은 사실에 근거한 짧은 브랜드 마무리 문구(최대 36자), 필요 없으면 빈 문자열입니다.
                 모바일 쇼핑몰 상세페이지에 맞게 사진 중심으로 기획합니다.
                 headline 8~24자, subheading 12~45자, 섹션 제목 4~18자,
-                body는 20~65자 내외의 한 문장 또는 짧은 두 문장으로 작성하세요. 이미지와 핵심 카피를 결합하고 한 화면에 한 메시지만 남기세요. standard는 본문 5~6개, extended는 7~9개를 목표로 하세요. 같은 사용법과 규격을 별도 FAQ, 특징, 추천 지면에서 반복하지 마세요. 원문 사실은 하단 정보표에 보존하세요. 이미지가 있는 독립적인 시각 지면을 우선하고 긴 텍스트 전용 지면은 최소화하세요. 정보가 부족하면 줄이되 missingInformation에 필요한 추가 정보(최대 5개)를 알려주세요. maxSections를 넘지 마세요.
+                body는 20~65자 내외의 한 문장 또는 짧은 두 문장으로 작성하세요. 이미지와 핵심 카피를 결합하고 한 화면에 한 메시지만 남기세요. 정해진 본문 수를 채우지 마세요. 구매 질문과 확인된 근거가 다른 지면만 만들고, 불필요한 사진은 생략하세요. 같은 사용법과 규격을 별도 FAQ, 특징, 추천 지면에서 반복하지 마세요. 원문 사실은 하단 정보표에 보존하세요. 이미지가 있는 독립적인 시각 지면을 우선하고 긴 텍스트 전용 지면은 최소화하세요. 정보가 부족하면 줄이되 missingInformation에 필요한 추가 정보(최대 5개)를 알려주세요. maxSections를 넘지 마세요.
                 실제 제품 설명, 차별점, 감각 정보, 사용 상황, 제작 의도, 관리, 규격, 추천 대상과 추가 입력 정보 중 있는 항목을 먼저 검토하세요. 향수의 경우 향의 이름만 반복하지 말고 확인된 향 정보와 제조/구성 정보를 별도로 다루세요. 내용이 적으면 반복 문장을 추가하지 마세요. 각 지면은 서로 다른 구매 질문에 답해야 합니다.
                 category는 실제 상품에 맞게 fragrance/beauty/food/craft/fashion/electronics/living/other 중 고르세요.
                 향수는 향의 인상, 실제 용량, 사용 맥락, 제작 의도, 확인된 노트/성분만. 화장품은 실제 제형, 사용법, 확인된 성분·시험만. 식품은 확인된 원료, 풍미, 조리/보관. 공예는 소재와 제작 의도·구성. 패션은 실제 소재·핏·크기. 전자/생활은 기능·규격·사용법을 중심으로 합니다.
@@ -485,27 +485,22 @@ public class AxDetailPageService {
             art.put("closing", bounded(design.path("closing").asText(""),36));
             String category=choice(design.path("category").asText(""),List.of("fragrance","beauty","food","craft","fashion","electronics","living","other"),"other");
             art.put("category",category);
-            AxDetailPageCoverage.complete(sections,evidence,labels,targetSections,maxSections,category);
+            // V11 keeps uncovered facts in the existing full facts/spec table instead of adding repetitive source-only boards.
             art.put("visualPlan",AxDetailPageVisualPlan.compact(sections,labels,targetSections));
             List<String> missing=new ArrayList<>();
             for(JsonNode item:design.path("missingInformation")){String value=bounded(item.asText("").strip(),100);if(!value.isBlank())missing.add(value);if(missing.size()>=5)break;}
             art.put("missingInformation",missing);
-            List<String> imageRoles=new ArrayList<>(List.of("hero"));
+            List<String> imageRoles=new ArrayList<>();
             for(Map<String,Object> block:sections){String role=String.valueOf(block.get("imageRole"));if(!role.equals("none")&&!imageRoles.contains(role))imageRoles.add(role);}
-            // At most two supplemental images, only with a distinct approved photographic brief.
-            int cap=length.equals("standard")?6:8;
-            int target=Math.min(cap,imageRoles.size()+2);
-            for(String role:List.of("detail","scale")){
-                if(imageRoles.size()>=target)break;
-                if(!imageRoles.contains(role)&&!String.valueOf(art.getOrDefault(role+"Prompt","")).isBlank())imageRoles.add(role);
-            }
+            // Only roles used by the planned sections and an explicitly planned closing shot are offered.
+            if(!String.valueOf(art.getOrDefault("closing","")).isBlank()&&!String.valueOf(art.getOrDefault("finishPrompt","")).isBlank()&&!imageRoles.contains("finish"))imageRoles.add("finish");
             art.put("skillVersion",AxDetailPageSkill.VERSION);
             art.put("planVersion",java.util.UUID.randomUUID().toString());
             for(int i=0;i<sections.size();i++)sections.get(i).put("id","section-"+(i+1));
             return Map.of("headline", headline, "subheading", subheading, "sections", sections, "design", art,
                     "facts", facts, "layout", layout,
                     "brandName", String.valueOf(context.getOrDefault("brand_name", "")),
-                    "aiGenerated", true, "engineVersion", 10, "imageRoles", imageRoles);
+                    "aiGenerated", true, "engineVersion", 11, "imageRoles", imageRoles);
         } catch (ResponseStatusException ex) { throw ex; }
 catch (Exception ex) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,

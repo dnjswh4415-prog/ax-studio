@@ -32,7 +32,7 @@ const styleOptions: Array<{ key: DetailStyle; title: string; summary: string }> 
 ];
 const campaignRoles: CampaignRole[] = ['hero','story','detail','mood','benefit','scale','routine','finish'];
 const defaultRoles:CampaignRole[]=['hero','story','detail','mood'];
-function plannedRoles(result:NonNullable<DetailDraft['result']>):CampaignRole[]{return (result.engineVersion??0)>=5?campaignRoles.filter(role=>result.imageRoles?.includes(role)||role==='hero'):defaultRoles;}
+function plannedRoles(result:NonNullable<DetailDraft['result']>):CampaignRole[]{return (result.engineVersion??0)>=5?campaignRoles.filter(role=>result.imageRoles?.includes(role)||((result.engineVersion??0)<11&&role==='hero')):defaultRoles;}
 const campaignLabels: Record<CampaignRole,string> = {hero:'대표 광고 컷',story:'사용 장면 컷',detail:'상품 디테일 컷',mood:'브랜드 무드 컷',benefit:'특징 강조 컷',scale:'크기·구성 컷',routine:'추가 사용 장면',finish:'마무리 광고 컷'};
 function campaignPrompt(result: NonNullable<DetailDraft['result']>, role: CampaignRole): string {
   const plan = result.design;
@@ -91,6 +91,14 @@ export default function DetailPageWizard() {
   const [versions, setVersions] = useState<DetailVersion[]>([]);
   const [pngParts,setPngParts]=useState<string[]>([]);
   const [reviewPart,setReviewPart]=useState(0);
+  const [widePreview,setWidePreview]=useState(false);
+  const [overview,setOverview]=useState(false);
+  const [overviewRatio,setOverviewRatio]=useState(0);
+  useEffect(()=>{
+    let active=true;setOverviewRatio(0);
+    void Promise.all(pngParts.map(async src=>{const img=new Image();img.src=src;await img.decode();return img.naturalHeight/img.naturalWidth;})).then(ratios=>{if(active)setOverviewRatio(ratios.reduce((a,b)=>a+b,0));}).catch(()=>{});
+    return()=>{active=false;};
+  },[pngParts]);
   const png=pngParts[reviewPart]||pngParts[0]||'';
   const [review,setReview]=useState<DetailReview|null>(null);
   useEffect(()=>{setReview(null);setReviewPart(0);},[pngParts]);
@@ -630,10 +638,21 @@ export default function DetailPageWizard() {
               <h1>상세페이지를 확인해 주세요</h1>
               <p>실제 상품 사진과 확인된 정보를 배치했어요. 결과물을 저장하거나 PNG 파일로 내려받을 수 있어요.</p>
             </div>
-            <div className="ax-detail-result-grid">
-              <div className="ax-detail-preview">
-                {pngParts.length ? pngParts.map((part,i)=><img key={i} src={part} alt={"생성된 상품 상세페이지 미리보기 "+(i+1)}/>) :
-                  <div role="status">상세페이지 이미지를 준비하는 중...</div>}
+            <div className={'ax-detail-result-grid'+(widePreview?' ax-detail-wide-preview':'')}>
+              <div className="ax-detail-preview-panel">
+                <div className="ax-detail-preview-toolbar">
+                  <strong>상세페이지 미리보기</strong>
+                  <div>
+                    <button type="button" className="ax-detail-secondary" aria-pressed={!overview} onClick={()=>setOverview(false)}>너비 맞춤</button>
+                    <button type="button" className="ax-detail-secondary" aria-pressed={overview} onClick={()=>setOverview(true)}>전체 보기</button>
+                    <button type="button" className="ax-detail-secondary" aria-pressed={widePreview} onClick={()=>setWidePreview(v=>!v)}>{widePreview?'기본 화면':'크게 보기'}</button>
+                  </div>
+                </div>
+                <div className={'ax-detail-preview'+(overview?' ax-detail-preview-overview':'')} aria-label="상세페이지 전체 미리보기">
+                  {pngParts.length ? <div className="ax-detail-preview-sheet" style={overview&&overviewRatio>0?{maxWidth:"min(260px, calc(65vh / "+overviewRatio+"))"}:undefined}>{pngParts.map((part,i)=><img key={i} src={part} alt={"생성된 상품 상세페이지 미리보기 "+(i+1)}/>)}</div> :
+                    <div role="status">상세페이지 이미지를 준비하는 중...</div>}
+                </div>
+                <p className="ax-detail-preview-help">{overview?'전체 구성을 한눈에 확인하세요. 글자를 자세히 보려면 너비 맞춤을 선택하세요.':'모든 지면을 위에서 아래로 이어서 표시합니다. 다운로드 없이 확인하세요.'}</p>
               </div>
               <div className="ax-detail-result-side">
                 {projectId&&approved&&draft.approvalId&&<DetailProductVideo key={projectId+":"+draft.approvalId} projectId={projectId} approvalId={draft.approvalId}/>}

@@ -39,7 +39,7 @@ final class AxDetailPageApproval {
             throw conflict("유효한 기획안과 실제 상품 사진이 필요해요.");
         List<String> allowed=new ArrayList<>();
         for(JsonNode role:draft.path("result").path("imageRoles"))if(ROLES.contains(role.asText("")))allowed.add(role.asText(""));
-        if(allowed.isEmpty())allowed.addAll(List.of("hero","story","detail","mood"));
+        if(allowed.isEmpty()&&draft.path("result").path("engineVersion").asInt(0)<11)allowed.addAll(List.of("hero","story","detail","mood"));
         if(roles==null||roles.size()>8||new HashSet<>(roles).size()!=roles.size()||roles.stream().anyMatch(r->!allowed.contains(r)))
             throw conflict("기획안의 이미지 선택을 확인해주세요.");
     }

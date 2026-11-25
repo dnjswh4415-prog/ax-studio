@@ -352,3 +352,11 @@ test('V9 uses original hero pixels and retains every AI support image separately
   for(const asset of campaignImages)assert.equal(html.split('src="'+asset.data+'"').length-1,1,asset.role);
   assert.equal(html.split('src="data:image/jpeg;base64,AAAA"').length-1,1);
  });
+
+test('V11 uses planned art direction and omits unassigned generated pictures',()=>{
+ const {buildDetailPageHtml}=loadTsSource('detailPageTemplate');
+ const original='data:image/jpeg;base64,AAAA',used='data:image/jpeg;base64,BBBB',unused='data:image/jpeg;base64,CCCC';
+ const draft={style:'warm',photos:[{name:'real',data:original}],result:{engineVersion:11,aiGenerated:true,headline:'상품',subheading:'소개',sections:[{title:'사용 상황',body:'확인된 설명',purpose:'use',imageSlot:-1,imageRole:'story',module:'story',visual:{composition:'inset',tone:'paper',anchor:'top',align:'left'}}],campaignImages:[{role:'story',data:used},{role:'mood',data:unused}],design:{heroSlot:0,cover:{composition:'inset',tone:'paper',anchor:'top',align:'left'}}}};
+ const html=buildDetailPageHtml(draft,'상품');
+ assert.match(html,/v11-page/);assert.match(html,/v4-cover v4-inset/);assert.ok(html.includes(used));assert.ok(!html.includes(unused));
+});

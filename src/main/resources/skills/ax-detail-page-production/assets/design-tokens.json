@@ -1,5 +1,5 @@
 {
-  "version": "1.0",
+  "version": "2.0",
   "purpose": "자체 템플릿 초기 제안. 판매처 업로드 규격이 아님.",
   "baseViewportPx": 390,
   "reviewViewportWidthsPx": [
@@ -32,5 +32,13 @@
     "allowUpscaleAsQualityProof": false,
     "keepFinalCopyAsTextLayer": true
   },
-  "notes": "승인한 브랜드 스타일에 맞춰 조정하고 모바일 실제 출력과 대비를 확인할 것."
+  "notes": "승인한 브랜드 스타일에 맞춰 조정하고 모바일 실제 출력과 대비를 확인할 것.",
+  "colorsAreFallbackOnly": true,
+  "layoutPolicy": {
+    "respectApprovedComposition": true,
+    "alternateBySectionIndex": false,
+    "unusedImages": "omit-unless-planned",
+    "internalHeadingsInFinal": false
+  },
+  "typeHierarchyNotes": "원본 670px 출력과 실제 360/390px 표시를 함께 검사. 동일 제목 크기와 고정 베이지 색상 강제 금지."
 }
