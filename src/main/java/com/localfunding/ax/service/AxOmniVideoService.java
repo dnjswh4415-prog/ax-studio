@@ -368,7 +368,7 @@ public class AxOmniVideoService {
     public Map<String, Object> latest(long projectId, Long userId) {
         auth.requireOwner(projectId, userId);
         List<Long> ids = jdbc.query("""
-                SELECT id FROM ax_ai_video_jobs WHERE ax_project_id=? AND user_id=? ORDER BY id DESC LIMIT 1
+                SELECT id FROM ax_ai_video_jobs WHERE ax_project_id=? AND user_id=? AND NOT EXISTS (SELECT 1 FROM ax_detail_video_jobs d WHERE d.job_id=ax_ai_video_jobs.id) ORDER BY id DESC LIMIT 1
                 """, (rs,i) -> rs.getLong(1), projectId, userId);
         return ids.isEmpty() ? Map.of("found", false) : Map.of("found", true, "jobId", ids.get(0));
     }

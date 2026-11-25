@@ -1,3 +1,4 @@
+import DetailProductVideo from '../components/DetailProductVideo';
 import { CoachToggle } from '../components/CoachToggle';
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
@@ -635,6 +636,7 @@ export default function DetailPageWizard() {
                   <div role="status">상세페이지 이미지를 준비하는 중...</div>}
               </div>
               <div className="ax-detail-result-side">
+                {projectId&&approved&&draft.approvalId&&<DetailProductVideo key={projectId+":"+draft.approvalId} projectId={projectId} approvalId={draft.approvalId}/>}
                 <span className="ax-detail-pill">{draft.result?.aiGenerated ? 'AI 디자인 · 문구' : '기본 템플릿 문구'}</span>
                 <h2>{draft.result?.headline || '상세페이지'}</h2>
                 <p>{draft.result?.subheading}</p>
