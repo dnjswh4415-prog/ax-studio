@@ -11,7 +11,17 @@ const compiled = ts.transpileModule(source,{compilerOptions:{
 }}).outputText;
 const moduleRef = {exports:{}};
 vm.runInNewContext(compiled,{module:moduleRef,exports:moduleRef.exports});
-const {timeStoryboard,manualStoryScenes} = moduleRef.exports;
+const {timeStoryboard,manualStoryScenes,plannedLengths,normalizePlannedLength} = moduleRef.exports;
+
+test('four selectable target lengths map to continuous timelines and legacy values are normalized',()=>{
+  assert.equal(plannedLengths.join(','),'15초,30초,1분,1~3분');
+  const scenes=[{title:'도입',direction:'제품'},{title:'마무리',direction:'안내'}];
+  for(const [length,end] of [['15초','0:15'],['30초','0:30'],['1분','1:00'],['1~3분','2:00']]) {
+    assert.ok(timeStoryboard(scenes,length).at(-1).time.endsWith(end));
+  }
+  assert.equal(normalizePlannedLength('1분 이내'),'1분');
+  assert.equal(normalizePlannedLength('20분 이상'),'1~3분');
+});
 
 test('custom scene structure is not restricted to five Figma titles',()=>{
   const scenes=manualStoryScenes('1. 오프닝\n2. 이 제품의 강점\n3. 할인 기간',
@@ -44,7 +54,8 @@ test('storyboard AI endpoint is authenticated, accepts one photo, and differs fr
   const backend=fs.readFileSync(path.join(__dirname,'../../src/main/java/com/localfunding/ax/service/AxYoutubeMetadataService.java'),'utf8');
   const ui=read('src/pages/SnsYoutubePage.tsx');
   const generator=read('src/components/OmniVideoGenerator.tsx');
-  assert.match(api,/Authorization: 'Bearer ' \+ token/);
+  assert.match(api,/checkedAxFetch\(/);
+  assert.match(read('src/api/axHttp.ts'),/headers\.set\('Authorization','Bearer '\+token\)/);
   assert.match(api,/storyboard\/suggest/);
   assert.match(api,/referencePhoto/);
   assert.match(controller,/storyboardSuggestion/);
@@ -54,4 +65,35 @@ test('storyboard AI endpoint is authenticated, accepts one photo, and differs fr
   assert.match(ui,/editScenes/);
   assert.match(generator,/scenes\.slice\(0, 6\)/);
   assert.match(generator,/referencePhoto/);
+});
+
+test('storyboard request uses real shared authorization and multipart without charging video generation',async()=>{
+  const calls=[],unauthorized=[];
+  const load=name=>{
+    const m={exports:{}};
+    const code=ts.transpileModule(read('src/'+name+'.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+    vm.runInNewContext(code,{module:m,exports:m.exports,Headers,FormData,sessionStorage:{getItem:()=> 'test-token'},
+      require:id=>{
+        if(id==='./workspaceApi')return {activeProjectId:()=>42};
+        if(id==='./api/axHttp')return load('api/axHttp');
+        if(id==='../sessionGuard')return {handleProtectedUnauthorized:(...args)=>unauthorized.push(args)};
+        throw Error('Unexpected dependency '+id);
+      },fetch:async(url,options)=>{
+        calls.push({url,options});
+        return new Response(JSON.stringify({scenes:[{title:'도입',direction:'제품'},{title:'마무리',direction:'안내'}],usedReferencePhoto:true}));
+      }});
+    return m.exports;
+  };
+  const brief={topic:'제품',duration:'15초',objective:'소개',outline:'',strengths:'',promotion:''};
+  const photo=new Blob(['test'],{type:'image/png'});
+  const result=await load('youtubeStoryboardApi').suggestYouTubeStoryboard(brief,photo);
+  assert.equal(result.scenes.length,2);
+  assert.equal(calls.length,1);
+  assert.equal(calls[0].url,'/api/ax/projects/42/youtube/storyboard/suggest');
+  assert.equal(calls[0].options.method,'POST');
+  assert.equal(calls[0].options.headers.get('Authorization'),'Bearer test-token');
+  assert.equal(calls[0].options.headers.get('Content-Type'),null);
+  assert.equal(calls[0].options.body.get('brief'),JSON.stringify(brief));
+  assert.equal(calls[0].options.body.get('referencePhoto').type,'image/png');
+  assert.deepEqual(unauthorized,[[200,'test-token']]);
 });

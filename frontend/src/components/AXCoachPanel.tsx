@@ -1,4 +1,5 @@
 import { useContext, useLayoutEffect, useRef, useState } from 'react';
+import { allowedCoachFields } from '../coachApply';
 import { suggestCoachChanges } from '../coachApi';
 import { currentCoachWriting } from '../coachWriting';
 import { StudioContext } from '../interaction';
@@ -51,13 +52,18 @@ export function AXCoachPanel({ variant = 'default' }: { variant?: string }) {
     : undefined);
   const instagram = studio.screen === 'sns_instagram' ||
     (studio.screen.startsWith('sns_') && studio.values.snsChannel === '인스타그램');
-  const recommendation = stage === 'sns_channel' && instagram
+  const detail=studio.screen==='detail_page';
+  const results=studio.screen.startsWith('document');
+  const home=studio.screen==='home';
+  const canApply=allowedCoachFields(studio.screen).length>0;
+  const recommendation = detail ? {title:'상세페이지 구성 검토',question:'현재 상품 정보와 상세페이지 문구를 바탕으로 중복 설명을 줄이고 구매 설득력과 이미지 구성을 개선할 방법을 알려주세요.'} : results ? {title:'결과물 점검',question:'현재 프로젝트의 저장된 결과물 목록과 상품 정보를 참고해 추가로 준비할 자료를 알려주세요.'} : home ? {title:'다음 작업 추천',question:'현재 연결된 프로젝트에서 먼저 진행할 작업을 알려주세요.'} : stage === 'sns_channel' && instagram
     ? { title:'Instagram 콘텐츠 검토', question:'현재 프로젝트의 브랜딩과 입력한 카드 문구·캡션을 참고해 Instagram 홍보 콘텐츠를 개선해 주세요.' }
     : stage ? recommendedWork[stage] : undefined;
-  const suggestedQuestion = stage === 'sns_channel' && instagram
+  const suggestedQuestion = detail ? '상세페이지 카피가 너무 길거나 반복되는 부분이 있나요?' : results ? '판매를 시작하기 전에 확인해야 할 결과물이나 누락된 정보가 있나요?' : home ? '이 프로젝트의 다음 작업은 무엇인가요?' : stage === 'sns_channel' && instagram
     ? '지금 작성한 Instagram 카드 문구와 캡션에서 보완할 점이 있나요?'
     : stage ? stageQuestions[stage] : '';
   const stageLabel = stage ? workflowSteps[stage].label.replace(/^\d+\. /, '') :
+    detail ? '상세페이지 제작' : results ? '결과물 모음' : home ? '홈 · 작업 안내' :
     studio.screen === 'setup' ? '준비 상태 확인' :
     /^(goal|brand_goal|channel|store_goal)/.test(studio.screen) ? '목표·판매 방식 설정' :
     studio.screen === 'plan' ? '전체 단계' : '운영·후속 작업';
@@ -94,13 +100,15 @@ export function AXCoachPanel({ variant = 'default' }: { variant?: string }) {
       <header className="ax-coach-header">
         <img src={coachIcon} alt="" />
         <div className="ax-coach-header-info"><h2>AX 코치</h2>
-          <small>● 브랜드 정보 반영 중</small></div>
+          <small>{chat.projectId?'● 프로젝트 정보 반영 중':'프로젝트 선택 후 대화 가능'}</small></div>
         <button type="button" aria-expanded={chat.open} onClick={() => chat.setOpen(!chat.open)}>
           {chat.open ? '닫기' : '열기'}
         </button>
       </header>
       {chat.open && (
         <>
+          {detail&&<p className="ax-coach-scope-note">선택을 확정한 프로젝트의 문구와 구성 정보를 참고해요. 사진과 PNG 자체는 품질 검수 기능에서 확인할 수 있어요.</p>}
+          {results&&<p className="ax-coach-scope-note">현재 연결된 프로젝트의 결과물 제목과 저장 정보에 대해 질문할 수 있어요.</p>}
           {chat.projectId && (
             <div className="ax-coach-project" aria-label="진행 중인 프로젝트">
               <span>진행 중인 프로젝트</span>
@@ -123,12 +131,12 @@ export function AXCoachPanel({ variant = 'default' }: { variant?: string }) {
                 <p>{message.content}</p>
                 {message.role === 'assistant' && (
                   <div className="ax-coach-message-actions">
-                    <button type="button" className="ax-coach-apply"
+                    {canApply&&<button type="button" className="ax-coach-apply"
                       disabled={applyingMessage !== null || !chat.ready || !studio.applyCoachChanges}
                       onClick={() => void applyMessage(message.id)}>
                       {applyingMessage === message.id ? '적용할 내용 분석 중...' :
                         lastApplied === message.id ? '✓ 반영됨' : '바로 적용하기'}
-                    </button>
+                    </button>}
                     {navigator.clipboard && <button type="button" onClick={() => {
                       void navigator.clipboard.writeText(message.content).then(
                         () => studio.notice('답변을 복사했어요.'),
@@ -175,7 +183,7 @@ export function AXCoachPanel({ variant = 'default' }: { variant?: string }) {
               <small>질문을 보내면 단계에 맞는 제안을 받을 수 있어요.</small>
             </div>
           )}
-          {chat.ready && stage && !chat.pending && (
+          {chat.ready && suggestedQuestion && !chat.pending && (
             <details className="ax-coach-prompts" open>
               <summary>추천 질문</summary>
               <button type="button" onClick={() => studio.setValue('coachQuestion', suggestedQuestion)}>

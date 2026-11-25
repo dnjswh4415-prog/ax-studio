@@ -1,10 +1,19 @@
 export type YouTubeScene = { title: string; time: string; direction: string };
 export type VideoFrame = { url: string; file: File; seconds: number };
 
+export const plannedLengths = ['15초','30초','1분','1~3분'] as const;
+export function normalizePlannedLength(value: string): typeof plannedLengths[number] {
+  if (value === '1분 이내') return '1분';
+  if (['3~5분','5~10분','10~20분','20분 이상'].includes(value)) return '1~3분';
+  return plannedLengths.find(option => option === value) || '15초';
+}
+
 export function makeStoryScenes(product: string, brand: string, topic: string, goal: string,
                                duration: string): YouTubeScene[] {
   const times: Record<string, string[]> = {
     '15초': ['0:00–0:03','0:03–0:06','0:06–0:09','0:09–0:12','0:12–0:15'],
+    '30초': ['0:00–0:06','0:06–0:12','0:12–0:18','0:18–0:24','0:24–0:30'],
+    '1분': ['0:00–0:12','0:12–0:24','0:24–0:36','0:36–0:48','0:48–1:00'],
     '1분 이내': ['0:00–0:06','0:06–0:15','0:15–0:29','0:29–0:40','0:40–0:45'],
     '1~3분': ['0:00–0:15','0:15–0:45','0:45–1:20','1:20–1:45','1:45–2:00'],
     '3~5분': ['0:00–0:30','0:30–1:30','1:30–2:40','2:40–3:30','3:30–4:00'],
@@ -71,7 +80,7 @@ export async function extractFrames(file: File): Promise<VideoFrame[]> {
 export function timeStoryboard(scenes: Array<Pick<YouTubeScene, 'title' | 'direction'>>,
   duration: string): YouTubeScene[] {
   const totals: Record<string, number> = {
-    '15초': 15, '1분 이내': 45, '1~3분': 120,
+    '15초': 15, '30초': 30, '1분': 60, '1분 이내': 45, '1~3분': 120,
     '3~5분': 240, '5~10분': 480, '10~20분': 900, '20분 이상': 1200,
   };
   const total = totals[duration] || 15;

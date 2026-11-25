@@ -226,3 +226,37 @@
   .ax-workspace-header .ax-workspace-header-button { padding-inline: 9px!important; }
   .ax-workspace-header .ax-workspace-project-icon { flex-basis: 32px; width: 32px; height: 32px; }
 }
+
+.ax-workspace-header .ax-workspace-project-icon svg{width:21px;height:21px;display:block}
+
+/* Home and independent detail builder use the same 84px toolbar band and
+   the same 48px coach button as the project workflow. */
+.ax-entry-root .ax-coach-topbar{height:84px!important;padding:0 20px 0 22px!important;justify-content:space-between!important;gap:12px;min-width:0}
+.ax-entry-root .ax-coach-topbar-actions{display:flex;align-items:center;gap:14px;min-width:0}
+.ax-entry-root .ax-coach-topbar-actions>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ax-entry-root .ax-coach-topbar .ax-header-coach-toggle{
+  position:static!important;inset:auto!important;transform:none!important;margin:0!important;
+  display:inline-flex!important;align-items:center;justify-content:center;gap:6px;flex:none;
+  width:auto!important;height:48px!important;padding:0 12px!important;border-radius:9px!important;
+  border:1px solid #ddb6a5!important;background:#fff6f1!important;color:#974d36!important;
+  font-size:12px!important;font-weight:650!important;line-height:1.25!important;white-space:nowrap;
+}
+.ax-entry-root .ax-coach-topbar .ax-header-coach-toggle[aria-expanded="true"]{background:#a6533b!important;color:#fff!important;border-color:#a6533b!important}
+.ax-entry-root .ax-coach-topbar .ax-header-coach-toggle svg{width:16px;height:16px;flex:none}
+.ax-coach-drawer .ax-coach-scope-note{font-size:11px;line-height:1.55;color:#756e68;margin:0 14px 8px;padding:8px 10px;background:#faf5f0;border-radius:7px}
+@media(max-width:1200px){.ax-entry-root .ax-coach-topbar .ax-header-coach-toggle{padding-inline:9px!important}}
+
+/* Fixed action widths keep the coach aligned across screens, including while
+   the asynchronous save label changes or the icon/font finishes loading. */
+.ax-entry-root.ax-workspace-screen > .ax-workspace-header .ax-header-coach-toggle {
+  width: 112px !important;
+  flex: 0 0 112px;
+}
+.ax-entry-root.ax-workspace-screen > .ax-workspace-header .ax-draft-save-button {
+  width: 112px !important;
+  flex: 0 0 112px;
+}
+.ax-entry-root.ax-workspace-screen > .ax-workspace-header .ax-workspace-share {
+  width: 82px !important;
+  flex: 0 0 82px;
+}

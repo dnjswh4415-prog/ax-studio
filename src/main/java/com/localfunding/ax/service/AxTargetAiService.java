@@ -59,9 +59,9 @@ public class AxTargetAiService {
 
     public AxTargetAiService(
             JdbcTemplate jdbc, JsonMapper mapper,
-            @Value("${ax.coach.openai-api-key:}") String apiKey,
-            @Value("${ax.coach.model:gpt-5.6-sol}") String model,
-            @Value("${ax.coach.responses-url:https://api.openai.com/v1/responses}") URI endpoint,
+            @Value("${school-ai.api-key:}") String apiKey,
+            @Value("${school-ai.text-model:gpt-6.2-sol}") String model,
+            @Value("${school-ai.text-responses-url:https://api.baze.co/v1/gateway/responses/}") URI endpoint,
             @Value("${ax.coach.read-timeout-ms:20000}") int timeoutMs
     ) {
         this.jdbc = jdbc;
@@ -102,7 +102,7 @@ public class AxTargetAiService {
         requireOwner(projectId, userId);
         if (apiKey == null || apiKey.isBlank()) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                    "OPENAI_API_KEY가 설정되지 않았습니다.");
+                    "SCHOOL_AI_API_KEY가 설정되지 않았습니다.");
         }
         if (!running.add(projectId)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "추천을 생성 중입니다. 잠시 후 다시 시도해주세요.");

@@ -1,3 +1,4 @@
+import { CoachToggle } from './CoachToggle';
 import { useContext } from 'react';
 import { StudioContext } from '../interaction';
 import { workflowOrder, workflowStepForScreen, workflowSteps } from '../workflow';
@@ -17,13 +18,12 @@ function ProjectOverview() {
   const status = workflowStatus(studio.values);
   const count = workflowOrder.filter(step => status[step] !== 'pending').length;
   const saveState = studio.draftStatus || 'idle';
-  const title = String(studio.coachProjectName || studio.values.projectName || '내 프로젝트').trim();
-  const icon = String(studio.values.productName || title || 'AX').trim().slice(0, 1);
-  const stage = current ? workflowSteps[current].label.replace(/^\d+\.\s*/, '') : '작업 안내';
+  const title = String(studio.values.projectName || '').trim() || studio.coachProjectName?.trim() || '내 프로젝트';
+  const stage = current ? workflowSteps[current].label.replace(/^\d+\.\s*/, '') : studio.screen === 'setup' ? '준비 상태 입력' : studio.screen.startsWith('document') ? '결과물 확인' : studio.screen === 'analytics' ? '성과 확인' : studio.screen === 'share' ? '프로젝트 공유' : '작업 안내';
 
   return (
     <div className="ax-workspace-project">
-      <div className="ax-workspace-project-icon" aria-hidden="true">{icon}</div>
+      <div className="ax-workspace-project-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 7 12 3l8 4v10l-8 4-8-4V7Zm0 0 8 4 8-4m-8 4v10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg></div>
       <div className="ax-workspace-project-copy">
         <strong title={title}>{title}</strong>
         <span>{stage} 진행 중</span>
@@ -61,18 +61,7 @@ function HeaderActions() {
           {destination ? `${destinationLabel} 단계로 복귀` : '작업으로 복귀'}
         </button>
       )}
-      {studio.chat && (
-        <button type="button" className="ax-workspace-header-button ax-header-coach-toggle"
-          aria-label={studio.chat.open ? 'AX 코치 닫기' : 'AX 코치 열기'}
-          aria-expanded={studio.chat.open}
-          onClick={() => studio.chat?.setOpen(!studio.chat.open)}>
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="m12 2 2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4L12 2Z"
-              stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-          </svg>
-          AX 코치
-        </button>
-      )}
+      <CoachToggle />
       <div className="ax-workspace-save-area">
         <button type="button" className="ax-workspace-header-button ax-draft-save-button"
           onClick={() => studio.save()} disabled={state === 'saving'}

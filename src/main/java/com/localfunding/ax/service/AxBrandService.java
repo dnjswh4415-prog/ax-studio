@@ -43,7 +43,8 @@ public class AxBrandService {
         checkOwner(projectId, userId);
         if (req == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "요청이 없습니다.");
         String code = optional(req.conceptCode(), 10);
-        if (!"A".equals(code) && !"B".equals(code)) {
+        boolean manual = "MANUAL".equals(code);
+        if (!manual && !"A".equals(code) && !"B".equals(code)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "브랜딩 콘셉트를 선택해주세요.");
         }
         String name = optional(req.brandName(), 200);
@@ -53,11 +54,14 @@ public class AxBrandService {
         if (!"CONCEPT_SELECTED".equals(status) && !"CONFIRMED".equals(status)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "브랜딩 상태가 잘못되었습니다.");
         }
-        if ("CONFIRMED".equals(status) && (name == null || slogan == null)) {
+        if (manual && (!"CONFIRMED".equals(status) || name == null)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "브랜드명을 입력하고 확정해주세요.");
+        }
+        if (!manual && "CONFIRMED".equals(status) && (name == null || slogan == null)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "브랜드명과 슬로건을 입력해주세요.");
         }
         // 확정 저장에도 실제 AI가 생성한 콘셉트명을 사용합니다.
-        String conceptName = jdbc.query("""
+        String conceptName = manual ? "직접 등록한 브랜드" : jdbc.query("""
                 SELECT content FROM ax_artifacts
                 WHERE ax_project_id = ? AND user_id = ?
                   AND artifact_type = 'BRANDING_AI_CONCEPTS'

@@ -48,7 +48,7 @@ export default function ProductPage({ variant = 'product' }: { variant?: string 
           <StageProgress variant="product" />
           <DesignNode className="ax-b8d0d3aabf" data-name="Task content">
             <TaskHeading variant="product" />
-            <DesignNode className="ax-73116ec58a" data-name="Task body">
+            <DesignNode className="ax-73116ec58a" data-name="Task body" data-coachmark="product-fields">
               <DesignNode className="ax-883f164453" data-name="Field row">
                 <FormField appearance="standard2" field="상품명 · 필수" value="예: 시그니처 향수 15mL" required maxLength={200} />
                 <FormField appearance="standard2" field="소재 · 필수" value="예: 향수 원액 · 유리 용기" required maxLength={500} />

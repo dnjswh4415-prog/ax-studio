@@ -1,0 +1,74 @@
+{
+  "version": "2.0",
+  "purpose": "자체 기획 예시. 현재 PR30 API 응답 스키마 아님. 실제 브랜드나 검증된 상품 정보가 아님.",
+  "profile": {
+    "buyer": "판매자가 확정한 고객",
+    "positioning": "확인된 사용 상황과 구매 이유",
+    "paletteRoles": [
+      "neutral",
+      "secondary",
+      "accent"
+    ],
+    "photography": "제품 색을 보존하는 조명과 다양한 촬영 거리",
+    "templateVersion": "to-be-implemented"
+  },
+  "sections": [
+    {
+      "id": "hero",
+      "buyerQuestion": "무엇이고 왜 살펴볼 만한가?",
+      "message": "확정 상품 정체와 가치",
+      "layout": "poster-with-separate-copy",
+      "photoIntent": "실제 상품을 주요 피사체로",
+      "sourceFactIds": [
+        "confirmed-product-name"
+      ],
+      "sourceAssetIds": [
+        "approved-real-photo"
+      ],
+      "newInformation": "상품의 정체",
+      "copyBlocks": [
+        {
+          "role": "headline",
+          "text": "판매자가 확정한 상품명"
+        },
+        {
+          "role": "lead",
+          "text": "입력 근거로 작성할 핵심 메시지"
+        }
+      ]
+    },
+    {
+      "id": "sensory",
+      "buyerQuestion": "어떤 향이나 감각인가?",
+      "message": "확인된 감각 설명만",
+      "layout": "editorial-text-and-visual",
+      "photoIntent": "성분으로 오인하지 않는 감각 연출 또는 실제 디테일",
+      "sourceFactIds": [],
+      "sourceAssetIds": [],
+      "newInformation": "확인된 향 정보가 있을 때만 생성",
+      "copyBlocks": [],
+      "omitWhen": "향 정보가 아로마 등 포괄적 표현뿐이면 구체 노트 생성 금지"
+    },
+    {
+      "id": "detail",
+      "buyerQuestion": "실제 용기와 구성은 어떤가?",
+      "message": "확인된 형태와 구성",
+      "layout": "macro-with-caption",
+      "photoIntent": "충분한 해상도의 실제 근접 컷",
+      "sourceFactIds": [
+        "confirmed-contents"
+      ],
+      "sourceAssetIds": [
+        "approved-real-detail"
+      ],
+      "newInformation": "실제 상품 확인",
+      "copyBlocks": [
+        {
+          "role": "caption",
+          "text": "확인 가능한 상품 설명"
+        }
+      ]
+    }
+  ]
+}
+

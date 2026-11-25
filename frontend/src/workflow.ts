@@ -19,3 +19,11 @@ export function workflowStepForScreen(screen: string): WorkflowStep | undefined 
   if (screen === 'pricing' || screen === 'shipping') return screen;
   return undefined;
 }
+
+
+/** Shared project toolbar scope. Preparation is before stage 1; it must
+ * still use the same header without pretending a workflow step is complete. */
+export function isProjectWorkspaceScreen(screen: string): boolean {
+  return !!workflowStepForScreen(screen) ||
+    /^(setup|plan|story(?:_.*)?|preview(?:_.*)?|document(?:_.*)?|check(?:_.*)?|share|external(?:_.*)?|marketing_schedule|faq|analytics)$/.test(screen);
+}

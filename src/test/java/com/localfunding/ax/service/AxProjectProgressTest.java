@@ -9,6 +9,13 @@ class AxProjectProgressTest {
     private final JsonMapper json = JsonMapper.builder().build();
 
     @Test
+    void manualBrandWithoutSloganCountsAfterConfirmation() {
+        var saved = AxProjectProgress.fromSnapshot("{\"screen\":\"pricing\",\"values\":{\"p1\":\"완료\",\"brandingConcept\":\"MANUAL\",\"brandName\":\"기존 브랜드\",\"brandingDirty\":\"NO\"}}", "DRAFT", json);
+        assertEquals(2,saved.completedSteps());
+        var pending = AxProjectProgress.fromSnapshot("{\"screen\":\"naming_manual\",\"values\":{\"p1\":\"완료\",\"brandingExists\":\"YES\",\"brandingDirty\":\"YES\"}}", "DRAFT", json);
+        assertEquals(1,pending.completedSteps());
+    }
+    @Test
     void countsOnlyExplicitlyConfirmedStages() {
         String draft = """
                 {"screen":"sns_youtube","values":{

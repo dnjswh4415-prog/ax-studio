@@ -13,15 +13,14 @@ export function workflowStatus(values: Readonly<StudioValues>): Record<WorkflowS
   const existingBrand = values.brandingExists === 'YES';
   const confirmedBrand = Boolean(
     String(values.brandName ?? '').trim() &&
-    String(values.slogan ?? '').trim() &&
-    ['A', 'B'].includes(String(values.brandingConcept ?? '')),
+    (values.brandingConcept === 'MANUAL' || (String(values.slogan ?? '').trim() &&
+    ['A', 'B'].includes(String(values.brandingConcept ?? '')))),
   );
 
   return {
     product: completed('p1') ? 'done' : 'pending',
     brand: values.brandingDirty === 'YES' ? 'pending' :
-      existingBrand ? 'skipped' :
-      (completed('p2') || confirmedBrand) ? 'done' : 'pending',
+      (completed('p2') || confirmedBrand) ? 'done' : existingBrand ? 'skipped' : 'pending',
     sns_channel: completed('p3') ? 'done' : 'pending',
     pricing: completed('p4') ? 'done' : 'pending',
     shipping: completed('p5') ? 'done' : 'pending',

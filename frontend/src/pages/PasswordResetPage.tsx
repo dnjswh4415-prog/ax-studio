@@ -12,7 +12,6 @@ type ResetStatus = 'checking' | 'ready' | 'invalid' | 'unavailable' | 'done';
 export default function PasswordResetPage() {
   // 페이지 이동 후 토큰이 사라지지 않도록 처음 URL에서 보관합니다.
   const [token] = useState(() => new URLSearchParams(window.location.search).get('token')?.trim() ?? '');
-  const homeHref = sessionStorage.getItem('ax_access_token') ? '/plan' : '/login';
   const [status, setStatus] = useState<ResetStatus>('checking');
   const [inspectionMessage, setInspectionMessage] = useState('');
   const [verifyAttempt, setVerifyAttempt] = useState(0);
@@ -89,8 +88,6 @@ export default function PasswordResetPage() {
     <div className="ax-entry-root ax-reset-v2" data-name="AX Studio / 새 비밀번호 설정">
       <div className="ax-reset-v2-header">
         <AuthHeader variant="default" />
-        <a className="ax-reset-v2-header-home" href={homeHref}
-          aria-label="AX Studio 홈으로 이동" title="AX Studio 홈으로 이동" />
       </div>
       <main className="ax-reset-v2-entry" data-name="비밀번호 재설정 레이아웃">
         <AuthIntroduction variant="forgot" />

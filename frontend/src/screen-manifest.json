@@ -708,5 +708,15 @@
     "component": "AxStudioSns",
     "nodeId": "2494:1868",
     "overlay": false
+  },
+  {
+    "key": "detail_page",
+    "name": "상품 상세페이지 제작 · 5개 화면",
+    "section": "상세페이지 제작",
+    "width": 1709,
+    "height": 901,
+    "component": "DetailPageWizard",
+    "nodeId": "",
+    "overlay": false
   }
 ]

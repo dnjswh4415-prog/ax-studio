@@ -8,6 +8,7 @@ export const pageComponents = {
   LandingPage: lazy(() => import('./pages/LandingPage')),
   LoginPage: lazy(() => import('./pages/LoginPage')),
   HomePage: lazy(() => import('./pages/HomePage')),
+  DetailPageWizard: lazy(() => import('./pages/DetailPageWizard')),
   SignupPage: lazy(() => import('./pages/SignupPage')),
   PasswordPage: lazy(() => import('./pages/PasswordPage')),
   GoalPage: lazy(() => import('./pages/GoalPage')),
@@ -48,6 +49,7 @@ export type StudioPage = keyof typeof pageComponents;
 export const screenRoutes = {
   landing: { page: 'LandingPage', variant: 'landing' },
   home: { page: 'HomePage', variant: 'home' },
+  detail_page: { page: 'DetailPageWizard', variant: 'detail_page' },
   login: {
     page: 'LoginPage',
     variant: 'login',

@@ -1,0 +1,279 @@
+/* V3 editorial system. Every image uses intrinsic aspect ratio, never a padded box.
+   The 670px artboard is rendered at 2x by the existing PNG exporter. */
+.ppa-page,.ppa-page *{box-sizing:border-box}
+.ppa-page{
+  --paper:#fdfbf7;--ink:#242824;--accent:#4d624d;--muted:#535951;--panel:#f3f3ed;--line:#d6d9d0;
+  width:670px;margin:0;background:var(--paper);color:var(--ink);
+  font:400 20px/1.65 "Asta Sans","Noto Sans KR","Malgun Gothic",sans-serif;
+  overflow:hidden;overflow-wrap:anywhere;word-break:keep-all;text-align:left;
+}
+.ppa-page.ppa-warm{--paper:#fffaf2;--ink:#3c2920;--accent:#9a4b25;--muted:#695143;--panel:#f4e9dc;--line:#d5c4b4}
+.ppa-page.ppa-premium{--paper:#212320;--ink:#fffaf1;--accent:#e2c48d;--muted:#d3c8b5;--panel:#30332e;--line:#6a695f}
+.ppa-page h1,.ppa-page h2,.ppa-page p,.ppa-page dl,.ppa-page dd,.ppa-page figure{margin:0}
+.v3-photo{position:relative;min-width:0;overflow:hidden;line-height:0;background:transparent}
+.v3-photo img{display:block;width:100%;height:auto;max-width:100%;object-fit:cover}
+.v3-photo figcaption{position:absolute;bottom:12px;right:12px;line-height:1.2;font-size:12px;font-weight:500;color:#fff;background:#1b1b1be0;padding:6px 9px;border-radius:2px}
+.v3-masthead{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:22px 34px;border-bottom:1px solid var(--line)}
+.v3-masthead span:first-child{font-size:16px;font-weight:750;max-width:70%;color:var(--ink)}
+.v3-masthead span:last-child,.v3-footer span:last-child{font-size:10px;letter-spacing:2px;font-weight:700;color:var(--muted);white-space:nowrap}
+.v3-hero-copy{padding:48px 44px 50px;text-align:center}
+.v3-eyebrow{font-size:13px;letter-spacing:2px;line-height:1.5;font-weight:700;color:var(--accent)}
+.v3-hero-copy h1{font-size:48px;line-height:1.2;letter-spacing:-2.5px;font-weight:850;margin:16px 0 18px}
+.v3-hero-copy p{font-size:23px;line-height:1.55;color:var(--muted);max-width:535px;margin:auto;white-space:pre-wrap}
+.v3-essentials{display:flex;background:var(--panel);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:24px 30px;gap:0}
+.v3-essentials>div{flex:1;min-width:0;padding:0 14px;border-left:1px solid var(--line)}
+.v3-essentials>div:first-child{border:0}
+.v3-essentials span{display:block;color:var(--accent);font-size:13px;line-height:1.4;font-weight:700;margin-bottom:8px}
+.v3-essentials strong{display:block;font-size:20px;line-height:1.4}
+.v3-section{min-width:0}
+.v3-section-copy{min-width:0;padding:38px 42px}
+.v3-kicker{display:flex;align-items:center;gap:12px;margin-bottom:16px;color:var(--accent);font-weight:700;font-size:12px;letter-spacing:1.6px;line-height:1.4}
+.v3-kicker span:first-child{font-size:14px;letter-spacing:0;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border:1px solid var(--accent);border-radius:50%}
+.v3-section h2{font-weight:800;font-size:34px;letter-spacing:-1.2px;line-height:1.3;margin-bottom:13px}
+.v3-section p{font-size:21px;line-height:1.65;color:var(--muted);white-space:pre-wrap}
+.v3-feature{padding-top:10px}
+.v3-feature .v3-section-copy{text-align:center;padding:46px 44px 38px}
+.v3-feature .v3-kicker{justify-content:center}
+.v3-split{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);align-items:center;gap:0;background:var(--panel);margin:22px 0}
+.v3-split.v3-reverse{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr)}
+.v3-split.v3-reverse .v3-section-photo{order:2}
+.v3-split .v3-section-copy{padding:27px 25px}
+.v3-split h2{font-size:29px;letter-spacing:-.9px}
+.v3-split p{font-size:19px}
+.v3-statement{border-top:1px solid var(--line);padding:16px 22px}
+.v3-statement .v3-section-copy{text-align:center;padding:35px 36px}
+.v3-statement .v3-kicker{justify-content:center}
+.v3-point{margin:20px 32px;padding:0;border-top:2px solid var(--accent);border-bottom:1px solid var(--line)}
+.v3-point .v3-section-copy{padding:25px 8px 30px}
+.v3-interludes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:6px;padding:20px 0 0}
+.v3-interludes .v3-photo:only-child,.v3-interludes .v3-photo:last-child:nth-child(odd){grid-column:1/-1}
+.v3-gallery{padding:48px 34px 40px;border-top:1px solid var(--line);background:var(--paper)}
+.v3-section-heading h2{font-size:32px;letter-spacing:-1px;line-height:1.3;margin:9px 0 8px}
+.v3-section-heading p{font-size:17px;color:var(--muted)}
+.v3-original-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:12px;margin-top:23px}
+.v3-original-grid .v3-photo:only-child{grid-column:1/-1}
+.v3-original-grid .v3-photo:last-child:nth-child(odd){grid-column:1/-1;max-width:295px;justify-self:center}
+.v3-original-grid .v3-photo:only-child{max-width:100%}
+.v3-spec{background:var(--panel);padding:38px 35px 42px;border-top:1px solid var(--line)}
+.v3-spec dl{margin-top:24px;border-top:2px solid var(--accent)}
+.v3-spec dl>div{display:grid;grid-template-columns:135px minmax(0,1fr);gap:15px;border-bottom:1px solid var(--line);padding:17px 0}
+.v3-spec dt{font-size:16px;color:var(--accent);font-weight:700}
+.v3-spec dd{font-size:19px;line-height:1.6;white-space:pre-wrap}
+.v3-footer{display:flex;justify-content:space-between;gap:16px;padding:25px 34px;font-size:17px;font-weight:700;border-top:1px solid var(--line)}
+.ppa-layout-editorial .v3-hero-copy{text-align:left;padding:42px 38px}
+.ppa-layout-editorial .v3-hero-copy p{margin:0}
+.ppa-layout-editorial .v3-feature .v3-section-copy{text-align:left}
+.ppa-layout-editorial .v3-feature .v3-kicker{justify-content:flex-start}
+.ppa-layout-feature .v3-hero-copy{background:var(--panel)}
+.ppa-layout-gallery .v3-hero-copy{padding:36px 34px}
+.ppa-layout-gallery .v3-original-grid{gap:6px}
+.ppa-layout-gallery .v3-gallery{padding:34px 18px}
+
+/* The split hero is reserved for the editorial composition. No fixed photo height. */
+.v3-hero-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);align-items:center;background:var(--panel)}
+.v3-hero-pair .v3-masthead{grid-column:1/-1;background:var(--paper)}
+.v3-hero-pair .v3-hero-copy{padding:26px 25px}
+.v3-hero-pair .v3-hero-copy h1{font-size:35px;letter-spacing:-1.5px}
+.v3-hero-pair .v3-hero-copy p{font-size:19px}
+
+/* V4 — brand campaign artboards. Text is still real text, never image-generated.
+   No generic English labels, numbers or fixed-height image containers. */
+.v4-page{font-size:22px;line-height:1.55}
+.v4-page .v4-board{position:relative;overflow:hidden;min-width:0;background:var(--paper);color:var(--ink)}
+.v4-page .v4-tone-soft{background:var(--panel)}
+.v4-page .v4-tone-ink{background:var(--ink);color:var(--on-ink)}
+.v4-page .v4-tone-accent{background:var(--accent);color:var(--on-accent)}
+.v4-page .v4-copy{position:relative;min-width:0;padding:44px 48px 48px}
+.v4-page .v4-brand{font-size:17px;font-weight:650;letter-spacing:1.2px;margin-bottom:22px}
+.v4-page .v4-copy h1{font-size:58px;line-height:1.16;letter-spacing:-2.8px;font-weight:800;word-break:keep-all}
+.v4-page .v4-copy h2{font-size:41px;line-height:1.23;letter-spacing:-1.6px;font-weight:750}
+.v4-page .v4-copy p{font-size:24px;line-height:1.58;margin-top:19px;opacity:.96;white-space:pre-wrap}
+.v4-page.v4-type-editorial .v4-copy h1,.v4-page.v4-type-editorial .v4-copy h2{font-family:"Noto Serif KR","Batang","Georgia",serif;font-weight:700;letter-spacing:-1.8px}
+.v4-page.v4-type-soft .v4-copy h1,.v4-page.v4-type-soft .v4-copy h2{font-weight:650;letter-spacing:-1.2px}
+.v4-page .v4-align-center .v4-copy{text-align:center}
+.v4-page .v4-motif{width:44px;height:3px;background:currentColor;opacity:.70;margin:0 0 20px}
+.v4-page .v4-cover .v4-motif{margin:25px 0 0}
+.v4-page.v4-motif-curve .v4-motif{width:42px;height:19px;border:1.5px solid currentColor;border-bottom:0;background:transparent;border-radius:50% 50% 0 0}
+.v4-page.v4-motif-none .v4-motif{display:none}
+.v4-page .v4-align-center .v4-motif{margin-left:auto;margin-right:auto}
+.v4-page .v4-inset{padding:34px 34px 38px}
+.v4-page .v4-inset .v4-copy{padding:20px 12px 29px}
+.v4-page .v4-inset.v4-anchor-bottom .v4-copy{padding:34px 12px 6px}
+.v4-page .v4-cover.v4-inset{padding:38px 38px 42px}
+.v4-page .v4-cover.v4-inset .v4-copy{padding:18px 4px 34px}
+.v4-page .v4-visual{margin:0}
+.v4-page .v4-overlay .v4-copy{position:absolute;left:0;right:0;z-index:2;color:#fff;padding:55px 42px 43px;background:linear-gradient(0deg,#12110fe8 0%,#12110fb8 42%,#12110f00 100%)}
+.v4-page .v4-overlay.v4-anchor-bottom .v4-copy{bottom:0}
+.v4-page .v4-overlay.v4-anchor-top .v4-copy{top:0;padding:40px 42px 54px;background:linear-gradient(180deg,#12110fe8 0%,#12110fb8 42%,#12110f00 100%)}
+.v4-page .v4-overlay .v4-copy h1{font-size:54px}
+.v4-page .v4-overlay .v4-copy h2{font-size:40px}
+.v4-page .v4-overlay .v4-copy p{font-size:22px;line-height:1.48}
+.v4-page .v4-overlay .v4-copy .v4-brand{margin-bottom:12px}
+.v4-page .v4-overlay .v4-motif{display:none}
+.v4-page .v4-overlay .v3-photo figcaption{top:10px;bottom:auto;z-index:3}
+.v4-page .v4-overlay.v4-anchor-top .v3-photo figcaption{bottom:10px;top:auto}
+.v4-page .v4-overlay.v4-overflow .v4-copy{position:relative;color:inherit;background:none;padding:35px 40px}
+.v4-page .v4-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}
+.v4-page .v4-split .v4-copy{padding:28px 24px}
+.v4-page .v4-split .v4-copy h1,.v4-page .v4-split .v4-copy h2{font-size:34px;line-height:1.27}
+.v4-page .v4-split .v4-copy p{font-size:23px;line-height:1.55}
+.v4-page .v4-statement .v4-copy{padding:58px 54px}
+.v4-page .v4-ending .v4-copy h2{font-size:39px}
+.v4-page .v4-trust{padding:34px 36px 38px;border-top:1px solid var(--line)}
+.v4-page .v4-small-title{font-size:21px;font-weight:700;margin-bottom:17px}
+.v4-page .v4-original-row{display:flex;gap:10px;align-items:flex-start}
+.v4-page .v4-original-row figure{flex:1 1 0;min-width:0;margin:0}
+.v4-page .v4-original-row figure:only-child{max-width:100%}
+.v4-page .v4-spec{padding:40px 38px;background:var(--panel)}
+.v4-page .v4-spec h2{font-size:32px;letter-spacing:-1px}
+.v4-page .v4-spec dl{margin-top:24px;border-top:2px solid var(--text-accent)}
+.v4-page .v4-spec dl>div{display:grid;grid-template-columns:136px minmax(0,1fr);gap:18px;border-bottom:1px solid var(--line);padding:17px 0}
+.v4-page .v4-spec dt{font-size:17px;font-weight:700;color:var(--text-accent)}
+.v4-page .v4-spec dd{font-size:20px;line-height:1.55;white-space:pre-wrap}
+.v4-page .v4-footer{font-size:18px;font-weight:650;text-align:center;padding:28px 24px}
+
+/* Prevent orphan words in short Korean advertising headlines. */
+.v4-page .v4-copy h1,.v4-page .v4-copy h2{text-wrap:balance;overflow-wrap:break-word}
+.v4-page .v4-copy h1{font-size:54px}
+.v4-page .v4-cover.v4-inset .v4-copy{padding-bottom:28px}
+.v4-page .v4-overlay .v4-copy h1{font-size:50px}
+.v4-page .v4-split .v4-copy h1{font-size:34px}
+
+/* V5 information graphics, distinct from plain photograph/copy artboards. */
+.v5-page .v5-module .v4-copy{padding-top:52px;padding-bottom:56px}
+.v5-page .v5-module .v4-copy h2{font-size:40px;line-height:1.24}
+.v5-page .v5-module .v4-copy p{font-size:23px;line-height:1.65}
+.v5-page .v5-rule{width:52px;height:3px;background:currentColor;opacity:.65;margin-bottom:22px}
+.v5-page .v4-align-center .v5-rule{margin-left:auto;margin-right:auto}
+.v5-feature-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:30px;text-align:left}
+.v5-feature{padding:26px 22px;border:1px solid currentColor;border-color:color-mix(in srgb,currentColor 24%,transparent);border-radius:3px}
+.v5-feature:only-child,.v5-feature:last-child:nth-child(odd){grid-column:1/-1}
+.v5-feature svg{display:block;margin-bottom:16px}
+.v5-page .v5-feature h3,.v5-page .v5-recommend-list h3{font-size:22px;margin:0 0 8px;line-height:1.4}
+.v5-page .v5-feature p,.v5-page .v5-recommend-list p{font-size:20px;margin:0;white-space:pre-wrap;line-height:1.6}
+.v5-step-list,.v5-recommend-list,.v5-faq-list,.v5-fact-list{margin-top:28px!important}
+.v5-step-list>div,.v5-recommend-list>div{display:flex;align-items:flex-start;gap:20px;padding:20px 0;border-top:1px solid currentColor;border-color:color-mix(in srgb,currentColor 22%,transparent)}
+.v5-step-list>div>span{flex:none;font-size:31px;line-height:1.2;font-weight:750}
+.v5-page .v5-step-list p{margin:0;white-space:pre-wrap}
+.v5-recommend-list svg{flex:none;width:42px;height:42px}
+.v5-faq-list>div{border-top:1px solid currentColor;border-color:color-mix(in srgb,currentColor 25%,transparent);padding:22px 0}
+.v5-page .v5-faq-list h3{display:flex;gap:13px;font-size:23px;line-height:1.4;margin:0 0 12px}
+.v5-faq-list h3 span{font-weight:800;opacity:.75}
+.v5-page .v5-faq-list p{margin:0 0 0 30px;font-size:21px;white-space:pre-wrap}
+.v5-fact-list>div{display:grid;grid-template-columns:135px minmax(0,1fr);gap:18px;border-top:1px solid currentColor;border-color:color-mix(in srgb,currentColor 25%,transparent);padding:18px 0}
+.v5-fact-list dt{font-size:19px;font-weight:700}
+.v5-fact-list dd{font-size:21px;white-space:pre-wrap}
+.v5-page .v5-quote .v4-copy{padding-top:45px;padding-bottom:65px;text-align:center}
+.v5-quote-mark{font:100px/.7 Georgia,serif;opacity:.55;margin-bottom:15px}
+.v5-sensory-mark{display:flex;gap:0;align-items:center;margin-bottom:24px}
+.v5-sensory-mark i{width:46px;height:46px;border-radius:50%;border:1px solid currentColor;opacity:.6}
+.v5-sensory-mark i+i{margin-left:-14px}
+.v5-sensory-mark i:nth-child(2){background:currentColor;opacity:.18}
+.v5-detail-mark{width:48px;height:48px;border:1px solid currentColor;border-radius:50%;display:flex;align-items:center;justify-content:center;margin-bottom:20px}
+.v5-detail-mark span:first-child{font-size:32px;font-weight:300;line-height:1}
+.v5-page .v4-align-center .v5-sensory-mark{justify-content:center}
+.v5-page .v4-align-center .v5-detail-mark{margin-left:auto;margin-right:auto}
+.v5-page .v4-overlay .v4-copy{padding-bottom:40px}
+.v5-page .v4-overlay .v5-rule,.v5-page .v4-overlay .v5-sensory-mark,.v5-page .v4-overlay .v5-detail-mark{display:none}
+.v5-page .v4-split .v4-copy h2{font-size:34px}
+.v5-page .v4-split .v4-copy p{font-size:22px}
+.v5-page .v4-split .v4-copy{padding:30px 24px}
+.v5-page .v4-trust{padding-top:45px}
+
+/* V6 retail editorial. Real purchase information gets its own visual hierarchy.
+   Existing V1–V5 saved work retains its earlier layout. */
+.v6-page .v6-purchase{padding:37px 42px 40px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--paper)}
+.v6-page .v6-purchase-name{font-size:27px;font-weight:700;letter-spacing:-.55px;line-height:1.3}
+.v6-page .v6-price{display:flex;align-items:baseline;justify-content:space-between;gap:14px;margin:19px 0 24px}
+.v6-page .v6-price span{font-size:18px;font-weight:600;color:var(--text-accent)}
+.v6-page .v6-price strong{font-size:43px;line-height:1.15;letter-spacing:-1.8px}
+.v6-page .v6-purchase-specs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding-top:22px;border-top:1px solid var(--line)}
+.v6-page .v6-purchase-specs div{min-width:0}
+.v6-page .v6-purchase-specs span{display:block;font-size:17px;color:var(--text-accent);margin-bottom:6px}
+.v6-page .v6-purchase-specs strong{font-size:24px;font-weight:700;line-height:1.45}
+.v6-page .v6-source-list{margin-top:29px}
+.v6-page .v6-source-item{padding:23px 0;border-top:1px solid currentColor;border-color:color-mix(in srgb,currentColor 24%,transparent)}
+.v6-page .v6-source-item h3{font-size:19px;font-weight:700;letter-spacing:.2px;margin:0 0 12px}
+.v6-page .v6-source-item p{font-size:25px;line-height:1.65;white-space:pre-wrap;margin:0}
+.v6-page .v5-factstory .v4-copy{padding:65px 47px}
+.v6-page .v5-guide .v6-source-list{border-left:3px solid currentColor;padding-left:24px}
+.v6-page .v5-guide .v6-source-item:first-child{border:0;padding-top:0}
+.v6-page .v6-metric-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:29px}
+.v6-page .v6-metric{display:flex;flex-direction:column;min-width:0;padding:25px 24px;border:1px solid var(--line);background:var(--panel)}
+.v6-page .v6-metric span{font-size:18px;color:var(--text-accent);font-weight:700;margin-bottom:12px}
+.v6-page .v6-metric strong{font-size:27px;line-height:1.4;white-space:pre-wrap}
+.v6-page .v6-metric-large{grid-column:1/-1;background:var(--ink);color:var(--on-ink);border:0;padding:32px}
+.v6-page .v6-metric-large span{color:inherit;font-size:19px}
+.v6-page .v6-metric-large strong{font-size:64px;font-weight:750;letter-spacing:-2px}
+.v6-page .v5-module .v4-copy p{font-size:25px;line-height:1.62}
+.v6-page .v4-split .v4-copy p{font-size:22px}
+.v6-page .v5-feature p,.v6-page .v5-faq-list p{font-size:23px}
+.v6-page .v4-cover .v4-copy h1{font-size:56px}
+.v6-page .v4-cover.v4-overlay .v4-copy h1{font-size:50px}
+.v6-page .v4-cover.v4-split .v4-copy h1{font-size:35px}
+.v6-page .v5-steps .v5-step-list>div:has(>p:only-child){padding-left:0}
+
+.v6-page .v6-sensory-title h2{font-size:48px;letter-spacing:-1.6px;line-height:1.18}
+.v6-page .v6-sensory-facts,.v6-page .v6-detail-facts{display:flex;flex-wrap:wrap;gap:0;margin-top:27px;border-top:1px solid currentColor;border-color:color-mix(in srgb,currentColor 30%,transparent)}
+.v6-page .v6-sensory-facts>div,.v6-page .v6-detail-facts>div{flex:1 1 45%;min-width:0;padding:18px 12px 10px 0}
+.v6-page .v6-sensory-facts span,.v6-page .v6-detail-facts span{display:block;font-size:17px;font-weight:650;margin-bottom:7px;opacity:.85}
+.v6-page .v6-sensory-facts strong,.v6-page .v6-detail-facts strong{display:block;font-size:23px;line-height:1.45}
+.v6-page .v4-overlay .v6-sensory-facts,.v6-page .v4-overlay .v6-detail-facts{display:none}
+
+/* V7 visual-first retail: fewer boards, no decorative dash/card repetition.
+   Long product facts stay readable and are never clipped. */
+.v7-page .v4-cover .v4-copy{padding:35px 37px 39px}
+.v7-page .v4-cover.v4-inset{padding:0}
+.v7-page .v4-cover.v4-inset .v4-copy{padding:35px 37px 39px}
+.v7-page .v4-cover .v4-motif{display:none}
+.v7-page .v4-cover .v4-copy h1{font-size:59px;line-height:1.16;letter-spacing:-1.4px}
+.v7-page .v4-cover.v4-overlay .v4-copy h1{font-size:48px}
+.v7-page .v4-cover.v4-split .v4-copy h1{font-size:34px}
+.v7-page .v4-cover .v4-copy p{font-size:24px;line-height:1.5}
+.v7-page .v5-module .v4-copy{padding:37px 38px 42px}
+.v7-page .v5-module .v4-copy h2{font-size:44px;line-height:1.22;letter-spacing:-1.2px}
+.v7-page .v5-module .v4-copy p{font-size:24px;line-height:1.55;margin-top:14px}
+.v7-page .v4-statement .v4-copy{padding:33px 38px}
+.v7-page .v6-source-list{margin-top:18px}
+.v7-page .v6-source-item{padding:12px 0}
+.v7-page .v6-source-item h3{font-size:17px;margin-bottom:4px}
+.v7-page .v6-source-item p{margin:0;font-size:22px}
+.v7-page .v7-feature-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 24px;margin-top:24px}
+.v7-page .v7-feature-list>div{min-width:0;border-top:2px solid currentColor;padding:14px 0 0}
+.v7-page .v7-feature-list>div:only-child{grid-column:1/-1}
+.v7-page .v7-feature-list span{display:block;font-size:17px;opacity:.85;margin-bottom:8px;font-weight:600}
+.v7-page .v7-feature-list strong{display:block;font-size:27px;line-height:1.4;white-space:pre-wrap}
+.v7-page .v6-detail-facts,.v7-page .v6-sensory-facts{margin-top:19px}
+.v7-page .v4-trust{padding:31px 37px}
+.v7-page .v4-spec{padding:33px 37px}
+.v7-page .v4-spec dd{font-size:20px;line-height:1.55}
+
+/* V8: dedicated photo detail boards without unverified marketing text. */
+.v8-page .v8-detail-board .v4-copy{padding:22px 36px 32px}
+.v8-page .v8-detail-board h2{font-size:38px;line-height:1.25;letter-spacing:-.8px;margin:0}
+.v8-page .v8-detail-board.v4-inset{padding:26px 26px 0}
+
+/* Skill 1.0: 390px mobile design proposal scaled to the existing 670px artboard. */
+.v9-page .v4-cover .v4-copy h1{font-size:55px;line-height:1.2}
+.v9-page .v4-cover.v4-split .v4-copy h1{font-size:34px}
+.v9-page .v4-cover .v4-copy p,.v9-page .v5-module .v4-copy p{font-size:28px;line-height:1.65}
+.v9-page .v5-module .v4-copy h2{font-size:41px;line-height:1.25}
+.v9-page .v4-spec dd{font-size:25px;line-height:1.65}
+.v9-page .v4-copy{overflow-wrap:anywhere}
+
+/* V10 editorial retail: coherent visual groups, no production labels as headings. */
+.v10-page .v10-photo-group{padding:18px 34px 26px;background:var(--paper)}
+.v10-page .v10-photo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+.v10-page .v10-photo-grid>figure{margin:0;min-width:0}
+.v10-page .v10-photo-grid>figure:only-child,.v10-page .v10-photo-grid>figure:last-child:nth-child(odd){grid-column:1/-1}
+.v10-page .v10-photo-grid img{display:block;width:100%;height:auto}
+.v10-page .v4-cover .v4-copy{padding:38px 40px 35px}
+.v10-page .v4-cover .v4-brand{letter-spacing:2px}
+.v10-page .v5-module .v4-copy{padding:30px 38px 38px}
+.v10-page .v4-spec dl>div{align-items:start}
+.v10-page .v4-spec dd{overflow-wrap:anywhere}
+
+/* V12: confirmed product identity and distinct approved copy remain visible. */
+.v12-page .v12-product-name{font-size:23px;font-weight:600;line-height:1.5;overflow-wrap:anywhere;margin-bottom:12px}
+.v12-page .v5-module .v4-copy p{word-break:keep-all;overflow-wrap:anywhere;white-space:pre-line}
+.v12-page .v7-feature-list strong{overflow-wrap:anywhere;word-break:keep-all}

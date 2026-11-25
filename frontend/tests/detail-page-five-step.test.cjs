@@ -1,0 +1,385 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const ts = require('typescript');
+const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+const java = file => fs.readFileSync(path.join(__dirname,
+  '../../src/main/java/com/localfunding/ax', file), 'utf8');
+const detailSources=()=>['src/pages/DetailPageWizard.tsx','src/features/detail-page/detailOptions.ts','src/features/detail-page/DetailPhotoUpload.tsx','src/features/detail-page/DetailStyleForm.tsx','src/features/detail-page/DetailPlanApproval.tsx','src/features/detail-page/DetailPreview.tsx','src/features/detail-page/useDetailPreview.ts','src/features/detail-page/useDetailAutosave.ts'].map(read).join('\n');
+const serviceSources=()=>['AxDetailPageService','AxDetailPagePlanner','AxDetailPageContentValidator'].map(n=>java('service/'+n+'.java')).join('\n');
+
+function loadTsSource(moduleName) {
+  const compiled = ts.transpileModule(read('src/' + moduleName + '.ts'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const module = { exports: {} };
+  vm.runInNewContext(compiled, { module, exports: module.exports, require: id => loadTsSource(path.posix.normalize(path.posix.join(path.posix.dirname(moduleName),id))) });
+  return module.exports;
+}
+
+test('a real project selection leads into all five independent detail-page screens', () => {
+  const ui = detailSources();
+  const routing = read('src/routing.ts');
+  const home = read('src/pages/HomePage.tsx');
+  const host = read('src/StudioFlow.tsx');
+  for (const label of ['프로젝트 선택', '상품 정보 확인', '상품 사진 등록',
+    '구성·스타일 선택', '결과 확인']) assert.ok(ui.includes(label));
+  assert.match(ui, /listAxProjects\(\)/);
+  assert.match(ui, /studio\?\.openProject\?\.\(selected, 'detail_page'\)/);
+  assert.match(ui, /renderDetailPageParts\(draft/);
+  assert.match(ui, /generateDetailCopy\(projectId/);
+  assert.match(ui, /saveDetailVersion\(projectId/);
+  assert.match(ui, /createBasicPreview/);
+  assert.match(home, /<WorkspaceMenu/);
+  assert.match(ui, /<WorkspaceMenu/);
+  assert.match(read('src/components/WorkspaceMenu.tsx'), /key:'detail_page'/);
+  assert.match(routing, /detail_page: \{ page: 'DetailPageWizard'/);
+  assert.match(host, /const detailScreen = screen === 'detail_page'/);
+  assert.match(host, /screen !== 'home' && !detailScreen/);
+});
+
+test('manual fallback copies existing handmade-mug project fields only', () => {
+  const { basicDetailCopy } = loadTsSource('detailPageApi');
+  const result = basicDetailCopy({
+    productName: '핸드메이드 머그컵',
+    projectDescription: '직접 빚은 도자기 컵',
+    material: '도자기',
+    differentiation: '손잡이가 넓음',
+    unitPrice: '22000',
+    usageInstructions: '부드러운 스펀지로 세척',
+  });
+  assert.equal(result.aiGenerated, false);
+  assert.equal(result.headline, '핸드메이드 머그컵');
+  assert.match(result.subheading, /직접 빚은 도자기 컵/);
+  assert.match(result.facts.map(f => f.value).join(' '), /22,000원/);
+  assert.match(result.facts.map(f => f.label).join(' '), /소재|사용·관리 방법/);
+  assert.doesNotMatch(result.sections.map(s => s.body).join(' '), /할인|인증|한정판/);
+  assert.ok(result.sections.length >= 1);
+  assert.ok(result.sections.every(s=>s.body.length<=81));
+  assert.ok(!result.facts.some(f=>f.label.includes('배송')));
+});
+
+test('photos and drafts require authenticated owned-project endpoints and are versioned', () => {
+  const client = read('src/detailPageApi.ts')+'\n'+read('src/api/axHttp.ts');
+  const service = serviceSources();
+  const controller = java('controller/AxDetailPageController.java');
+  assert.match(client, /ax_access_token/);
+  assert.match(client, /Bearer /);
+  assert.match(client, /compressDetailPhoto/);
+  assert.match(client, /toDataURL\('image\/jpeg'/);
+  assert.match(client, /pendingDetailDrafts/);
+  assert.match(service, /owner\.requireOwner\(projectId, userId\)/);
+  assert.match(service, /DETAIL_PAGE_DRAFT/);
+  assert.match(service, /DETAIL_PAGE_VERSION/);
+  assert.match(service, /MAX_CONTENT_CHARS|10_500_000/);
+  assert.match(service, /FROM ax_projects p/);
+  assert.match(controller, /@GetMapping\("\/versions\/\{versionId\}"\)/);
+  assert.match(controller, /@PutMapping\("\/draft"\)/);
+  assert.match(controller, /@PostMapping\("\/generate"\)/);
+});
+
+test('HTML/CSS template adapts photo count and escapes user data', () => {
+  const {buildDetailPageHtml,DETAIL_PAGE_WIDTH}=loadTsSource('detailPageTemplate');
+  const photo={name:'test',data:'data:image/jpeg;base64,AAAA'};
+  const draft={style:'warm',photos:[photo],result:{
+    headline:'<script>상품</script>',subheading:'제품 소개',
+    sections:[{title:'특징',body:'실제 설명',imageSlot:0}],
+    facts:[{label:'소재',value:'도자기'},{label:'판매 가격',value:'22,000원'}],
+  }};
+  const single=buildDetailPageHtml(draft,'머그컵');
+  assert.equal(DETAIL_PAGE_WIDTH,670);
+  assert.match(single,/v3-original-hero/);
+  assert.doesNotMatch(single,/<script>/);
+  assert.match(single,/&lt;script&gt;/);
+  assert.match(single,/PRODUCT INFORMATION/);
+  assert.equal((single.match(/<img /g)||[]).length,1);
+  const duo=buildDetailPageHtml({...draft,layout:'editorial',photos:[photo,photo]},'머그컵');
+  assert.match(duo,/v3-page/);
+  assert.equal((duo.match(/<img /g)||[]).length,2);
+  assert.doesNotMatch(buildDetailPageHtml({...draft,result:{...draft.result,facts:[]}},'상품'),/v3-spec/);
+  assert.throws(()=>buildDetailPageHtml({...draft,photos:[{data:'https://example.com/img'}]},'상품'));
+});
+
+test('PNG rasterizes measured self-contained HTML/CSS at 2x without Python', () => {
+  const capture = read('src/detailPageCanvas.ts');
+  assert.match(capture,/buildDetailPageHtml/);
+  assert.match(capture,/XMLSerializer/);
+  assert.match(capture,/foreignObject/);
+  assert.match(capture,/canvas\.width = width \* 2/);
+  assert.match(capture,/canvas\.toDataURL\('image\/png'\)/);
+  assert.match(capture,/getBoundingClientRect/);
+  assert.match(read('src/detailPageTemplate.css'),/v3-essentials/);
+});
+
+test('product page AI uses strict Responses JSON schema instead of prose coach formatting', () => {
+  const writer = java('service/AxDetailPageAiWriter.java');
+  const service = serviceSources();
+  assert.match(writer, /json_schema/);
+  assert.match(writer, /additionalProperties/);
+  assert.match(writer, /store", false/);
+  assert.match(service, /ai\.write\(context, instruction \+ AxDetailPageSkill\.planningRules\(context\), photos\)/);
+  assert.match(writer, /input_image/);
+  assert.match(writer, /heroSlot/);
+  assert.match(writer, /gpt-6\.2-sol/);
+});
+
+test('five left menu items have normal-flow layout even on work screens', () => {
+  const sidebar=read('src/components/WorkspaceSidebar.tsx');
+  const menu=read('src/components/WorkspaceMenu.tsx');
+  const styles=read('src/pages/home-page.css');
+  for (const label of ['홈','작업 목록','상세페이지 제작','결과물 모음','성과 확인']) {
+    assert.ok(menu.includes("label:'"+label+"'"));
+  }
+  assert.match(sidebar, /createPortal\(<WorkspaceMenu fixed/);
+  assert.match(menu, /ax-sidebar-nav-item/);
+  assert.match(styles, /\.ax-shared-workspace-menu \.ax-home-nav\{[^}]*display:flex[^}]*flex-direction:column/);
+  assert.match(styles, /\.ax-shared-workspace-menu \.ax-home-nav>button\{[^}]*flex:0 0 46px/);
+});
+
+test('five photos appear exactly once in all four compositions; delivery fee stays out', () => {
+  const {buildDetailPageHtml,resolveDetailLayout}=loadTsSource('detailPageTemplate');
+  const photos=Array.from({length:5},(_,i)=>({name:'p'+i,data:'data:image/jpeg;base64,'+'A'.repeat(4*(i+1))}));
+  const draft={style:'minimal',layout:'auto',photos,result:{
+    headline:'머그컵',subheading:'하루의 한 잔',
+    layout:'gallery',
+    sections:[{title:'손잡이',body:'넓은 손잡이',imageSlot:2},{title:'배송비',body:'배송비 3,000원',imageSlot:4}],
+    facts:[{label:'소재',value:'도자기'},{label:'구매자 배송비',value:'3,000원'}]
+  }};
+  assert.equal(resolveDetailLayout(draft),'gallery');
+  const outputs=['photo','editorial','feature','gallery'].map(layout=>{
+    const html=buildDetailPageHtml({...draft,layout},'머그컵');
+    assert.ok(html.includes('ppa-layout-'+layout));
+    assert.equal((html.match(/<img /g)||[]).length,5);
+    photos.forEach(p=>assert.equal(html.split('src="'+p.data+'"').length-1,1));
+    assert.doesNotMatch(html,/배송비|3,000원/);
+    return html;
+  });
+  assert.equal(new Set(outputs).size,4);
+  assert.match(serviceSources(),/photos\.size\(\) > 5/);
+  assert.match(read('nginx.conf'),/client_max_body_size 12m/);
+});
+
+test('AI visual plan changes hero and block composition while validating colors',()=>{
+  const {buildDetailPageHtml}=loadTsSource('detailPageTemplate');
+  const photos=Array.from({length:5},(_,i)=>({name:'p'+i,data:'data:image/jpeg;base64,'+'A'.repeat(4*(i+1))}));
+  const draft={style:'minimal',layout:'auto',photos,result:{
+    headline:'머그컵',subheading:'하루의 한 잔',layout:'photo',
+    design:{heroSlot:3,heroMode:'split',accent:'#795747',paper:'#FAF7F2',ink:'#27231F',rationale:'구도와 색상'},
+    sections:[{title:'손잡이',body:'넓은 손잡이',imageSlot:2,presentation:'split'},
+      {title:'제작 이야기',body:'수제 도자기',imageSlot:-1,presentation:'quote'}],
+  }};
+  const html=buildDetailPageHtml(draft,'머그컵');
+  assert.match(html,/v3-page/);
+  assert.match(html,/v3-split/);
+  assert.match(html,/v3-statement/);
+  assert.match(html,/--paper:#FAF7F2/);
+  assert.equal(html.match(/src="([^"]+)"/)[1],photos[3].data);
+  assert.equal((html.match(/<img /g)||[]).length,5);
+  const bad=buildDetailPageHtml({...draft,result:{...draft.result,design:{...draft.result.design,paper:'url(bad)'}}},'머그컵');
+  assert.doesNotMatch(bad,/url\(bad\)/);
+});
+
+test('campaign output uses generated and original photos, with honest labeling',()=>{
+  const {buildDetailPageHtml}=loadTsSource('detailPageTemplate');
+  const original={name:'original',data:'data:image/jpeg;base64,AAAA'};
+  const draft={style:'minimal',layout:'auto',photos:[original],result:{
+    headline:'핸드메이드 머그컵',subheading:'하루의 한 잔',sections:[],aiGenerated:true,
+    campaignImages:[{role:'hero',data:'data:image/jpeg;base64,BBBB'},{role:'story',data:'data:image/jpeg;base64,CCCC'}],
+    facts:[{label:'소재',value:'도자기'}]
+  }};
+  const html=buildDetailPageHtml(draft,'머그컵');
+  assert.match(html,/v3-campaign-hero/);
+  assert.match(html,/v3-extra-story/);
+  assert.match(html,/AI 연출 이미지/);
+  for(const data of ['AAAA','BBBB','CCCC'])assert.ok(html.includes('base64,'+data));
+  assert.doesNotMatch(buildDetailPageHtml({...draft,result:{...draft.result,campaignImages:[{role:'hero',data:'https://example.com/image'}]}},'머그컵'),/example\.com/);
+});
+test('school gateway credentials and Google image edit contract',()=>{
+  const service=java('service/AxDetailPageImageService.java');
+  const config=fs.readFileSync(path.join(__dirname,'../../src/main/resources/application.yml'),'utf8');
+  assert.match(config,/api-key: \$\{SCHOOL_AI_API_KEY:/);
+  assert.match(java('service/AxDetailPageAiWriter.java'),/school-ai\.api-key:/);
+  assert.match(java('service/AxDetailPageAiWriter.java'),/school-ai\.text-responses-url:/);
+  assert.match(config,/SCHOOL_AI_TEXT_MODEL:gpt-6\.2-sol/);
+  assert.match(config,/SCHOOL_AI_IMAGE_MODEL:gpt-image-2\.5-sunburst/);
+  assert.match(service,/"input_images",refs/);
+  assert.match(service,/path\("data"\)\.path\(0\)\.path\("url"\)/);
+  assert.match(java('controller/AxDetailPageController.java'),/@PostMapping\("\/images"\)/);
+});
+
+test('V3 links four individual campaign assets to their intended stories and keeps originals',()=>{
+  const {buildDetailPageHtml}=loadTsSource('detailPageTemplate');
+  const photos=Array.from({length:5},(_,i)=>({name:'p'+i,data:'data:image/jpeg;base64,'+'A'.repeat(4*(i+1))}));
+  const campaignImages=['hero','story','detail','mood'].map((role,i)=>({role,data:'data:image/jpeg;base64,'+'B'.repeat(4*(i+1))}));
+  const result={headline:'오늘의 향',subheading:'하루를 여는 향',engineVersion:3,aiGenerated:true,layout:'photo',campaignImages,
+    sections:[{title:'사용 장면',body:'책상 위의 향수',purpose:'use',imageSlot:0,imageRole:'story',presentation:'full'},
+      {title:'용기 디테일',body:'유리병',purpose:'detail',imageSlot:1,imageRole:'detail',presentation:'split'},
+      {title:'브랜드 이야기',body:'가벼운 일상의 향',purpose:'brand',imageSlot:2,imageRole:'mood',presentation:'full'}],
+    facts:[{label:'판매 가격',value:'25,000원'}]};
+  const html=buildDetailPageHtml({style:'warm',layout:'auto',photos,result},'향수');
+  assert.equal((html.match(/<img /g)||[]).length,9);
+  for(const asset of [...photos,...campaignImages])assert.equal(html.split('src="'+asset.data+'"').length-1,1);
+  assert.match(html,/v3-purpose-use/);
+  assert.match(html,/v3-purpose-detail/);
+  assert.match(html,/v3-purpose-brand/);
+  assert.match(html,/v3-original-grid/);
+  assert.equal((html.match(/AI 연출 이미지/g)||[]).length,4);
+  assert.match(read('src/detailPageTemplate.css'),/height:auto;max-width:100%;object-fit:cover/);
+  assert.doesNotMatch(read('src/detailPageTemplate.css'),/object-fit:\s*contain/);
+  assert.match(read('src/detailPageCanvas.ts'),/Math.abs\(frame.height-rect.height\)>2/);
+});
+
+test('V3 excludes reference documents without deleting them from the draft',()=>{
+  const {buildDetailPageHtml}=loadTsSource('detailPageTemplate');
+  const draft={style:'minimal',photos:[{name:'product',data:'data:image/jpeg;base64,AAAA'},
+    {name:'document',data:'data:image/jpeg;base64,BBBB',excluded:true}],
+    result:{headline:'상품',subheading:'소개',sections:[],aiGenerated:false}};
+  const html=buildDetailPageHtml(draft,'상품');
+  assert.match(html,/base64,AAAA/);
+  assert.doesNotMatch(html,/base64,BBBB/);
+  assert.equal(draft.photos.length,2);
+  assert.match(detailSources(),/productPhotos\.map\(photo=>photo\.data\)/);
+});
+
+test('V4 builds distinct artboards, excludes documents and keeps verified facts',()=>{
+  const {buildDetailPageHtml}=loadTsSource('detailPageTemplate');
+  const photos=Array.from({length:5},(_,i)=>({name:'p'+i,data:'data:image/jpeg;base64,'+'A'.repeat(4*(i+1))}));
+  const campaignImages=['hero','story','detail','mood'].map((role,i)=>({role,data:'data:image/jpeg;base64,'+'B'.repeat(4*(i+1))}));
+  const visual=(composition,tone,anchor='bottom')=>({composition,tone,anchor,align:'left'});
+  const result={headline:'나만의 상큼한 시작',subheading:'책상 위 작은 향수',engineVersion:4,aiGenerated:true,layout:'photo',campaignImages,
+    design:{heroSlot:0,paper:'#fff8ee',ink:'#392820',accent:'#a34e24',typography:'editorial',motif:'curve',
+      cover:visual('overlay','ink'),productPhotoSlots:[0,1,2,3],galleryPhotoSlots:[0,2,4],closing:'나의 하루를 여는 향'},
+    sections:[{title:'책을 펴기 전',body:'가볍게 한 번 분사해 보세요.',purpose:'use',imageRole:'story',visual:visual('inset','paper','top')},
+      {title:'손 안의 작은 용기',body:'15mL 유리 용기.',purpose:'detail',imageRole:'detail',visual:visual('split','soft')}],
+    facts:[{label:'판매 가격',value:'25,000원'},{label:'배송비',value:'3,000원'}]};
+  const html=buildDetailPageHtml({style:'warm',layout:'auto',photos,result},'향수');
+  assert.match(html,/v4-cover v4-overlay/);
+  assert.match(html,/v4-story v4-inset/);
+  assert.match(html,/v4-story v4-split/);
+  assert.match(html,/v4-type-editorial/);
+  assert.match(html,/v4-ending v4-stack/);
+  assert.equal((html.match(/AI 연출 이미지/g)||[]).length,4);
+  assert.equal((html.match(/v4-original"/g)||[]).length,2);
+  assert.doesNotMatch(html,new RegExp('base64,'+photos[4].data.split(',')[1]+'"'));
+  assert.match(html,/25,000원/);
+  assert.doesNotMatch(html,/배송비|3,000원/);
+  assert.doesNotMatch(html,/PRODUCT EDITION|IN YOUR DAY|ORIGINAL PHOTOGRAPHS/);
+  assert.match(read('src/detailPageCanvas.ts'),/v4-overflow/);
+  assert.match(read('src/detailPageCanvas.ts'),/naturalWidth\/img.naturalHeight/);
+  assert.match(detailSources(),/campaignReferences\(result,productPhotos\)/);
+});
+
+
+test('V5 preserves more than five sections and renders distinct fact-backed modules',()=>{
+  const {buildDetailPageHtml}=loadTsSource('detailPageTemplate');
+  const evidence=[{key:'dimensions',label:'크기·규격',value:'15mL'},{key:'material',label:'소재',value:'유리 용기'}];
+  const modules=['story','benefits','sensory','zoom','steps','faq','specs','recommend','quote','comparison'];
+  const sections=modules.map((module,i)=>({module,title:'구성 '+i,body:'확인된 설명 '+i,imageSlot:-1,
+    evidence:module==='steps'?[{key:'usage_instructions',label:'사용 방법',value:'1. 뚜껑을 엽니다.\n2. 안내에 따라 사용합니다.'}]:
+      module==='recommend'?[{key:'target_customer',label:'추천 대상',value:'시트러스 향을 좋아하는 분'}]:evidence}));
+  const draft={style:'warm',length:'standard',layout:'auto',photos:[{name:'product',data:'data:image/jpeg;base64,AAAA'}],
+    result:{engineVersion:5,aiGenerated:true,headline:'향수',subheading:'시트러스',sections,
+      facts:[{label:'판매 가격',value:'25,000원'},{label:'배송비',value:'3,000원'}]}};
+  const html=buildDetailPageHtml(draft,'향수');
+  assert.equal((html.match(/v4-story v5-module/g)||[]).length,10);
+  for(const module of modules)assert.ok(html.includes('v5-'+module),module);
+  assert.match(html,/v5-step-list/);
+  assert.match(html,/v5-faq-list/);
+  assert.match(html,/v5-feature-grid/);
+  assert.match(html,/15mL/);
+  assert.match(html,/25,000원/);
+  assert.doesNotMatch(html,/배송비|3,000원/);
+  assert.match(serviceSources(),/evidence\.containsKey\(id\)/);
+  assert.match(serviceSources(),/campaign.size\(\) > 8/);
+  assert.match(read('src/detailPageCanvas.ts'),/measured\+size>4800/);
+  assert.match(detailSources(),/기획안 승인/);
+});
+
+test('V6 adds real retail purchase summary and source-only editorial detail',()=>{
+  const {buildDetailPageHtml}=loadTsSource('detailPageTemplate');
+  const evidence=[{key:'dimensions',label:'크기·규격',value:'15mL'},{key:'material',label:'소재',value:'유리 용기'}];
+  const sections=[{title:'크기와 구성 한눈에',body:'15mL',imageSlot:-1,module:'measure',sourceOnly:true,evidence},
+    {title:'제작 이야기',body:'자체 제작',imageSlot:-1,module:'factstory',sourceOnly:true,evidence:[{key:'extra_1',label:'제작',value:'자체 제작'}]},
+    {title:'사용 안내',body:'한 번 분사',imageSlot:-1,module:'guide',sourceOnly:true,evidence:[{key:'usage_instructions',label:'사용 안내',value:'한 번 분사'}]}];
+  const draft={style:'warm',photos:[{name:'product',data:'data:image/jpeg;base64,AAAA'}],result:{
+    engineVersion:6,aiGenerated:true,headline:'시그니처 향수',subheading:'달콤한 시트러스',sections,
+    facts:[{label:'제품명',value:'시그니처 향수'},{label:'판매 가격',value:'25,000원'},{label:'크기·규격',value:'15mL'},{label:'배송비',value:'3,000원'}]}};
+  const html=buildDetailPageHtml(draft,'향수');
+  assert.match(html,/v6-page/);
+  assert.match(html,/v6-purchase/);
+  assert.match(html,/v6-metric-large/);
+  assert.match(html,/v6-source-list/);
+  assert.ok(html.indexOf('25,000원')<html.indexOf('크기와 구성 한눈에'));
+  assert.doesNotMatch(html,/배송비|3,000원/);
+  assert.doesNotMatch(serviceSources(),/AxDetailPageCoverage\.complete\(/);
+  assert.match(serviceSources(),/AxDetailPageLengthPlan\.complete\(/);
+  assert.match(detailSources(),/coverage\.shortfall/);
+});
+
+test('V8 displays each of eight selected campaign assets once, including unassigned detail shots',()=>{
+  const {buildDetailPageHtml}=loadTsSource('detailPageTemplate');
+  const campaignImages=['hero','story','detail','mood','benefit','scale','routine','finish'].map((role,i)=>({role,data:'data:image/jpeg;base64,'+'B'.repeat(4*(i+1))}));
+  const draft={style:'warm',photos:[{name:'original',data:'data:image/jpeg;base64,AAAA'}],result:{engineVersion:8,aiGenerated:true,headline:'실제 상품',subheading:'소개',campaignImages,sections:[{title:'사용 장면',body:'확인된 설명',imageSlot:-1,imageRole:'story'}],design:{closing:'마무리'}}};
+  const html=buildDetailPageHtml(draft,'상품');
+  assert.match(html,/v8-page/);assert.match(html,/v8-detail-board/);
+  for(const asset of campaignImages)assert.equal(html.split('src="'+asset.data+'"').length-1,1,asset.role);
+  assert.match(html,/실제 상품 확인/);
+  const wizard=detailSources();
+  assert.match(wizard,/disabled=\{busy\|\|!approved\}/);
+  assert.match(wizard,/planApproved:false,approvalId:undefined,approvedRoles:undefined/);
+});
+
+
+test('V9 uses original hero pixels and retains every AI support image separately',()=>{
+  const {buildDetailPageHtml}=loadTsSource('detailPageTemplate');
+  const actual='data:image/jpeg;base64,AAAA';
+  const generated='data:image/jpeg;base64,BBBB';
+  const draft={style:'warm',photos:[{name:'actual',data:actual}],result:{engineVersion:9,aiGenerated:true,headline:'실제 상품',subheading:'설명',sections:[{id:'section-1',title:'상품',body:'확인된 사실',purpose:'detail',imageSlot:0}],campaignImages:[{role:'hero',data:generated}],design:{heroSlot:0,productPhotoSlots:[0],galleryPhotoSlots:[0]}}};
+  const html=buildDetailPageHtml(draft,'상품');
+  assert.match(html,/v9-page/);
+  assert.ok(html.indexOf(actual)<html.indexOf(generated));
+  assert.equal(html.split('src="'+generated+'"').length-1,1);
+  assert.match(serviceSources(),/AxDetailPageSkill\.planningRules\(context\)/);
+  assert.match(serviceSources(),/AxDetailPageApproval\.requireImage/);
+});
+
+ test('V10 groups supplemental pictures without exposing internal asset role headings',()=>{
+  const {buildDetailPageHtml}=loadTsSource('detailPageTemplate');
+  const campaignImages=['hero','story','detail','mood','scale'].map((role,i)=>({role,data:'data:image/jpeg;base64,'+'B'.repeat(4*(i+1))}));
+  const draft={style:'warm',photos:[{name:'actual',data:'data:image/jpeg;base64,AAAA'}],result:{engineVersion:10,aiGenerated:true,headline:'실제 상품',subheading:'소개',campaignImages,sections:[{title:'사용 장면',body:'확인된 설명',purpose:'use',imageSlot:-1,imageRole:'story'}],design:{heroSlot:0,closing:'마무리'}}};
+  const html=buildDetailPageHtml(draft,'상품');
+  assert.match(html,/v10-page/);assert.match(html,/v10-photo-grid/);
+  assert.doesNotMatch(html,/<h2>(대표 광고|상품의 전체 모습|상품 디테일|브랜드 무드|특징 강조)<\/h2>/);
+  for(const asset of campaignImages)assert.equal(html.split('src="'+asset.data+'"').length-1,1,asset.role);
+  assert.equal(html.split('src="data:image/jpeg;base64,AAAA"').length-1,1);
+ });
+
+test('V11 uses planned art direction and omits unassigned generated pictures',()=>{
+ const {buildDetailPageHtml}=loadTsSource('detailPageTemplate');
+ const original='data:image/jpeg;base64,AAAA',used='data:image/jpeg;base64,BBBB',unused='data:image/jpeg;base64,CCCC';
+ const draft={style:'warm',photos:[{name:'real',data:original}],result:{engineVersion:11,aiGenerated:true,headline:'상품',subheading:'소개',sections:[{title:'사용 상황',body:'확인된 설명',purpose:'use',imageSlot:-1,imageRole:'story',module:'story',visual:{composition:'inset',tone:'paper',anchor:'top',align:'left'}}],campaignImages:[{role:'story',data:used},{role:'mood',data:unused}],design:{heroSlot:0,cover:{composition:'inset',tone:'paper',anchor:'top',align:'left'}}}};
+ const html=buildDetailPageHtml(draft,'상품');
+ assert.match(html,/v11-page/);assert.match(html,/v4-cover v4-inset/);assert.ok(html.includes(used));assert.ok(!html.includes(unused));
+});
+
+ test('V12 preserves approved distinct body and real product name, without duplicate facts',()=>{
+  const {buildDetailPageHtml}=loadTsSource('detailPageTemplate');
+  const draft={style:'minimal',photos:[{name:'original',data:'data:image/jpeg;base64,AAAA'}],result:{engineVersion:12,aiGenerated:true,brandName:'브랜드',headline:'나만의 시작',subheading:'일상의 작은 습관',facts:[{label:'제품명',value:'확정 제품명'}],sections:[{title:'사용 상황',body:'사용 맥락을 구체적으로 설명합니다.',purpose:'benefit',module:'benefits',imageSlot:-1,evidence:[{key:'material',label:'소재',value:'유리'}]},{title:'용량',body:'15mL',purpose:'detail',module:'specs',imageSlot:-1,evidence:[{key:'dimensions',label:'용량',value:'15mL'}]}],design:{heroSlot:0,skillVersion:'4.0'}}};
+  const html=buildDetailPageHtml(draft,'프로젝트');
+  assert.match(html,/v12-page/);assert.match(html,/v12-product-name">확정 제품명/);
+  assert.match(html,/사용 맥락을 구체적으로 설명합니다\./);
+  assert.equal(html.split('15mL').length-1,1);
+ });
+
+ test('role-aware rendering keeps selected original photos and separates required mood images',()=>{
+  const {buildDetailPageHtml}=loadTsSource('detailPageTemplate');
+  const photos=[{name:'fruit',role:'mood',requiredOriginal:true,data:'data:image/jpeg;base64,AAAA'},{name:'bottle',role:'hero',data:'data:image/jpeg;base64,BBBB'},{name:'label',role:'detail',requiredOriginal:true,data:'data:image/jpeg;base64,CCCC'},{name:'ignored',role:'exclude',excluded:true,data:'data:image/jpeg;base64,DDDD'}];
+  const draft={style:'warm',photos,result:{engineVersion:12,aiGenerated:true,headline:'상품',subheading:'소개',sections:[{title:'디테일',body:'실제 정보',purpose:'detail',imageSlot:2}],design:{heroSlot:1,photoRoles:['mood','hero','detail'],productPhotoSlots:[1,2],moodPhotoSlots:[0]}}};
+  const html=buildDetailPageHtml(draft,'상품');
+  assert.equal(html.match(/src="([^"]+)"/)[1],photos[1].data);
+  assert.match(html,/분위기 연출 참고 · 실제 구성품이 아닙니다/);
+  for(const photo of photos.slice(0,3))assert.equal(html.split('src="'+photo.data+'"').length-1,1);
+  assert.ok(!html.includes(photos[3].data));
+ });

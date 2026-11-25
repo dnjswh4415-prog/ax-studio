@@ -51,6 +51,9 @@ public class AxProjectDeletionService {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "프로젝트를 찾을 수 없습니다.");
         }
 
+        Integer active = jdbc.queryForObject("SELECT COUNT(*) FROM ax_video_productions WHERE ax_project_id=? AND user_id=? AND status IN ('queued','processing')",Integer.class,projectId,userId);
+        if (active != null && active > 0) throw new ResponseStatusException(HttpStatus.CONFLICT,"영상 제작이 끝난 뒤 프로젝트를 삭제해주세요.");
+        List<String> productionPrefixes=jdbc.queryForList("SELECT storage_prefix FROM ax_video_productions WHERE ax_project_id=? AND user_id=?",String.class,projectId,userId);
         // MP4s and temporary reference photos are private files, not database BLOBs.
         List<String> videos = jdbc.queryForList("""
                 SELECT r.storage_name
@@ -88,6 +91,9 @@ public class AxProjectDeletionService {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
                 public void afterCommit() {
+                    List<String> productionFiles=new ArrayList<>();
+                    for (String prefix:productionPrefixes) { productionFiles.add(prefix+"-ref.jpg"); for(int i=2;i<=5;i++) productionFiles.add(prefix+"-ref-"+i+".jpg"); productionFiles.add(prefix+"-final.mp4"); }
+                    deletePrivateFiles(env.getProperty("school-ai.video-storage-dir", "./private-ai-videos"), productionFiles);
                     deletePrivateFiles(env.getProperty("school-ai.video-storage-dir", "./private-ai-videos"), videos);
                     deletePrivateFiles(env.getProperty("school-ai.private-upload-dir", "./private-ai-images"), photos);
                     deletePrivateFiles(env.getProperty("instagram.storage-dir", "instagram-private"), instagramImages);

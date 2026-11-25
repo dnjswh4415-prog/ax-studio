@@ -27,7 +27,7 @@ export default function BrandConceptPage({ variant = 'brand' }: { variant?: stri
   const selectedCode = variant === 'brand_a' ? 'A' : variant === 'brand_b' ? 'B' : null;
 
   useEffect(() => {
-    if (!projectId) return;
+    if (!projectId || !selectedCode) return;
     let active = true;
     setLoading(true);
     setError('');
@@ -37,7 +37,7 @@ export default function BrandConceptPage({ variant = 'brand' }: { variant?: stri
       if (active) setError(e instanceof Error ? e.message : 'AI 추천을 불러오지 못했습니다.');
     }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [projectId]);
+  }, [projectId, selectedCode]);
 
   const regenerate = async () => {
     if (loading || !studio) return;
@@ -51,9 +51,7 @@ export default function BrandConceptPage({ variant = 'brand' }: { variant?: stri
     try {
       const data = await regenerateConcepts();
       setResult(data);
-      studio.setValue('brandingConcept', '');
-      studio.setValue('brandName', '');
-      studio.setValue('slogan', '');
+      // Recommendations are candidates only; do not erase the user's existing brand.
     } catch (e) {
       setError(e instanceof Error ? e.message : 'AI 콘셉트 재추천에 실패했습니다.');
     } finally {
@@ -75,19 +73,23 @@ export default function BrandConceptPage({ variant = 'brand' }: { variant?: stri
             <section className="ax-ai-brand">
               <div className="ax-ai-brand-head">
                 <div>
-                  <p className="ax-ai-eyebrow">실제 프로젝트 정보를 분석한 추천</p>
-                  <h3>{selectedCode ? '선택한 브랜딩 방향을 확인해요' : 'AI가 추천한 브랜드 방향을 비교해요'}</h3>
-                  <p>상품·소재·타깃 고객·차별점을 반영해 생성했어요. 마음에 드는 방향을 선택하세요.</p>
+                  <p className="ax-ai-eyebrow">브랜딩 · 직접 입력 또는 AI 추천</p>
+                  <h3>{selectedCode ? '선택한 브랜딩 방향을 확인해요' : '브랜드를 직접 입력하거나 AI 추천을 받아보세요'}</h3>
+                  <p>이미 사용 중인 이름이나 직접 정한 이름을 등록할 수 있어요. AI 추천은 원하는 경우에만 요청하세요.</p>
                 </div>
                 <button type="button" className="ax-ai-btn ax-ai-btn-light" disabled={loading} onClick={() => void regenerate()}>
-                  {loading ? '분석 중...' : 'AI 다시 추천'}
+                  {loading ? '분석 중...' : result ? 'AI 다시 추천' : 'AI 콘셉트 추천받기'}
                 </button>
               </div>
 
+              <div className="ax-ai-brand-actions" style={{justifyContent:'flex-start',marginBottom:16}}>
+                <button type="button" className="ax-ai-btn ax-ai-btn-primary" onClick={()=>studio?.navigate('naming_manual')}>브랜드명 직접 입력하기 →</button>
+              </div>
+              {String(studio?.values.brandName ?? '').trim() && <div className="ax-ai-selected-preview"><span>현재 브랜드명</span><strong>{String(studio?.values.brandName)}</strong></div>}
               {result?.analysis && <div className="ax-ai-brand-analysis"><strong>AI 분석</strong><span>{result.analysis}</span></div>}
               {loading && !result && <p className="ax-ai-loading" role="status">저장된 상품과 고객 정보를 분석해 브랜드 콘셉트를 생성하고 있어요...</p>}
               {error && <p className="ax-ai-error" role="alert">{error} <button type="button" onClick={() => void regenerate()}>다시 시도</button></p>}
-              {!loading && !error && !result && <p>상품기획을 완료하면 맞춤 추천을 볼 수 있어요.</p>}
+              {!loading && !error && !result && <p>직접 입력하거나 AI 콘셉트 추천받기를 눌러 시작하세요.</p>}
               <div className="ax-ai-brand-cards">
                 {suggestions.map(item => (
                   <button type="button" className={`ax-ai-brand-card ${selectedCode === item.code ? 'is-selected' : ''}`}

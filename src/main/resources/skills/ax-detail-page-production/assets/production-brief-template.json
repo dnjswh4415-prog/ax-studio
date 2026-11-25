@@ -1,0 +1,136 @@
+{
+  "schemaVersion": "4.0-internal-brief",
+  "status": "blank_template",
+  "compatibility": "Internal production specification only. Not an AX Studio API response. Do not send to a strict schema without an implemented adapter.",
+  "projectId": null,
+  "productVersion": null,
+  "channel": null,
+  "channelRequirements": {
+    "sourceUrl": null,
+    "checkedAt": null,
+    "verified": false,
+    "allowedFormats": [],
+    "canvasWidth": null,
+    "maxBytesPerFile": null,
+    "splitPolicy": null
+  },
+  "facts": [],
+  "factEntryShape": {
+    "id": null,
+    "originalValue": null,
+    "sourceId": null,
+    "sourceVersion": null,
+    "status": "unverified",
+    "allowedClaim": null
+  },
+  "scentProfile": {
+    "sourceIds": [],
+    "description": null,
+    "structure": null,
+    "notes": [],
+    "sensoryImpressions": [],
+    "performanceClaims": []
+  },
+  "artDirection": {
+    "templateFamily": null,
+    "rationale": null,
+    "coreMessage": null,
+    "photographyLanguage": null,
+    "colorRoles": {},
+    "typeRoles": {},
+    "grid": {},
+    "spacing": {},
+    "avoid": []
+  },
+  "assets": [],
+  "assetEntryShape": {
+    "id": null,
+    "kind": null,
+    "sourceAssetId": null,
+    "width": null,
+    "height": null,
+    "rightsStatus": null,
+    "identityStatus": "not_checked",
+    "immutableFeatures": [],
+    "allowedEdits": [],
+    "cropSafeArea": null,
+    "fallbackAssetId": null
+  },
+  "sections": [],
+  "sectionEntryShape": {
+    "id": null,
+    "buyerQuestion": null,
+    "newInformation": null,
+    "factIds": [],
+    "approvedCopy": {
+      "headline": null,
+      "lead": null,
+      "body": null,
+      "evidenceItems": [],
+      "caption": null
+    },
+    "copyStatus": "draft",
+    "assetIds": [],
+    "photoIntent": null,
+    "layout": {
+      "supportedTemplateId": null,
+      "imageAspectRatio": null,
+      "productPlacement": null,
+      "textSafeArea": null,
+      "alignment": null,
+      "background": null,
+      "typeRoles": {},
+      "spacing": {},
+      "transitionToNext": null
+    },
+    "imageBrief": {
+      "sourceAssetIds": [],
+      "preserve": [],
+      "camera": null,
+      "lighting": null,
+      "surfaceAndShadow": null,
+      "sceneAndProps": null,
+      "forbid": [],
+      "fallbackAssetId": null
+    },
+    "omitWhen": null,
+    "implementationGaps": [],
+    "qa": {
+      "facts": "not_checked",
+      "copy": "not_checked",
+      "identity": "not_checked",
+      "editorial": "not_checked",
+      "render": "not_checked",
+      "export": "not_checked"
+    }
+  },
+  "missingInputs": [],
+  "blockers": [],
+  "rendererCapabilities": {
+    "checkedAgainstVersion": null,
+    "supported": [],
+    "unsupported": []
+  },
+  "versions": {
+    "skill": "4.0",
+    "plan": null,
+    "approvedPlan": null,
+    "renderer": null,
+    "export": null
+  },
+  "export": {
+    "format": null,
+    "width": null,
+    "colorProfile": null,
+    "files": [],
+    "compressionChecked": false,
+    "splitChecked": false,
+    "motionFallback": null
+  },
+  "review": {
+    "status": "not_checked",
+    "evidence": [],
+    "issues": [],
+    "nextAction": null
+  }
+}

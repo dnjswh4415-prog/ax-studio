@@ -18,6 +18,18 @@ function load(file) {
 }
 const {applyWorkflowEdit,applyStageConfirmation,impactedStagesForEdit,reviewRequiredSteps} = load('workflowEdits');
 const {restoreWorkspaceValues} = load('workspaceRestore');
+const {workflowStatus}=load('workflowStatus');
+test('existing brand is not completed until manual name is saved; slogan optional',()=>{
+  const pending={p1:'완료',brandingExists:'YES',brandingDirty:'YES',p2:'진행 중'};
+  assert.equal(workflowStatus(pending).brand,'pending');
+  const saved=applyStageConfirmation({...pending,brandingConcept:'MANUAL',brandName:'기존 브랜드',slogan:''},'brand');
+  assert.equal(workflowStatus(saved).brand,'done');
+  assert.equal(workflowStatus(applyWorkflowEdit(saved,'brandName','수정 브랜드')).brand,'pending');
+  const flow=fs.readFileSync(path.join(src,'StudioFlow.tsx'),'utf8');
+  const naming=fs.readFileSync(path.join(src,'pages/BrandNamingPage.tsx'),'utf8');
+  assert.match(flow,/hasBrand \? 'naming_manual' : 'brand'/);
+  assert.match(naming,/if \(!projectId \|\| standalone \|\|/);
+});
 
 test('editing a brand slogan does not invalidate sales and production',()=>{
   const old={brandName:'향기',slogan:'오늘의 향',p1:'완료',p2:'완료',p4:'완료',p5:'완료',p3:'완료',

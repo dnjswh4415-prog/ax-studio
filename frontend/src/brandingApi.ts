@@ -1,4 +1,4 @@
-export type BrandingConcept = 'A' | 'B';
+export type BrandingConcept = 'A' | 'B' | 'MANUAL';
 export type BrandingStatus = 'CONCEPT_SELECTED' | 'CONFIRMED';
 
 export interface BrandingPayload {

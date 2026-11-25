@@ -9,7 +9,7 @@ import { projectValues } from '../fields';
 import { applyStageConfirmation } from '../workflowEdits';
 import { getYouTubeStatus, startYouTubeOAuth, disconnectYouTube, uploadYouTubeVideo, suggestYouTubeMetadata,
   type ActiveYouTubeUpload, type YouTubeUploaded, type YouTubeChannelStatus } from '../youtubeApi';
-import { manualStoryScenes, timeStoryboard, extractFrames, showVideoTime, type VideoFrame, type YouTubeScene } from '../youtubeStoryboard';
+import { manualStoryScenes, timeStoryboard, extractFrames, showVideoTime, normalizePlannedLength, plannedLengths, type VideoFrame, type YouTubeScene } from '../youtubeStoryboard';
 import { suggestYouTubeStoryboard } from '../youtubeStoryboardApi';
 import OmniVideoGenerator from '../components/OmniVideoGenerator';
 import '../youtube-sns.css';
@@ -49,6 +49,8 @@ export default function SnsYoutubePage() {
   const [uploading,setUploading] = useState(false);
   const [rewriting,setRewriting] = useState(false);
   const [suggestingScenes,setSuggestingScenes] = useState(false);
+  const [reviewingScenes,setReviewingScenes]=useState(false);
+  const [reviewNotice,setReviewNotice]=useState('');
   const [storyboardPhoto,setStoryboardPhoto] = useState<File|null>(null);
   const [progress,setProgress] = useState(0);
   const [published,setPublished] = useState<YouTubeUploaded|null>(null);
@@ -58,7 +60,7 @@ export default function SnsYoutubePage() {
   const brand = v(values,'brandName') || v(values,'projectName','브랜드');
   const product = v(values,'productName','상품');
   const topic = v(values,'youtubeTopic',v(values,'slogan',product + '의 이야기'));
-  const length = v(values,'youtubePlannedLength','15초');
+  const length = normalizePlannedLength(v(values,'youtubePlannedLength','15초'));
   const objective = v(values,'youtubeObjective','상품 보기');
   const outline = v(values,'youtubeOutline');
   const strengths = v(values,'youtubeStrengths',v(values,'differentiation'));
@@ -73,15 +75,34 @@ export default function SnsYoutubePage() {
   try { const saved = JSON.parse(v(values,'youtubeScenes','[]')) as unknown;
     if (Array.isArray(saved)) scenes = saved as YouTubeScene[]; } catch { /* 새 구성안 생성 */ }
 
+  const oauthResult = useRef(new URLSearchParams(window.location.search).get('youtube'));
   useEffect(() => {
     let alive = true;
-    void getYouTubeStatus().then(status => { if (alive) setChannel(status); })
-      .catch(e => { if (alive) setError(e instanceof Error ? e.message : '채널을 확인하지 못했어요.'); })
-      .finally(() => { if (alive) setLoading(false); });
-    const status = new URLSearchParams(window.location.search).get('youtube');
-    if (status === 'connected') setView('connect');
-    if (status === 'cancelled') setError('Google 채널 연결을 취소했어요.');
-    if (status) window.history.replaceState({},'',window.location.pathname);
+    const result = oauthResult.current;
+    void getYouTubeStatus().then(async status => {
+      if (!alive) return;
+      setChannel(status);
+      if (result === 'connected') {
+        if (!status.connected) {
+          setView('connect');
+          setError('채널 연결을 확인하지 못했어요. 다시 연결해주세요.');
+          return;
+        }
+        // Do not advance based solely on the URL; confirm the project's connection.
+        await saveAxDraft('sns_youtube',projectValues({...values,snsChannel:'유튜브',youtubeView:'choose'}));
+        if (!alive) return;
+        studio?.setValue('youtubeView','choose');
+        setView('choose');
+      } else if (result === 'cancelled') {
+        setView('connect');
+        setError('Google 채널 연결을 취소했어요.');
+      }
+    }).catch(e => { if (alive) { if (result) setView('connect'); setError(e instanceof Error ? e.message : '채널을 확인하지 못했어요.'); } })
+      .finally(() => {
+        if (!alive) return;
+        setLoading(false);
+        if (result) window.history.replaceState({},'',window.location.pathname);
+      });
     return () => { alive = false; };
   }, []);
 
@@ -167,7 +188,11 @@ export default function SnsYoutubePage() {
   const connect = async () => {
     if (busy) return;
     setBusy(true);setError('');
-    try { const result = await startYouTubeOAuth();window.location.assign(result.authorizationUrl); }
+    try {
+      await saveAxDraft('sns_youtube',projectValues({...values,snsChannel:'유튜브',youtubeView:'connect'}));
+      const result = await startYouTubeOAuth();
+      window.location.assign(result.authorizationUrl);
+    }
     catch (e) { setError(e instanceof Error ? e.message : 'Google 로그인을 시작할 수 없습니다.');setBusy(false); }
   };
   const unlink = async () => {
@@ -207,26 +232,19 @@ export default function SnsYoutubePage() {
     set('youtubeScenes',JSON.stringify(timed));
     set('youtubeOutline',timed.map(scene=>scene.title).join('\n'));
   };
-  const sendScenes = async () => {
-    if (busy) return;
-    if (!scenes.length) {setError('구성안이 없습니다.');return;}
-    setError('');
-    if (studio?.chat?.ready) {
-      setBusy(true);
-      try {
-        const prompt = '이 유튜브 구성안을 바탕으로 영상 제작에 사용할 장면별 촬영/편집 프롬프트, 자막, 내레이션을 제안해 주세요.\n' +
-          scenes.map((scene,index)=>(index+1)+'. '+scene.title+' ('+scene.time+'): '+scene.direction).join('\n');
-        await studio.chat.send(prompt,'sns_youtube','유튜브 영상 구성안',
-          { ...values,youtubeScenes:JSON.stringify(scenes) });
-      } catch (cause) {
-        // Never lose the user's storyboard because a separate chat request failed.
-        setError(cause instanceof Error ? cause.message : 'AX 코치 응답을 받지 못했어요. 영상 제작 화면에서 다시 질문할 수 있어요.');
-      } finally { setBusy(false); }
-    } else {
-      studio?.notice('AX 코치가 연결되지 않아 구성안만 전달했어요. 영상 제작 화면에서 다시 연결할 수 있어요.');
-    }
-    // Save storyboard and enter video generation regardless of coach-chat availability.
-    await transition('coach');
+  const reviewScenes = async () => {
+    if (reviewingScenes || !scenes.length) return;
+    if (!studio?.chat?.ready) {setReviewNotice('AX 코치 연결을 확인해주세요. 현재 구성안으로 바로 제작할 수도 있어요.');return;}
+    setReviewingScenes(true);setReviewNotice('');
+    studio.chat.setOpen(true);
+    try {
+      const prompt = '아래 유튜브 영상 구성안을 검토해주세요. 실제 상품의 이름·로고·색상·형태를 유지하고, 장면 간 연결과 시간 배분을 중심으로 수정할 점을 간단히 제안해주세요. 기존 구성안을 자동으로 변경하지 마세요.\n' +
+        scenes.map((scene,index)=>(index+1)+'. '+scene.title+' ('+scene.time+'): '+scene.direction).join('\n');
+      const ok=await studio.chat.send(prompt,'sns_youtube','유튜브 영상 구성안',
+        {...values,youtubeScenes:JSON.stringify(scenes)});
+      setReviewNotice(ok?'AX 코치의 검토 의견을 확인한 뒤 원하는 부분만 직접 수정하거나 그대로 제작하세요.':'검토 응답을 받지 못했어요. 현재 구성안으로 바로 제작할 수 있어요.');
+    }catch{setReviewNotice('검토에 실패했어요. 현재 구성안으로 바로 제작할 수 있어요.');}
+    finally{setReviewingScenes(false);}
   };
   const rewriteMetadata = async () => {
     if (rewriting || !topic.trim()) return;
@@ -327,12 +345,12 @@ export default function SnsYoutubePage() {
                 <button type="button" className="ax-yt-choice" onClick={()=>{
                   void transition('story',{youtubeHasVideo:'false'});}}>
                   <span className="ax-yt-choice-icon">✦</span><strong>영상이 아직 없어요</strong>
-                  <p>구성안을 만들고 AX 코치와 영상 제작을 준비해요.</p>
-                  <small>구성안 → AX 코치 → 완성 영상 파일</small>
+                  <p>구성안을 만든 뒤 바로 제작하거나 AX 코치의 검토를 선택할 수 있어요.</p>
+                  <small>구성안 → 선택 검토 → 완성 영상 파일</small>
                 </button>
               </div>
               <div className="ax-yt-note"><strong>영상 제작 지원 안내</strong>
-                <p>AX 코치는 장면 구성과 영상 제작 프롬프트를 제안합니다. 실제 MP4 자동 생성은 별도 영상 생성 API 연결 후 제공됩니다.</p>
+                <p>AX 코치 검토는 선택 사항입니다. 확정한 구성안으로 바로 영상 제작을 시작할 수 있어요.</p>
               </div>
               {nextButton('먼저 영상 보유 여부를 선택해 주세요',()=>{},true)}
             </>}
@@ -370,18 +388,18 @@ export default function SnsYoutubePage() {
             {view==='story'&&<>
               {header('내 영상의 흐름을 정해요','상품 정보와 작성한 글·사진을 참고해 AI가 장면 순서를 추천해요. 직접 구성해도 됩니다.')}
               <div className="ax-yt-two-cols">
-                <div className="ax-yt-card ax-yt-form"><label>영상 주제 <small>{topic.length}/100</small>
+                <div className="ax-yt-card ax-yt-form" data-coachmark="video-brief"><label>영상 주제 <small>{topic.length}/100</small>
                   <input maxLength={100} value={topic} onChange={e=>set('youtubeTopic',e.target.value)}/></label>
                   <button type="button" className="ax-yt-brand-fill"
                     onClick={()=>set('youtubeTopic',v(values,'slogan')||v(values,'projectDescription').slice(0,100)||product)}>
                     ✦ 브랜드 문구로 채우기</button>
                   <label>영상 길이</label>
-                  <div className="ax-yt-length-options">
-                    {['15초','1분 이내','1~3분','3~5분','5~10분','10~20분','20분 이상'].map(option=>
+                  <div className="ax-yt-length-options" data-coachmark="video-length">
+                    {plannedLengths.map(option=>
                       <button type="button" key={option} className={length===option?'selected':''}
                         onClick={()=>set('youtubePlannedLength',option)}>{option}</button>)}
                   </div>
-                  <div className="ax-yt-length-note">구성안 분량과 별개로 현재 학교 AI는 15초 영상 1회 생성만 지원해요.</div>
+                  <div className="ax-yt-length-note">AI 영상은 15초부터 최대 3분까지 만들 수 있어요. 등록한 사진을 3~15초 클립으로 나누어 순차 생성한 뒤 자동 병합해요. 1~3분을 선택하면 제작 화면에서 최종 길이를 설정할 수 있어요.</div>
                   <label>영상에서 이루고 싶은 목표</label>
                   <div className="ax-yt-pills">{['댓글 참여','상품 보기','구독 유도','할인 안내'].map(goal=>
                     <button type="button" key={goal} className={objective===goal?'selected':''}
@@ -460,29 +478,32 @@ export default function SnsYoutubePage() {
                   onClick={()=>editScenes([...scenes,{title:'새 장면',time:'',direction:'촬영하고 싶은 장면을 직접 작성해 주세요.'}])}>
                   + 장면 추가</button>}
               </div>
-              <div className="ax-yt-note">장면 제목·설명·순서를 수정한 후 영상 제작으로 넘어가세요. 이 내용이 학교 영상 AI에 전달되는 연출 프롬프트의 바탕이 됩니다.</div>
+              <div className="ax-yt-note">장면 제목·설명·순서를 확인한 뒤 그대로 제작하거나 AI 검토를 선택하세요. 검토는 필수가 아니며 구성안이 자동 변경되지 않습니다.</div>
               <footer className="ax-yt-actions">
                 <button type="button" className="ax-yt-ghost" onClick={previous} disabled={busy}>← 이전 단계</button>
                 <div className="ax-yt-inline-buttons">
                   <button type="button" className="ax-yt-secondary" onClick={()=>{void transition('story');}}
                     disabled={busy}>구성안 다시 만들기</button>
-                  <button type="button" className="ax-yt-primary" onClick={()=>{void sendScenes();}}
-                    disabled={!scenes.length||busy}>AI 영상 제작 지원 →</button>
+                  <button type="button" className="ax-yt-secondary" onClick={()=>{void reviewScenes();}}
+                    disabled={!scenes.length||busy||reviewingScenes}>{reviewingScenes?'AI 검토 중...':'AI에게 구성안 검토받기'}</button>
+                  <button type="button" className="ax-yt-primary" onClick={()=>{void transition('coach');}}
+                    disabled={!scenes.length||busy}>이 구성안으로 바로 제작 →</button>
                 </div>
               </footer>
             </>}
 
+            {view==='scenes'&&reviewNotice&&<p className="ax-yt-note" role="status">{reviewNotice}</p>}
             {(['coach','making','complete'] as View[]).includes(view)&&<>
               {header(view==='making'?'영상을 만들고 있어요':
-                view==='complete'?'영상이 완성됐어요':'AX 코치와 영상을 만들어요',
+                view==='complete'?'영상이 완성됐어요':'영상 제작 설정',
                 view==='making'?'생성 작업은 서버에서 계속 진행되며 다시 방문해도 작업 ID로 확인할 수 있어요.':
                 view==='complete'?'완성 영상을 확인한 뒤 제목과 설명을 작성해 게시할 수 있어요.':
-                '구성안을 AX 코치에게 전달했어요. 오른쪽 코치에서 영상 무드를 정한 뒤 제작을 시작해요.')}
+                '확정한 구성안을 바탕으로 사진과 영상 연출 방식을 선택하고 제작을 시작해요. AX 코치 검토는 선택 사항이에요.')}
               <div className="ax-yt-coach-layout">
                 <div className="ax-yt-coach-main">
                   <div className="ax-yt-card ax-yt-transferred-scenes">
-                    <h2>넘겨 준 구성안</h2>
-                    <div className="ax-yt-format-pills"><span>가로 16:9 · 세로 9:16</span><span>AI 직접 생성 15초</span></div>
+                    <h2>확정한 구성안</h2>
+                    <div className="ax-yt-format-pills"><span>가로 16:9 · 세로 9:16</span><span>AI 자동 제작 최대 3분</span></div>
                     {scenes.map((scene,i)=><div className="ax-yt-scene-summary" key={i}>
                       <b>{i+1}</b><div><strong>{scene.title}</strong><p>{scene.direction}</p></div><small>{scene.time}</small>
                     </div>)}
@@ -494,7 +515,7 @@ export default function SnsYoutubePage() {
                     <h2>진행 상황</h2>
                     {[
                       ['구성안 전달',scenes.length+'장면 전달됨',true],
-                      ['영상 무드 정하기','AX 코치와 영상 연출 검토',true],
+                      ['영상 무드 정하기','제작 설정에서 선택',Boolean(youtubeJobStatus)],
                       ['영상 만들기',youtubeJobStatus==='processing'?'Gateway 생성 중':
                         youtubeJobStatus==='completed'?'생성 완료':'생성 준비',Boolean(youtubeJobStatus)],
                       ['영상 확인',youtubeVideoSaved?'MP4 서버 저장됨':'완료 후 재생 확인',youtubeVideoSaved],
@@ -511,7 +532,7 @@ export default function SnsYoutubePage() {
                     brief={{brand,product,topic,audience:v(values,'targetCustomer'),
                       differentiation:v(values,'differentiation'),
                       style:v(values,'brandConcept',v(values,'brandSlogan',v(values,'slogan')))}}
-                    scenes={scenes} video={video} onVideoReady={setVideo}
+                    scenes={scenes} plannedLength={length} video={video} onVideoReady={setVideo}
                     onJobState={(status,saved)=>{
                       setYoutubeJobStatus(status);setYoutubeVideoSaved(saved);
                       const next=status==='processing'?'making':status==='completed'&&saved?'complete':null;

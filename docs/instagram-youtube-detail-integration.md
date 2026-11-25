@@ -1,0 +1,7 @@
+# Instagram + YouTube + detail integration
+- Integration branch only. Parents: main 00edda6960511d3962efe1c1722988262f306825 and PR #29 e56b1c9dd35cb26a8e72333e59534934c1e2b4ca (includes PR #28).
+- Instagram-specific source and SQL preserved from main. All new video/detail source retained. Tracked frontend/dist is the main snapshot, not the new integrated build; npm run build or Docker multi-stage build regenerates it.
+- Preserve both Instagram and video private storage, both SQL initialization scripts, proxy routes, coach context fields and project cleanup. Nginx video upload limit 45m for five 8MB references. No database reset or volume deletion.
+- Shared AX coach/Instagram generation uses existing OPENAI_API_KEY / OPENAI_MODEL / OPENAI_RESPONSES_URL when configured. When OPENAI_API_KEY is blank the complete school key/model/endpoint tuple is used. Brand/target/YouTube metadata/detail text generation uses SCHOOL_AI_API_KEY / SCHOOL_AI_TEXT_MODEL / SCHOOL_AI_TEXT_RESPONSES_URL. Video and image providers are unchanged from #29. Validate actual provider credentials locally.
+- Tests: frontend build/regression; backend unit and mocked Instagram integration using disposable CI MySQL, no live publishing or paid AI calls.
+- Local verification: login, Instagram connect/cards/draft/preview (only publish on explicit approval), YouTube 30s creation with source photos/audio, detail draft/save, coach, and deletion of a disposable project. Backup database and private media before deploying; do not run docker compose down -v.

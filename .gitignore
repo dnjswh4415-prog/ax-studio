@@ -53,3 +53,5 @@ build/
 # AI 영상 생성 시 업로드된 개인 제품 사진
 private-ai-images/
 private-ai-videos/
+
+video-test/

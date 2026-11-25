@@ -132,7 +132,7 @@ public class AxOmniVideoService {
         auth.requireOwner(projectId, userId);
         boolean ready = !key().isBlank() && !model().isBlank()
                 && !setting("school-ai.gateway-base-url").isBlank();
-        return Map.of("enabled", ready, "durationSeconds", SECONDS, "resolution", RESOLUTION,
+        return Map.of("enabled", ready, "model", model(), "durationSeconds", SECONDS, "resolution", RESOLUTION,
                 "maxPhotos", 5, "gatewayReferenceImages", 1,
                 "message", ready
                         ? "학교 AI API가 설정됐어요. 사진은 표준 JPEG로 변환해 직접 전송합니다. ngrok이 필요하지 않아요."
@@ -283,6 +283,14 @@ public class AxOmniVideoService {
     public Map<String, Object> start(long projectId, Long userId, MultipartFile leadPhoto,
                                      String prompt, String aspectRatio) {
         auth.requireOwner(projectId, userId);
+        Integer production = jdbc.queryForObject("SELECT COUNT(*) FROM ax_video_productions WHERE ax_project_id=? AND user_id=? AND status IN ('queued','processing')", Integer.class, projectId, userId);
+        if (production != null && production > 0) throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 영상 제작 작업이 진행 중이에요.");
+        return startEncoded(projectId,userId,AxOmniImageEncoder.encode(leadPhoto),prompt,aspectRatio,SECONDS);
+    }
+
+    synchronized Map<String,Object> startEncoded(long projectId, Long userId, String imageDataUrl, String prompt, String aspectRatio, int seconds) {
+        if (seconds < 3 || seconds > 15) throw bad("클립 길이는 3~15초로 설정해주세요.");
+        auth.requireOwner(projectId, userId);
         configured();
         if (prompt == null || prompt.isBlank() || prompt.length() > 4000)
             throw bad("연출 설명은 1~4,000자로 입력해주세요.");
@@ -297,10 +305,9 @@ public class AxOmniVideoService {
                     "이미 생성 중인 영상이 있어요. 완료되거나 실패한 다음 다시 요청해주세요.");
         // Inline base64 avoids ngrok warning/interstitial pages being fetched by the provider.
         // It is NOT sent to the browser or logged. The Gateway accepts data URLs in input_urls.
-        String imageDataUrl = AxOmniImageEncoder.encode(leadPhoto);
         Map<String, Object> body = Map.of(
                 "model", model(), "prompt", prompt,
-                "parameters", Map.of("duration", SECONDS, "resolution", RESOLUTION,
+                "parameters", Map.of("duration", seconds, "resolution", RESOLUTION,
                         "aspect_ratio", aspectRatio),
                 "input_urls", List.of(imageDataUrl));
         String data;
@@ -328,25 +335,25 @@ public class AxOmniVideoService {
             statement.setString(6, prompt);
             statement.setString(7, aspectRatio);
             statement.setString(8, RESOLUTION);
-            statement.setInt(9, SECONDS);
+            statement.setInt(9, seconds);
             return statement;
         }, holder);
         Number id = holder.getKey();
         if (id == null) throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
                 "영상 작업 ID를 저장하지 못했습니다.");
         return Map.of("id", id.longValue(), "status", "processing",
-                "durationSeconds", SECONDS, "resolution", RESOLUTION);
+                "durationSeconds", seconds, "resolution", RESOLUTION);
     }
 
 
-    private record Job(long id, String operation, String model, String status) {}
+    private record Job(long id, String operation, String model, String status, int seconds) {}
 
     private Job job(long projectId, Long userId, long jobId) {
         auth.requireOwner(projectId, userId);
         List<Job> rows = jdbc.query("""
-                SELECT id,operation_id,model,status FROM ax_ai_video_jobs
+                SELECT id,operation_id,model,status,duration_seconds FROM ax_ai_video_jobs
                 WHERE id=? AND ax_project_id=? AND user_id=?
-                """, (rs,i) -> new Job(rs.getLong(1),rs.getString(2),rs.getString(3),rs.getString(4)),
+                """, (rs,i) -> new Job(rs.getLong(1),rs.getString(2),rs.getString(3),rs.getString(4),rs.getInt(5)),
                 jobId, projectId, userId);
         if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "생성 작업이 없습니다.");
         return rows.get(0);
@@ -361,7 +368,7 @@ public class AxOmniVideoService {
     public Map<String, Object> latest(long projectId, Long userId) {
         auth.requireOwner(projectId, userId);
         List<Long> ids = jdbc.query("""
-                SELECT id FROM ax_ai_video_jobs WHERE ax_project_id=? AND user_id=? ORDER BY id DESC LIMIT 1
+                SELECT id FROM ax_ai_video_jobs WHERE ax_project_id=? AND user_id=? AND NOT EXISTS (SELECT 1 FROM ax_detail_video_jobs d WHERE d.job_id=ax_ai_video_jobs.id) ORDER BY id DESC LIMIT 1
                 """, (rs,i) -> rs.getLong(1), projectId, userId);
         return ids.isEmpty() ? Map.of("found", false) : Map.of("found", true, "jobId", ids.get(0));
     }
@@ -436,7 +443,7 @@ public class AxOmniVideoService {
         result.put("id", job.id());
         result.put("status", job.status());
         result.put("resolution", RESOLUTION);
-        result.put("durationSeconds", SECONDS);
+        result.put("durationSeconds", job.seconds());
         result.put("model", job.model());
         result.put("operationId", job.operation());
         result.put("saved", isStored(job.id()));
@@ -581,6 +588,14 @@ public class AxOmniVideoService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Gateway가 영상 생성을 완료해야 저장할 수 있습니다.");
         storeVideo(job);
         return jobView(job);
+    }
+
+    Path savedPath(long projectId, Long userId, long jobId) {
+        Job job = job(projectId,userId,jobId);
+        if (!"completed".equals(job.status()) || !isStored(jobId)) throw new ResponseStatusException(HttpStatus.CONFLICT,"저장된 클립을 찾을 수 없어요.");
+        Path path=videoDir().resolve(String.valueOf(resultRow(jobId).get("storage_name"))).normalize();
+        if (!path.startsWith(videoDir()) || !Files.isRegularFile(path)) throw new ResponseStatusException(HttpStatus.NOT_FOUND,"클립 파일이 없어요.");
+        return path;
     }
 
     public ResponseEntity<Resource> download(long projectId, Long userId, long jobId) {

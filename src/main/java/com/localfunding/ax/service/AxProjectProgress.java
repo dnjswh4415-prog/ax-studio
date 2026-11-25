@@ -48,8 +48,8 @@ public record AxProjectProgress(String lastScreen, int completedSteps, boolean f
         if ("YES".equals(values.path("brandingDirty").asText())) return false;
         String concept = values.path("brandingConcept").asText();
         boolean confirmedBrand = !values.path("brandName").asText().isBlank()
-                && !values.path("slogan").asText().isBlank()
-                && ("A".equals(concept) || "B".equals(concept));
+                && ("MANUAL".equals(concept) || (!values.path("slogan").asText().isBlank()
+                && ("A".equals(concept) || "B".equals(concept))));
         return isComplete(values, "p2")
                 || "YES".equals(values.path("brandingExists").asText())
                 || confirmedBrand;

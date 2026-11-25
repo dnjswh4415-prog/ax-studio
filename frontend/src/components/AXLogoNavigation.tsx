@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 
 /**
  * Figma에서 생성된 원본 Sidebar/AuthHeader를 대량 수정하지 않고,
- * 좌측 상단 AX Studio 로고만 홈 버튼으로 활성화합니다.
+ * 좌측 상단 AX Studio 로고를 서비스 소개 링크로 활성화합니다.
  */
 export function AXLogoNavigation() {
   useEffect(() => {
@@ -17,12 +17,11 @@ export function AXLogoNavigation() {
         el.setAttribute('data-ax-logo-home', 'true');
         el.setAttribute('role', 'link');
         el.setAttribute('tabindex', '0');
-        el.setAttribute('title', 'AX Studio 홈으로 이동');
+        el.setAttribute('title', 'AX Studio 서비스 소개로 이동');
       });
     };
     const navigate = () => {
-      const authenticated = !!sessionStorage.getItem('ax_access_token');
-      const dest = authenticated ? '/home' : '/';
+      const dest = '/';
       if (window.location.pathname === dest) return;
       window.history.pushState({}, '', dest);
       window.dispatchEvent(new PopStateEvent('popstate'));

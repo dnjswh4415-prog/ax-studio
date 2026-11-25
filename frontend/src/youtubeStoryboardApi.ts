@@ -1,4 +1,5 @@
 import { activeProjectId } from './workspaceApi';
+import { checkedAxFetch } from './api/axHttp';
 
 export interface StoryboardBrief {
   topic: string;
@@ -28,17 +29,9 @@ export async function suggestYouTubeStoryboard(
     }
     form.append('referencePhoto', referencePhoto);
   }
-  const response = await fetch(`/api/ax/projects/${projectId}/youtube/storyboard/suggest`, {
-    method: 'POST',
-    headers: { Authorization: 'Bearer ' + token },
-    body: form,
-  });
-  if (!response.ok) {
-    const error = await response.json().catch(() => null) as
-      { message?: string; detail?: string } | null;
-    throw new Error(error?.detail || error?.message ||
-      `AI 구성안 추천 실패 (HTTP ${response.status})`);
-  }
+  const response = await checkedAxFetch(`/api/ax/projects/${projectId}/youtube/storyboard/suggest`, {
+    method: 'POST',body: form,
+  },'AI 구성안 추천 실패',token);
   const result = await response.json() as SuggestedStoryboard;
   if (!Array.isArray(result.scenes) || result.scenes.length < 2 || result.scenes.length > 6 ||
       result.scenes.some(s => !s.title?.trim() || !s.direction?.trim())) {

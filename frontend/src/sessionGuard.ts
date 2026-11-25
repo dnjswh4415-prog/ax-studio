@@ -37,6 +37,22 @@ function clearExpiryTimer(): void {
 }
 
 /** Never clear project drafts or stored data; remove this tab's auth credentials only. */
+/** Explicit logout is local JWT sign-out; saved server projects are untouched. */
+export function logoutSession(): void {
+  if (!sessionStorage.getItem(ACCESS_KEY) || redirecting) return;
+  if (!window.confirm('로그아웃할까요? 저장하지 않은 작업은 사라질 수 있어요.')) return;
+  redirecting = true;
+  clearExpiryTimer();
+  // Clear active project pointers before removing the identity.
+  for (const key of Object.keys(sessionStorage)) {
+    if (key.startsWith('ax_active_project_')) sessionStorage.removeItem(key);
+  }
+  sessionStorage.removeItem(ACCESS_KEY);
+  sessionStorage.removeItem('ax_token_type');
+  sessionStorage.removeItem('ax_user');
+  window.location.replace('/login');
+}
+
 export function expireSession(expectedToken?: string): void {
   const current = sessionStorage.getItem(ACCESS_KEY);
   if (!current || (expectedToken !== undefined && current !== expectedToken) || redirecting) return;
