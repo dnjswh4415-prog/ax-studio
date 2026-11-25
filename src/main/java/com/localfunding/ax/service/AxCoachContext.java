@@ -21,11 +21,14 @@ public class AxCoachContext {
             "material", "productContents", "dimensions", "usageInstructions", "creativeIntent",
             "targetCustomer", "useCase", "differentiation", "brand", "brandName", "slogan",
             "brandTone", "tone", "snsChannel", "snsFormat", "snsCount", "snsGoal",
+            "youtubeTopic", "youtubeObjective", "youtubeTitle", "youtubeDescription", "youtubeTags",
             "instagramView", "instagramTitle", "instagramDescription", "instagramCaption",
             "instagramCards", "instagramImageCount",
             "unitCost", "productionQuantity", "expectedSales", "unitPrice", "shippingCost",
             "shippingCharged", "fixedCost", "salesFeePercent", "productionMethod", "productionCapacity",
             "productionSchedule", "fulfillmentSchedule", "initialInventory", "shippingPolicy",
+            "shippingStartDate", "shippingDailyCapacity", "shippingBufferDays", "shippingPackingDays",
+            "shippingSampleCount", "shippingDefectCount",
             "storyTitle", "storyBody", "faqDelivery", "faqContents", "faqShipping",
             "detailStep", "detailStyle", "detailLength", "detailFocus", "detailNotes", "detailExtraFacts",
             "detailPhotoCount", "detailHeadline", "detailSubheading", "detailSections", "detailImageCount",
@@ -85,7 +88,7 @@ public class AxCoachContext {
         for (String key : WRITING_FIELDS.stream().sorted().toList()) {
             JsonNode value = source.path(key);
             if (value.isString() || value.isNumber()) {
-                int size = key.equals("instagramCaption") ? 2200 : key.equals("instagramCards") ? 7000 : 900;
+                int size = key.equals("youtubeDescription") ? 3500 : key.equals("instagramCaption") ? 2200 : key.equals("instagramCards") ? 7000 : 900;
                 result.put(key, limit(value.asText(), size));
             }
         }

@@ -92,7 +92,7 @@ public class AxCoachSuggestionService {
                 """.formatted(String.join(", ", allowed.stream().sorted().toList()), original);
         final String answer;
         try {
-            answer = ai.generate(projectContext, List.of(), instruction, ignored -> {}).text();
+            answer = ai.generateSuggestion(projectContext, List.of(), instruction, ignored -> {}).text();
         } catch (IOException ex) {
             log.warn("AX suggestion generation failed for project {}: {}", projectId, ex.getClass().getSimpleName());
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "AX 추천을 분석하지 못했어요. 다시 시도해주세요.");
