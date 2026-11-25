@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { YouTubeScene } from '../youtubeStoryboard';
 import { downloadOmniVideo, getOmniConfig, getOmniVideoJob,
   latestOmniVideo, saveOmniVideo, latestProduction, generateProduction, getProduction, retryProduction, remergeProduction, downloadProduction, type OmniVideoConfig, type OmniVideoJob, type VideoVisualMode } from '../omniVideoApi';
@@ -66,6 +66,11 @@ export default function OmniVideoGenerator({ brief, scenes, plannedLength, video
   const [refreshing, setRefreshing] = useState(false);
   const [savingVideo, setSavingVideo] = useState(false);
   const [error, setError] = useState('');
+  // State alone cannot prevent two clicks before React commits the next render.
+  const mutationPending=useRef(false);
+  const downloadPending=useRef(false);
+  const mounted=useRef(false);
+  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
 
   useEffect(() => {
     const urls = photos.map(photo => URL.createObjectURL(photo));
@@ -105,10 +110,15 @@ export default function OmniVideoGenerator({ brief, scenes, plannedLength, video
   }, [job?.status, job?.saved, jobId,jobKind]);
 
   const bringSavedVideo = async (id: number) => {
+    if(downloadPending.current||mutationPending.current)return;
+    downloadPending.current=true;
     setLoadingVideo(true); setError('');
-    try { onVideoReady(await (jobKind==='production'?downloadProduction(id,job?.durationSeconds??targetSeconds):downloadOmniVideo(id))); }
-    catch (e) { setError(e instanceof Error ? e.message : '완성된 MP4를 불러오지 못했어요.'); }
-    finally { setLoadingVideo(false); }
+    try {
+      const file=await (jobKind==='production'?downloadProduction(id,job?.durationSeconds??targetSeconds):downloadOmniVideo(id));
+      if(mounted.current)onVideoReady(file);
+    }
+    catch (e) { if(mounted.current)setError(e instanceof Error ? e.message : '완성된 MP4를 불러오지 못했어요.'); }
+    finally { downloadPending.current=false;if(mounted.current)setLoadingVideo(false); }
   };
 
   useEffect(() => {
@@ -150,12 +160,12 @@ export default function OmniVideoGenerator({ brief, scenes, plannedLength, video
   };
 
   const start = async () => {
-    if (!config?.enabled || !photos[lead] || job?.status === 'processing' || waiting) return;
+    if (!config?.enabled || !photos[lead] || job?.status === 'processing' || waiting || mutationPending.current || downloadPending.current) return;
     if (!prompt.trim() || prompt.length > 4000) {
       setError('연출 설명은 1~4,000자로 입력해주세요.'); return;
     }
     if (!window.confirm(targetSeconds+'초 영상 · '+plan.length+'개 클립을 순서대로 생성할까요? 학교 AI 크레딧이 차감될 수 있어요.')) return;
-    setWaiting(true); setError('');
+    mutationPending.current=true;setWaiting(true); setError('');
     try {
       const orderedPhotos=[photos[lead],...photos.filter((_,i)=>i!==lead)];
       const result = await generateProduction(orderedPhotos,targetSeconds,aspect,
@@ -164,14 +174,11 @@ export default function OmniVideoGenerator({ brief, scenes, plannedLength, video
       setJobKind('production');setJob(result);setJobId(result.id);setPollVersion(v=>v+1);
     } catch (e) {
       setError(e instanceof Error ? e.message : '영상 생성 요청 실패');
-    } finally { setWaiting(false); }
+    } finally { mutationPending.current=false;setWaiting(false); }
   };
   const bringVideo = async () => {
     if (!jobId || job?.status !== 'completed' || !job.saved || loadingVideo) return;
-    setLoadingVideo(true); setError('');
-    try { onVideoReady(await (jobKind==='production'?downloadProduction(jobId,job?.durationSeconds??targetSeconds):downloadOmniVideo(jobId))); }
-    catch (e) { setError(e instanceof Error ? e.message : '완성된 영상을 가져오지 못했어요.'); }
-    finally { setLoadingVideo(false); }
+    await bringSavedVideo(jobId);
   };
 
   // Re-read a failed operation from the provider without starting another paid generation.
@@ -184,22 +191,22 @@ export default function OmniVideoGenerator({ brief, scenes, plannedLength, video
   };
 
   const resumeProduction = async () => {
-    if(!jobId||jobKind!=='production'||waiting||!window.confirm('완료된 클립은 유지하고 실패 지점부터 다시 시도할까요? 실패한 생성 요청은 새 AI 호출이 발생할 수 있어요.'))return;
-    setWaiting(true);setError('');
+    if(!jobId||jobKind!=='production'||waiting||mutationPending.current||downloadPending.current||!window.confirm('완료된 클립은 유지하고 실패 지점부터 다시 시도할까요? 실패한 생성 요청은 새 AI 호출이 발생할 수 있어요.'))return;
+    mutationPending.current=true;setWaiting(true);setError('');
     try {setJob(await retryProduction(jobId));setPollVersion(v=>v+1);}
     catch(e){setError(e instanceof Error?e.message:'재시도 실패');}
-    finally{setWaiting(false);}
+    finally{mutationPending.current=false;setWaiting(false);}
   };
   const restoreAudio = async () => {
-    if(!jobId || jobKind!=='production' || job?.status!=='completed' || waiting || loadingVideo ||
+    if(!jobId || jobKind!=='production' || job?.status!=='completed' || waiting || loadingVideo || mutationPending.current || downloadPending.current ||
       !window.confirm('저장된 원본 클립으로 소리를 유지해 다시 병합할까요? 새 AI 생성 요청은 없어요.'))return;
-    setWaiting(true);setError('');
+    mutationPending.current=true;setWaiting(true);setError('');
     try{
       const updated=await remergeProduction(jobId);
       onVideoReady(null);
       setJob(updated);setPollVersion(v=>v+1);
     }catch(e){setError(e instanceof Error?e.message:'영상 다시 병합 실패');}
-    finally{setWaiting(false);}
+    finally{mutationPending.current=false;setWaiting(false);}
   };
   const storeVideo = async () => {
     if (!jobId || job?.status !== 'completed' || savingVideo) return;
