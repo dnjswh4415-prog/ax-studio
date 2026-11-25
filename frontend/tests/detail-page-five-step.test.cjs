@@ -360,3 +360,12 @@ test('V11 uses planned art direction and omits unassigned generated pictures',()
  const html=buildDetailPageHtml(draft,'상품');
  assert.match(html,/v11-page/);assert.match(html,/v4-cover v4-inset/);assert.ok(html.includes(used));assert.ok(!html.includes(unused));
 });
+
+ test('V12 preserves approved distinct body and real product name, without duplicate facts',()=>{
+  const {buildDetailPageHtml}=loadTsSource('detailPageTemplate');
+  const draft={style:'minimal',photos:[{name:'original',data:'data:image/jpeg;base64,AAAA'}],result:{engineVersion:12,aiGenerated:true,brandName:'브랜드',headline:'나만의 시작',subheading:'일상의 작은 습관',facts:[{label:'제품명',value:'확정 제품명'}],sections:[{title:'사용 상황',body:'사용 맥락을 구체적으로 설명합니다.',purpose:'benefit',module:'benefits',imageSlot:-1,evidence:[{key:'material',label:'소재',value:'유리'}]},{title:'용량',body:'15mL',purpose:'detail',module:'specs',imageSlot:-1,evidence:[{key:'dimensions',label:'용량',value:'15mL'}]}],design:{heroSlot:0,skillVersion:'4.0'}}};
+  const html=buildDetailPageHtml(draft,'프로젝트');
+  assert.match(html,/v12-page/);assert.match(html,/v12-product-name">확정 제품명/);
+  assert.match(html,/사용 맥락을 구체적으로 설명합니다\./);
+  assert.equal(html.split('15mL').length-1,1);
+ });

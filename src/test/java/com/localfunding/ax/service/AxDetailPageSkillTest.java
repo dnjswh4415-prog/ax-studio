@@ -15,10 +15,20 @@ class AxDetailPageSkillTest {
         assertTrue(fragrance.contains("# 향수 지침"));
         assertTrue(fragrance.contains("# 디자인과 사진 규칙"));
         assertTrue(fragrance.contains("baseViewportPx"));
-        assertEquals("2.0",AxDetailPageSkill.VERSION);
+        assertEquals("4.0",AxDetailPageSkill.VERSION);
         assertTrue(fragrance.contains("# V2 판매용 아트디렉션"));
-        assertTrue(fragrance.contains("# V2 완성 결과 검수표"));
-        assertFalse(AxDetailPageSkill.planningRules(Map.of("product_name","도자기 컵")).contains("# 향수 지침"));
+        assertTrue(fragrance.contains("# V4 완성 결과 검수표"));
+        assertTrue(fragrance.contains("카피를 깊게 만드는 방법"));
+        assertTrue(fragrance.contains("세 가지 자체 템플릿"));
+        assertTrue(fragrance.contains("짧아도 향 선택 정보의 밀도"));
+        assertFalse(fragrance.contains("KR01"));
+        String craft=AxDetailPageSkill.planningRules(Map.of("product_name","도자기 컵"));
+        assertFalse(craft.contains("# 향수 지침"));
+        assertFalse(craft.contains("세 가지 자체 템플릿"));
+        assertTrue(AxDetailPageSkill.imageRules().contains("contact shadow"));
+        assertTrue(AxDetailPageSkill.reviewRules().contains("P0"));
+        assertTrue(AxDetailPageSkill.fragrancePatterns(Map.of("photoCount",3)).contains("감성 문장과 구매 판단"));
+        assertFalse(AxDetailPageSkill.fragrancePatterns(Map.of("photoCount",1)).contains("감성 문장과 구매 판단"));
     }
     private ObjectNode draft() {
         var d=json.createObjectNode().put("style","warm");

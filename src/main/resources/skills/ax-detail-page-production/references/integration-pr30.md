@@ -8,7 +8,7 @@
 
 ## 2. 지침 연결
 
-AxDetailPageSkill.VERSION과 design-tokens.json의 version을 2.0으로 맞춰라. 기존 loader가 읽는 SKILL.md, design-and-photo-rules.md와 perfume.md에는 실행에 필요한 핵심 규칙을 직접 포함하라.
+AxDetailPageSkill.VERSION을 실제 배포한 지침 버전으로 기록하라. V3 지침과 V2 초기 design-tokens의 버전은 다른 자산의 버전이므로 혼동하지 마라. 기존 loader가 읽는 SKILL.md, design-and-photo-rules.md와 perfume.md에는 실행에 필요한 핵심 규칙을 직접 포함하라.
 새 references/retail-art-direction.md를 학교 모델에도 전달하려면 loader가 해당 파일을 읽고 필요한 부분을 포함하도록 변경하라. 파일 내부의 상대 경로는 외부 API가 자동 탐색하지 않는다.
 planning, image prompt, final review에는 각 단계에서 필요한 규칙만 보내라.
 
@@ -37,4 +37,3 @@ PR30의 section.purpose는 benefit/use/detail/brand의 enum이다. 구매 질문
 
 현재 입력 → 기획 JSON → 서버 변환된 result → 실제 최종 PNG를 함께 비교하라. 모바일 360/390px와 원본 출력 너비에서 확인하라. 결과 제목, 사진 역할, 새로운 정보, 상품 일치, 텍스트 가독성과 파일 버전을 확인하라.
 이 파일은 구현 작업 명세다. 지침 파일 업데이트만으로 위 코드가 변경되거나 배포된 것은 아니다.
-

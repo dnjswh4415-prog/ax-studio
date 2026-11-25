@@ -272,3 +272,8 @@
 .v10-page .v5-module .v4-copy{padding:30px 38px 38px}
 .v10-page .v4-spec dl>div{align-items:start}
 .v10-page .v4-spec dd{overflow-wrap:anywhere}
+
+/* V12: confirmed product identity and distinct approved copy remain visible. */
+.v12-page .v12-product-name{font-size:23px;font-weight:600;line-height:1.5;overflow-wrap:anywhere;margin-bottom:12px}
+.v12-page .v5-module .v4-copy p{word-break:keep-all;overflow-wrap:anywhere;white-space:pre-line}
+.v12-page .v7-feature-list strong{overflow-wrap:anywhere;word-break:keep-all}

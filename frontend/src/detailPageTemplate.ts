@@ -38,7 +38,7 @@ function photo(src:string,label:string,cls:string,generated=false):string {
 }
 export function buildDetailPageHtml(draft: DetailDraft, projectName: string): string {
   const result=draft.result;
-  if (result?.engineVersion === 4 || result?.engineVersion === 5 || result?.engineVersion === 6 || result?.engineVersion === 7 || result?.engineVersion === 8 || result?.engineVersion === 9 || result?.engineVersion === 10 || result?.engineVersion === 11) return buildArtboards(draft,projectName);
+  if (result?.engineVersion === 4 || result?.engineVersion === 5 || result?.engineVersion === 6 || result?.engineVersion === 7 || result?.engineVersion === 8 || result?.engineVersion === 9 || result?.engineVersion === 10 || result?.engineVersion === 11 || result?.engineVersion === 12) return buildArtboards(draft,projectName);
   if (!result) throw new Error('상세페이지 문구를 먼저 생성해주세요.');
   const photos=draft.photos.filter(p=>p&&!p.excluded&&safePhoto(p.data)).slice(0,5).map(p=>p.data);
   if (!photos.length) throw new Error('상품 사진이 필요해요.');
@@ -120,7 +120,8 @@ function buildArtboards(draft: DetailDraft, projectName: string): string {
   const enhanced=(result.engineVersion??0)>=8;
   const sourceFirst=(result.engineVersion??0)>=9;
   const retailEditorial=(result.engineVersion??0)>=10;
-  const skillV2=result.engineVersion===11;
+  const skillV2=(result.engineVersion??0)>=11;
+  const commercial=result.engineVersion===12;
   const layout=resolveDetailLayout(draft);
   const originals=draft.photos.filter(p=>p&&!p.excluded&&safePhoto(p.data)).slice(0,5).map(p=>p.data);
   if(!originals.length)throw new Error('상품 사진이 필요해요.');
@@ -173,7 +174,9 @@ function buildArtboards(draft: DetailDraft, projectName: string): string {
   const generatedHero=sourceFirst?'':take('hero');
   const hero=generatedHero||photo(originals[primary],'실제 상품 사진','v4-visual');
   if(!generatedHero)usedOriginal.add(primary);
-  const heroCopy='<div class="v4-brand">'+escape(brand)+'</div><h1>'+(text(result.headline)||escape(projectName))+'</h1>'+(text(result.subheading)?'<p>'+text(result.subheading)+'</p>':'')+'<div class="v4-motif" aria-hidden="true"></div>';
+  const exactName=(result.facts||[]).find(f=>f.label==='제품명')?.value?.trim()||'';
+  const identity=commercial&&exactName&&!([result.headline,result.subheading,brand].join(' ').includes(exactName))?'<div class="v12-product-name">'+escape(exactName)+'</div>':'';
+  const heroCopy='<div class="v4-brand">'+escape(brand)+'</div>'+identity+'<h1>'+(text(result.headline)||escape(projectName))+'</h1>'+(text(result.subheading)?'<p>'+text(result.subheading)+'</p>':'')+'<div class="v4-motif" aria-hidden="true"></div>';
   if(retailEditorial&&!skillV2)cover={...cover,composition:'stack',anchor:'top',align:'left'};
   if(skillV2&&cover.composition==='split'&&((result.headline||'').length+(result.subheading||'').length>48))cover={...cover,composition:'stack',anchor:'top'};
   const coverHtml=board('v4-cover',cover,hero,heroCopy);
@@ -186,8 +189,8 @@ function buildArtboards(draft: DetailDraft, projectName: string): string {
     }
     if(!picture)picture=take(role);
     // Place an unused image only where it supports the approved purpose, never as filler.
-    if(retailEditorial&&!picture&&s.purpose==='detail')picture=take('detail')||take('scale');
-    if(retailEditorial&&!picture&&s.purpose==='use')picture=take('story')||take('routine');
+    if(retailEditorial&&!commercial&&!picture&&s.purpose==='detail')picture=take('detail')||take('scale');
+    if(retailEditorial&&!commercial&&!picture&&s.purpose==='use')picture=take('story')||take('routine');
     if((result.engineVersion===6||visualRetail)&&!picture&&s.imageSlot>=0&&product.includes(s.imageSlot)&&!usedOriginal.has(s.imageSlot)){
       picture=photo(originals[s.imageSlot],'실제 상품 사진','v4-visual');usedOriginal.add(s.imageSlot);
     }
@@ -195,11 +198,11 @@ function buildArtboards(draft: DetailDraft, projectName: string): string {
     if(layout==='feature'&&picture)art={...art,composition:'inset',anchor:'top'};
     if(layout==='gallery'&&picture)art={...art,composition:'stack',anchor:'bottom'};
     if((result.engineVersion??0)>=5){
-      const module=buildV5Module(s,result.engineVersion===6||visualRetail,visualRetail);
+      const module=buildV5Module(s,result.engineVersion===6||visualRetail,visualRetail,commercial);
       if(module){
         // Dense factual content is never placed over a photo.
         const factual=['benefits','steps','faq','specs','recommend','comparison','factstory','guide','measure'].includes(s.module||'');
-        if(factual)art={...art,composition:picture?'stack':'statement',anchor:'top',align:'left'};
+        if(factual||(commercial&&(s.body||'').length>80&&['split','overlay'].includes(art.composition)))art={...art,composition:picture?'stack':'statement',anchor:'top',align:'left'};
         if(visualRetail&&picture&&!skillV2){
           const brief=(s.body||'').length<=65;
           const simple=!factual&&brief;
@@ -238,20 +241,22 @@ function buildArtboards(draft: DetailDraft, projectName: string): string {
   const facts=(result.facts||[]).filter(f=>f&&f.label?.trim()&&f.value?.trim()&&!/배송|운송|택배|shipping/i.test(f.label));
   const purchase=!skillV2&&(result.engineVersion===6||visualRetail)?buildPurchasePanel(facts,projectName):'';
   const specs=facts.length?'<section class="v4-spec"><h2>상품 정보</h2><dl>'+facts.map(f=>'<div><dt>'+escape(f.label)+'</dt><dd>'+escape(f.value)+'</dd></div>').join('')+'</dl></section>':'';
-  return '<article class="ppa-page v4-page '+((result.engineVersion??0)>=5?'v5-page '+((result.engineVersion??0)>=6?'v6-page ':'')+(visualRetail?'v7-page ':'')+(enhanced?'v8-page ':'')+(sourceFirst?'v9-page ':'')+(retailEditorial?'v10-page ':'')+(skillV2?'v11-page ':''):'')+'ppa-'+style+' ppa-layout-'+layout+' v4-type-'+typography+' v4-motif-'+motif+'" lang="ko"'+palette+'>'+coverHtml+purchase+sectionHtml+supplemental+ending+galleryHtml+specs+'<footer class="v4-footer">'+escape(brand)+'</footer></article>';
+  return '<article class="ppa-page v4-page '+((result.engineVersion??0)>=5?'v5-page '+((result.engineVersion??0)>=6?'v6-page ':'')+(visualRetail?'v7-page ':'')+(enhanced?'v8-page ':'')+(sourceFirst?'v9-page ':'')+(retailEditorial?'v10-page ':'')+(skillV2?'v11-page ':'')+(commercial?'v12-page ':''):'')+'ppa-'+style+' ppa-layout-'+layout+' v4-type-'+typography+' v4-motif-'+motif+'" lang="ko"'+palette+'>'+coverHtml+purchase+sectionHtml+supplemental+ending+galleryHtml+specs+'<footer class="v4-footer">'+escape(brand)+'</footer></article>';
 }
 
 
 /** Exact evidence is supplied by the server, never invented by the browser.
  * Marketing copy is distinct from factual modules; no made-up measurements,
  * procedures, performance comparison or customer reviews. */
-function buildV5Module(section:DetailSection,retail=false,visualRetail=false):{kind:string;html:string}|null{
+function buildV5Module(section:DetailSection,retail=false,visualRetail=false,commercial=false):{kind:string;html:string}|null{
   const kind=section.module||'story';
   const valid=['story','benefits','steps','faq','specs','recommend','sensory','zoom','quote','comparison','factstory','guide','measure'];
   if(!valid.includes(kind))return null;
   const items=(section.evidence||[]).filter(e=>e&&typeof e.label==='string'&&typeof e.value==='string'&&e.value.trim()&&!shipping.test(e.label+' '+e.value)).slice(0,4);
   const title='<h2>'+escape(section.title)+'</h2>';
-  const intro=section.sourceOnly?'':'<p>'+escape(section.body)+'</p>';
+  const norm=(s:string)=>s.replace(/\s+/g,'').replace(/[.!?。]/g,'');
+  const repeatsFact=commercial&&items.some(e=>norm(e.value)===norm(section.body));
+  const intro=section.sourceOnly||repeatsFact?'':'<p>'+escape(section.body)+'</p>';
   const label=(item:{label:string})=>escape(item.label);
   const value=(item:{value:string})=>escape(item.value);
   const glyph='<svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M15 24l6 6 12-13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -267,7 +272,7 @@ function buildV5Module(section:DetailSection,retail=false,visualRetail=false):{k
   }
   if(visualRetail&&['benefits','comparison','recommend','specs','measure'].includes(kind)){
     const details=items.filter(e=>kind!=='recommend'||['target_customer','use_case'].includes(e.key));
-    return {kind,html:title+(details.length?'<div class="v7-feature-list">'+details.map(e=>'<div><span>'+label(e)+'</span><strong>'+value(e)+'</strong></div>').join('')+'</div>':intro)};
+    return {kind,html:title+(details.length?(commercial?intro:'')+'<div class="v7-feature-list">'+details.map(e=>'<div><span>'+label(e)+'</span><strong>'+value(e)+'</strong></div>').join('')+'</div>':intro)};
   }
   if(kind==='benefits'||kind==='comparison'){
     const cards=items.map(e=>'<div class="v5-feature">'+glyph+'<h3>'+label(e)+'</h3><p>'+value(e)+'</p></div>').join('');
@@ -281,11 +286,11 @@ function buildV5Module(section:DetailSection,retail=false,visualRetail=false):{k
     const lines=source[0].value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
     const numbered=lines.length>1&&lines.every(x=>/^\d+[.)]\s*/.test(x));
     const steps=numbered?lines.slice(0,6).map(x=>x.replace(/^\d+[.)]\s*/,'')):[source[0].value];
-    return {kind,html:base+'<div class="v5-step-list">'+steps.map((step,i)=>'<div>'+(numbered?'<span>'+String(i+1).padStart(2,'0')+'</span>':'')+'<p>'+escape(step)+'</p></div>').join('')+'</div>'};
+    return {kind,html:base+(commercial?intro:'')+'<div class="v5-step-list">'+steps.map((step,i)=>'<div>'+(numbered?'<span>'+String(i+1).padStart(2,'0')+'</span>':'')+'<p>'+escape(step)+'</p></div>').join('')+'</div>'};
   }
   if(kind==='faq'){
     const questions:Record<string,string>={material:'어떤 소재로 만들었나요?',product_contents:'제품 구성은 어떻게 되나요?',dimensions:'크기와 규격은 어떻게 되나요?',usage_instructions:'어떻게 사용하거나 관리하나요?',target_customer:'어떤 분께 적합한가요?',use_case:'어떤 상황에서 사용할 수 있나요?',differentiation:'어떤 특징이 있나요?',creative_intent:'어떤 의도로 제작했나요?',project_description:'어떤 상품인가요?',slogan:'브랜드가 전하는 메시지는 무엇인가요?'};
-    return {kind,html:base+'<div class="v5-faq-list">'+items.map(e=>'<div><h3><span>Q</span>'+escape(questions[e.key]||e.label)+'</h3><p>'+value(e)+'</p></div>').join('')+'</div>'};
+    return {kind,html:base+(commercial?intro:'')+'<div class="v5-faq-list">'+items.map(e=>'<div><h3><span>Q</span>'+escape(questions[e.key]||e.label)+'</h3><p>'+value(e)+'</p></div>').join('')+'</div>'};
   }
   if(kind==='specs')return {kind,html:base+'<dl class="v5-fact-list">'+items.map(e=>'<div><dt>'+label(e)+'</dt><dd>'+value(e)+'</dd></div>').join('')+'</dl>'};
   if(kind==='recommend'){
