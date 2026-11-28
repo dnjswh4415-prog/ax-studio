@@ -19,7 +19,8 @@ if (screen !== 'landing') {
   const qaUser = Number(new URLSearchParams(location.search).get('coachUser') || '1');
   sessionStorage.setItem('ax_access_token',qaUser === 1 ? 'layout-test-only' : 'coachmark-qa-'+qaUser);
   sessionStorage.setItem('ax_user',JSON.stringify({id:qaUser,name:'테스트'}));
-  sessionStorage.setItem('ax_active_project_'+qaUser,'1');
+  if(new URLSearchParams(location.search).get('noProject')==='1') sessionStorage.removeItem('ax_active_project_'+qaUser);
+  else sessionStorage.setItem('ax_active_project_'+qaUser,'1');
 }
 createRoot(document.getElementById('root')).render(createElement(StudioFlow,{
   initialScreen: screen,
@@ -53,6 +54,8 @@ async function viewportOnly(page) {
     const browserErrors=[];
     const savedDrafts=[];
     const createdProjects=[];
+    const firstCoachPosts=[];
+    let firstHistoryFailure=true;
     page.on('pageerror',error=>browserErrors.push(error.message));
     // Expected 404s for an empty draft are network errors, not React crashes.
     const coachmarkRows=new Map();
@@ -69,6 +72,9 @@ async function viewportOnly(page) {
         }
         return route.fulfill({json:[...rows]});
       }
+      if(url.pathname==='/api/ax/projects' && token==='Bearer coachmark-qa-42') return route.fulfill({json:[{id:42,title:'기존 상품 프로젝트',status:'DRAFT',goalType:'ONLINE_FUNDING',lastScreen:'setup',updatedAt:'2026-11-29T00:00:00Z'}]});
+      if(url.pathname==='/api/ax/projects/42/workspace')return route.fulfill({json:{projectId:42,values:{projectName:'기존 상품 프로젝트'}}});
+      if(url.pathname==='/api/ax/projects/42/branding'||url.pathname==='/api/ax/projects/42/draft')return route.fulfill({status:404,body:'{}'});
       if(url.pathname==='/api/ax/projects/goal' && route.request().method()==='POST') {
         createdProjects.push(JSON.parse(route.request().postData()||'{}'));
         return route.fulfill({json:{projectId:987,goalType:'ONLINE_FUNDING',status:'DRAFT'}});
@@ -80,7 +86,15 @@ async function viewportOnly(page) {
       }
       if(url.pathname.endsWith('/sales-plan')) return route.fulfill({status:204,body:''});
       if(url.pathname.endsWith('/shipping-plan')) return route.fulfill({status:404,contentType:'application/json',body:'{}'});
-      if(/\/coach(?:\/|$)/.test(url.pathname)) return route.fulfill({status:200,json:{messages:[],before:null}});
+      if(/\/coach(?:\/|$)/.test(url.pathname)) {
+        if(route.request().method()==='POST'){
+          const body=JSON.parse(route.request().postData()||'{}');
+          firstCoachPosts.push({path:url.pathname,body,token});
+          return route.fulfill({contentType:'application/x-ndjson',body:JSON.stringify({type:'delta',text:'첫 질문'})+'\n'+JSON.stringify({type:'done',messages:[{id:1,role:'user',content:body.message},{id:2,role:'assistant',content:'첫 질문에 답변했어요.'}]})+'\n'});
+        }
+        if(url.pathname==='/api/ax/projects/42/coach'&&firstHistoryFailure){firstHistoryFailure=false;return route.fulfill({status:503,body:'{}'});}
+        return route.fulfill({status:200,json:{messages:[],before:null}});
+      }
       return route.fulfill({status:200,json:[]});
     };
     await page.route('**/api/**',routeApi);
@@ -133,6 +147,42 @@ async function viewportOnly(page) {
     await other.locator('.ax-stage-coachmarks').waitFor({state:'hidden'});
     await other.context().close();
     console.log('Chromium coachmark account persistence across browser contexts: PASS');
+
+    // Fresh authenticated sessions have no active project ID. Exercise the actual
+    // project creation/selection flow, dismiss onboarding, and send the first question.
+    const newUser=await openCoachPage(41);
+    await newUser.goto(origin+'/tests/layout-fixture.qa.html?screen=home&coachUser=41&coachOpen=1&noProject=1');
+    const newDrawer=newUser.locator('.ax-coach-drawer');
+    await newDrawer.getByRole('button',{name:'＋ 새 프로젝트 만들기'}).click();
+    await newUser.waitForURL('**/setup');
+    await newUser.locator('.ax-stage-coachmarks').getByRole('button',{name:'다음',exact:true}).click();
+    await newUser.locator('.ax-stage-coachmarks').getByRole('button',{name:'확인',exact:true}).click();
+    await newUser.locator('.ax-stage-coachmarks').waitFor({state:'hidden'});
+    await newDrawer.getByRole('textbox',{name:'AX 코치에게 질문'}).fill('첫 상품 기획을 어떻게 시작할까요?');
+    await newDrawer.getByRole('button',{name:'질문 보내기'}).click();
+    await newDrawer.getByText('첫 질문에 답변했어요.',{exact:true}).waitFor();
+    assert.equal(firstCoachPosts.at(-1).path,'/api/ax/projects/987/coach');
+    assert.equal(firstCoachPosts.at(-1).body.after,0);
+    assert.equal(firstCoachPosts.at(-1).token,'Bearer coachmark-qa-41');
+    await newUser.context().close();
+    // Reset only the test spy so later independent existing assertions stay intact.
+    createdProjects.length=0;
+
+    const existingUser=await openCoachPage(42);
+    await existingUser.goto(origin+'/tests/layout-fixture.qa.html?screen=home&coachUser=42&coachOpen=1&noProject=1');
+    const existingDrawer=existingUser.locator('.ax-coach-drawer');
+    await existingDrawer.getByRole('button',{name:/기존 상품 프로젝트/}).click();
+    await existingUser.waitForURL('**/setup');
+    await existingUser.locator('.ax-stage-coachmarks').getByRole('button',{name:'안내 닫기'}).click();
+    await existingDrawer.getByRole('button',{name:'대화 다시 연결하기'}).click();
+    await existingDrawer.getByRole('textbox',{name:'AX 코치에게 질문'}).fill('기존 프로젝트의 다음 작업은 무엇인가요?');
+    await existingDrawer.getByRole('button',{name:'질문 보내기'}).click();
+    await existingDrawer.getByText('첫 질문에 답변했어요.',{exact:true}).waitFor();
+    assert.equal(firstCoachPosts.at(-1).path,'/api/ax/projects/42/coach');
+    assert.equal(firstCoachPosts.at(-1).body.after,0);
+    assert.equal(firstCoachPosts.at(-1).token,'Bearer coachmark-qa-42');
+    await existingUser.context().close();
+    console.log('Chromium first project creation, selection, recovery and coach send: PASS');
 
     const defaultCoach=await openCoachPage(1);
     await defaultCoach.goto(origin+'/tests/layout-fixture.qa.html?screen=product&coachOpen=1');

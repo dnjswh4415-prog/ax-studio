@@ -143,3 +143,10 @@ html, body, #root, .ax-entry-root, .ax-entry-root *,
   background:#fff!important; border:0!important; border-radius:0!important;
   box-shadow:none!important;
 }
+
+/* A signed-in user without a selected project must have an actionable coach entry. */
+.ax-coach-drawer .ax-coach-project-picker{display:flex;flex-direction:column;gap:10px;color:#544d47}
+.ax-coach-drawer .ax-coach-project-picker>strong{font-size:17px;color:#302d2a}
+.ax-coach-drawer .ax-coach-project-picker p{margin:0;font-size:14px;line-height:1.65}
+.ax-coach-drawer .ax-coach-project-picker .ax-coach-project-choice,.ax-coach-drawer .ax-coach-project-picker .ax-coach-create-project{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border-radius:10px;overflow-wrap:anywhere;text-align:left;font-size:14px}
+.ax-coach-drawer .ax-coach-project-picker .ax-coach-create-project{background:#a6533b;border-color:#a6533b;color:#fff}

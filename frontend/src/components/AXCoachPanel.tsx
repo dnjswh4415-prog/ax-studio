@@ -1,4 +1,4 @@
-import { useContext, useLayoutEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { allowedCoachFields } from '../coachApply';
 import { suggestCoachChanges } from '../coachApi';
 import { currentCoachWriting } from '../coachWriting';
@@ -6,6 +6,7 @@ import { StudioContext } from '../interaction';
 import { workflowStepForScreen, workflowSteps, type WorkflowStep } from '../workflow';
 import { workflowStatus } from '../workflowStatus';
 import { stageMicroProgress } from '../stageMicroProgress';
+import { listAxProjects, type AxProjectSummary } from '../workspaceApi';
 import coachIcon from '../assets/29c3c2fe-c407-4fe8-9f55-daf8b3dbc6d3.svg';
 // Reuse the toolbar's coach mark and the original Figma action icons.
 import copyIcon from '../assets/a0913043-c866-4af7-8087-b6b4131e5b0e.svg';
@@ -36,6 +37,21 @@ export function AXCoachPanel({ variant = 'default' }: { variant?: string }) {
   const scroll = useRef<HTMLDivElement>(null);
   const [helpful,setHelpful] = useState<Record<number,boolean>>({});
   const [promptsOpen,setPromptsOpen] = useState(true);
+  const [projects,setProjects] = useState<AxProjectSummary[]>([]);
+  const [projectListStatus,setProjectListStatus] = useState<'loading'|'ready'|'error'>('loading');
+  const [listRetry,setListRetry] = useState(0);
+  const needsProject = Boolean(chat?.open && !chat.projectId);
+  const token = sessionStorage.getItem('ax_access_token');
+  useEffect(()=>{
+    if(!needsProject||!token)return;
+    let active=true;
+    setProjects([]);
+    setProjectListStatus('loading');
+    void listAxProjects().then(items=>{
+      if(active){setProjects([...items].sort((a,b)=>(b.updatedAt||'').localeCompare(a.updatedAt||'')));setProjectListStatus('ready');}
+    }).catch(()=>{if(active)setProjectListStatus('error');});
+    return()=>{active=false;};
+  },[needsProject,token,listRetry]);
   const [applyingMessage, setApplyingMessage] = useState<number | null>(null);
   const [applyError, setApplyError] = useState('');
   const [lastApplied, setLastApplied] = useState<number | null>(null);
@@ -110,7 +126,7 @@ export function AXCoachPanel({ variant = 'default' }: { variant?: string }) {
       <header className="ax-coach-header">
         <span className="ax-coach-mark-icon" aria-hidden="true"><img src={coachIcon} alt="" />{chat.projectId&&<i className="ax-coach-online-dot"/>}</span>
         <div className="ax-coach-header-info"><h2>AX 코치</h2>
-          <small>{chat.projectId&&<i aria-hidden="true"/>}{chat.projectId?'프로젝트 정보 반영 중':'프로젝트 선택 후 대화 가능'}</small></div>
+          <small>{chat.projectId&&<i aria-hidden="true"/>}{chat.projectId?(chat.loading?'대화 연결 중…':chat.ready?'프로젝트 정보 반영 중':'대화 연결 확인 필요'):'프로젝트 선택 후 대화 가능'}</small></div>
         <button type="button" aria-expanded={chat.open} onClick={() => chat.setOpen(!chat.open)}>
           {chat.open ? '닫기' : '열기'}
         </button>
@@ -172,7 +188,14 @@ export function AXCoachPanel({ variant = 'default' }: { variant?: string }) {
               </>
             )}
             {chat.loading && <p role="status">대화를 불러오고 있어요…</p>}
-            {!chat.projectId && <p>프로젝트를 선택하거나 목표를 저장하면 코치와 대화할 수 있어요.</p>}
+            {!chat.projectId && <section className="ax-coach-project-picker" aria-label="AX 코치 프로젝트 선택">
+              <strong>어떤 프로젝트를 도와드릴까요?</strong>
+              <p>AX 코치는 선택한 프로젝트의 정보를 바탕으로 답변해요. 프로젝트를 선택하거나 새로 만들면 바로 질문할 수 있어요.</p>
+              {projectListStatus==='loading' && <p role="status">프로젝트를 불러오는 중이에요…</p>}
+              {projectListStatus==='error' && <div role="alert">프로젝트 목록을 불러오지 못했어요. <button type="button" onClick={()=>setListRetry(old=>old+1)}>다시 불러오기</button></div>}
+              {projectListStatus==='ready' && projects.map(project=><button key={project.id} type="button" className="ax-coach-project-choice" onClick={()=>studio.openProject?.(project)}>{project.title||'새 프로젝트'}<span aria-hidden="true">→</span></button>)}
+              {projectListStatus==='ready' && <button type="button" className="ax-coach-create-project" onClick={()=>studio.newProject?.()}>＋ 새 프로젝트 만들기</button>}
+            </section>}
             {chat.ready && !chat.history.messages.length && !chat.pending && (
               <div className="ax-coach-intro">
                 <div className="ax-coach-answer-heading"><span className="ax-coach-mark-icon" aria-hidden="true"><img src={coachIcon} alt=""/></span><strong>AX 코치</strong></div>
@@ -194,9 +217,9 @@ export function AXCoachPanel({ variant = 'default' }: { variant?: string }) {
           {chat.error && <p className="ax-coach-error" role="alert">{chat.error}</p>}
           {applyError && <p className="ax-coach-error" role="alert">{applyError}</p>}
           {chat.projectId && !chat.ready && !chat.loading && (
-            <button className="ax-coach-reload" type="button" onClick={() => void chat.load()}>대화 갱신</button>
+            <button className="ax-coach-reload" type="button" onClick={() => void chat.load()}>대화 다시 연결하기</button>
           )}
-          <div className="ax-coach-composer">
+          {chat.projectId && <div className="ax-coach-composer">
           {chat.ready && suggestedQuestion && !chat.pending && (
             <details className="ax-coach-prompts" open={promptsOpen} onToggle={event=>setPromptsOpen(event.currentTarget.open)}>
               <summary>{promptsOpen?'추천 질문 접기':'추천 질문 펼치기'} <span aria-hidden="true">{promptsOpen?'⌃':'⌄'}</span></summary>
@@ -229,7 +252,7 @@ export function AXCoachPanel({ variant = 'default' }: { variant?: string }) {
               <button type="submit" disabled={!canSend} aria-label="질문 보내기" title="질문 보내기"><img src={sendIcon} alt=""/></button>
             </div>
           </form>
-          </div>
+          </div>}
         </>
       )}
     </section>
