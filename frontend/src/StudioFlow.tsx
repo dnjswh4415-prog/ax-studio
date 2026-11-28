@@ -56,6 +56,7 @@ export interface StudioFlowProps {
   /** Optional session draft key. No password or authentication data is persisted. */
   draftKey?: string;
   initialCoachOpen?: boolean;
+  initialRestoreScreen?: StudioScreen;
 }
 const aliases: Record<string, string> = {
   goal: 'setup',
@@ -90,6 +91,7 @@ export default function StudioFlow({
   fit = true,
   draftKey = 'ax-studio-project-draft',
   initialCoachOpen = true,
+  initialRestoreScreen,
 }: StudioFlowProps) {
   const [internal, setInternal] = useState<StudioScreen>(initialScreen);
   const screen = controlled ?? internal;
@@ -112,6 +114,9 @@ export default function StudioFlow({
   const savedRevision = useRef(0);
 
   const [restoring, setRestoring] = useState(false);
+  const restorePending = useRef(false);
+  const initialRestoreStarted = useRef(false);
+  const [coachSession,setCoachSession] = useState(0);
   const youtubeReturn = useRef(initialScreen === 'sns_youtube' && ['connected','cancelled'].includes(new URLSearchParams(window.location.search).get('youtube') || '') ? window.location.search : '');
   const [oauthRestoring, setOauthRestoring] = useState(Boolean(youtubeReturn.current));
   const oauthStarted = useRef(false);
@@ -123,7 +128,10 @@ export default function StudioFlow({
     return ()=>{if(coachPageWriting.current===entry)coachPageWriting.current=null;};
   },[]);
   const [coachProject, setCoachProject] = useState<Pick<AxProjectSummary, 'id' | 'title'> | null>(null);
-  const chat = useCoachChat(restoring || oauthRestoring ? null : projectId, sessionStorage.getItem('ax_access_token'), initialCoachOpen);
+  // Home/index are not a hydrated project workspace. Never reuse a stale
+  // project conversation there; entering a project creates a fresh chat scope.
+  const coachProjectId = !restoring && !oauthRestoring && (isProjectWorkspaceScreen(screen)||screen==='detail_page') ? projectId : null;
+  const chat = useCoachChat(coachProjectId, sessionStorage.getItem('ax_access_token'), initialCoachOpen, coachSession);
   const [showBrandingDecision, setShowBrandingDecision] = useState(false);
   const targetSavePending = useRef(false);
   const brandingSavePending = useRef(false);
@@ -145,15 +153,15 @@ export default function StudioFlow({
   const viewportScreen = landing || workspaceScreen || screen === 'home' || detailScreen;
   // Only real work screens reserve space for the non-modal coach.
   const coachAvailable = workspaceScreen || detailScreen || screen === 'home';
-  const coachVisible = coachAvailable && chat.open;
+  const coachVisible = coachAvailable && chat.open && !restoring && !oauthRestoring;
   // Keep the workspace at real CSS-pixel scale when the coach opens.
   // Previously the 1709px Figma canvas shrank to fit the remaining width,
   // making every stage/header/button abruptly smaller (e.g. 1709 -> 1327).
   // Dock only when the remaining task area is comfortably usable.
-  const coachDocked = coachVisible && viewport.width >= 1500;
+  const coachDocked = coachVisible && viewport.width >= 1200;
   const availableWidth = Math.max(1, viewport.width - (coachDocked ? 382 : 0));
   const designWidth = workspaceScreen ? 1709 : meta.width;
-  const fluidWorkspace = workspaceScreen && availableWidth >= 1050;
+  const fluidWorkspace = workspaceScreen && availableWidth >= (coachDocked ? 810 : 1050);
   const homeScreen=screen==='home';
   const publicScreen=['landing','login','login_error','login_visible','signup','signup_agreed','signup_error','forgot','reset_sent'].includes(screen);
   const legacySidebar=!publicScreen&&!homeScreen&&!detailScreen&&meta.width>=1700;
@@ -599,7 +607,8 @@ export default function StudioFlow({
   };
 
   const continueProject = async (project: Pick<AxProjectSummary, 'id' | 'title' | 'lastScreen' | 'goalType' | 'fullyCompleted'>, target?: string, oauthQuery?: string) => {
-    if (restoring || goalSelectionPending.current) return false;
+    if (restorePending.current || goalSelectionPending.current) return false;
+    restorePending.current=true;
     setRestoring(true);
     try {
       // 정식 저장된 브랜딩 정보도 이어하기에서 복원합니다.
@@ -635,9 +644,12 @@ export default function StudioFlow({
       }
       selectActiveProject(project.id);
       setCoachProject(project);
+      setCoachSession(n=>n+1);
       savedRevision.current = draftRevision.current;
-      setValues({ ...normalizeValues(recovered),
-        projectNameEdited: Boolean(String(recovered.projectName ?? '').trim()) });
+      const restoredValues={ ...normalizeValues(recovered),
+        projectNameEdited: Boolean(String(recovered.projectName ?? '').trim()) };
+      latestValuesRef.current=restoredValues;
+      setValues(restoredValues);
       setDraftStatus('saved');
       setInternal(safeScreen);
       onScreenChange?.(safeScreen);
@@ -647,7 +659,7 @@ export default function StudioFlow({
     } catch (e) {
       setNotice(e instanceof Error ? e.message : '프로젝트를 불러오지 못했어요.');
       return false;
-    } finally { setRestoring(false); }
+    } finally { restorePending.current=false; setRestoring(false); }
   };
 
   useEffect(() => {
@@ -671,6 +683,20 @@ export default function StudioFlow({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // An authenticated reload of /pricing (or another workflow route) restores
+  // the owned project and its prerequisites, instead of silently losing the route.
+  useEffect(()=>{
+    if(!initialRestoreScreen||initialRestoreStarted.current||youtubeReturn.current)return;
+    initialRestoreStarted.current=true;
+    const id=activeProjectId();
+    if(!id)return;
+    void listAxProjects().then(projects=>{
+      const project=projects.find(item=>item.id===id);
+      if(project)return continueProject(project,initialRestoreScreen);
+      setNotice('프로젝트를 다시 선택해주세요.');
+    }).catch(()=>setNotice('프로젝트 복원에 실패했어요. 작업 목록에서 다시 열어주세요.'));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[]);
   const save = () => {
     if (!projectId || draftStatus === 'saving' || productSavePending.current) return;
     const draft = projectValues(latestValuesRef.current);
@@ -862,7 +888,7 @@ export default function StudioFlow({
       {(restoring || oauthRestoring) && <div role="status" style={{ position: 'fixed', zIndex: 1300, bottom: 20, left: 20, background: '#302d2a', color: 'white', padding: 14, borderRadius: 10 }}>프로젝트 복원 중...</div>}
 
       <div
-        className={'ax-studio-host' + (viewportScreen ? ' ax-viewport-host' : '')}
+        className={'ax-studio-host' + (viewportScreen ? ' ax-viewport-host' : '') + (coachDocked ? ' ax-coach-docked' : '')}
         style={{
           width: coachDocked ? 'calc(100% - 382px)' : '100%',
           height: viewport.height,

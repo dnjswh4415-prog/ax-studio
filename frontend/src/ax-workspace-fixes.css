@@ -266,3 +266,12 @@
 .ax-entry-root.ax-workspace-screen.ax-setup-screen [data-name="Form"]{
   max-width:1200px;margin-inline:auto;
 }
+
+@media(min-width:1200px) and (max-width:1499px){
+  .ax-coach-docked .ax-workspace-header .ax-workspace-progress-track{display:none}
+  .ax-coach-docked .ax-workspace-header .ax-workspace-project-copy{flex-basis:105px}
+  .ax-coach-docked .ax-workspace-header .ax-workspace-progress{gap:4px}
+  .ax-coach-docked .ax-workspace-header .ax-workspace-header-actions{gap:5px}
+  .ax-coach-docked .ax-workspace-header .ax-workspace-header-button{padding-inline:6px!important}
+  .ax-coach-docked .ax-workspace-header .ax-workspace-project-icon{width:32px;height:32px;flex-basis:32px}
+}

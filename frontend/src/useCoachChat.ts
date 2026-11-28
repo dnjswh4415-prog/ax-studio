@@ -10,7 +10,7 @@ function errorMessage(error: unknown, signal: AbortSignal) {
   return 'AX 코치와의 연결을 확인해주세요. 대화를 갱신한 뒤 다시 시도할 수 있어요.';
 }
 
-export function useCoachChat(projectId: number | null, token: string | null, initiallyOpen=true) {
+export function useCoachChat(projectId: number | null, token: string | null, initiallyOpen=true, sessionRevision=0) {
   const [open, setOpen] = useState(initiallyOpen);
   const [history, setHistory] = useState(emptyHistory);
   const [ready, setReady] = useState(false);
@@ -56,7 +56,7 @@ export function useCoachChat(projectId: number | null, token: string | null, ini
     setPending(null);
     void load();
     return () => lifetime.abort();
-  }, [projectId, token]);
+  }, [projectId, token, sessionRevision]);
 
   async function send(question: string, screen: string, page: string, writing: StudioValues): Promise<boolean> {
     setOpen(true);

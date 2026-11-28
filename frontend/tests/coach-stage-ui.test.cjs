@@ -109,8 +109,8 @@ test('the workspace uses one viewport, independent rails, and a reserved footer'
   assert.ok(css.includes('overflow:visible!important'));
   assert.ok(flow.includes("const coachAvailable = workspaceScreen || detailScreen || screen === 'home'"));
   assert.ok(flow.includes("const coachVisible = coachAvailable && chat.open"));
-  assert.ok(flow.includes("const coachDocked = coachVisible && viewport.width >= 1500"));
-  assert.ok(flow.includes("const fluidWorkspace = workspaceScreen && availableWidth >= 1050"));
+  assert.ok(flow.includes("const coachDocked = coachVisible && viewport.width >= 1200"));
+  assert.ok(flow.includes("const fluidWorkspace = workspaceScreen && availableWidth >= (coachDocked ? 810 : 1050)"));
   assert.ok(flow.includes("const canvasHeight = viewportScreen ? viewport.height / scale : meta.height"));
   assert.ok(flow.includes("overflow: viewportScreen ? 'hidden' : 'auto'"));
   assert.ok(flow.includes("transform: landing ? 'none'"));

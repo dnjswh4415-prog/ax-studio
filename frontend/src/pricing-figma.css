@@ -88,15 +88,26 @@
 .ax-entry-root .ax-p4-success-metrics .ax-p4-metric{width:140px}
 .ax-entry-root .ax-p4-success .ax-p4-footer{margin-top:auto;align-self:stretch}
 .ax-entry-root .ax-p4-error{border:1px solid #edd3cc;border-radius:8px;padding:12px;margin-top:11px;background:#fff4f1;color:#b24232;font-size:12px}
-.ax-entry-root .ax-p4-modal-cover{position:fixed;inset:0;background:rgba(0,0,0,.47);z-index:120;display:flex;align-items:center;justify-content:center}
-.ax-entry-root .ax-p4-modal{width:430px;border-radius:14px;background:#fff;padding:24px;box-shadow:0 8px 44px #0002}
-.ax-entry-root .ax-p4-modal-icon{width:36px;height:36px;background:#faf1ec;color:#b5532d;border-radius:9px;line-height:36px;text-align:center}
-.ax-entry-root .ax-p4-modal h3{font-size:17px;margin:16px 0 10px}
-.ax-entry-root .ax-p4-modal p{font-size:12px;color:#756e68;line-height:1.7}
-.ax-entry-root .ax-p4-modal-details{padding:12px;background:#f7f6f4;border-radius:9px;margin:13px 0}
-.ax-entry-root .ax-p4-modal-details>div{display:flex;justify-content:space-between;font-size:12px;margin:8px 0}
-.ax-entry-root .ax-p4-modal-details span{color:#756e68}
-.ax-entry-root .ax-p4-modal-actions{display:flex;justify-content:flex-end;gap:8px}
-.ax-entry-root .ax-p4-modal-actions button{cursor:pointer;font:600 12px 'Noto Sans KR',sans-serif;border-radius:8px;padding:11px 16px;border:1px solid #e6e0da;background:white;color:#756e68}
-.ax-entry-root .ax-p4-modal-actions button:last-child{border-color:#ad5338;background:#ad5338;color:white}
-.ax-entry-root .ax-p4-modal-actions button:disabled{opacity:.5;cursor:not-allowed}
+:is(.ax-entry-root,.ax-pricing-confirm-layer) .ax-p4-modal-cover{position:fixed;inset:0;background:rgba(0,0,0,.47);z-index:120;display:flex;align-items:center;justify-content:center}
+:is(.ax-entry-root,.ax-pricing-confirm-layer) .ax-p4-modal{width:430px;border-radius:14px;background:#fff;padding:24px;box-shadow:0 8px 44px #0002}
+:is(.ax-entry-root,.ax-pricing-confirm-layer) .ax-p4-modal-icon{width:36px;height:36px;background:#faf1ec;color:#b5532d;border-radius:9px;line-height:36px;text-align:center}
+:is(.ax-entry-root,.ax-pricing-confirm-layer) .ax-p4-modal h3{font-size:17px;margin:16px 0 10px}
+:is(.ax-entry-root,.ax-pricing-confirm-layer) .ax-p4-modal p{font-size:12px;color:#756e68;line-height:1.7}
+:is(.ax-entry-root,.ax-pricing-confirm-layer) .ax-p4-modal-details{padding:12px;background:#f7f6f4;border-radius:9px;margin:13px 0}
+:is(.ax-entry-root,.ax-pricing-confirm-layer) .ax-p4-modal-details>div{display:flex;justify-content:space-between;font-size:12px;margin:8px 0}
+:is(.ax-entry-root,.ax-pricing-confirm-layer) .ax-p4-modal-details span{color:#756e68}
+:is(.ax-entry-root,.ax-pricing-confirm-layer) .ax-p4-modal-actions{display:flex;justify-content:flex-end;gap:8px}
+:is(.ax-entry-root,.ax-pricing-confirm-layer) .ax-p4-modal-actions button{cursor:pointer;font:600 12px 'Noto Sans KR',sans-serif;border-radius:8px;padding:11px 16px;border:1px solid #e6e0da;background:white;color:#756e68}
+:is(.ax-entry-root,.ax-pricing-confirm-layer) .ax-p4-modal-actions button:last-child{border-color:#ad5338;background:#ad5338;color:white}
+:is(.ax-entry-root,.ax-pricing-confirm-layer) .ax-p4-modal-actions button:disabled{opacity:.5;cursor:not-allowed}
+
+/* The confirmation must not be trapped inside a scaled/clipped task canvas. */
+.ax-pricing-confirm-layer .ax-p4-modal-cover{z-index:1600;padding:16px;box-sizing:border-box}
+.ax-pricing-confirm-layer .ax-p4-modal{box-sizing:border-box;max-width:100%;max-height:calc(100vh - 32px);overflow:auto;color:#302d2a}
+.ax-p4-validation-note{font-size:12px;color:#9b5039;margin:12px 0 0;overflow-wrap:anywhere}
+@media(max-width:1499px){
+  .ax-coach-docked .ax-entry-root .ax-p4-main-grid{grid-template-columns:minmax(0,1fr)}
+  .ax-coach-docked .ax-entry-root .ax-p4-panel-title{flex-wrap:wrap;align-items:flex-start}
+  .ax-coach-docked .ax-entry-root .ax-p4-footer{flex-wrap:wrap}
+  .ax-coach-docked .ax-entry-root .ax-p4-footer>div{flex-wrap:wrap}
+}
