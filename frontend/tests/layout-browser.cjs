@@ -218,17 +218,33 @@ async function viewportOnly(page) {
       await img.decode();
       const style=getComputedStyle(el), imageStyle=getComputedStyle(img);
       return {width:el.clientWidth,height:el.clientHeight,radius:style.borderRadius,
-        background:style.backgroundImage,iconWidth:parseFloat(imageStyle.width),
+        background:style.backgroundColor,iconWidth:parseFloat(imageStyle.width),
         iconHeight:parseFloat(imageStyle.height),loaded:img.naturalWidth>0};
     });
-    assert.equal(markStyle.width,38);
-    assert.equal(markStyle.height,38);
+    assert.equal(markStyle.width,44);
+    assert.equal(markStyle.height,44);
     assert.equal(markStyle.radius,'50%');
-    assert.match(markStyle.background,/linear-gradient/);
-    assert.equal(markStyle.iconWidth,24);
-    assert.equal(markStyle.iconHeight,24);
+    assert.equal(markStyle.background,'rgb(166, 83, 59)');
+    assert.equal(markStyle.iconWidth,23);
+    assert.equal(markStyle.iconHeight,23);
     assert.ok(markStyle.loaded,'original Figma star asset loads');
-    console.log('Chromium AX coach drawer icon: PASS');
+    const drawer=page.locator('.ax-coach-drawer');
+    await drawer.locator('.ax-coach-prompt-chips button').first().waitFor();
+    const geometry=await drawer.evaluate(el=>{
+      const box=selector=>el.querySelector(selector).getBoundingClientRect();
+      const form=box('.ax-coach-form'), input=box('.ax-coach-form textarea'), send=box('.ax-coach-form button[type=submit]'), history=box('.ax-coach-history'), card=box('.ax-coach-recommendation'), composer=box('.ax-coach-composer');
+      return {inputTop:input.top,inputBottom:input.bottom,sendTop:send.top,sendBottom:send.bottom,formTop:form.top,formBottom:form.bottom,historyBottom:history.bottom,composerTop:composer.top,cardInside:el.querySelector('.ax-coach-history').contains(el.querySelector('.ax-coach-recommendation')),sendWidth:send.width,sendHeight:send.height};
+    });
+    assert.ok(geometry.cardInside,'recommendation scrolls with the conversation');
+    assert.ok(geometry.inputTop>=geometry.formTop&&geometry.inputBottom<=geometry.sendTop&&geometry.sendBottom<=geometry.formBottom,'composer contains both input and send action');
+    assert.ok(geometry.historyBottom<=geometry.composerTop+1,'composer remains outside scrollable history');
+    assert.equal(geometry.sendWidth,36);assert.equal(geometry.sendHeight,36);
+    assert.ok(await drawer.getByRole('button',{name:'질문 보내기'}).isDisabled());
+    await drawer.getByRole('button',{name:'무엇을 준비하면 좋을까요?'}).click();
+    assert.ok((await drawer.getByRole('textbox',{name:'AX 코치에게 질문'}).inputValue()).length>0);
+    assert.equal(await drawer.getByRole('button',{name:'질문 보내기'}).isDisabled(),false);
+    await drawer.getByRole('textbox',{name:'AX 코치에게 질문'}).fill('');
+    console.log('Chromium AX coach Figma header, composer and recommendation: PASS');
     // At 1280px the coach is a dismissible drawer instead of squeezing
     // a 1709px Figma layout into less than 900px.
     const host=await rect(page,'.ax-studio-host');

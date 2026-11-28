@@ -205,6 +205,11 @@ createRoot(document.getElementById('root')).render(createElement(StudioFlow,{ini
     await page.getByRole('textbox',{name:'AX 코치에게 질문'}).fill('현재 상세페이지 카피를 검토해 주세요.');
     await page.locator('.ax-coach-drawer .ax-coach-form button[type=submit]').click();
     await page.getByText('현재 상품 정보를 확인했어요.',{exact:true}).waitFor();
+    const answerHeading=page.locator('.ax-coach-drawer .ax-coach-assistant .ax-coach-answer-heading').last();
+    await answerHeading.waitFor();
+    assert.deepEqual(await answerHeading.locator('img').evaluate(async img=>{await img.decode();return [img.naturalWidth,img.naturalHeight];}),[16,16]);
+    await page.locator('.ax-coach-drawer .ax-coach-assistant').last().getByRole('button',{name:'답변이 도움이 돼요'}).click();
+    assert.equal(await page.locator('.ax-coach-drawer .ax-coach-assistant').last().getByRole('button',{name:'답변이 도움이 돼요'}).getAttribute('aria-pressed'),'true');
     assert.equal(coachRequests.at(-1).screen,'detail_page');
     assert.equal(coachRequests.at(-1).writing.detailHeadline,'손으로 빚은 핸드메이드 머그컵');
     assert.equal(coachRequests.at(-1).writing.detailPhotoCount,5);
