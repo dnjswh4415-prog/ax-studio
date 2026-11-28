@@ -107,3 +107,19 @@ test('acknowledgement PUT is idempotent by API contract and never accepts arbitr
   await assert.rejects(api.persistCoachmark('token','__proto__',request),/Unknown/);
   assert.deepEqual(requests,[['/api/ax/coachmarks/shipping','PUT',true]]);
 });
+
+test('project entry introduction is account-level and has priority over stage guidance',()=>{
+  const api=load();
+  assert.equal(api.nextCoachmarkGuide(null,true,new Set()),'coach_intro');
+  assert.equal(api.nextCoachmarkGuide('product',true,new Set()),'coach_intro');
+  assert.equal(api.nextCoachmarkGuide('product',true,new Set(['coach_intro'])),'product');
+  assert.equal(api.nextCoachmarkGuide('product',true,new Set(['coach_intro','product'])),null);
+  assert.equal(api.nextCoachmarkGuide(null,false,new Set()),null);
+  assert.equal(api.coachmarkGuides.coach_intro.length,2);
+});
+test('coachmark arrow follows the highlighted edge above, below and to the side',()=>{
+  const api=load(), target={left:100,top:100,width:300,height:100};
+  assert.match(api.coachmarkArrowPath(target,{left:100,top:242,width:280,height:120}),/132 203$/);
+  assert.match(api.coachmarkArrowPath(target,{left:100,top:0,width:280,height:60}),/132 97$/);
+  assert.match(api.coachmarkArrowPath(target,{left:442,top:100,width:280,height:120}),/403 132$/);
+});

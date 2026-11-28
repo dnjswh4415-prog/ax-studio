@@ -15,6 +15,7 @@ import {
   type SalesPlanInputs, type SalesPlanCalculation,
 } from '../salesPlanApi';
 import '../pricing-figma.css';
+import '../feedback-ui.css';
 
 type PriceField = keyof SalesPlanInputs;
 type Section = 'input' | 'analysis' | 'confirm' | 'done';
@@ -71,11 +72,16 @@ export default function PricingPage() {
   const [feeNone, setFeeNone] = useState(false);
 
   const values = studio?.values || {};
-  const allFilled = priceFields.every(field => {
+  const fieldComplete = (field: PriceField) => {
     const value = String(values[field] ?? '').trim();
     return value !== '' && Number.isFinite(numeric(value)) &&
-      numeric(value) >= 0 && numeric(value) <= maxValues[field];
-  });
+      numeric(value) >= 0 && numeric(value) <= maxValues[field] &&
+      (field === 'salesFeePercent' || Number.isInteger(numeric(value))) &&
+      (!['productionQuantity','unitPrice'].includes(field) || numeric(value)>0);
+  };
+  const allFilled = priceFields.every(fieldComplete);
+  const pairClass = (a:PriceField,b:PriceField) => 'ax-p4-panel'+(fieldComplete(a)&&fieldComplete(b)&&
+    !(a==='unitPrice'&&fieldComplete('productionQuantity')&&numeric(values.expectedSales)>numeric(values.productionQuantity))?' ax-feedback-complete':'');
   const input = useMemo((): SalesPlanInputs => Object.fromEntries(
     priceFields.map(field => [field, min0(n(values[field]))]),
   ) as unknown as SalesPlanInputs, [
@@ -92,7 +98,7 @@ export default function PricingPage() {
   // 화면에서 즉시 보여주는 값: 백엔드와 동일한 비용 가정.
   const preview = valid ? calculatePricing(values) : null;
   const calc = official || preview;
-  const countFilled = priceFields.filter(field => String(values[field] ?? '').trim() !== '').length;
+  const countFilled = priceFields.filter(fieldComplete).length;
   const salesRatio = input.productionQuantity > 0
     ? Math.min(100, Math.round(input.expectedSales / input.productionQuantity * 100)) : 0;
 
@@ -250,14 +256,14 @@ export default function PricingPage() {
                 <>
                   <div className="ax-p4-main-grid">
                     <div className="ax-p4-field-grid">
-                      <div className="ax-p4-panel">
+                      <div className={pairClass("unitCost","productionQuantity")}>
                         <h3 className="ax-p4-card-heading"><PricingIcon kind="product" />상품</h3>{field('unitCost')}{field('productionQuantity')}
                       </div>
-                      <div className="ax-p4-panel">
+                      <div className={pairClass("unitPrice","expectedSales")}>
                         <h3 className="ax-p4-card-heading"><PricingIcon kind="sale" />판매</h3>{field('unitPrice')}{field('expectedSales')}
                         {valid && <span className="ax-p4-good">✓ 제작 수량의 {salesRatio}%</span>}
                       </div>
-                      <div className="ax-p4-panel">
+                      <div className={pairClass("shippingCost","shippingCharged")}>
                         <div className="ax-p4-panel-title">
                           <h3 className="ax-p4-card-heading"><PricingIcon kind="delivery" />배송</h3>
                           <div className="ax-p4-options">
@@ -269,7 +275,7 @@ export default function PricingPage() {
                         </div>
                         {field('shippingCost')}{field('shippingCharged')}
                       </div>
-                      <div className="ax-p4-panel">
+                      <div className={pairClass("fixedCost","salesFeePercent")}>
                         <h3 className="ax-p4-card-heading"><PricingIcon kind="cost" />비용</h3>{field('fixedCost')}
                         <div className="ax-p4-panel-title">
                           <span className="ax-p4-label">판매 수수료</span>

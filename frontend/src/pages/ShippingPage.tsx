@@ -1,6 +1,6 @@
 import { useContext, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { DesignNode, StudioContext } from '../interaction';
+import { DesignNode, StudioContext, type StudioValues } from '../interaction';
 import { WorkspaceSidebar } from '../components/WorkspaceSidebar';
 import { ProjectHeader } from '../components/ProjectHeader';
 import { PricingIcon } from '../components/PricingIcon';
@@ -14,6 +14,7 @@ import { saveAxDraft } from '../draftApi';
 import { projectValues } from '../fields';
 import { applyStageConfirmation } from '../workflowEdits';
 import '../shipping-figma.css';
+import '../feedback-ui.css';
 
 type Phase = 'edit' | 'review' | 'done';
 type QtyKey = 'shippingDailyCapacity' | 'shippingBufferDays' | 'shippingPackingDays'
@@ -44,7 +45,7 @@ const countText = (n: number): string => Math.floor(n).toLocaleString('ko-KR');
 export default function ShippingPage() {
   const studio = useContext(StudioContext);
   const projectId = activeProjectId();
-  const values = studio?.values || {};
+  const values: StudioValues = { shippingSampleCount: '0', shippingDefectCount: '0', ...studio?.values };
   const [phase, setPhase] = useState<Phase>('edit');
   useEffect(() => {
     studio?.setValue('shippingSubstep', phase);
@@ -90,6 +91,7 @@ export default function ShippingPage() {
           setPhase('edit');
         }
       } else if (planResult.reason instanceof ShippingPlanNotFoundError) {
+        studio?.hydratePageValues({shippingSampleCount:'0',shippingDefectCount:'0'});
         setPhase('edit');
         studio?.setValue('p5', '');
       } else {
@@ -128,6 +130,8 @@ export default function ShippingPage() {
   const valid = quantity > 0 && capacity > 0 && validDate(startDate) && allIntegers &&
     filledNumbers === inputKeys.length && available >= expected && samples + defects <= quantity && hasSales;
   const canReview = valid && salesConfirmed;
+  const filled = (key:QtyKey) => String(values[key] ?? '').trim() !== '' && /^\d+$/.test(String(values[key]).replaceAll(',',''));
+  const cardClass = (complete:boolean) => 'ax-ship-card'+(complete?' ax-feedback-complete':'');
 
   const reason = quantity <= 0 || !hasSales ? '판매 계획에서 제작 수량과 배송비를 먼저 확정해 주세요.'
     : capacity <= 0 ? '하루 제작 수량은 1개 이상이어야 해요.'
@@ -240,7 +244,7 @@ export default function ShippingPage() {
               {phase === 'edit' && <>
                 <div className="ax-ship-columns">
                   <div className="ax-ship-input-grid">
-                    <section className="ax-ship-card">
+                    <section className={cardClass(hasSales&&quantity>0&&filled('shippingDailyCapacity')&&capacity>0)}>
                       <h2><PricingIcon kind="factory" />제작 <span className="ax-ship-toggle">
                         {['직접 제작', '제작 업체'].map(option =>
                           <button type="button" key={option} className={method === option ? 'selected' : ''}
@@ -256,7 +260,7 @@ export default function ShippingPage() {
                           : '1개 이상이어야 일정을 계산할 수 있어요'}
                       </p>
                     </section>
-                    <section className="ax-ship-card">
+                    <section className={cardClass(validDate(startDate)&&filled('shippingBufferDays'))}>
                       <h2><PricingIcon kind="calendar" />일정</h2>
                       <label className="ax-ship-label" htmlFor="ax-ship-start-date">제작 시작일 ⓘ</label>
                       <InlineDateCalendar id="ax-ship-start-date" value={startDate}
@@ -266,7 +270,7 @@ export default function ShippingPage() {
                       {qtyInput('shippingBufferDays', '일')}
                       <p className="ax-ship-help">재료 수급이나 불량에 대비한 시간이에요</p>
                     </section>
-                    <section className="ax-ship-card">
+                    <section className={cardClass(filled('shippingPackingDays')&&hasSales)}>
                       <h2><PricingIcon kind="delivery" />배송</h2>
                       <label className="ax-ship-label">발송 준비 기간 ⓘ</label>
                       {qtyInput('shippingPackingDays', '일')}
@@ -275,7 +279,7 @@ export default function ShippingPage() {
                       <div className="ax-ship-locked"><strong>{hasSales ? countText(shippingCost) : '—'}</strong><small><PricingIcon kind="lock" />판매 계획</small></div>
                       <p className="ax-ship-help">판매 계획에서 가져왔어요</p>
                     </section>
-                    <section className="ax-ship-card">
+                    <section className={cardClass(hasSales&&filled('shippingSampleCount')&&filled('shippingDefectCount')&&samples+defects<=quantity&&available>=expected)}>
                       <h2><PricingIcon kind="inventory" />재고</h2>
                       <label className="ax-ship-label">샘플·촬영용 수량 ⓘ</label>
                       {qtyInput('shippingSampleCount', '개')}

@@ -23,6 +23,7 @@ if (screen !== 'landing') {
 }
 createRoot(document.getElementById('root')).render(createElement(StudioFlow,{
   initialScreen: screen,
+  initialCoachOpen: new URLSearchParams(location.search).get('coachOpen')==='1' ? undefined : false,
   initialValues:{p1:'완료',p2:'완료',p4:'완료',projectName:'레이아웃 테스트',productName:'도자기',
     productionQuantity:'120',expectedSales:'100',unitPrice:'15000',unitCost:'10000',shippingCost:'3000',
     shippingStartDate:'2026-12-15',shippingDailyCapacity:'15',shippingBufferDays:'4',
@@ -59,7 +60,7 @@ async function viewportOnly(page) {
       const url=new URL(route.request().url());
       const token=route.request().headers().authorization;
       if(url.pathname==='/api/ax/coachmarks' || url.pathname.startsWith('/api/ax/coachmarks/')){
-        if(token==='Bearer layout-test-only') return route.fulfill({json:['product','brand','pricing','shipping','sns_channel','sns_youtube']});
+        if(token==='Bearer layout-test-only') return route.fulfill({json:['coach_intro','product','brand','pricing','shipping','sns_channel','sns_youtube']});
         const rows=coachmarkRows.get(token)||new Set();
         coachmarkRows.set(token,rows);
         if(route.request().method()==='PUT'){
@@ -93,9 +94,20 @@ async function viewportOnly(page) {
     };
     const coachUrl=user=>origin+'/tests/layout-fixture.qa.html?screen=product&coachUser='+user;
     const first=await openCoachPage(11);
+    await first.goto(origin+'/tests/layout-fixture.qa.html?screen=setup&coachUser=11&coachOpen=1');
+    const intro=first.locator('.ax-stage-coachmarks');
+    await intro.getByRole('heading',{name:'AX 코치와 함께 시작해 보세요'}).waitFor();
+    const introSaved=first.waitForResponse(r=>r.url().endsWith('/api/ax/coachmarks/coach_intro')&&r.request().method()==='PUT'&&r.status()===204);
+    await intro.locator('.ax-stage-coachmarks-arrow path[marker-end]').waitFor();
+    await intro.getByRole('button',{name:'다음',exact:true}).click();
+    await introSaved;
+    await intro.getByRole('heading',{name:'궁금한 내용은 바로 질문해 보세요'}).waitFor();
+    await intro.getByRole('button',{name:'확인',exact:true}).click();
+    await intro.waitFor({state:'hidden'});
     await first.goto(coachUrl(11));
     const coachDialog=first.locator('.ax-stage-coachmarks');
     await coachDialog.waitFor({timeout:15000});
+    await coachDialog.locator('.ax-stage-coachmarks-arrow path[marker-end]').waitFor();
     const save=first.waitForResponse(r=>r.url().endsWith('/api/ax/coachmarks/product')&&r.request().method()==='PUT'&&r.status()===204);
     await coachDialog.getByRole('button',{name:'다음',exact:true}).click();
     await save;
@@ -107,7 +119,7 @@ async function viewportOnly(page) {
     const second=await openCoachPage(11);
     const loaded=second.waitForResponse(r=>r.url().endsWith('/api/ax/coachmarks')&&r.status()===200);
     await second.goto(coachUrl(11));
-    assert.deepEqual(await (await loaded).json(),['product']);
+    assert.deepEqual(await (await loaded).json(),['coach_intro','product']);
     await second.locator('.ax-workspace-header').waitFor();
     await second.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     assert.equal(await second.locator('.ax-stage-coachmarks').count(),0,'same account on fresh browser has no guide');
@@ -116,12 +128,27 @@ async function viewportOnly(page) {
 
     const other=await openCoachPage(22);
     await other.goto(coachUrl(22));
-    await other.locator('.ax-stage-coachmarks').waitFor({timeout:15000});
+    await other.locator('.ax-stage-coachmarks').getByRole('heading',{name:'AX 코치와 함께 시작해 보세요'}).waitFor({timeout:15000});
     await other.keyboard.press('Escape');
     await other.locator('.ax-stage-coachmarks').waitFor({state:'hidden'});
     await other.context().close();
     console.log('Chromium coachmark account persistence across browser contexts: PASS');
 
+    const defaultCoach=await openCoachPage(1);
+    await defaultCoach.goto(origin+'/tests/layout-fixture.qa.html?screen=product&coachOpen=1');
+    await defaultCoach.locator('.ax-coach-drawer').waitFor();
+    await defaultCoach.locator('.ax-coach-header button').click();
+    await defaultCoach.locator('.ax-coach-drawer').waitFor({state:'detached'});
+    await defaultCoach.context().close();
+    const feedback=await openCoachPage(1);
+    await feedback.goto(origin+'/tests/layout-fixture.qa.html?screen=target');
+    await feedback.locator('#ax-target-direct').waitFor();
+    await feedback.getByRole('button',{name:'AI 추천받기',exact:true}).waitFor();
+    await feedback.getByRole('textbox',{name:'타깃 고객',exact:true}).fill('직접 작성한 고객');
+    assert.equal(await feedback.getByRole('textbox',{name:'타깃 고객',exact:true}).inputValue(),'직접 작성한 고객');
+    await feedback.goto(origin+'/tests/layout-fixture.qa.html?screen=pricing');
+    await feedback.locator('.ax-p4-panel.ax-feedback-complete').first().waitFor();
+    await feedback.context().close();
     for (const size of [{width:1920,height:900},{width:1280,height:720},{width:550,height:660}]) {
       await page.setViewportSize(size);
       await page.goto(origin+'/tests/layout-fixture.qa.html?screen=landing');
@@ -191,17 +218,33 @@ async function viewportOnly(page) {
       await img.decode();
       const style=getComputedStyle(el), imageStyle=getComputedStyle(img);
       return {width:el.clientWidth,height:el.clientHeight,radius:style.borderRadius,
-        background:style.backgroundImage,iconWidth:parseFloat(imageStyle.width),
+        background:style.backgroundColor,iconWidth:parseFloat(imageStyle.width),
         iconHeight:parseFloat(imageStyle.height),loaded:img.naturalWidth>0};
     });
-    assert.equal(markStyle.width,38);
-    assert.equal(markStyle.height,38);
+    assert.equal(markStyle.width,44);
+    assert.equal(markStyle.height,44);
     assert.equal(markStyle.radius,'50%');
-    assert.match(markStyle.background,/linear-gradient/);
-    assert.equal(markStyle.iconWidth,24);
-    assert.equal(markStyle.iconHeight,24);
+    assert.equal(markStyle.background,'rgb(166, 83, 59)');
+    assert.equal(markStyle.iconWidth,23);
+    assert.equal(markStyle.iconHeight,23);
     assert.ok(markStyle.loaded,'original Figma star asset loads');
-    console.log('Chromium AX coach drawer icon: PASS');
+    const drawer=page.locator('.ax-coach-drawer');
+    await drawer.locator('.ax-coach-prompt-chips button').first().waitFor();
+    const geometry=await drawer.evaluate(el=>{
+      const box=selector=>el.querySelector(selector).getBoundingClientRect();
+      const form=box('.ax-coach-form'), input=box('.ax-coach-form textarea'), send=box('.ax-coach-form button[type=submit]'), history=box('.ax-coach-history'), card=box('.ax-coach-recommendation'), composer=box('.ax-coach-composer');
+      return {inputTop:input.top,inputBottom:input.bottom,sendTop:send.top,sendBottom:send.bottom,formTop:form.top,formBottom:form.bottom,historyBottom:history.bottom,composerTop:composer.top,cardInside:el.querySelector('.ax-coach-history').contains(el.querySelector('.ax-coach-recommendation')),sendWidth:send.width,sendHeight:send.height};
+    });
+    assert.ok(geometry.cardInside,'recommendation scrolls with the conversation');
+    assert.ok(geometry.inputTop>=geometry.formTop&&geometry.inputBottom<=geometry.sendTop&&geometry.sendBottom<=geometry.formBottom,'composer contains both input and send action');
+    assert.ok(geometry.historyBottom<=geometry.composerTop+1,'composer remains outside scrollable history');
+    assert.equal(geometry.sendWidth,36);assert.equal(geometry.sendHeight,36);
+    assert.ok(await drawer.getByRole('button',{name:'질문 보내기'}).isDisabled());
+    await drawer.getByRole('button',{name:'무엇을 준비하면 좋을까요?'}).click();
+    assert.ok((await drawer.getByRole('textbox',{name:'AX 코치에게 질문'}).inputValue()).length>0);
+    assert.equal(await drawer.getByRole('button',{name:'질문 보내기'}).isDisabled(),false);
+    await drawer.getByRole('textbox',{name:'AX 코치에게 질문'}).fill('');
+    console.log('Chromium AX coach Figma header, composer and recommendation: PASS');
     // At 1280px the coach is a dismissible drawer instead of squeezing
     // a 1709px Figma layout into less than 900px.
     const host=await rect(page,'.ax-studio-host');

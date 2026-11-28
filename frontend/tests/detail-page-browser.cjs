@@ -16,7 +16,7 @@ import { createRoot } from 'react-dom/client';
 import StudioFlow from '/src/StudioFlow.tsx';
 sessionStorage.setItem('ax_access_token','local-detail-ui-test-token');
 sessionStorage.setItem('ax_user',JSON.stringify({id:1,name:'창작자'}));
-createRoot(document.getElementById('root')).render(createElement(StudioFlow,{initialScreen:'detail_page'}));
+createRoot(document.getElementById('root')).render(createElement(StudioFlow,{initialScreen:'detail_page',initialCoachOpen:false}));
 </script></body></html>`);
 
 (async()=>{
@@ -53,6 +53,7 @@ createRoot(document.getElementById('root')).render(createElement(StudioFlow,{ini
       }});
       if(p.endsWith('/branding')) return route.fulfill({status:404,body:'{}'});
       if(p.endsWith('/preparation')) return route.fulfill({status:204,body:''});
+      if(p==='/api/ax/coachmarks') return route.fulfill({json:['coach_intro','product','brand','pricing','shipping','sns_channel','sns_youtube']});
       if(p.endsWith('/detail-page/draft')) {
         if(method==='PUT') {
           draft = JSON.parse(route.request().postData()||'{}');
@@ -192,12 +193,30 @@ createRoot(document.getElementById('root')).render(createElement(StudioFlow,{ini
     assert.ok(rendered.height>2000,'long-form detail image');
     assert.ok(rendered.productPixels>10000,'actual product photo appears in output');
     assert.ok(rendered.darkPixels>1000,'actual text appears in output');
+    const svgDownload=page.waitForEvent('download');
+    await page.getByRole('button',{name:/SVG.*다운로드/}).first().click();
+    const svgFile=await svgDownload;
+    assert.match(svgFile.suggestedFilename(),/\.svg$/);
+    const svgText=fs.readFileSync(await svgFile.path(),'utf8');
+    assert.ok(svgText.includes('<svg')&&svgText.includes('<foreignObject'),'SVG contains the validated original layout');
     await page.setViewportSize({width:1700,height:900});
     await page.getByRole('button',{name:'AX 코치 열기',exact:true}).click();
     await page.locator('.ax-coach-drawer').waitFor();
     await page.getByRole('textbox',{name:'AX 코치에게 질문'}).fill('현재 상세페이지 카피를 검토해 주세요.');
     await page.locator('.ax-coach-drawer .ax-coach-form button[type=submit]').click();
     await page.getByText('현재 상품 정보를 확인했어요.',{exact:true}).waitFor();
+    const answerHeading=page.locator('.ax-coach-drawer .ax-coach-assistant .ax-coach-answer-heading').last();
+    await answerHeading.waitFor();
+    const answerMark=answerHeading.locator('.ax-coach-mark-icon');
+    const toolbarMark=page.locator('.ax-header-coach-toggle .ax-coach-mark-icon').first();
+    const appearance=el=>{
+      const img=el.querySelector('img'), style=getComputedStyle(el), iconStyle=getComputedStyle(img);
+      return {src:img.getAttribute('src'),background:style.backgroundImage,radius:style.borderRadius,width:style.width,height:style.height,iconWidth:iconStyle.width,iconHeight:iconStyle.height};
+    };
+    await answerMark.locator('img').evaluate(img=>img.decode());
+    assert.deepEqual(await answerMark.evaluate(appearance),await toolbarMark.evaluate(appearance),'chat uses the same icon asset, gradient and size as the AX coach button');
+    await page.locator('.ax-coach-drawer .ax-coach-assistant').last().getByRole('button',{name:'답변이 도움이 돼요'}).click();
+    assert.equal(await page.locator('.ax-coach-drawer .ax-coach-assistant').last().getByRole('button',{name:'답변이 도움이 돼요'}).getAttribute('aria-pressed'),'true');
     assert.equal(coachRequests.at(-1).screen,'detail_page');
     assert.equal(coachRequests.at(-1).writing.detailHeadline,'손으로 빚은 핸드메이드 머그컵');
     assert.equal(coachRequests.at(-1).writing.detailPhotoCount,5);

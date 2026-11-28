@@ -10,8 +10,8 @@ function errorMessage(error: unknown, signal: AbortSignal) {
   return 'AX 코치와의 연결을 확인해주세요. 대화를 갱신한 뒤 다시 시도할 수 있어요.';
 }
 
-export function useCoachChat(projectId: number | null, token: string | null) {
-  const [open, setOpen] = useState(false);
+export function useCoachChat(projectId: number | null, token: string | null, initiallyOpen=true) {
+  const [open, setOpen] = useState(initiallyOpen);
   const [history, setHistory] = useState(emptyHistory);
   const [ready, setReady] = useState(false);
   const [loading, setLoading] = useState(false);

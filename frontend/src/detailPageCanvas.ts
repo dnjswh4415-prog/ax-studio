@@ -8,7 +8,7 @@ import templateCss from './detailPageTemplate.css?raw';
  * starting a Python/Playwright subprocess on the Spring Boot server.
  * All image URLs are validated inline data URLs. No network or HTML from AI.
  */
-export async function renderDetailPageParts(draft: DetailDraft, project: string, splitCover=false): Promise<string[]> {
+export async function renderDetailPageParts(draft: DetailDraft, project: string, splitCover=false, format:'png'|'svg'='png'): Promise<string[]> {
   const markup = buildDetailPageHtml(draft, project);
   const width = DETAIL_PAGE_WIDTH;
   const host = document.createElement('div');
@@ -61,7 +61,7 @@ export async function renderDetailPageParts(draft: DetailDraft, project: string,
       throw new Error('상세페이지가 너무 길어요. 상품 정보를 줄여주세요.');
     // A full 1340px canvas can exceed browser dimension/memory limits. Split
     // at artboard boundaries, never through text or the middle of a photograph.
-    if(height<=6500&&!splitCover)return [await rasterizeDetail(wrapper,width,height)];
+    if(height<=6500&&!splitCover)return [await rasterizeDetail(wrapper,width,height,format)];
     const article=page.querySelector<HTMLElement>('article');
     if(!article)throw new Error('상세페이지 지면을 찾을 수 없어요.');
     const groups:HTMLElement[][]=[];
@@ -87,7 +87,7 @@ export async function renderDetailPageParts(draft: DetailDraft, project: string,
       await Promise.all(Array.from(part.querySelectorAll('img')).map(img=>img.decode()));
       const partHeight=Math.ceil(wrapper.getBoundingClientRect().height);
       if(partHeight<=0||partHeight>6500)throw new Error('분할 이미지의 길이가 너무 길어요.');
-      parts.push(await rasterizeDetail(wrapper,width,partHeight));
+      parts.push(await rasterizeDetail(wrapper,width,partHeight,format));
     }
     return parts;
   } finally {
@@ -95,11 +95,13 @@ export async function renderDetailPageParts(draft: DetailDraft, project: string,
   }
 }
 
-async function rasterizeDetail(wrapper:HTMLElement,width:number,height:number):Promise<string>{
+async function rasterizeDetail(wrapper:HTMLElement,width:number,height:number,format:'png'|'svg'):Promise<string>{
   const xhtml=new XMLSerializer().serializeToString(wrapper);
   const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'">'+
     '<foreignObject width="100%" height="100%">'+xhtml+'</foreignObject></svg>';
-  const image=new Image();image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+  const svgUrl='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+  if(format==='svg')return svgUrl;
+  const image=new Image();image.src=svgUrl;
   await image.decode();
   const canvas=document.createElement('canvas');
   canvas.width = width * 2;

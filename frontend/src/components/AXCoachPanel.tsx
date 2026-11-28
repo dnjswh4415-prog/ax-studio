@@ -5,7 +5,12 @@ import { currentCoachWriting } from '../coachWriting';
 import { StudioContext } from '../interaction';
 import { workflowStepForScreen, workflowSteps, type WorkflowStep } from '../workflow';
 import { workflowStatus } from '../workflowStatus';
+import { stageMicroProgress } from '../stageMicroProgress';
 import coachIcon from '../assets/29c3c2fe-c407-4fe8-9f55-daf8b3dbc6d3.svg';
+// Reuse the toolbar's coach mark and the original Figma action icons.
+import copyIcon from '../assets/a0913043-c866-4af7-8087-b6b4131e5b0e.svg';
+import helpfulIcon from '../assets/3518edbe-4f23-4571-9179-370c31e33729.svg';
+import sendIcon from '../assets/2743a5c1-c407-4b76-8ca5-119d688acdd8.svg';
 import './ax-coach.css';
 import './coach-mark-icon.css';
 
@@ -29,6 +34,8 @@ export function AXCoachPanel({ variant = 'default' }: { variant?: string }) {
   const studio = useContext(StudioContext);
   const chat = studio?.chat;
   const scroll = useRef<HTMLDivElement>(null);
+  const [helpful,setHelpful] = useState<Record<number,boolean>>({});
+  const [promptsOpen,setPromptsOpen] = useState(true);
   const [applyingMessage, setApplyingMessage] = useState<number | null>(null);
   const [applyError, setApplyError] = useState('');
   const [lastApplied, setLastApplied] = useState<number | null>(null);
@@ -68,6 +75,8 @@ export function AXCoachPanel({ variant = 'default' }: { variant?: string }) {
     studio.screen === 'setup' ? '준비 상태 확인' :
     /^(goal|brand_goal|channel|store_goal)/.test(studio.screen) ? '목표·판매 방식 설정' :
     studio.screen === 'plan' ? '전체 단계' : '운영·후속 작업';
+  const micro=stageMicroProgress(studio.screen,studio.values);
+  const contextLabel=micro&&micro.current!==stageLabel ? stageLabel+' · '+micro.current : stageLabel;
   const stageStatus = stage && progress[stage] === 'done' ? '작성 완료' :
     stage && progress[stage] === 'skipped' ? '기존 브랜드 활용' :
     !stage && studio.screen === 'plan' ? '작성 완료' : '진행 중';
@@ -99,9 +108,9 @@ export function AXCoachPanel({ variant = 'default' }: { variant?: string }) {
       }}
     >
       <header className="ax-coach-header">
-        <span className="ax-coach-mark-icon" aria-hidden="true"><img src={coachIcon} alt="" /></span>
+        <span className="ax-coach-mark-icon" aria-hidden="true"><img src={coachIcon} alt="" />{chat.projectId&&<i className="ax-coach-online-dot"/>}</span>
         <div className="ax-coach-header-info"><h2>AX 코치</h2>
-          <small>{chat.projectId?'● 프로젝트 정보 반영 중':'프로젝트 선택 후 대화 가능'}</small></div>
+          <small>{chat.projectId&&<i aria-hidden="true"/>}{chat.projectId?'프로젝트 정보 반영 중':'프로젝트 선택 후 대화 가능'}</small></div>
         <button type="button" aria-expanded={chat.open} onClick={() => chat.setOpen(!chat.open)}>
           {chat.open ? '닫기' : '열기'}
         </button>
@@ -116,7 +125,7 @@ export function AXCoachPanel({ variant = 'default' }: { variant?: string }) {
               <strong className="ax-coach-project-name" title={studio.coachProjectName}>
                 {studio.coachProjectName || '이름 미정'}
               </strong>
-              <strong className="ax-coach-stage">{stageLabel}</strong>
+              <strong className="ax-coach-stage">{contextLabel}</strong>
               <span className="ax-coach-stage-status">{stageStatus}</span>
             </div>
           )}
@@ -128,7 +137,7 @@ export function AXCoachPanel({ variant = 'default' }: { variant?: string }) {
             )}
             {chat.history.messages.map((message) => (
               <article key={message.id} className={`ax-coach-message ax-coach-${message.role}`}>
-                <strong>{message.role === 'user' ? '나' : 'AX 코치'}</strong>
+                {message.role === 'assistant' ? <div className="ax-coach-answer-heading"><span className="ax-coach-mark-icon" aria-hidden="true"><img src={coachIcon} alt=""/></span><strong>AX 코치</strong></div> : <strong className="ax-coach-sr-only">나</strong>}
                 <p>{message.content}</p>
                 {message.role === 'assistant' && (
                   <div className="ax-coach-message-actions">
@@ -138,12 +147,13 @@ export function AXCoachPanel({ variant = 'default' }: { variant?: string }) {
                       {applyingMessage === message.id ? '적용할 내용 분석 중...' :
                         lastApplied === message.id ? '✓ 반영됨' : '바로 적용하기'}
                     </button>}
-                    {navigator.clipboard && <button type="button" onClick={() => {
+                    {navigator.clipboard && <button type="button" className="ax-coach-icon-action" aria-label="코치 답변 복사" title="코치 답변 복사" onClick={() => {
                       void navigator.clipboard.writeText(message.content).then(
                         () => studio.notice('답변을 복사했어요.'),
                         () => studio.notice('브라우저에서 복사를 허용해주세요.'),
                       );
-                    }}>복사</button>}
+                    }}><img src={copyIcon} alt=""/></button>}
+                    <button type="button" className="ax-coach-icon-action" title="답변이 도움이 돼요 (현재 화면)" aria-label="답변이 도움이 돼요" aria-pressed={Boolean(helpful[message.id])} onClick={()=>setHelpful(old=>({...old,[message.id]:!old[message.id]}))}><img src={helpfulIcon} alt=""/></button>
                   </div>
                 )}
               </article>
@@ -151,11 +161,11 @@ export function AXCoachPanel({ variant = 'default' }: { variant?: string }) {
             {chat.pending && (
               <>
                 <article className="ax-coach-message ax-coach-user">
-                  <strong>나</strong>
+                  <strong className="ax-coach-sr-only">나</strong>
                   <p>{chat.pending.question}</p>
                 </article>
                 <article className="ax-coach-message ax-coach-assistant">
-                  <strong>AX 코치</strong>
+                  <div className="ax-coach-answer-heading"><span className="ax-coach-mark-icon" aria-hidden="true"><img src={coachIcon} alt=""/></span><strong>AX 코치</strong></div>
                   {chat.pending.answer && <p>{chat.pending.answer}</p>}
                   <span role="status">{chat.pending.answer ? '답변 작성 중…' : '답변을 준비하고 있어요…'}</span>
                 </article>
@@ -165,8 +175,19 @@ export function AXCoachPanel({ variant = 'default' }: { variant?: string }) {
             {!chat.projectId && <p>프로젝트를 선택하거나 목표를 저장하면 코치와 대화할 수 있어요.</p>}
             {chat.ready && !chat.history.messages.length && !chat.pending && (
               <div className="ax-coach-intro">
+                <div className="ax-coach-answer-heading"><span className="ax-coach-mark-icon" aria-hidden="true"><img src={coachIcon} alt=""/></span><strong>AX 코치</strong></div>
                 <strong>{stageLabel} 작업을 함께 준비해요</strong>
                 <p>작성한 내용의 문제점과 개선 방향을 물어보세요.</p>
+              </div>
+            )}
+            {recommendation && chat.projectId && !chat.pending && (
+              <div className="ax-coach-recommendation">
+                <div className="ax-coach-recommendation-copy">
+                  <span>추천 작업</span>
+                  <strong>{recommendation.title}</strong>
+                  <small>질문을 보내면 단계에 맞는 제안을 받을 수 있어요.</small>
+                </div>
+                <button type="button" onClick={() => studio.setValue('coachQuestion', recommendation.question)}>질문 넣기</button>
               </div>
             )}
           </div>
@@ -175,21 +196,14 @@ export function AXCoachPanel({ variant = 'default' }: { variant?: string }) {
           {chat.projectId && !chat.ready && !chat.loading && (
             <button className="ax-coach-reload" type="button" onClick={() => void chat.load()}>대화 갱신</button>
           )}
-          {recommendation && (
-            <div className="ax-coach-recommendation">
-              <span>추천 작업</span>
-              <div><strong>{recommendation.title}</strong>
-                <button type="button" onClick={() => studio.setValue('coachQuestion', recommendation.question)}>
-                  질문 넣기</button></div>
-              <small>질문을 보내면 단계에 맞는 제안을 받을 수 있어요.</small>
-            </div>
-          )}
+          <div className="ax-coach-composer">
           {chat.ready && suggestedQuestion && !chat.pending && (
-            <details className="ax-coach-prompts" open>
-              <summary>추천 질문</summary>
-              <button type="button" onClick={() => studio.setValue('coachQuestion', suggestedQuestion)}>
-                {suggestedQuestion}
-              </button>
+            <details className="ax-coach-prompts" open={promptsOpen} onToggle={event=>setPromptsOpen(event.currentTarget.open)}>
+              <summary>{promptsOpen?'추천 질문 접기':'추천 질문 펼치기'} <span aria-hidden="true">{promptsOpen?'⌃':'⌄'}</span></summary>
+              <div className="ax-coach-prompt-chips">
+                <button type="button" onClick={() => studio.setValue('coachQuestion', suggestedQuestion)}>무엇을 준비하면 좋을까요?</button>
+                <button type="button" onClick={() => studio.setValue('coachQuestion', chat.history.messages.length?'추천 이유를 더 자세히 알려주세요.':(recommendation?.question||suggestedQuestion))}>추천 이유를 더 알고 싶어요</button>
+              </div>
             </details>
           )}
           <form className="ax-coach-form" onSubmit={(event) => {
@@ -198,7 +212,7 @@ export function AXCoachPanel({ variant = 'default' }: { variant?: string }) {
           }}>
             <textarea
               aria-label="AX 코치에게 질문"
-              placeholder="AX 코치에게 질문하기"
+              placeholder="AX 코치에게 무엇이든 물어보세요"
               maxLength={4000}
               value={question}
               disabled={!chat.projectId || Boolean(chat.pending)}
@@ -210,8 +224,12 @@ export function AXCoachPanel({ variant = 'default' }: { variant?: string }) {
                 }
               }}
             />
-            <button type="submit" disabled={!canSend}>보내기</button>
+            <div className="ax-coach-form-footer">
+              <span className="ax-coach-stage-pill">{stageLabel}</span>
+              <button type="submit" disabled={!canSend} aria-label="질문 보내기" title="질문 보내기"><img src={sendIcon} alt=""/></button>
+            </div>
           </form>
+          </div>
         </>
       )}
     </section>

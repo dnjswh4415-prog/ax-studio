@@ -11,7 +11,7 @@ import java.util.Set;
 @Service
 public class AxCoachmarkService {
     private static final Set<String> GUIDES = Set.of(
-            "product", "brand", "pricing", "shipping", "sns_channel", "sns_youtube");
+            "coach_intro", "product", "brand", "pricing", "shipping", "sns_channel", "sns_youtube");
     private final JdbcTemplate jdbc;
 
     public AxCoachmarkService(JdbcTemplate jdbc) {

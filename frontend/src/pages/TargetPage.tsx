@@ -24,7 +24,7 @@ export default function TargetPage({ variant = 'target' }: { variant?: string })
   const [result, setResult] = useState<TargetAiResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const isEditing = variant === 'target_edit' || variant === 'target_revised';
+  const isEditing = variant === 'target' || variant === 'target_edit' || variant === 'target_revised';
   const isProposal = variant === 'target_applied' || variant === 'target_proposal';
   const targetCustomer = String(studio?.values.targetCustomer ?? '');
   const useCase = String(studio?.values.useCase ?? '');
@@ -86,10 +86,10 @@ export default function TargetPage({ variant = 'target' }: { variant?: string })
                     <button type="button" disabled={loading}
                       className="ax-target-btn ax-target-primary"
                       onClick={() => void loadSuggestions()}>
-                      {loading ? '상품 정보 분석 중...' : 'AI 제안 확인'}
+                      {loading ? '상품 정보 분석 중...' : 'AI 추천받기'}
                     </button>
                     <button type="button" className="ax-target-btn"
-                      onClick={() => studio?.navigate('target_edit')}>직접 작성하기</button>
+                      onClick={() => document.getElementById('ax-target-direct')?.scrollIntoView({block:'nearest'})}>직접 입력하기</button>
                   </div>
                   <p className="ax-target-note">분석 결과는 실제 고객 조사 결과가 아닌 가설입니다. 사용자에게 맞게 수정할 수 있어요.</p>
                 </div>
@@ -128,10 +128,10 @@ export default function TargetPage({ variant = 'target' }: { variant?: string })
                 </>
               ) : null}
               {isEditing ? (
-                <div className="ax-target-edit">
-                  <p>AI 제안이나 직접 작성한 문장을 수정할 수 있어요. 세 항목을 모두 작성한 뒤 확정해주세요.</p>
-                  <FormField appearance="standard3" field="타깃 고객" value="" />
-                  <FormField appearance="standard3" field="사용 상황" value="" />
+                <div className="ax-target-edit" id="ax-target-direct">
+                  <h3>직접 입력하기</h3><p>AI 추천 없이도 작성할 수 있어요. 타깃 고객, 사용 상황, 차별점을 모두 작성한 뒤 검토해 주세요.</p>
+                  <FormField appearance="standard3" field="타깃 고객" value="예: 집에서 차를 즐기는 사람" />
+                  <FormField appearance="standard3" field="사용 상황" value="예: 아침에 따뜻한 차를 마실 때" />
                   <label className="ax-target-difference" htmlFor="ax-target-differentiation">
                     <span className="ax-target-difference-head">
                       <strong>상품 차별점</strong>
@@ -151,10 +151,10 @@ export default function TargetPage({ variant = 'target' }: { variant?: string })
                     </span>
                   </label>
                   <div className="ax-target-actions">
-                    <button type="button" className="ax-target-btn" onClick={() => studio?.navigate('target_applied')}>
+                    {variant !== 'target' && <button type="button" className="ax-target-btn" onClick={() => studio?.navigate('target_applied')}>
                       AI 추천 다시 보기
-                    </button>
-                    {variant === 'target_edit' ? (
+                    </button>}
+                    {variant !== 'target_revised' ? (
                       <button type="button" className="ax-target-btn ax-target-primary"
                         disabled={!hasFields} onClick={() => studio?.navigate('target_revised')}>
                         작성 내용 검토

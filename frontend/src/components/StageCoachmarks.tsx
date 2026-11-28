@@ -2,45 +2,50 @@ import { useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 
 import { createPortal } from 'react-dom';
 import { StudioContext } from '../interaction';
 import { coachmarkGuides, coachmarkGuideForScreen, coachmarkUserId, coachmarkStorage,
-  loadSeenCoachmarks, persistCoachmark, rememberCoachmark, spotlightRect, type SpotlightRect } from '../coachmarks';
+  loadSeenCoachmarks, persistCoachmark, rememberCoachmark, spotlightRect, nextCoachmarkGuide, coachmarkArrowPath, type SpotlightRect } from '../coachmarks';
 import './stage-coachmarks.css';
 
 /** Draw only an overlay over live elements; never render a second copy of the workspace. */
-export function StageCoachmarks({enabled}: {enabled:boolean}) {
+export function StageCoachmarks({enabled,introEligible=false}: {enabled:boolean;introEligible?:boolean}) {
   const studio = useContext(StudioContext);
   const guide = coachmarkGuideForScreen(studio?.screen || '');
   const user = coachmarkUserId(sessionStorage);
   const token = sessionStorage.getItem('ax_access_token');
   const project = studio?.chat?.projectId;
   const [tour,setTour] = useState<{user:string;token:string;guide:string;project:number;index:number}|null>(null);
+  const seenRef = useRef<Set<string>>(new Set());
+  const [tipSize,setTipSize] = useState({width:440,height:180});
   const [rect,setRect] = useState<SpotlightRect|null>(null);
   const [placement,setPlacement] = useState({left:24,top:100});
   const dialog = useRef<HTMLDivElement>(null);
   const tip = useRef<HTMLDivElement>(null);
   const maskId = useId().replaceAll(':','');
   const step = tour ? coachmarkGuides[tour.guide][tour.index] : null;
-  const active = enabled && tour?.user === user && tour?.token === token && tour?.guide === guide && tour?.project === project;
+  const active = enabled && tour?.user === user && tour?.token === token && (tour?.guide === 'coach_intro' ? introEligible : tour?.guide === guide) && tour?.project === project;
 
   useEffect(() => {
     setTour(null);
-    if (!enabled || !guide || !user || !token || !project) return;
+    seenRef.current = new Set();
+    if (!enabled || (!guide && !introEligible) || !user || !token || !project) return;
     const controller = new AbortController();
     // No overlay until the authenticated account's history has loaded.
     // A failed lookup must not block the workspace with repeated onboarding.
     void loadSeenCoachmarks(coachmarkStorage(), user, token, controller.signal)
       .then(seen => {
-        if (!controller.signal.aborted && !seen.has(guide)
-          && sessionStorage.getItem('ax_access_token') === token
-          && coachmarkUserId(sessionStorage) === user)
-          setTour({user,token,guide,project,index:0});
+        if (controller.signal.aborted || sessionStorage.getItem('ax_access_token') !== token
+            || coachmarkUserId(sessionStorage) !== user) return;
+        seenRef.current = seen;
+        const selected = nextCoachmarkGuide(guide,introEligible,seen);
+        if(selected)setTour({user,token,guide:selected,project,index:0});
       }).catch(() => {});
     return () => controller.abort();
-  },[enabled,guide,user,token,project]);
+  },[enabled,guide,introEligible,user,token,project]);
 
   const remember = () => {
     if (!tour) return;
     if (sessionStorage.getItem('ax_access_token') !== tour.token
         || coachmarkUserId(sessionStorage) !== tour.user) return;
+    seenRef.current.add(tour.guide);
     rememberCoachmark(coachmarkStorage(),tour.user,tour.guide);
     // Keep local dismissal immediate; keepalive can finish even during navigation.
     void persistCoachmark(tour.token,tour.guide).catch(() => {});
@@ -49,6 +54,7 @@ export function StageCoachmarks({enabled}: {enabled:boolean}) {
   const next = () => {
     remember(); // A first click also survives reloads midway through this guide.
     if (tour && tour.index+1 < coachmarkGuides[tour.guide].length) setTour({...tour,index:tour.index+1});
+    else if(tour?.guide==='coach_intro'&&guide&&!seenRef.current.has(guide)) setTour({...tour,guide,index:0});
     else setTour(null);
   };
 
@@ -77,9 +83,9 @@ export function StageCoachmarks({enabled}: {enabled:boolean}) {
       const w = tip.current?.offsetWidth || Math.min(440,innerWidth-48);
       const h = tip.current?.offsetHeight || 180;
       const left = Math.max(24,Math.min(bounds.left,innerWidth-w-24));
-      const below = bounds.top+bounds.height+22;
-      const top = below+h <= innerHeight-24 ? below : bounds.top-h-22 >= 24
-        ? bounds.top-h-22 : Math.max(24,innerHeight-h-24);
+      const below = bounds.top+bounds.height+42;
+      const top = below+h <= innerHeight-24 ? below : bounds.top-h-42 >= 24
+        ? bounds.top-h-42 : Math.max(24,innerHeight-h-24);
       setPlacement({left,top});
     };
     const schedule = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(update); };
@@ -115,11 +121,28 @@ export function StageCoachmarks({enabled}: {enabled:boolean}) {
   useLayoutEffect(() => {
     if (!visible || !rect || !tip.current) return;
     const {offsetWidth:w,offsetHeight:h} = tip.current;
+    setTipSize(old=>old.width===w&&old.height===h?old:{width:w,height:h});
     const left = Math.max(24,Math.min(rect.left,innerWidth-w-24));
-    const below = rect.top+rect.height+22;
-    const top = below+h <= innerHeight-24 ? below : rect.top-h-22 >= 24
-      ? rect.top-h-22 : Math.max(24,innerHeight-h-24);
+    const below = rect.top+rect.height+42;
+    const top = below+h <= innerHeight-24 ? below : rect.top-h-42 >= 24
+      ? rect.top-h-42 : Math.max(24,innerHeight-h-24);
     setPlacement(previous => previous.left===left && previous.top===top ? previous : {left,top});
+  },[visible,rect,step]);
+  useLayoutEffect(()=>{
+    if(!visible||!tip.current)return;
+    const element=tip.current;
+    const observer=new ResizeObserver(()=>{
+      const w=element.offsetWidth,h=element.offsetHeight;
+      setTipSize(old=>old.width===w&&old.height===h?old:{width:w,height:h});
+      if(rect){
+        const left=Math.max(24,Math.min(rect.left,innerWidth-w-24));
+        const below=rect.top+rect.height+42;
+        const top=below+h<=innerHeight-24?below:rect.top-h-42>=24?rect.top-h-42:Math.max(24,innerHeight-h-24);
+        setPlacement(old=>old.left===left&&old.top===top?old:{left,top});
+      }
+    });
+    observer.observe(element);
+    return()=>observer.disconnect();
   },[visible,rect,step]);
 
   if (!visible || !tour || !step || !rect) return null;
@@ -140,6 +163,10 @@ export function StageCoachmarks({enabled}: {enabled:boolean}) {
       </mask></defs>
       <rect width="100%" height="100%" fill="black" fillOpacity=".75" mask={`url(#${maskId})`}/>
       <rect x={rect.left} y={rect.top} width={rect.width} height={rect.height} rx="14" fill="none" stroke="white" strokeWidth="2"/>
+    </svg>
+    <svg className="ax-stage-coachmarks-arrow" width="100%" height="100%" aria-hidden="true">
+      <defs><marker id={maskId+'-arrow'} viewBox="0 0 12 12" refX="10" refY="6" markerWidth="10" markerHeight="10" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L12 6 L0 12 Z" fill="#ef784f"/></marker></defs>
+      <path d={coachmarkArrowPath(rect,{...placement,...tipSize})} fill="none" stroke="#ef784f" strokeWidth="2" strokeDasharray="1 5" strokeLinecap="round" markerEnd={`url(#${maskId}-arrow)`}/>
     </svg>
     <button type="button" className="ax-stage-coachmarks-close" aria-label="안내 닫기" onClick={close}>×</button>
     <div ref={tip} className="ax-stage-coachmarks-tip" style={placement} key={`${tour.guide}-${tour.index}`}>

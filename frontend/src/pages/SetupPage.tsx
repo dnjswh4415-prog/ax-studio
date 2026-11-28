@@ -284,13 +284,14 @@ export default function SetupPage({ variant = 'setup' }: { variant?: string }) {
                     onChange={(date) => setValue('startMonth', date)}
                   />
                 </div>
+                <p style={{fontSize:12,color:palette.muted,margin:'0 0 6px'}}>제작·판매에 영향을 주는 일정, 재료 수급, 작업 가능 시간 등을 적어요. 특별한 조건이 없다면 비워도 돼요.</p>
                 <div style={{ position: 'relative' }}>
                   <textarea
                     aria-label="제약 조건"
                     style={{ ...field, minHeight: 56, resize: 'vertical', paddingBottom: 21, display: 'block' }}
                     value={constraints}
                     onChange={(e) => setValue('setupConstraints', e.target.value)}
-                    placeholder="예: 혼자 제작하며 하루 최대 5개 제작 가능"
+                    placeholder="예: 재료 수급 2주, 가마 소성 일정, 하루 최대 5개 제작"
                     maxLength={200}
                   />
                   <span style={{ position: 'absolute', bottom: 6, right: 12, color: palette.muted, fontSize: 11 }}>
