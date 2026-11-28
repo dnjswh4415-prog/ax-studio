@@ -53,6 +53,7 @@ createRoot(document.getElementById('root')).render(createElement(StudioFlow,{ini
       }});
       if(p.endsWith('/branding')) return route.fulfill({status:404,body:'{}'});
       if(p.endsWith('/preparation')) return route.fulfill({status:204,body:''});
+      if(p==='/api/ax/coachmarks') return route.fulfill({json:['coach_intro','product','brand','pricing','shipping','sns_channel','sns_youtube']});
       if(p.endsWith('/detail-page/draft')) {
         if(method==='PUT') {
           draft = JSON.parse(route.request().postData()||'{}');
