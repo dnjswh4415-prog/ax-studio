@@ -1,4 +1,5 @@
 import { useContext, useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { DesignNode, StudioContext } from '../interaction';
 import { WorkspaceSidebar } from '../components/WorkspaceSidebar';
 import { ProjectHeader } from '../components/ProjectHeader';
@@ -76,7 +77,7 @@ export default function PricingPage() {
     const value = String(values[field] ?? '').trim();
     return value !== '' && Number.isFinite(numeric(value)) &&
       numeric(value) >= 0 && numeric(value) <= maxValues[field] &&
-      (field === 'salesFeePercent' || Number.isInteger(numeric(value))) &&
+      (field === 'salesFeePercent' ? /^\d{1,3}(?:\.\d{1,2})?$/.test(value) : Number.isInteger(numeric(value))) &&
       (!['productionQuantity','unitPrice'].includes(field) || numeric(value)>0);
   };
   const allFilled = priceFields.every(fieldComplete);
@@ -89,7 +90,7 @@ export default function PricingPage() {
     values.unitPrice, values.shippingCost, values.shippingCharged,
     values.fixedCost, values.salesFeePercent,
   ]);
-  const exceedsProduction = allFilled && input.expectedSales > input.productionQuantity;
+  const exceedsProduction = fieldComplete('expectedSales') && fieldComplete('productionQuantity') && input.expectedSales > input.productionQuantity;
   const valid = allFilled && !exceedsProduction && input.productionQuantity > 0 && input.unitPrice > 0 &&
     Number.isInteger(input.productionQuantity) && Number.isInteger(input.expectedSales) &&
     Number.isInteger(input.unitCost) && Number.isInteger(input.unitPrice) &&
@@ -99,6 +100,7 @@ export default function PricingPage() {
   const preview = valid ? calculatePricing(values) : null;
   const calc = official || preview;
   const countFilled = priceFields.filter(fieldComplete).length;
+  const invalidFields=priceFields.filter(field=>!fieldComplete(field));
   const salesRatio = input.productionQuantity > 0
     ? Math.min(100, Math.round(input.expectedSales / input.productionQuantity * 100)) : 0;
 
@@ -185,9 +187,14 @@ export default function PricingPage() {
       setConfirmOpen(false);
     } finally { setWorking(false); }
   };
-  const goShipping = () => {
-    if (!studio) return;
-    studio.navigate('shipping', { p4: '완료' });
+  const goShipping = async () => {
+    if (!studio || working || values.p4!=='완료') return;
+    setWorking(true);setError('');
+    try{
+      await saveAxDraft('shipping',projectValues({...studio.values,pricingSubstep:'done'}));
+      studio.navigate('shipping');
+    }catch(e){setError(e instanceof Error?e.message:'다음 단계로 이동하지 못했어요. 다시 시도해주세요.');}
+    finally{setWorking(false);}
   };
 
   const field = (key: PriceField) => {
@@ -332,6 +339,7 @@ export default function PricingPage() {
                       <p className="ax-p4-tax-info">ⓘ 세금과 반품 비용은 계산에 포함되지 않아요.</p>
                     </aside>
                   </div>
+                  {!valid&&<p className="ax-p4-validation-note" role="status">{exceedsProduction?'예상 판매 수량은 제작 수량 이하여야 해요.':`입력 또는 범위를 확인해 주세요: ${invalidFields.map(field=>labels[field]).join(', ')}`}</p>}
                   <footer className="ax-p4-footer">
                     <button type="button" className="ax-p4-light" onClick={()=>studio?.navigate(studio?.values.brandingExists === 'YES' ? 'plan' : 'naming')}>이전 단계</button>
                     <div>
@@ -433,14 +441,14 @@ export default function PricingPage() {
                   </div>
                   <footer className="ax-p4-footer">
                     <button type="button" className="ax-p4-light" onClick={()=>setSection('confirm')}>확정 내용 다시 보기</button>
-                    <button type="button" className="ax-p4-primary" onClick={goShipping}>제작·배송 시작하기 →</button>
+                    <button type="button" className="ax-p4-primary" disabled={working} onClick={()=>void goShipping()}>{working?'이동 준비 중…':'제작·배송 시작하기 →'}</button>
                   </footer>
                 </div>
               )}
 
               {error && <p className="ax-p4-error" role="alert">{error}</p>}
-              {confirmOpen && (
-                <div className="ax-p4-modal-cover" role="presentation">
+              {confirmOpen && createPortal(
+                <div className="ax-pricing-confirm-layer"><div className="ax-p4-modal-cover" role="presentation">
                   <div className="ax-p4-modal" role="dialog" aria-modal="true" aria-labelledby="ax-confirm-heading">
                     <div className="ax-p4-modal-icon">▤</div>
                     <h3 id="ax-confirm-heading">판매 계획을 확정할까요?</h3>
@@ -455,8 +463,7 @@ export default function PricingPage() {
                       <button type="button" disabled={working} onClick={()=>void finish()}>{working?'저장 중...':'확정하기'}</button>
                     </div>
                   </div>
-                </div>
-              )}
+                </div></div>,document.body)}
             </section>
           </DesignNode>
         </DesignNode>

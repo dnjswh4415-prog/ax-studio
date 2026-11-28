@@ -11,6 +11,7 @@ import { activeProjectId } from './workspaceApi';
 import './password-reset.css';
 import './ax-logo-navigation.css';
 
+let initialRestoreScreen: StudioScreen|undefined;
 function resolveInitialScreen(): StudioScreen {
   const legacyHash = window.location.hash.match(/^#\/([^?#]+)/);
   const pathname = window.location.pathname.replace(/^\/+|\/+$/g, '');
@@ -30,6 +31,7 @@ function resolveInitialScreen(): StudioScreen {
   // Only OAuth return routes may hydrate an existing project before opening a stage.
   const youtubeReturn = hasSession && candidate === 'sns_youtube' &&
     (youtubeResult === 'connected' || youtubeResult === 'cancelled') && Boolean(activeProjectId());
+  if(hasSession&&!youtubeReturn&&workflowStepForScreen(candidate)&&candidate in screenRoutes&&activeProjectId()) initialRestoreScreen=candidate as StudioScreen;
   // All workspace routes require a session, not only /home.
   // A direct URL has no verified, hydrated project state; open Home to restore it safely.
   const guarded = !hasSession && !publicScreens.has(candidate) ? 'login'
@@ -57,7 +59,7 @@ createRoot(root).render(
     {isResetLink ? <PasswordResetPage /> : (
       <>
         <AXLogoNavigation />
-        <StudioFlow initialScreen={initialScreen} onAction={handleStudioAction} />
+        <StudioFlow initialScreen={initialScreen} initialRestoreScreen={initialRestoreScreen} onAction={handleStudioAction} />
       </>
     )}
   </StrictMode>,

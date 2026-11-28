@@ -55,6 +55,10 @@ async function viewportOnly(page) {
     const savedDrafts=[];
     const createdProjects=[];
     const firstCoachPosts=[];
+    const pricingInputs={unitCost:10000,productionQuantity:120,expectedSales:100,unitPrice:15000,shippingCost:3000,shippingCharged:0,fixedCost:0,salesFeePercent:0};
+    const pricingCalculation={revenue:1500000,expenses:1500000,profit:0,breakeven:100,production:1200000,delivery:300000,commission:0,fixed:0,quantity:120,sold:100,salesRatio:.83,breakRatio:.83,contributionPerUnit:12000,breaksEvenWithinProduction:true,profitableAtExpectedSales:true};
+    let pricingRecord=null;
+    let revisitMessages=[];
     let firstHistoryFailure=true;
     page.on('pageerror',error=>browserErrors.push(error.message));
     // Expected 404s for an empty draft are network errors, not React crashes.
@@ -71,6 +75,16 @@ async function viewportOnly(page) {
           return route.fulfill({status:204,body:''});
         }
         return route.fulfill({json:[...rows]});
+      }
+      if(url.pathname==='/api/ax/projects' && token==='Bearer coachmark-qa-43') return route.fulfill({json:[{id:1,title:'재진입 프로젝트',status:'DRAFT',goalType:'ONLINE_FUNDING',lastScreen:'pricing',updatedAt:'2026-11-29T00:00:00Z'}]});
+      if(token==='Bearer coachmark-qa-43'&&url.pathname==='/api/ax/projects/1/workspace')return route.fulfill({json:{projectId:1,values:{p1:'완료',p2:'완료',projectName:'재진입 프로젝트',...pricingInputs}}});
+      if(token==='Bearer coachmark-qa-43'&&url.pathname==='/api/ax/projects/1/branding')return route.fulfill({status:404,body:'{}'});
+      if(token==='Bearer coachmark-qa-43'&&url.pathname==='/api/ax/projects/1/draft'&&route.request().method()==='GET')return route.fulfill({status:404,body:'{}'});
+      if(token==='Bearer coachmark-qa-43'&&url.pathname==='/api/ax/projects/1/sales-plan/calculate')return route.fulfill({json:pricingCalculation});
+      if(token==='Bearer coachmark-qa-43'&&url.pathname==='/api/ax/projects/1/sales-plan/confirm'){pricingRecord={projectId:1,status:'CONFIRMED',inputs:pricingInputs,calculation:pricingCalculation};return route.fulfill({json:pricingRecord});}
+      if(token==='Bearer coachmark-qa-43'&&url.pathname==='/api/ax/projects/1/sales-plan'){
+        if(route.request().method()==='PUT'){pricingRecord={projectId:1,status:'DRAFT',inputs:pricingInputs,calculation:pricingCalculation};return route.fulfill({json:pricingRecord});}
+        return pricingRecord?route.fulfill({json:pricingRecord}):route.fulfill({status:204,body:''});
       }
       if(url.pathname==='/api/ax/projects' && token==='Bearer coachmark-qa-42') return route.fulfill({json:[{id:42,title:'기존 상품 프로젝트',status:'DRAFT',goalType:'ONLINE_FUNDING',lastScreen:'setup',updatedAt:'2026-11-29T00:00:00Z'}]});
       if(url.pathname==='/api/ax/projects/42/workspace')return route.fulfill({json:{projectId:42,values:{projectName:'기존 상품 프로젝트'}}});
@@ -90,8 +104,14 @@ async function viewportOnly(page) {
         if(route.request().method()==='POST'){
           const body=JSON.parse(route.request().postData()||'{}');
           firstCoachPosts.push({path:url.pathname,body,token});
+          if(token==='Bearer coachmark-qa-43'){
+            const messages=[{id:revisitMessages.length+1,role:'user',content:body.message},{id:revisitMessages.length+2,role:'assistant',content:'재진입 답변 '+(revisitMessages.length/2+1)}];
+            revisitMessages.push(...messages);
+            return route.fulfill({contentType:'application/x-ndjson',body:JSON.stringify({type:'done',messages})+'\n'});
+          }
           return route.fulfill({contentType:'application/x-ndjson',body:JSON.stringify({type:'delta',text:'첫 질문'})+'\n'+JSON.stringify({type:'done',messages:[{id:1,role:'user',content:body.message},{id:2,role:'assistant',content:'첫 질문에 답변했어요.'}]})+'\n'});
         }
+        if(token==='Bearer coachmark-qa-43')return route.fulfill({json:{messages:revisitMessages,before:null}});
         if(url.pathname==='/api/ax/projects/42/coach'&&firstHistoryFailure){firstHistoryFailure=false;return route.fulfill({status:503,body:'{}'});}
         return route.fulfill({status:200,json:{messages:[],before:null}});
       }
@@ -183,6 +203,44 @@ async function viewportOnly(page) {
     assert.equal(firstCoachPosts.at(-1).token,'Bearer coachmark-qa-42');
     await existingUser.context().close();
     console.log('Chromium first project creation, selection, recovery and coach send: PASS');
+
+    const revisit=await openCoachPage(43);
+    await revisit.setViewportSize({width:1280,height:800});
+    await revisit.goto(origin+'/tests/layout-fixture.qa.html?screen=home&coachUser=43&coachOpen=1&noProject=1');
+    const revisitDrawer=revisit.locator('.ax-coach-drawer');
+    await revisitDrawer.getByRole('button',{name:/재진입 프로젝트/}).click();
+    await revisit.waitForURL('**/pricing');
+    await revisit.locator('.ax-stage-coachmarks').getByRole('button',{name:'안내 닫기'}).click();
+    await revisitDrawer.getByRole('textbox',{name:'AX 코치에게 질문'}).fill('첫 판매 계획 질문');
+    await revisitDrawer.getByRole('button',{name:'질문 보내기'}).click();
+    await revisitDrawer.getByText('재진입 답변 1',{exact:true}).waitFor();
+    // The index -> home -> project path must reload the selected conversation.
+    await revisit.getByRole('button',{name:'AX Studio 서비스 소개로 이동'}).click();
+    await revisit.getByRole('button',{name:'내 작업 공간'}).click();
+    await revisitDrawer.getByRole('button',{name:/재진입 프로젝트/}).click();
+    await revisit.waitForURL('**/pricing');
+    const pricingTour=revisit.locator('.ax-stage-coachmarks');
+    await pricingTour.getByRole('button',{name:'안내 닫기'}).click();
+    await revisitDrawer.getByText('재진입 답변 1',{exact:true}).waitFor();
+    await revisitDrawer.getByRole('textbox',{name:'AX 코치에게 질문'}).fill('두 번째 판매 계획 질문');
+    await revisitDrawer.getByRole('button',{name:'질문 보내기'}).click();
+    await revisitDrawer.getByText('재진입 답변 2',{exact:true}).waitFor();
+    assert.equal(firstCoachPosts.at(-1).body.after,2);
+    // No forced clicks: the real footer and confirmation must be reachable
+    // with the default-open coach at laptop resolution.
+    await revisit.getByRole('button',{name:/예상 손익 확인하기/}).click();
+    await revisit.getByRole('heading',{name:'예상 손익을 확인해요'}).waitFor();
+    await revisit.getByRole('button',{name:/판매 계획 확정하기/}).click();
+    await revisit.getByRole('heading',{name:'판매 계획을 확정해요'}).waitFor();
+    await revisit.getByRole('button',{name:/판매 계획 확정하기/}).click();
+    await revisit.getByRole('dialog',{name:'판매 계획을 확정할까요?'}).getByRole('button',{name:'확정하기',exact:true}).click();
+    await revisit.getByRole('heading',{name:'판매 계획을 확정했어요'}).first().waitFor();
+    await revisit.getByRole('button',{name:/제작·배송 시작하기/}).click();
+    await revisit.waitForURL('**/shipping');
+    assert.equal(pricingRecord.status,'CONFIRMED');
+    assert.ok(savedDrafts.some(item=>item.screen==='shipping'&&item.values.p4==='완료'));
+    await revisit.context().close();
+    console.log('Chromium index reentry, coach continuity and full pricing transition: PASS');
 
     const defaultCoach=await openCoachPage(1);
     await defaultCoach.goto(origin+'/tests/layout-fixture.qa.html?screen=product&coachOpen=1');
@@ -295,10 +353,10 @@ async function viewportOnly(page) {
     assert.equal(await drawer.getByRole('button',{name:'질문 보내기'}).isDisabled(),false);
     await drawer.getByRole('textbox',{name:'AX 코치에게 질문'}).fill('');
     console.log('Chromium AX coach Figma header, composer and recommendation: PASS');
-    // At 1280px the coach is a dismissible drawer instead of squeezing
-    // a 1709px Figma layout into less than 900px.
+    // At 1280px the coach reserves real width instead of covering task buttons.
     const host=await rect(page,'.ax-studio-host');
-    assert.ok(host.width>=initialWidth.width-1,'opening coach does not shrink laptop workspace');
+    assert.ok(host.width<initialWidth.width,'laptop coach reserves its own space');
+    assert.ok(host.right<=(await rect(page,'.ax-coach-drawer')).left+1,'laptop coach cannot cover task buttons');
     assert.ok(Math.abs((await rect(page,'.ax-workspace-header')).height-initialHeader.height)<1,
       'opening coach does not resize header text or controls');
     await viewportOnly(page);

@@ -130,7 +130,8 @@ createRoot(document.getElementById('root')).render(createElement(StudioFlow,{ini
     catch(error){console.error('Detail startup failed',{url:page.url(),body:(await page.locator('body').innerText()).slice(0,1200),errors:pageErrors});throw error;}
     await page.getByRole('button',{name:'AX 코치 열기',exact:true}).click();
     await page.locator('.ax-coach-drawer').waitFor();
-    assert.equal(await page.locator('.ax-coach-drawer .ax-coach-form button[type=submit]').isDisabled(),true,'select project before sending');
+    await page.locator('.ax-coach-drawer .ax-coach-project-picker').waitFor();
+    assert.equal(await page.locator('.ax-coach-drawer .ax-coach-form').count(),0,'project picker replaces unusable composer before selection');
     await page.locator('.ax-coach-drawer button').filter({hasText:'닫기'}).first().click();
     await page.locator('.ax-detail-project-card').first().click();
     await page.getByRole('button',{name:/선택한 프로젝트로 시작하기/}).click();
