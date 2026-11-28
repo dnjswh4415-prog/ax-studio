@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import type { InstagramAccount } from '../instagramApi';
 import { instagramAutomationRequest as api, listInstagramPublications, createInstagramPublication, uploadInstagramAsset,
   type InstagramPublication, type InstagramCapabilities, type PublicationRequest } from '../instagramAutomationApi';
-import { instagramExportIssues, renderInstagramCard, type InstagramCard, type InstagramImage } from '../instagramStudio';
+import { instagramExportIssues, instagramAutoPublishSupported, renderInstagramCard, type InstagramCard, type InstagramImage } from '../instagramStudio';
 import {instagramQuickTime,instagramScheduleInstant} from '../instagramScheduling';
 
 export type InstagramPublishMode = 'publish'|'schedule'|null;
 type Props={project:number;account:InstagramAccount|undefined;mode:InstagramPublishMode;close:()=>void;connect:()=>void;schedule:()=>void;download:()=>void;prepareNext:()=>void;editTags:()=>void;editCollaborators:()=>void;
-  cards:InstagramCard[];images:InstagramImage[];caption:string;brand:string;color:string;userTags?:string[];collaborators?:string[]};
+  cards:InstagramCard[];images:InstagramImage[];caption:string;brand:string;color:string;size?:string;userTags?:string[];collaborators?:string[]};
 const statusLabel:Record<string,string>={QUEUED:'게시 대기',UPLOADING:'카드 업로드 중',PROCESSING:'Instagram 미디어 처리 중',PUBLISHING:'Instagram에 게시 중',PUBLISHED:'게시 완료',FAILED:'게시 실패',CANCELLED:'예약 취소',UNKNOWN:'결과 확인 필요'};
 const message=(error:unknown)=>error instanceof Error?error.message:'요청을 처리하지 못했습니다.';
 export function InstagramAutomationPanel(props:Props){
@@ -33,7 +33,7 @@ export function InstagramAutomationPanel(props:Props){
       .then(caps=>{if(!disposed){setCapabilities(caps);setError('');}}).catch(e=>{if(!disposed)setError(message(e));});};
     check();window.addEventListener('focus',check);
     return()=>{disposed=true;window.removeEventListener('focus',check);};},[project,account?.id,mode,permissionCheck]);
-  useEffect(()=>{setError('');setProgress(0);prepared.current=null;if(mode)setVisibleJob(null);},[mode,account?.id,props.caption,JSON.stringify(props.cards),JSON.stringify(props.userTags),JSON.stringify(props.collaborators)]);
+  useEffect(()=>{setError('');setProgress(0);prepared.current=null;if(mode)setVisibleJob(null);},[mode,account?.id,props.caption,props.size,JSON.stringify(props.cards),JSON.stringify(props.userTags),JSON.stringify(props.collaborators)]);
   useEffect(()=>{if((mode||visibleJob)&&!dialog.current?.open)dialog.current?.showModal();else if(!mode&&!visibleJob)dialog.current?.close();},[mode,visibleJob]);
   const visiblePublication=jobs.find(job=>job.id===visibleJob);
   const terminal=visiblePublication&&['PUBLISHED','FAILED','UNKNOWN'].includes(visiblePublication.status);
@@ -42,6 +42,7 @@ export function InstagramAutomationPanel(props:Props){
   const task=async(work:()=>Promise<void>)=>{if(locked.current)return;locked.current=true;setBusy(true);setError('');setNotice('');
     try{await work();}catch(e){if(live.current)setError(message(e));}finally{locked.current=false;if(live.current)setBusy(false);}};
   const submit=(date:string|null)=>void task(async()=>{
+    if(!instagramAutoPublishSupported(props.size))throw new Error('스토리는 다운로드 후 직접 게시해 주세요.');
     if(!account)throw new Error('게시할 Instagram 계정을 먼저 연결해 주세요.');
     if(!capabilities?.serverEnabled || !capabilities.publish)throw new Error('서버의 자동화 설정과 Instagram 게시 권한을 먼저 확인해 주세요.');
     const issues=instagramExportIssues(props.cards,props.images);if(issues.length)throw new Error(issues.join(' '));
@@ -50,11 +51,11 @@ export function InstagramAutomationPanel(props:Props){
       if(date&&(!Number.isFinite(new Date(date).getTime())||new Date(date).getTime()<Date.now()+30_000))throw new Error('예약 시각은 현재 30초 이후로 선택해 주세요.');
       const ids:string[]=[];
       for(const [i,card] of props.cards.entries()){
-        const blob=await renderInstagramCard(card,props.images.find(image=>image.id===card.imageId),props.brand,props.color);
+        const blob=await renderInstagramCard(card,props.images.find(image=>image.id===card.imageId),props.brand,props.color,props.size);
         ids.push(await uploadInstagramAsset(project,blob,i));if(!live.current)return;setProgress(i+1);
       }
       prepared.current={accountId:account.id,assetIds:ids,caption:props.caption,
-        snapshot:{cards:props.cards,caption:props.caption,brand:props.brand,color:props.color},idempotencyKey:crypto.randomUUID(),approved:true,scheduledAt,mediaType,userTags:props.userTags,collaborators:props.collaborators};
+        snapshot:{cards:props.cards,caption:props.caption,brand:props.brand,color:props.color,size:props.size||'feed-square'},idempotencyKey:crypto.randomUUID(),approved:true,scheduledAt,mediaType,userTags:props.userTags,collaborators:props.collaborators};
     }
     const result=await createInstagramPublication(project,prepared.current);
     if(!live.current||scope.current!==project)return;

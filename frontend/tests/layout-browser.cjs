@@ -23,6 +23,7 @@ if (screen !== 'landing') {
 }
 createRoot(document.getElementById('root')).render(createElement(StudioFlow,{
   initialScreen: screen,
+  initialCoachOpen: new URLSearchParams(location.search).get('coachOpen')==='1' ? undefined : false,
   initialValues:{p1:'완료',p2:'완료',p4:'완료',projectName:'레이아웃 테스트',productName:'도자기',
     productionQuantity:'120',expectedSales:'100',unitPrice:'15000',unitCost:'10000',shippingCost:'3000',
     shippingStartDate:'2026-12-15',shippingDailyCapacity:'15',shippingBufferDays:'4',
@@ -122,6 +123,21 @@ async function viewportOnly(page) {
     await other.context().close();
     console.log('Chromium coachmark account persistence across browser contexts: PASS');
 
+    const defaultCoach=await openCoachPage(1);
+    await defaultCoach.goto(origin+'/tests/layout-fixture.qa.html?screen=product&coachOpen=1');
+    await defaultCoach.locator('.ax-coach-drawer').waitFor();
+    await defaultCoach.locator('.ax-coach-header button').click();
+    await defaultCoach.locator('.ax-coach-drawer').waitFor({state:'detached'});
+    await defaultCoach.context().close();
+    const feedback=await openCoachPage(1);
+    await feedback.goto(origin+'/tests/layout-fixture.qa.html?screen=target');
+    await feedback.locator('#ax-target-direct').waitFor();
+    await feedback.getByRole('button',{name:'AI 추천받기',exact:true}).waitFor();
+    await feedback.getByRole('textbox',{name:'타깃 고객',exact:true}).fill('직접 작성한 고객');
+    assert.equal(await feedback.getByRole('textbox',{name:'타깃 고객',exact:true}).inputValue(),'직접 작성한 고객');
+    await feedback.goto(origin+'/tests/layout-fixture.qa.html?screen=pricing');
+    await feedback.locator('.ax-p4-panel.ax-feedback-complete').first().waitFor();
+    await feedback.context().close();
     for (const size of [{width:1920,height:900},{width:1280,height:720},{width:550,height:660}]) {
       await page.setViewportSize(size);
       await page.goto(origin+'/tests/layout-fixture.qa.html?screen=landing');

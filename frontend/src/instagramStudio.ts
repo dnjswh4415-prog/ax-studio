@@ -2,6 +2,14 @@ export const instagramViews = ['connect', 'format', 'settings', 'content', 'revi
 export type InstagramView = typeof instagramViews[number];
 export const instagramFormats = ['제품 소개 글', '브랜드 이야기', '사용 가이드'] as const;
 export function instagramImageLimit(count:unknown):number {const value=Number(count);return [3,5,7].includes(value)?value:5;}
+export const instagramSizes = [
+  {key:'feed-square',label:'피드 · 정사각형',width:1080,height:1080},
+  {key:'feed-portrait',label:'피드 · 세로형',width:1080,height:1350},
+  {key:'feed-landscape',label:'피드 · 가로형',width:1080,height:566},
+  {key:'story',label:'스토리 · 직접 게시',width:1080,height:1920},
+] as const;
+export function instagramSize(value:unknown){return instagramSizes.find(item=>item.key===value) || instagramSizes[0];}
+export function instagramAutoPublishSupported(value:unknown){return instagramSize(value).key!=='story';}
 export const instagramGoals = ['저장 유도', '댓글 참여', '상품 보기'] as const;
 export interface InstagramCard {
   id: string; role: string; title: string; body: string; imageId: string;
@@ -103,16 +111,21 @@ export async function instagramZip(files: { name: string; blob: Blob }[]): Promi
   e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, centralSize, true); e.setUint32(16, offset, true);
   return new Blob([...local, ...central, end], { type: 'application/zip' });
 }
-export async function renderInstagramCard(card: InstagramCard, image: InstagramImage | undefined, brand: string, color: string): Promise<Blob> {
+export async function renderInstagramCard(card: InstagramCard, image: InstagramImage | undefined, brand: string, color: string, size:unknown='feed-square'): Promise<Blob> {
   await document.fonts.ready;
-  const canvas = document.createElement('canvas'); canvas.width = canvas.height = 1080;
+  const dimensions=instagramSize(size);
+  const canvas = document.createElement('canvas'); canvas.width=dimensions.width;canvas.height=dimensions.height;
   const ctx = canvas.getContext('2d'); if (!ctx) throw new Error('이미지 내보내기를 지원하지 않는 브라우저입니다.');
-  ctx.fillStyle = /^#[0-9a-f]{6}$/i.test(color) ? color : '#f3e7df'; ctx.fillRect(0, 0, 1080, 1080);
+  ctx.fillStyle = /^#[0-9a-f]{6}$/i.test(color) ? color : '#f3e7df'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  // Fit the original square layout uniformly for landscape, and expand the image area for portrait.
+  const scale=Math.min(1,canvas.height/1080);
+  ctx.translate((canvas.width-1080*scale)/2,0);ctx.scale(scale,scale);
+  const extra=canvas.height/scale-1080;
   if (image) {
     const bitmap = await createImageBitmap(image.blob);
-    const scale = Math.min(936 / bitmap.width, 485 / bitmap.height);
-    ctx.save(); ctx.beginPath(); ctx.rect(72, 310, 936, 485); ctx.clip();
-    ctx.drawImage(bitmap, 72 + (936 - bitmap.width * scale) / 2, 310 + (485 - bitmap.height * scale) / 2, bitmap.width * scale, bitmap.height * scale); ctx.restore(); bitmap.close();
+    const scale = Math.min(936 / bitmap.width, (485+extra) / bitmap.height);
+    ctx.save(); ctx.beginPath(); ctx.rect(72, 310, 936, 485+extra); ctx.clip();
+    ctx.drawImage(bitmap, 72 + (936 - bitmap.width * scale) / 2, 310 + (485 + extra - bitmap.height * scale) / 2, bitmap.width * scale, bitmap.height * scale); ctx.restore(); bitmap.close();
   }
   function text(value: string, x: number, y: number, width: number, lineHeight: number, maxLines: number) {
     let line = '', count = 0;
@@ -126,6 +139,6 @@ export async function renderInstagramCard(card: InstagramCard, image: InstagramI
   }
   ctx.fillStyle = '#3c302a'; ctx.font = '26px "Noto Sans KR", sans-serif'; text(brand, 72, 75, 936, 36, 1);
   ctx.font = 'bold 52px "Noto Sans KR", sans-serif'; text(card.title, 72, 160, 936, 66, 2);
-  ctx.font = '30px "Noto Sans KR", sans-serif'; text(card.body, 72, 870, 936, 46, 3);
+  ctx.font = '30px "Noto Sans KR", sans-serif'; text(card.body, 72, 870+extra, 936, 46, 3);
   return new Promise((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error('카드 이미지를 만들지 못했습니다.')), 'image/png'));
 }

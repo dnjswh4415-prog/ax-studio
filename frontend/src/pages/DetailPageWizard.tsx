@@ -10,7 +10,7 @@ import { EMPTY_DETAIL_DRAFT, compressDetailPhoto,
   generateDetailCopy, generateCampaignImage, approveDetailPlan, reviewDetailPage, listDetailVersions, loadDetailDraft, loadDetailVersion,
   saveDetailDraft, saveDetailVersion, type DetailDraft, type CampaignRole,
   type DetailVersion } from '../detailPageApi';
-import { detailReviewSlices } from '../detailPageCanvas';
+import { detailReviewSlices, renderDetailPageParts } from '../detailPageCanvas';
 import { resolveDetailLayout } from '../detailPageTemplate';
 import '../detail-page.css';
 import WorkspaceMenu from '../components/WorkspaceMenu';
@@ -327,12 +327,20 @@ export default function DetailPageWizard() {
     } finally { setBusy(false); }
   }
 
-  function download(index=0) {
+  async function download(index=0, format:'png'|'svg'='png') {
     if (!pngParts[index] || !draft.result) return;
     const anchor = document.createElement('a');
-    anchor.href = pngParts[index];
+    if(format==='svg'){
+      setBusy(true);setError('');
+      try{
+        const parts=await renderDetailPageParts(draft,txt(studio?.values?.productName)||projects.find(p=>p.id===projectId)?.title||'내 상품',Boolean(inlineMedia),'svg');
+        if(!parts[index])throw new Error('SVG 지면을 찾지 못했어요.');
+        anchor.href=parts[index];
+      }catch(err){setError(err instanceof Error?err.message:'SVG 생성 실패');return;}
+      finally{setBusy(false);}
+    }else anchor.href = pngParts[index];
     anchor.download = (txt(values.productName) || current?.title || '상세페이지')
-      .replace(/[\\/:*?"<>|]/g, '_').slice(0, 50) + (pngParts.length>1?'-detail-'+String(index+1).padStart(2,'0'):'-detail')+'.png';
+      .replace(/[\\/:*?"<>|]/g, '_').slice(0, 50) + (pngParts.length>1?'-detail-'+String(index+1).padStart(2,'0'):'-detail')+'.'+format;
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
@@ -527,6 +535,9 @@ export default function DetailPageWizard() {
                 {pngParts.length>1&&<p>{inlineMedia?'판매처 등록 순서: PNG 1 → 상품 GIF → PNG 2 이후 순서. GIF 지원 여부는 판매처에서 확인해주세요.':'긴 상세페이지를 지면 단위로 분할했어요. 위에서부터 순서대로 등록하면 됩니다.'}</p>}
                 {(pngParts.length?pngParts:['']).map((part,i)=><button type="button" key={i} onClick={()=>download(i)} className="ax-detail-secondary full"
                   disabled={!part||busy}>{pngParts.length>1?'PNG '+(i+1)+' / '+pngParts.length+' 다운로드 ↓':'PNG 이미지 다운로드 ↓'}</button>)}
+                {(pngParts.length?pngParts:['']).map((part,i)=><button type="button" key={'svg-'+i} onClick={()=>void download(i,'svg')} className="ax-detail-secondary full"
+                  disabled={!part||busy}>{pngParts.length>1?'SVG '+(i+1)+' / '+pngParts.length+' 다운로드 ↓':'SVG 이미지 다운로드 ↓'}</button>)}
+                <p>SVG는 브라우저용 HTML 레이아웃과 사진을 포함합니다. 일부 디자인 도구·판매처는 SVG를 지원하지 않을 수 있어요.</p>
               </div>
             </div>
           </>}

@@ -9,12 +9,12 @@ export const coachmarkGuides: Record<string, readonly CoachmarkStep[]> = {
     { target:'[data-coachmark="coach-toggle"]', title:'브랜드의 톤과 문구도 함께 다듬어요', description:'이름과 슬로건이 상품의 분위기에 잘 맞는지 AX 코치에게 물어보세요.' },
   ],
   pricing: [
-    { target:'.ax-p4-field-grid', title:'상품 정보와 판매 조건을 입력해요', description:'원가, 수량, 판매 가격과 배송비를 차례로 입력해 주세요.' },
+    { target:'.ax-p4-field-grid', title:'상품 정보와 판매 조건을 입력해요', description:'① 상품: 개당 원가·제작 수량 → ② 판매: 판매가·예상 판매 수량 → ③ 배송: 실제 배송비·고객 부담액 → ④ 비용: 고정비·수수료 순서로 작성해요. 두 항목이 유효하면 영역이 초록색으로 바뀌어요.' },
     { target:'.ax-p4-live', title:'입력하는 대로 예상 손익이 계산돼요', description:'현재 화면의 예상 매출과 지출을 확인한 뒤 판매 계획을 검토해 주세요.' },
   ],
   shipping: [
     { target:'.ax-ship-input-grid', title:'제작과 배송에 필요한 조건을 입력해요', description:'판매 계획에서 가져온 수량과 배송비는 그대로 두고, 제작 일정과 준비 기간을 정해요.' },
-    { target:'.ax-ship-side', title:'출고 예정일을 한눈에 확인해요', description:'입력한 제작·배송 조건으로 계산한 예상 일정이에요. 내용을 확인한 뒤 확정해 주세요.' },
+    { target:'.ax-ship-side', title:'출고 예정일을 한눈에 확인해요', description:'제작 시작일과 여유 기간, 발송 준비 기간을 정해요. 샘플·불량 대비 수량은 기본 0개이며 필요할 때만 바꾸세요. 출고 예정일을 확인한 뒤 확정해 주세요.' },
   ],
   sns_channel: [
     { target:'.ax-yt-channel-card:first-child', title:'사진과 짧은 글은 인스타그램에서', description:'사진과 문구로 상품과 브랜드의 분위기를 전할 수 있어요.' },

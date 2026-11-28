@@ -93,3 +93,7 @@ test('Instagram route has layout metadata and its own fifth-stage progress', () 
 });
 
 test('source image capacity follows the chosen carousel length',()=>{const api=studio();for(const count of [3,5,7])assert.equal(api.instagramImageLimit(count),count);for(const value of [null,0,4,'bad'])assert.equal(api.instagramImageLimit(value),5);});
+
+test('feed export formats use backend-compatible dimensions and old drafts default square',()=>{const api=studio();assert.equal(api.instagramSize(undefined).key,'feed-square');assert.equal(api.instagramSize('feed-portrait').height,1350);for(const item of api.instagramSizes){assert.equal(item.width,1080);if(api.instagramAutoPublishSupported(item.key))assert.ok(item.width/item.height>=.8&&item.width/item.height<=1.91);else assert.equal(item.height,1920);}});
+
+test('renderer exports the exact selected dimensions including manual story',async()=>{const dimensions=[];const ctx={fillRect(){},translate(){},scale(){},measureText(s){return {width:s.length*10}},fillText(){}};const api=studio({document:{fonts:{ready:Promise.resolve()},createElement(){return {getContext(){return ctx},toBlob(cb){dimensions.push([this.width,this.height]);cb(new Blob(['png'],{type:'image/png'}));}}}}});for(const item of api.instagramSizes){await api.renderInstagramCard({title:'제목',body:'본문'},undefined,'브랜드','#ffffff',item.key);assert.deepEqual(dimensions.at(-1),[item.width,item.height]);}assert.equal(api.instagramAutoPublishSupported('story'),false);});

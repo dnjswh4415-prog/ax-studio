@@ -55,6 +55,7 @@ export interface StudioFlowProps {
   fit?: boolean;
   /** Optional session draft key. No password or authentication data is persisted. */
   draftKey?: string;
+  initialCoachOpen?: boolean;
 }
 const aliases: Record<string, string> = {
   goal: 'setup',
@@ -88,6 +89,7 @@ export default function StudioFlow({
   onAction,
   fit = true,
   draftKey = 'ax-studio-project-draft',
+  initialCoachOpen = true,
 }: StudioFlowProps) {
   const [internal, setInternal] = useState<StudioScreen>(initialScreen);
   const screen = controlled ?? internal;
@@ -121,7 +123,7 @@ export default function StudioFlow({
     return ()=>{if(coachPageWriting.current===entry)coachPageWriting.current=null;};
   },[]);
   const [coachProject, setCoachProject] = useState<Pick<AxProjectSummary, 'id' | 'title'> | null>(null);
-  const chat = useCoachChat(restoring || oauthRestoring ? null : projectId, sessionStorage.getItem('ax_access_token'));
+  const chat = useCoachChat(restoring || oauthRestoring ? null : projectId, sessionStorage.getItem('ax_access_token'), initialCoachOpen);
   const [showBrandingDecision, setShowBrandingDecision] = useState(false);
   const targetSavePending = useRef(false);
   const brandingSavePending = useRef(false);

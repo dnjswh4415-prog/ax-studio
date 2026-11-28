@@ -16,7 +16,7 @@ import { createRoot } from 'react-dom/client';
 import StudioFlow from '/src/StudioFlow.tsx';
 sessionStorage.setItem('ax_access_token','local-detail-ui-test-token');
 sessionStorage.setItem('ax_user',JSON.stringify({id:1,name:'창작자'}));
-createRoot(document.getElementById('root')).render(createElement(StudioFlow,{initialScreen:'detail_page'}));
+createRoot(document.getElementById('root')).render(createElement(StudioFlow,{initialScreen:'detail_page',initialCoachOpen:false}));
 </script></body></html>`);
 
 (async()=>{
@@ -192,6 +192,12 @@ createRoot(document.getElementById('root')).render(createElement(StudioFlow,{ini
     assert.ok(rendered.height>2000,'long-form detail image');
     assert.ok(rendered.productPixels>10000,'actual product photo appears in output');
     assert.ok(rendered.darkPixels>1000,'actual text appears in output');
+    const svgDownload=page.waitForEvent('download');
+    await page.getByRole('button',{name:/SVG.*다운로드/}).first().click();
+    const svgFile=await svgDownload;
+    assert.match(svgFile.suggestedFilename(),/\.svg$/);
+    const svgText=fs.readFileSync(await svgFile.path(),'utf8');
+    assert.ok(svgText.includes('<svg')&&svgText.includes('<foreignObject'),'SVG contains the validated original layout');
     await page.setViewportSize({width:1700,height:900});
     await page.getByRole('button',{name:'AX 코치 열기',exact:true}).click();
     await page.locator('.ax-coach-drawer').waitFor();
