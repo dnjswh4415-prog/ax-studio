@@ -925,7 +925,7 @@ export default function StudioFlow({
           <AXCoachPanel />
         </aside>
       )}
-      <StageCoachmarks enabled={!restoring && !oauthRestoring && !overlay && !showBrandingDecision && !busy} />
+      <StageCoachmarks introEligible={workspaceScreen || screen==='setup'} enabled={!restoring && !oauthRestoring && !overlay && !showBrandingDecision && !busy} />
       {Overlay && popup && (
         <div
           className="ax-overlay-backdrop"

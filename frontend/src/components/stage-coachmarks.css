@@ -19,3 +19,7 @@
 .ax-stage-coachmarks button:focus-visible { outline:3px solid #ffd0bd; outline-offset:3px; }
 .ax-stage-coachmarks button:hover { background:#6e3729; }
 
+
+/* Figma's curved orange dotted pointer, independent of workspace scaling. */
+.ax-stage-coachmarks-arrow{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+.ax-stage-coachmarks-tip,.ax-stage-coachmarks-close{z-index:2}

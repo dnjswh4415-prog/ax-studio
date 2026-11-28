@@ -60,7 +60,7 @@ async function viewportOnly(page) {
       const url=new URL(route.request().url());
       const token=route.request().headers().authorization;
       if(url.pathname==='/api/ax/coachmarks' || url.pathname.startsWith('/api/ax/coachmarks/')){
-        if(token==='Bearer layout-test-only') return route.fulfill({json:['product','brand','pricing','shipping','sns_channel','sns_youtube']});
+        if(token==='Bearer layout-test-only') return route.fulfill({json:['coach_intro','product','brand','pricing','shipping','sns_channel','sns_youtube']});
         const rows=coachmarkRows.get(token)||new Set();
         coachmarkRows.set(token,rows);
         if(route.request().method()==='PUT'){
@@ -94,9 +94,20 @@ async function viewportOnly(page) {
     };
     const coachUrl=user=>origin+'/tests/layout-fixture.qa.html?screen=product&coachUser='+user;
     const first=await openCoachPage(11);
+    await first.goto(origin+'/tests/layout-fixture.qa.html?screen=setup&coachUser=11&coachOpen=1');
+    const intro=first.locator('.ax-stage-coachmarks');
+    await intro.getByRole('heading',{name:'AX 코치와 함께 시작해 보세요'}).waitFor();
+    const introSaved=first.waitForResponse(r=>r.url().endsWith('/api/ax/coachmarks/coach_intro')&&r.request().method()==='PUT'&&r.status()===204);
+    await intro.locator('.ax-stage-coachmarks-arrow path[marker-end]').waitFor();
+    await intro.getByRole('button',{name:'다음',exact:true}).click();
+    await introSaved;
+    await intro.getByRole('heading',{name:'궁금한 내용은 바로 질문해 보세요'}).waitFor();
+    await intro.getByRole('button',{name:'확인',exact:true}).click();
+    await intro.waitFor({state:'hidden'});
     await first.goto(coachUrl(11));
     const coachDialog=first.locator('.ax-stage-coachmarks');
     await coachDialog.waitFor({timeout:15000});
+    await coachDialog.locator('.ax-stage-coachmarks-arrow path[marker-end]').waitFor();
     const save=first.waitForResponse(r=>r.url().endsWith('/api/ax/coachmarks/product')&&r.request().method()==='PUT'&&r.status()===204);
     await coachDialog.getByRole('button',{name:'다음',exact:true}).click();
     await save;
@@ -108,7 +119,7 @@ async function viewportOnly(page) {
     const second=await openCoachPage(11);
     const loaded=second.waitForResponse(r=>r.url().endsWith('/api/ax/coachmarks')&&r.status()===200);
     await second.goto(coachUrl(11));
-    assert.deepEqual(await (await loaded).json(),['product']);
+    assert.deepEqual(await (await loaded).json(),['coach_intro','product']);
     await second.locator('.ax-workspace-header').waitFor();
     await second.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     assert.equal(await second.locator('.ax-stage-coachmarks').count(),0,'same account on fresh browser has no guide');
@@ -117,7 +128,7 @@ async function viewportOnly(page) {
 
     const other=await openCoachPage(22);
     await other.goto(coachUrl(22));
-    await other.locator('.ax-stage-coachmarks').waitFor({timeout:15000});
+    await other.locator('.ax-stage-coachmarks').getByRole('heading',{name:'AX 코치와 함께 시작해 보세요'}).waitFor({timeout:15000});
     await other.keyboard.press('Escape');
     await other.locator('.ax-stage-coachmarks').waitFor({state:'hidden'});
     await other.context().close();

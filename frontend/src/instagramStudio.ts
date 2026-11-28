@@ -119,7 +119,7 @@ export async function renderInstagramCard(card: InstagramCard, image: InstagramI
   ctx.fillStyle = /^#[0-9a-f]{6}$/i.test(color) ? color : '#f3e7df'; ctx.fillRect(0, 0, canvas.width, canvas.height);
   // Fit the original square layout uniformly for landscape, and expand the image area for portrait.
   const scale=Math.min(1,canvas.height/1080);
-  ctx.translate((canvas.width-1080*scale)/2,0);ctx.scale(scale,scale);
+  if(scale!==1){ctx.translate((canvas.width-1080*scale)/2,0);ctx.scale(scale,scale);}
   const extra=canvas.height/scale-1080;
   if (image) {
     const bitmap = await createImageBitmap(image.blob);

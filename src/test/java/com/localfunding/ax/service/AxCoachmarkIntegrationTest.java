@@ -64,16 +64,18 @@ class AxCoachmarkIntegrationTest {
         assertEquals(timestamp, db.queryForObject("SELECT seen_at FROM ax_coachmark_history WHERE user_id=? AND guide_key='product'",
                 java.time.LocalDateTime.class, first.id()));
         assertEquals(204, call("PUT", "/brand", first.token()).statusCode());
+        assertEquals(204, call("PUT", "/coach_intro", first.token()).statusCode());
+        assertEquals(204, call("PUT", "/coach_intro", first.token()).statusCode());
 
         String newLogin = auth.login(new LoginRequest(first.email(), "coachmark-qa-password")).accessToken();
         var loaded = call("GET", "", newLogin);
         assertEquals(200, loaded.statusCode(), loaded.body());
-        assertEquals(json.readTree("[\"brand\",\"product\"]"), json.readTree(loaded.body()));
+        assertEquals(json.readTree("[\"brand\",\"coach_intro\",\"product\"]"), json.readTree(loaded.body()));
         assertTrue(loaded.headers().firstValue("Cache-Control").orElse("").contains("no-store"));
         assertTrue(json.readTree(call("GET", "?userId=" + first.id(), second.token()).body()).isEmpty());
         assertEquals(204, call("PUT", "/shipping?userId=" + first.id(), second.token()).statusCode());
         assertEquals(json.readTree("[\"shipping\"]"), json.readTree(call("GET", "", second.token()).body()));
-        assertEquals(2, db.queryForObject("SELECT COUNT(*) FROM ax_coachmark_history WHERE user_id=?", Integer.class, first.id()));
+        assertEquals(3, db.queryForObject("SELECT COUNT(*) FROM ax_coachmark_history WHERE user_id=?", Integer.class, first.id()));
         assertEquals(1, db.queryForObject("SELECT COUNT(*) FROM ax_coachmark_history WHERE user_id=?", Integer.class, second.id()));
     }
 }
