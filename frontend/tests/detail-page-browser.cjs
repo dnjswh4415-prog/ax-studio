@@ -207,7 +207,14 @@ createRoot(document.getElementById('root')).render(createElement(StudioFlow,{ini
     await page.getByText('현재 상품 정보를 확인했어요.',{exact:true}).waitFor();
     const answerHeading=page.locator('.ax-coach-drawer .ax-coach-assistant .ax-coach-answer-heading').last();
     await answerHeading.waitFor();
-    assert.deepEqual(await answerHeading.locator('img').evaluate(async img=>{await img.decode();return [img.naturalWidth,img.naturalHeight];}),[16,16]);
+    const answerMark=answerHeading.locator('.ax-coach-mark-icon');
+    const toolbarMark=page.locator('.ax-header-coach-toggle .ax-coach-mark-icon').first();
+    const appearance=el=>{
+      const img=el.querySelector('img'), style=getComputedStyle(el), iconStyle=getComputedStyle(img);
+      return {src:img.getAttribute('src'),background:style.backgroundImage,radius:style.borderRadius,width:style.width,height:style.height,iconWidth:iconStyle.width,iconHeight:iconStyle.height};
+    };
+    await answerMark.locator('img').evaluate(img=>img.decode());
+    assert.deepEqual(await answerMark.evaluate(appearance),await toolbarMark.evaluate(appearance),'chat uses the same icon asset, gradient and size as the AX coach button');
     await page.locator('.ax-coach-drawer .ax-coach-assistant').last().getByRole('button',{name:'답변이 도움이 돼요'}).click();
     assert.equal(await page.locator('.ax-coach-drawer .ax-coach-assistant').last().getByRole('button',{name:'답변이 도움이 돼요'}).getAttribute('aria-pressed'),'true');
     assert.equal(coachRequests.at(-1).screen,'detail_page');

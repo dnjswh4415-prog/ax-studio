@@ -72,8 +72,6 @@ html, body, #root, .ax-entry-root, .ax-entry-root *,
 .ax-coach-drawer .ax-coach-user p { margin:0; }
 .ax-coach-drawer .ax-coach-answer-heading { display:flex; align-items:center; gap:9px; margin-bottom:10px; color:#302d2a; font-size:14px; line-height:20px; }
 .ax-coach-drawer .ax-coach-answer-heading strong { font-weight:700; }
-.ax-coach-drawer .ax-coach-answer-icon { display:grid; place-items:center; flex:none; width:28px; height:28px; border-radius:50%; background:#a6533b; }
-.ax-coach-drawer .ax-coach-answer-icon img { display:block; width:16px; height:16px; }
 .ax-coach-drawer .ax-coach-intro { color:#544d47; }
 .ax-coach-drawer .ax-coach-intro>strong { font-size:17px; color:#302d2a; }
 .ax-coach-drawer .ax-coach-sr-only { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
