@@ -29,7 +29,7 @@ export async function renderDetailPageParts(draft: DetailDraft, project: string,
     await Promise.all(Array.from(page.querySelectorAll('img')).map(img=>img.decode()));
     if (document.fonts?.ready) await document.fonts.ready;
     // Match the two original-photo widths to their intrinsic ratios, not fixed boxes.
-    for(const row of page.querySelectorAll<HTMLElement>('.v4-original-row')) {
+    for(const row of page.querySelectorAll<HTMLElement>('.v4-original-row:not(.v13-consistent .v4-original-row)')) {
       const figures=Array.from(row.querySelectorAll<HTMLElement>('figure'));
       if(figures.length===2) for(const figure of figures) {
         const img=figure.querySelector('img')!;
@@ -50,12 +50,22 @@ export async function renderDetailPageParts(draft: DetailDraft, project: string,
       const rect=image.getBoundingClientRect();
       const frame=image.parentElement?.getBoundingClientRect();
       const expected=rect.width*image.naturalHeight/image.naturalWidth;
+      const consistent=Boolean(image.closest('.v13-consistent')&&image.parentElement?.matches('.v4-visual,.v4-original'));
+      if(consistent){
+        const fit=window.getComputedStyle(image).objectFit;
+        if(!image.naturalWidth||!image.naturalHeight||!frame||rect.width<1||rect.width>width+1||fit!=='contain'||
+          Math.abs(rect.width-frame.width)>2||Math.abs(rect.height-frame.height)>2||Math.abs(frame.height-frame.width*.75)>2)
+          throw new Error('공통 사진 프레임 검수에 실패했어요.');
+        continue;
+      }
       if (!image.naturalWidth || !image.naturalHeight || rect.width<1 || !frame ||
           Math.abs(rect.height-expected)>2 || Math.abs(frame.height-rect.height)>2 ||
           Math.abs(frame.width-rect.width)>2 || rect.width>width+1) {
         throw new Error('사진 비율 또는 이미지 여백 검수에 실패했어요. 다른 사진으로 다시 시도해주세요.');
       }
     }
+    const mainFrames=Array.from(page.querySelectorAll<HTMLElement>('.v13-consistent .v4-board>.v4-visual'));
+    if(mainFrames.some(frame=>Math.abs(frame.getBoundingClientRect().width-(width-76))>2))throw new Error('사진 너비 일관성 검수에 실패했어요.');
     const height = Math.ceil(wrapper.getBoundingClientRect().height);
     if (!Number.isFinite(height) || height<=0 || height>48_000)
       throw new Error('상세페이지가 너무 길어요. 상품 정보를 줄여주세요.');

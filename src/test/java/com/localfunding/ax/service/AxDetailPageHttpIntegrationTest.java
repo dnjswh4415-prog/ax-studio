@@ -70,6 +70,7 @@ class AxDetailPageHttpIntegrationTest {
         assertEquals(13,result.path("engineVersion").asInt());
         assertEquals("1.0",result.path("design").path("referenceVersion").asText());
         assertEquals("1.0",result.path("design").path("editorialVersion").asText());
+        assertEquals("1.0",result.path("design").path("consistencyVersion").asText());
         assertFalse(result.path("design").path("editorialProfile").asText("").isBlank());
         assertFalse(result.path("sections").get(0).path("editorialVariant").asText("").isBlank());
         assertFalse(result.path("design").path("designReferences").isEmpty());
@@ -92,6 +93,9 @@ class AxDetailPageHttpIntegrationTest {
         String token=approval.path("approvalId").asText("");
         assertFalse(token.isBlank());
         var asset=expect(200,request("POST",base+"/images",owner,Map.of("role","mood","prompt","test","photos",List.of(PRODUCT,MOOD),"approvalId",token)));
+        when(ai.review(anyMap(),anyList())).thenReturn("{\"verdict\":\"ready\",\"summary\":\"ok\",\"issues\":[]}");
+        assertEquals("ready",expect(200,request("POST",base+"/review",owner,Map.of("screenshots",List.of(OUTPUT),"reference",PRODUCT,"references",List.of(PRODUCT),"assetRole","mood"))).path("verdict").asText());
+        expect(400,request("POST",base+"/review",owner,Map.of("screenshots",List.of(OUTPUT),"reference",PRODUCT,"assetRole","unknown")));
         verify(images).render(contains("MOOD ONLY"),eq(List.of(PRODUCT,MOOD)),eq("4:3"));
         assertEquals(1,asset.path("referenceSlots").get(0).asInt());
         assertEquals(0,asset.path("referenceSlots").get(1).asInt());

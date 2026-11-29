@@ -119,7 +119,7 @@ test('product page AI uses strict Responses JSON schema instead of prose coach f
   assert.match(writer, /json_schema/);
   assert.match(writer, /additionalProperties/);
   assert.match(writer, /store", false/);
-  assert.match(service, /ai\.write\(context, instruction \+ AxDetailPageSkill\.planningRules\(context\) \+ AxDetailPageStrategy\.brief\(context\) \+ AxDetailPageReferenceRag\.prompt\(references\) \+ AxDetailPageEditorial\.prompt\(editorialProfile\), photos\)/);
+  assert.match(service, /ai\.write\(context, instruction \+ AxDetailPageSkill\.planningRules\(context\) \+ AxDetailPageStrategy\.brief\(context\) \+ AxDetailPageReferenceRag\.prompt\(references\) \+ AxDetailPageEditorial\.prompt\(editorialProfile\) \+ "[^"\n]*"\s*, photos\)/);
   assert.match(writer, /input_image/);
   assert.match(writer, /heroSlot/);
   assert.match(writer, /gpt-6\.2-sol/);
@@ -440,4 +440,24 @@ test('unknown editorial IDs do not inject markup and explicit gallery stays imag
  assert.equal(editorialVariant('bad" onclick="x'),'standard');
  const cover=editorialCover({composition:'overlay',tone:'paper',anchor:'top',align:'left'},'journal','gallery');
  assert.equal(cover.composition,'stack');assert.equal(cover.anchor,'bottom');
+});
+
+test('consistency mode uses common photo boards and leaves legacy layouts unchanged',()=>{
+ const {buildDetailPageHtml}=loadTsSource('detailPageTemplate');
+ const draft={style:'warm',layout:'photo',photos:[{name:'a',data:'data:image/jpeg;base64,AAAA'},{name:'b',data:'data:image/jpeg;base64,BBBB'}],result:{engineVersion:13,aiGenerated:true,headline:'머그',subheading:'소개',sections:[{title:'디테일',body:'설명',purpose:'detail',imageSlot:1,visual:{composition:'split',tone:'paper',anchor:'top',align:'left'}}],design:{heroSlot:0,consistencyVersion:'1.0',cover:{composition:'overlay',tone:'paper',anchor:'top',align:'left'}}}};
+ const html=buildDetailPageHtml(draft,'컵');
+ assert.match(html,/v13-consistent/);assert.doesNotMatch(html,/v4-board[^"]* v4-(split|overlay) /);
+ for(const p of draft.photos)assert.equal(html.split('src="'+p.data+'"').length-1,1);
+ delete draft.result.design.consistencyVersion;
+ assert.doesNotMatch(buildDetailPageHtml(draft,'컵'),/v13-consistent/);
+ const css=read('src/detailPageTemplate.css');assert.match(css,/aspect-ratio:4\/3/);assert.match(css,/object-fit:contain/);
+});
+test('automatic improvement has two total attempts and never replaces rejected assets',async()=>{
+ const {repairCampaignAssets}=loadTsSource('features/detail-page/detailAutoQuality');
+ const assets=[{role:'story',data:'old1'},{role:'detail',data:'old2'},{role:'mood',data:'old3'}];
+ let calls=0;
+ const review=async a=>a.data==='good'?{verdict:'ready',summary:'ok',issues:[]}:{verdict:'revise',summary:'fix',issues:['label']};
+ const report=await repairCampaignAssets(assets,['story','detail','mood'],review,async a=>({...a,data:++calls===2?'good':'bad'}),()=>{});
+ assert.equal(calls,2);assert.equal(report.attempts,2);assert.equal(report.assets[0].data,'good');
+ assert.equal(report.assets[1].data,'old2');assert.equal(report.assets[2].data,'old3');assert.equal(report.unresolved.length,2);
 });

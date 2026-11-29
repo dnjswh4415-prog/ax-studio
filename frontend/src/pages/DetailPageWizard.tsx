@@ -20,6 +20,7 @@ import DetailStyleForm from '../features/detail-page/DetailStyleForm';
 import DetailPlanApproval from '../features/detail-page/DetailPlanApproval';
 import DetailPreview from '../features/detail-page/DetailPreview';
 import { reviewReferences, combineReviews } from '../features/detail-page/detailQuality';
+import { repairCampaignAssets, qualityReady } from '../features/detail-page/detailAutoQuality';
 import {useDetailPreview} from '../features/detail-page/useDetailPreview';
 import {useDetailAutosave} from '../features/detail-page/useDetailAutosave';
 
@@ -56,6 +57,7 @@ export default function DetailPageWizard() {
   const [selectedRoles,setSelectedRoles]=useState<CampaignRole[]|null>(null);
   const [dirty, setDirty] = useState(false);
   const [draft, setDraft] = useState<DetailDraft>(EMPTY_DETAIL_DRAFT);
+  const [autoQuality,setAutoQuality]=useState<{draft:DetailDraft;summary:string;issues:string[]}|null>(null);
   const approved = draft.planApproved === true && Boolean(draft.approvalId && draft.result?.aiGenerated);
   const actionPending = useRef(false);
   const [versions, setVersions] = useState<DetailVersion[]>([]);
@@ -305,6 +307,44 @@ export default function DetailPageWizard() {
     finally{actionPending.current=false;setBusy(false);}
   }
 
+  async function improveQuality(){
+    if(!projectId||!approved||busy||actionPending.current||!draft.result||!png)return;
+    actionPending.current=true;setBusy(true);setError('');setReview(null);setAutoQuality(null);
+    const original=draft.result;
+    const productName=txt(studio?.values?.productName)||projects.find(p=>p.id===projectId)?.title||'내 상품';
+    try{
+      const refs=reviewReferences(original,productPhotos);
+      if(!refs.length)throw new Error('검수에 사용할 실제 상품 사진이 필요해요.');
+      // Verify each approved existing asset directly; never guess which asset a
+      // full-page screenshot is referring to. Keep old images until the new ones pass.
+      const report=await repairCampaignAssets(original.campaignImages||[],draft.approvedRoles||[],
+        asset=>reviewDetailPage(projectId,[asset.data],refs[0],refs,asset.role),
+        (asset,assessment)=>generateCampaignImage(projectId,asset.role,
+          campaignPrompt(original,asset.role).slice(0,650)+' Correct the observed fidelity/clarity problems: '+(assessment.issues.join('; ')||assessment.summary).slice(0,190),
+          campaignReferences(original,productPhotos),draft.approvalId!),
+        message=>{setNotice(message);setAiProgress({title:'상세페이지 품질 개선 중',detail:message});});
+      const updated:DetailDraft=report.replaced.length?{...draft,result:{...original,campaignImages:report.assets}}:draft;
+      const parts=report.replaced.length?await renderDetailPageParts(updated,productName,Boolean(inlineMedia)):pngParts;
+      const assessments=[];
+      for(const [i,part] of parts.entries()){
+        const detail='최종 지면 재검수 '+(i+1)+' / '+parts.length;
+        setNotice(detail);setAiProgress({title:'상세페이지 품질 개선 중',detail});
+        assessments.push(await reviewDetailPage(projectId,await detailReviewSlices(part),refs[0],refs));
+      }
+      const final=combineReviews(assessments);
+      const issues=[...report.unresolved,...final.issues];
+      if(!qualityReady(final)&&!final.issues.length)issues.push(final.summary||'최종 지면 확인이 필요해요.');
+      if(activeProjectId()!==projectId)throw new Error('프로젝트가 변경되어 자동 개선 결과를 저장하지 않았어요.');
+      if(report.replaced.length){
+        await saveDetailDraft(projectId,updated);
+        lastSavedRef.current=JSON.stringify(updated);setDraft(updated);setDirty(false);
+      }
+      const summary='광고 컷 '+report.replaced.length+'장 교체 · 재생성 '+report.attempts+'회 · 지면 '+parts.length+'구간 검수. '+(issues.length?'남은 항목은 직접 검토해 주세요.':'검수에서 큰 문제를 찾지 못했어요.');
+      setAutoQuality({draft:updated,summary,issues});setNotice(summary);
+    }catch(err){setError(err instanceof Error?err.message:'자동 품질 개선 실패');}
+    finally{actionPending.current=false;setBusy(false);setAiProgress(null);}
+  }
+
   async function saveVersion() {
     if (!projectId || !draft.result || !png || busy) return;
     setBusy(true); setError('');
@@ -532,6 +572,9 @@ export default function DetailPageWizard() {
                     {pngParts.map((_,i)=><option key={i} value={i}>{i+1} / {pngParts.length} 구간</option>)}</select></label>}
                   <button type="button" className="ax-detail-secondary full" disabled={!png||busy} onClick={()=>{void inspectDesign();}}>AI 품질 검수하기</button>
                   {pngParts.length>1&&<button type="button" className="ax-detail-secondary full" disabled={!png||busy} onClick={()=>{void inspectDesign(true);}}>전체 {pngParts.length}구간 검수하기</button>}
+                  {approved&&<button type="button" className="ax-detail-secondary full" disabled={!png||busy||previewRendering} onClick={()=>{void improveQuality();}}>AI 자동 품질 개선 · 최대 2회 재생성</button>}
+                  {approved&&<small>승인한 광고 컷을 원본과 대조하고 문제 컷만 재생성해요. 재검수에 통과한 컷만 교체하며 전체 지면도 다시 검토합니다. 추가 학교 크레딧을 사용해요.</small>}
+                  {autoQuality?.draft===draft&&<div className="ax-detail-review" role="status"><strong>자동 개선 결과</strong><p>{autoQuality.summary}</p>{autoQuality.issues.map((issue,i)=><p key={i}>{issue}</p>)}</div>}
                   {review&&<div className="ax-detail-review"><strong>{review.verdict==='ready'?'디자인상 큰 문제 없음':'개선 권장'}</strong><p>{review.summary}</p>
                     {review.issues.map((issue,i)=><p key={i}>{i+1}. {issue}</p>)}
                   </div>}
