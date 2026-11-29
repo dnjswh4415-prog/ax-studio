@@ -208,11 +208,11 @@ public class AxDetailPageService {
         try{
             if(v17&&"scale".equals(request.role())&&references!=null&&!references.slots().isEmpty()){
                 // The approved photo index is stable; never select a mood reference.
-                int primary=references.slots().getFirst();
+                int primary=stored.path("result").path("design").path("heroSlot").asInt(-1);
                 var active=new ArrayList<JsonNode>();
                 for(JsonNode p:stored.path("photos"))if(!p.path("excluded").asBoolean(false)&&!"exclude".equals(p.path("role").asText("")))active.add(p);
-                var photo=active.get(primary);
-                if(photo.path("preserveProduct").asBoolean(false)&&List.of("hero","detail").contains(photo.path("role").asText(""))){
+                var photo=primary>=0&&primary<active.size()?active.get(primary):null;
+                if(photo!=null&&references.slots().contains(primary)&&photo.path("preserveProduct").asBoolean(false)&&"hero".equals(photo.path("role").asText(""))){
                     var asset=preserveScale(stored,photo,primary);
                     AxDetailPageApproval.requireImage(storedDraft(projectId,userId),request.approvalId(),request.role(),request.photos());
                     return asset;
