@@ -52,7 +52,10 @@ final class AxDetailPageReferenceRag {
         for(var ref:INDEX){
             // Hard category and asset filters prevent unrelated retrieval.
             if((!ref.category().equals(category)&&!ref.category().equals("other"))||ref.minPhotos()>photos)continue;
+            boolean newStudy=ref.scope().startsWith("v17_");
+            if(newStudy&&!Boolean.TRUE.equals(context.get("v17Research")))continue;
             int score=ref.category().equals(category)?40:8;
+            if(newStudy)score+=8;
             var reasons=new ArrayList<String>();reasons.add(ref.category().equals(category)?"상품 카테고리 일치":"범용 편집 보완");
             if(ref.styles().contains(style)){score+=12;reasons.add("선택 스타일 일치");}
             if(!layout.equals("auto")&&ref.layouts().contains(layout)){score+=12;reasons.add("선택 레이아웃 일치");}
