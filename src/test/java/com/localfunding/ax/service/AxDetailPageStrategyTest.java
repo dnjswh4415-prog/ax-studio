@@ -22,7 +22,7 @@ class AxDetailPageStrategyTest {
         var scale=new HashMap<String,Object>(Map.of("purpose","detail","imageSlot",-1,"imageRole","none"));
         var use=new HashMap<String,Object>(Map.of("purpose","use","imageSlot",-1,"imageRole","none"));
         var routine=new HashMap<String,Object>(Map.of("purpose","use","imageSlot",-1,"imageRole","none"));
-        var sections=new ArrayList<>(List.of(original,texture,scale,use,routine));
+        List<Map<String,Object>> sections=new ArrayList<>(List.of(original,texture,scale,use,routine));
         AxDetailPageStrategy.allocateCampaign(sections,true);
         assertEquals(5,sections.size());
         assertEquals(2,original.get("imageSlot"));
