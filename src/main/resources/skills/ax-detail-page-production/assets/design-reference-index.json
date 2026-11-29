@@ -1033,8 +1033,14 @@
         "faq"
       ],
       "principle": "확정 성분은 구체적으로 표시하되 효능과 동일시하지 않는다.",
-      "sourceIds": [],
-      "urls": [],
+      "sourceIds": [
+        "V14-S08",
+        "V14-S09"
+      ],
+      "urls": [
+        "https://www.innisfree.com/kr/ko/dp/product/106475",
+        "https://www.innisfree.com/kr/ko/dp/product/106480"
+      ],
       "scope": "original_v14"
     },
     {
@@ -1081,8 +1087,12 @@
         "zoom"
       ],
       "principle": "세트 실물 사진과 품목별 정보를 한 묶음으로 제공한다.",
-      "sourceIds": [],
-      "urls": [],
+      "sourceIds": [
+        "V14-S08"
+      ],
+      "urls": [
+        "https://www.innisfree.com/kr/ko/dp/product/106475"
+      ],
       "scope": "original_v14"
     },
     {
@@ -1278,8 +1288,16 @@
         "sensory"
       ],
       "principle": "실제 표면 확대 사진과 확인된 마감 정보를 묶고 질감의 차이를 시각화한다.",
-      "sourceIds": [],
-      "urls": [],
+      "sourceIds": [
+        "V14-S02",
+        "V14-S06",
+        "V14-S07"
+      ],
+      "urls": [
+        "https://www.ikea.com/kr/ko/p/tobisfisk-mug-patterned-beige-20603684/",
+        "https://www.ikea.com/kr/ko/p/ofantligt-mug-white-20319021/",
+        "https://www.ikea.com/kr/ko/p/dinera-mug-beige-20350648/"
+      ],
       "scope": "original_v14"
     },
     {
@@ -1476,8 +1494,14 @@
         "steps"
       ],
       "principle": "실제 사용 가능한 관리법과 제한 사항을 간단히 정리한다.",
-      "sourceIds": [],
-      "urls": [],
+      "sourceIds": [
+        "V14-S01",
+        "V14-S05"
+      ],
+      "urls": [
+        "https://www.ikea.com/kr/ko/p/vardagen-mug-white-60636531/",
+        "https://www.ikea.com/kr/ko/p/vaerdera-mug-white-30277365/"
+      ],
       "scope": "original_v14"
     },
     {
@@ -1651,8 +1675,12 @@
         "steps"
       ],
       "principle": "실제 음용 상황과 확인된 준비 방법을 분리한다.",
-      "sourceIds": [],
-      "urls": [],
+      "sourceIds": [
+        "V14-S10"
+      ],
+      "urls": [
+        "https://www.osulloc.com/kr/ko/shop/item/teashop/21773?f=func"
+      ],
       "scope": "original_v14"
     },
     {
@@ -1924,8 +1952,14 @@
         "specs"
       ],
       "principle": "확정 치수는 표로 분리하고 신체 치수나 착용감을 추정하지 않는다.",
-      "sourceIds": [],
-      "urls": [],
+      "sourceIds": [
+        "V14-S11",
+        "V14-S12"
+      ],
+      "urls": [
+        "https://www.uniqlo.com/kr/ko/products/E448801-000/00",
+        "https://www.uniqlo.com/kr/ko/products/E457705-000/00"
+      ],
       "scope": "original_v14"
     },
     {
@@ -2024,8 +2058,18 @@
         "steps"
       ],
       "principle": "제공된 세탁 방법과 주의 사항만 분리해 표시한다.",
-      "sourceIds": [],
-      "urls": [],
+      "sourceIds": [
+        "V14-S13",
+        "V14-S14",
+        "V14-S15",
+        "V14-S16"
+      ],
+      "urls": [
+        "https://www.uniqlo.com/kr/ko/products/E447267-000/00",
+        "https://www.uniqlo.com/kr/ko/products/E481004-000/00",
+        "https://www.uniqlo.com/kr/ko/products/E475377-000/01",
+        "https://www.uniqlo.com/kr/ko/products/E475945-000/01"
+      ],
       "scope": "original_v14"
     },
     {
