@@ -4,6 +4,7 @@ type Props={result:DetailCopy;productPhotos:DetailDraft['photos'];selectedRoles:
 export default function DetailPlanApproval({result,productPhotos,selectedRoles,busy,approved,onToggle,approvePlan}:Props){
  return (<div className="ax-detail-plan">
               <h2>AI 기획안 · 본문 {result.sections.length}개</h2>
+              {result.design?.qualityTrack==='V17'&&<p>V17 · V13 편집 디자인 기반 · 원본 사진과 광고 컷을 별도 기획</p>}
               {result.design?.skillVersion&&<p>AX 상세페이지 Skill {result.design.skillVersion} · 실제 상품 사진 우선 · 승인한 기획으로 제작</p>}
               {result.design?.visualPlan&&<div className="ax-detail-note"><strong>시각 중심 구성</strong><p>중복 설명 {result.design.visualPlan.removed}개 통합 · 실제 상품 정보는 하단 정보표 및 관련 지면에 표시해요.</p></div>}
               {result.design?.coverage&&<div className="ax-detail-note" role="status"><strong>기획 충실도 · 본문 {result.design.coverage.actual}개 / 목표 {result.design.coverage.target}{result.design.coverage.max?'~'+result.design.coverage.max:''}개</strong><p>입력 정보 {result.design.coverage.coveredFacts}/{result.design.coverage.availableFacts}개 연결 · 확인된 정보로 보완한 지면 {result.design.coverage.addedSections.length}개</p>{result.design.coverage.imageTarget!==undefined&&<p>AI 광고 이미지 {result.design.coverage.imageActual}장 / 권장 {result.design.coverage.imageTarget}장 이상 · 원본 대표 사진 별도</p>}{(result.design.coverage.shortfall||result.design.coverage.imageShortfall)&&<p>{result.design.coverage.reason||'현재 입력으로는 목표 길이를 채우기 어려워요.'} 아래 추가 정보를 보완해 다시 기획하거나 현재 기획안으로 진행할 수 있어요.</p>}</div>}
