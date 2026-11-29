@@ -540,8 +540,8 @@ export default function DetailPageWizard() {
                       return <div className="ax-detail-campaign-card" key={role}>
                         {asset&&<img src={asset.data} alt={campaignLabels[role]}/>}
                         <strong>{campaignLabels[role]}</strong>
-                        {asset?.preservation&&<small>{asset.preservation==='masked-studio'?'원본 상품 영역 합성':'원본 사진 유지'} · {asset.preservationNote}</small>}
-                        {!!asset?.referenceSlots?.length&&<small>AI에 전달한 사진: {asset.referenceSlots.map(i=>productPhotos[i]?.name||('사진 '+(i+1))).join(', ')}</small>}
+                        {asset?.preservation&&<small>{asset.preservation==='original-fallback'?'원본 사진 유지':'원본 상품 영역 합성'} · {asset.preservationNote}</small>}
+                        {!!asset?.referenceSlots?.length&&<small>{asset.preservation?'합성에 사용한 원본: ':'AI에 전달한 사진: '}{asset.referenceSlots.map(i=>productPhotos[i]?.name||('사진 '+(i+1))).join(', ')}</small>}
                         <button type="button" disabled={busy} className="ax-detail-layout-choice" onClick={()=>{void regenerateCampaign(role);}}>
                           {asset?'다시 생성':'생성'}
                         </button>

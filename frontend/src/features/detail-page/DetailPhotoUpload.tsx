@@ -30,7 +30,7 @@ export default function DetailPhotoUpload({draft,busy,hasProductPhotos,mutate,ad
                     }}>{Object.entries(photoRoleLabels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
                     {photoRole(photo)!=='exclude'&&photoRole(photo)!=='auto'&&<label className="ax-detail-exclude-photo"><input type="checkbox" checked={!!photo.requiredOriginal} disabled={busy} onChange={e=>mutate({photos:draft.photos.map((p,i)=>i===index?{...p,requiredOriginal:e.target.checked}:p)})}/> 원본을 상세페이지에 반드시 포함</label>}
                     {['hero','detail','usage'].includes(photoRole(photo))&&<label className="ax-detail-exclude-photo"><input type="checkbox" checked={!!photo.preserveProduct} disabled={busy} onChange={e=>mutate({photos:draft.photos.map((p,i)=>i===index?{...p,preserveProduct:e.target.checked}:p)})}/> 단색 배경 상품 원본 보존 합성 (불투명 상품만)</label>}
-                    {photo.preserveProduct&&['hero','detail','usage'].includes(photoRole(photo))&&<small>상품을 다시 그리지 않고 단색 배경을 분리해 스튜디오 배경에 합성해요. 분리가 어려우면 원본을 유지합니다. 투명·반사 상품은 선택하지 마세요.</small>}
+                    {photo.preserveProduct&&['hero','detail','usage'].includes(photoRole(photo))&&<small>상품을 다시 그리지 않고 단색 배경을 분리해 AI 배경에 합성해요. AI 배경을 만들 수 없으면 로컬 스튜디오 배경을 사용해요. 분리가 어려우면 원본을 유지합니다. 투명·반사 상품은 선택하지 마세요.</small>}
                     {photoRole(photo)==='mood'&&<small>색감·배경·소품 참고용이며 향료나 성분의 근거로 사용하지 않아요.</small>}
                   </div>}
                   <input type="file" hidden accept="image/jpeg,image/png,image/webp"

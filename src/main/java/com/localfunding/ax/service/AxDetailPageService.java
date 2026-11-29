@@ -204,10 +204,55 @@ public class AxDetailPageService {
         String key=projectId+":"+request.approvalId()+":"+request.role();
         if(!activeImages.add(key))throw AxDetailPageApproval.conflict("동일한 광고 이미지 제작이 진행 중이에요.");
         try{
+            // Only the server-approved primary product reference may opt into
+            // masking. Mood, excluded and automatically classified photos never do.
+            if(stored.path("result").path("engineVersion").asInt(0)>=14&&references!=null&&!references.slots().isEmpty()){
+                int primary=references.slots().getFirst();
+                var active=new ArrayList<JsonNode>();
+                for(JsonNode p:stored.path("photos"))if(!p.path("excluded").asBoolean(false)&&!"exclude".equals(p.path("role").asText("")))active.add(p);
+                var photo=active.get(primary);
+                if(photo.path("preserveProduct").asBoolean(false)&&List.of("hero","detail","usage").contains(photo.path("role").asText(""))){
+                    var asset=preserveImage(stored,photo,primary,request.role());
+                    AxDetailPageApproval.requireImage(storedDraft(projectId,userId),request.approvalId(),request.role(),request.photos());
+                    return asset;
+                }
+            }
             String image=imageAi.render(references==null?composition+"\n"+requested:references.brief()+"\n"+composition+"\n"+requested,references==null?request.photos():references.images(),aspect);
             AxDetailPageApproval.requireImage(storedDraft(projectId,userId),request.approvalId(),request.role(),request.photos());
             return references==null?Map.of("role",request.role(),"data",image):Map.of("role",request.role(),"data",image,"referenceSlots",references.slots());
         }finally{activeImages.remove(key);}
+    }
+
+    Map<String,Object> preserveImage(JsonNode stored,JsonNode photo,int primary,String role){
+        String source=photo.path("data").asText("");
+        var paper=stored.path("result").path("design").path("paper").asText("#F5F1E9");
+        var color=AxDetailProductMask.palette(paper);
+        try{
+            var mask=AxDetailProductMask.separate(source);
+            if(mask.isEmpty())return Map.of("role",role,"data",AxDetailPageImageService.compress(source),
+                "referenceSlots",List.of(primary),"preservation","original-fallback","preservationNote","배경 분리 조건을 충족하지 않아 원본 사진을 유지했어요.");
+            String background=null;
+            try{
+                background=imageAi.renderBackground(AxDetailProductMask.backgroundReference(color),paper);
+            }catch(ResponseStatusException ex){
+                if(Thread.currentThread().isInterrupted())throw ex;
+                // The provider may reject background-only prompts. Keep the
+                // approved product and use the local studio instead.
+            }
+            String image;boolean generated=false;
+            if(background!=null){
+                try{image=AxDetailProductMask.render(mask.get(),background,color);generated=true;}
+                catch(Exception ex){image=AxDetailProductMask.render(mask.get(),null,color);}
+            }else image=AxDetailProductMask.render(mask.get(),null,color);
+            return Map.of("role",role,"data",image,"referenceSlots",List.of(primary),
+                "preservation",generated?"masked-ai-background":"masked-studio",
+                "preservationNote",generated?"원본 상품 영역과 AI 배경을 합성했어요.":"원본 상품 영역과 로컬 스튜디오 배경을 합성했어요.");
+        }catch(ResponseStatusException ex){throw ex;}
+        catch(Exception ex){
+            // A malformed or undecodable input is never sent to AI as a
+            // silently redrawn product. Report it and preserve the saved draft.
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"원본 보존 합성을 할 수 없는 사진이에요. 사진을 다시 등록하거나 원본 보존 옵션을 해제해주세요.",ex);
+        }
     }
 
     public record ReviewRequest(List<String> screenshots, String reference, List<String> references,String assetRole) {
