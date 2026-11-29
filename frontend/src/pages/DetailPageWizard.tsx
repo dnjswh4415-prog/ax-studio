@@ -20,6 +20,7 @@ import DetailStyleForm from '../features/detail-page/DetailStyleForm';
 import DetailPlanApproval from '../features/detail-page/DetailPlanApproval';
 import DetailPreview from '../features/detail-page/DetailPreview';
 import DetailProductionStatus from '../features/detail-page/DetailProductionStatus';
+import {campaignRetryBudget,withCampaignRetry} from '../features/detail-page/detailCampaignRetry';
 import {productionInventory} from '../features/detail-page/detailProduction';
 import { reviewReferences, combineReviews } from '../features/detail-page/detailQuality';
 import { repairCampaignAssets, qualityReady } from '../features/detail-page/detailAutoQuality';
@@ -245,8 +246,8 @@ export default function DetailPageWizard() {
 
   // Keep the image request and its visual review as separate HTTP requests.
   // A slow image gateway must not add its timeout to the review timeout.
-  async function createVerifiedAsset(id:number,role:CampaignRole,result:NonNullable<DetailDraft['result']>,token:string){
-    const asset=await generateCampaignImage(id,role,campaignPrompt(result,role),campaignReferences(result,productPhotos),token);
+  async function createVerifiedAsset(id:number,role:CampaignRole,result:NonNullable<DetailDraft['result']>,token:string,feedback=''){
+    const asset=await generateCampaignImage(id,role,campaignPrompt(result,role,feedback),campaignReferences(result,productPhotos),token);
     if((result.engineVersion??0)<15)return asset;
     const refs=reviewReferences(result,productPhotos);
     if(!refs.length)throw new Error('실제 상품 참고 사진이 필요해요.');
@@ -265,6 +266,8 @@ export default function DetailPageWizard() {
     setAiProgress({title:'상세페이지를 제작 중입니다',detail:'승인한 기획안과 사진을 준비하고 있어요.'});
     try {
       const v15=(result.engineVersion??0)>=15;
+      const enhanced=result.design?.production?.enhancementVersion==='1.1';
+      const retryBudget=campaignRetryBudget();
       const rejected:string[]=[];
       const reviewNotes:string[]=[];
       const operationalErrors:string[]=[];
@@ -274,7 +277,11 @@ export default function DetailPageWizard() {
         setNotice('광고 이미지 '+(index+1)+'/'+remaining.length+' · '+campaignLabels[role]+' 제작 중');
         setAiProgress({title:'이미지를 생성 중입니다',detail:'새 이미지 '+index+' / '+remaining.length+'장 완료 · '+campaignLabels[role]+' 생성 중'});
         try{
-          const asset=await createVerifiedAsset(projectId,role,result,draft.approvalId!);
+          const asset=enhanced?await withCampaignRetry(
+            feedback=>createVerifiedAsset(projectId,role,result,draft.approvalId!,feedback),retryBudget,
+            err=>err instanceof CampaignReviewRejection?err.message.replace(/^검수 미통과: /,''):null,
+            ()=>{setNotice(campaignLabels[role]+' · 검수 의견 반영 재제작');setAiProgress({title:'광고 컷 자동 재제작 중',detail:campaignLabels[role]+' · 추가 제작 '+(2-retryBudget.remaining)+' / 2회'});}
+          ):await createVerifiedAsset(projectId,role,result,draft.approvalId!);
           const next={...working,result:{...result,campaignImages:[...(working.result?.campaignImages||[]).filter(a=>a.role!==role),asset]}};
           await saveDetailDraft(projectId,next);
           working=next;lastSavedRef.current=JSON.stringify(next);setDraft(next);setDirty(false);
@@ -300,7 +307,7 @@ export default function DetailPageWizard() {
         setNotice('');
         setQualityNotice('현재 '+(working.result.campaignImages?.length||0)+'장의 광고 컷을 배치했어요. '+rejected.length+'장은 아직 미포함 상태입니다. '+((result.engineVersion??0)>=16?'아래 제작 현황에서 확인하고 필요한 사진을 다시 제작할 수 있어요.':reviewNotes.join(' / ')));
         if(operationalErrors.length)setError(operationalErrors.join(' / '));
-      }else if(v15||!remaining.length)setNotice('상세페이지를 준비했어요. 생성된 사진과 실제 상품 정보가 일치하는지 확인해 주세요.');
+      }else if(v15||!remaining.length)setNotice('상세페이지를 준비했어요. '+(enhanced&&retryBudget.remaining<2?'검수 의견을 반영해 '+(2-retryBudget.remaining)+'회 추가 제작했어요. ':'')+'생성된 사진과 실제 상품 정보가 일치하는지 확인해 주세요.');
     }catch(err){setError(err instanceof Error?err.message:'상세페이지 저장 실패');}
     finally{actionPending.current=false;setBusy(false);setAiProgress(null);}
   }

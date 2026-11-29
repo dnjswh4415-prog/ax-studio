@@ -28,3 +28,25 @@ export function failedProductionRoles(draft:DetailDraft){
   const inventory=draft.result?productionInventory(draft.result,draft.approvedRoles):null;
   return (draft.productionStatus?.failed||[]).filter(item=>inventory?.missing.includes(item.role));
 }
+
+const categoryStyles=['fragrance','beauty','food','craft','fashion','electronics','living','other'] as const;
+export function productionCategory(value:unknown):string{
+ return typeof value==='string'&&(categoryStyles as readonly string[]).includes(value)?value:'other';
+}
+export function enhancedProductionArt(art:ArtDirection,section:DetailSection|undefined,category:string,profile:string,layout:string,hasPicture:boolean,index=0):ArtDirection{
+ // Never override explicit feature/gallery layout geometry or restore overlays.
+ const next=section?productionBoard(art,section,layout,hasPicture):productionCover(art,layout);
+ if(!section){
+   return {...next,align:category==='fragrance'||category==='fashion'||profile==='campaign'?'center':'left',
+      tone:category==='electronics'||category==='beauty'?'paper':next.tone};
+ }
+ const dense=(section.evidence?.length||0)>2||section.body.length>95||['specs','measure','faq','steps','guide'].includes(section.module||'');
+ if(dense)return {...next,tone:'paper',align:'left'};
+ if(category==='fragrance')return {...next,tone:section.module==='sensory'?'soft':section.purpose==='brand'?'ink':'paper',align:section.purpose==='brand'?'center':'left'};
+ if(category==='craft')return {...next,tone:section.purpose==='detail'?'soft':'paper',anchor:section.purpose==='brand'?'top':next.anchor};
+ if(category==='fashion')return {...next,tone:section.purpose==='brand'?'ink':'paper',anchor:hasPicture&&layout!=='feature'?'bottom':next.anchor,align:section.purpose==='brand'?'center':'left'};
+ if(category==='food')return {...next,tone:section.module==='sensory'?'soft':'paper',anchor:section.purpose==='use'?'top':next.anchor};
+ if(category==='beauty'||category==='electronics')return {...next,tone:section.purpose==='benefit'?'soft':'paper',align:'left'};
+ if(category==='living')return {...next,tone:index%2?'soft':'paper',anchor:section.purpose==='use'?'top':next.anchor};
+ return next;
+}

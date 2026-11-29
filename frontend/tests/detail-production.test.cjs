@@ -49,3 +49,32 @@ test('partial production shows missing roles and an explicit retry without chang
  const complete=renderToStaticMarkup(React.createElement(Component,{draft:d,busy:false,retry:()=>{}}));
  assert.match(complete,/선택한 AI 이미지 제작 완료/);assert.doesNotMatch(complete,/검수 미통과|제작하기/);
 });
+
+test('enhanced campaign retry is restricted to review rejections, one per shot and two per run',async()=>{
+ const {campaignRetryBudget,withCampaignRetry}=load('features/detail-page/detailCampaignRetry');
+ const budget=campaignRetryBudget();let calls=[];let notices=0;
+ const create=async feedback=>{calls.push(feedback);if(!feedback)throw new Error('review');return 'verified';};
+ const classify=e=>e.message==='review'?'make label clear':null;
+ for(let i=0;i<2;i++)assert.equal(await withCampaignRetry(create,budget,classify,()=>notices++),'verified');
+ await assert.rejects(withCampaignRetry(create,budget,classify,()=>notices++),/review/);
+ assert.equal(notices,2);assert.equal(calls.length,5);assert.equal(calls[1],'make label clear');
+ const fresh=campaignRetryBudget();let apiCalls=0;
+ await assert.rejects(withCampaignRetry(async()=>{apiCalls++;throw Error('network');},fresh,classify,()=>{}),/network/);
+ assert.equal(apiCalls,1);assert.equal(fresh.remaining,2);
+ let failed=0;await assert.rejects(withCampaignRetry(async()=>{failed++;throw Error('review');},fresh,classify,()=>{}),/review/);assert.equal(failed,2);
+});
+test('enhanced prompt keeps individual art direction and reserves correction within server limit',()=>{
+ const {campaignPrompt}=load('features/detail-page/detailOptions');const d=draft();
+ d.result.design.production.enhancementVersion='1.1';
+ d.result.design.storyPrompt='Use a diagonal morning window composition, low camera angle. '+ 'soft warm light '.repeat(100);
+ const prompt=campaignPrompt(d.result,'story','Make label visible');
+ assert.match(prompt,/diagonal morning window/);assert.match(prompt,/Make label visible/);assert.match(prompt,/Exact reference shape/);assert.ok(prompt.length<=750);
+});
+test('enhanced category treatments are distinct without changing photo widths or old V16 plans',()=>{
+ const {buildDetailPageHtml}=load('detailPageTemplate');const d=draft();
+ d.result.design.production.enhancementVersion='1.1';d.result.design.patternId='fragrance';
+ const fragrance=buildDetailPageHtml(d,'향수');assert.match(fragrance,/v16-category-fragrance/);
+ d.result.design.patternId='electronics';const electronics=buildDetailPageHtml(d,'상품');assert.match(electronics,/v16-category-electronics/);
+ assert.notEqual(fragrance,electronics);assert.match(electronics,/v16-full-bleed/);assert.match(electronics,/v16-inset/);
+ delete d.result.design.production.enhancementVersion;assert.doesNotMatch(buildDetailPageHtml(d,'상품'),/v16-enhanced/);
+});

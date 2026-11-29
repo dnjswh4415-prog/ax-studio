@@ -128,7 +128,7 @@ final class AxDetailPagePlanner {
                 module은 story/benefits/steps/faq/specs/recommend/sensory/zoom/quote/comparison 중 선택하세요. benefits는 특징 요약, steps는 제공된 사용법, faq는 실제 정보 질문, specs는 규격, recommend는 대상과 상황, sensory는 감각, zoom은 디테일, quote는 브랜드 메시지, comparison은 실제 확인된 두 특징을 나란히 보여줍니다. 경쟁사 비교나 우월성 수치를 만들지 마세요.
                 모든 본문 evidenceKeys는 제공된 evidence 객체의 실제 키 중 1~4개만 선택하세요. 없는 키 금지. extra_로 시작하는 키는 창작자가 직접 확인해 추가 입력한 상품 사실입니다. FAQ/규격/사용법은 서버가 원문 사실을 표시하므로 가상의 수치나 절차를 만들지 마세요.
                 module은 상품 자료와 구매 질문에 맞춰 고르세요. 필요한 정보가 적으면 같은 역할의 섹션을 합치고 새로운 장점을 만들어 개수를 맞추지 마세요. 같은 정보를 제목만 바꿔 반복하지 마세요.
-                standard 이미지 역할은 hero/story/detail/mood/benefit/scale, extended는 routine/finish도 선택 가능합니다. 원본 대표 사진을 유지하고, 필요한 보조 이미지만 서로 다른 본문 역할에 배정하세요. 목표 개수를 채우기 위해 배경 또는 같은 상품 구도를 반복 생성하지 마세요. 이미지 목적이 부족하면 억지로 채우지 마세요. 본문에 배정한 이미지 역할은 한 번만 사용하세요. hero는 표지 전용입니다. 추가 이미지 프롬프트 benefitPrompt, scalePrompt, routinePrompt, finishPrompt도 작성하며, 불필요하면 빈 문자열로 반환하세요.
+                standard 이미지 역할은 hero/story/detail/mood/benefit/scale, extended는 routine/finish도 선택 가능합니다. 원본 대표 사진을 유지하고, 필요한 보조 이미지만 서로 다른 본문 역할에 배정하세요. 목표 개수를 채우기 위해 배경 또는 같은 상품 구도를 반복 생성하지 마세요. 이미지 목적이 부족하면 억지로 채우지 마세요. 본문에 배정한 이미지 역할은 한 번만 사용하세요. 확장형 AI 광고 목표 6장은 원본 사진과 별도입니다. 근거가 충분하면 향/특징, 사용 상황, 사용 방법, 실제 소재, 크기와 구성, 브랜드 의도 등의 서로 다른 구매 질문을 시각화하세요. 원본 사진은 갤러리에도 보존할 수 있습니다. 각 역할 프롬프트에 서로 다른 구도, 광원, 카메라 거리, 배경을 구체적으로 설계하되 브랜드 색감은 통일하세요. hero는 표지 전용입니다. 추가 이미지 프롬프트 benefitPrompt, scalePrompt, routinePrompt, finishPrompt도 작성하며, 불필요하면 빈 문자열로 반환하세요.
                 연출 소품(과일, 꽃 등)은 실제 성분이나 구성품이라는 증거가 아닙니다. 사진에서 보이지 않는 속성을 지어내지 마세요.
                 layout은 photo(사진 강조), editorial(브랜드 이야기), feature(특징 요약),
                 gallery(사진 갤러리) 중 하나입니다. layoutPreference가 auto이면
@@ -275,6 +275,7 @@ final class AxDetailPagePlanner {
             int compacted=AxDetailPageProductionPlan.refine(sections,evidence,labels,photoRoles,productSlots,heroSlot,
                     length.equals("extended"),maxSections);
             art.put("visualPlan",Map.of("before",before,"after",sections.size(),"removed",Math.max(0,before-sections.size()),"compacted",compacted));
+            AxDetailPageProductionPlan.reserveCampaignShots(sections,labels,length.equals("extended"));
             AxDetailPageEditorial.apply(sections,editorialProfile);
             List<String> imageRoles=new ArrayList<>();
             for(Map<String,Object> block:sections){String role=String.valueOf(block.get("imageRole"));if(!role.equals("none")&&!imageRoles.contains(role))imageRoles.add(role);}

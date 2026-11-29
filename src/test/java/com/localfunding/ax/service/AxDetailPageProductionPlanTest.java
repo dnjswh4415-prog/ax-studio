@@ -64,4 +64,23 @@ class AxDetailPageProductionPlanTest {
         assertEquals(1,rows.size());assertEquals(true,report.get("informationShortfall"));
         assertEquals(true,report.get("visualShortfall"));assertEquals(2,report.get("visualActual"));
     }
+    @Test void sixGeneratedShotsAreCountedSeparatelyFromOriginals(){
+        var rows=plan(true);
+        var roles=rows.stream().map(b->String.valueOf(b.get("imageRole"))).filter(v->!v.equals("none")).toList();
+        var report=AxDetailPageProductionPlan.report(rows,roles,false,true,7,9);
+        assertEquals(6,report.get("generatedTarget"));assertEquals(roles.size(),report.get("generatedActual"));
+        assertEquals(roles.size()<6,report.get("generatedShortfall"));
+        var sparse=new ArrayList<>(List.of(block("detail","zoom","material")));
+        sparse.getFirst().put("imageSlot",1);
+        AxDetailPageProductionPlan.reserveCampaignShots(sparse,labels,true);
+        assertEquals(1,sparse.getFirst().get("imageSlot"));
+        var rich=new ArrayList<>(List.of(block("detail","zoom","material"),block("detail","measure","dimensions"),
+            block("benefit","sensory","extra_0"),block("use","story","use_case"),block("use","steps","usage_instructions"),
+            block("brand","story","creative_intent")));
+        AxDetailPageProductionPlan.refine(rich,evidence,labels,List.of("hero","detail"),List.of(0,1),0,true,9);
+        assertEquals(1,rich.getFirst().get("imageSlot"));
+        AxDetailPageProductionPlan.reserveCampaignShots(rich,labels,true);
+        assertEquals(-1,rich.getFirst().get("imageSlot"));
+        assertEquals(6,rich.stream().map(b->String.valueOf(b.get("imageRole"))).filter(v->!v.equals("none")).distinct().count());
+    }
 }

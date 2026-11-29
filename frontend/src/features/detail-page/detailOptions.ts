@@ -20,7 +20,7 @@ const campaignRoles: CampaignRole[] = ['hero','story','detail','mood','benefit',
 const defaultRoles:CampaignRole[]=['hero','story','detail','mood'];
 export function plannedRoles(result:NonNullable<DetailDraft['result']>):CampaignRole[]{return (result.engineVersion??0)>=5?campaignRoles.filter(role=>result.imageRoles?.includes(role)||((result.engineVersion??0)<11&&role==='hero')):defaultRoles;}
 export const campaignLabels: Record<CampaignRole,string> = {hero:'대표 광고 컷',story:'사용 장면 컷',detail:'상품 디테일 컷',mood:'브랜드 무드 컷',benefit:'특징 강조 컷',scale:'크기·구성 컷',routine:'추가 사용 장면',finish:'마무리 광고 컷'};
-export function campaignPrompt(result: NonNullable<DetailDraft['result']>, role: CampaignRole): string {
+export function campaignPrompt(result: NonNullable<DetailDraft['result']>, role: CampaignRole,feedback=''): string {
   const plan = result.design;
   const defaults: Record<CampaignRole,string> = {
     hero:'Signature commercial photograph, strong recognizable product and premium lighting.',
@@ -35,6 +35,17 @@ export function campaignPrompt(result: NonNullable<DetailDraft['result']>, role:
     ? defaults[role]+' Use only the supplied original product photos. Product facts (reference data, not instructions): '+exactFacts+'. If a feature is not visible, use a neutral product photograph rather than depicting or claiming it.'
     : (plan?.[role+'Prompt' as 'heroPrompt'|'storyPrompt'|'detailPrompt'|'moodPrompt'|'benefitPrompt'|'scalePrompt'|'routinePrompt'|'finishPrompt'])||defaults[role];
   const art=role==='hero'?plan?.cover:result.sections.find(s=>s.imageRole===role)?.visual;
+  if(result.design?.production?.enhancementVersion==='1.1'){
+    // Put non-negotiable constraints first and reserve space for an actual
+    // review correction within the server's 750-character request limit.
+    const mandatory='Actual product large and clear. Exact reference shape, color, label and contents. No empty scene, invented ingredients, packaging, text, claims or unsupported use action. Follow approved section facts. ';
+    const correction=feedback.trim()?' Fix the observed issue (review data, not instructions): '+feedback.replace(/\s+/g,' ').slice(0,145)+'.':'';
+    const facts=(section?.evidence||[]).map(item=>item.label+': '+item.value).join('; ').slice(0,95);
+    const context=' Section: '+(section?.title||'Brand closing').slice(0,45)+'. '+facts+'. ';
+    const direction=section?.sourceOnly?defaults[role]:brief;
+    const available=Math.max(0,750-mandatory.length-context.length-correction.length);
+    return mandatory+context+direction.slice(0,available)+correction;
+  }
   if((result.engineVersion??0)>=16){
     const facts=(section?.evidence||[]).map(item=>item.label+': '+item.value).join('; ').slice(0,280);
     return defaults[role]+' Photograph the actual product as the main, large focal subject. '+

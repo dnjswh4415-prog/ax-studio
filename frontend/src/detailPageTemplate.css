@@ -377,3 +377,17 @@
 .v13-page.v16-production .v4-trust,.v16-production .v4-spec{padding:34px 38px}
 .v13-page.v16-production .v13-feature-list,.v16-production .v13-feature-grid,.v16-production .v13-guide-panel{margin-top:20px}
 .v13-page.v16-production .v4-copy .v13-feature-list p,.v16-production .v4-copy .v13-feature-grid p{font-size:25px}
+
+/* V16.1: category-specific rhythm, never change original aspect or 670/606 geometry. */
+.v16-enhanced.v16-category-fragrance .v4-cover .v4-copy{padding-block:52px 48px}
+.v16-enhanced.v16-category-fragrance .v5-sensory .v4-copy{padding-block:44px 48px;border-top:1px solid var(--line)}
+.v16-enhanced.v16-category-craft .v4-cover .v4-copy,.v16-enhanced.v16-category-craft .v13-editorial-story-chapter .v4-copy{padding-block:48px 44px}
+.v16-enhanced.v16-category-craft .v13-editorial-detail-study .v4-copy{border-bottom:1px solid var(--line)}
+.v16-enhanced.v16-category-fashion .v4-cover .v4-copy{padding-block:50px 52px}
+.v16-enhanced.v16-category-fashion .v13-editorial-story-chapter .v4-copy{padding-block:44px}
+.v16-enhanced.v16-category-food .v5-sensory .v4-copy{padding-block:40px 42px}
+.v16-enhanced.v16-category-food .v5-steps .v4-copy{border-top:1px solid var(--line)}
+.v16-enhanced.v16-category-beauty .v13-feature-grid>div{border-radius:8px}
+.v16-enhanced.v16-category-beauty .v5-steps .v4-copy,.v16-enhanced.v16-category-electronics .v5-specs .v4-copy{padding-block:30px 34px}
+.v16-enhanced.v16-category-electronics .v13-feature-grid>div{border-top:2px solid var(--text-accent)}
+.v16-enhanced.v16-category-living .v13-editorial-story-chapter .v4-copy{padding-block:46px 40px}

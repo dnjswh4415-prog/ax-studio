@@ -7,7 +7,8 @@ export default function DetailPlanApproval({result,productPhotos,selectedRoles,b
               {result.design?.production&&<div className="ax-detail-note" role="status"><strong>{result.design.production.length==='extended'?'확장형':'기본형'} 제작 계획</strong>
                 <p>본문 {result.design.production.bodyActual}개 / 목표 {result.design.production.bodyTarget}~{result.design.production.bodyMax}개 · 사진이 있는 지면 {result.design.production.visualActual}개 / 목표 {result.design.production.visualTarget}개</p>
                 <p>원본 사진 지면 {result.design.production.originalSections}개 · 선택 가능한 AI 이미지 {result.design.production.generatedRoles.length}장. 최종 제작 수는 아래에서 선택해요.</p>
-                {(result.design.production.informationShortfall||result.design.production.visualShortfall)&&<p>현재 확인된 정보로는 목표에 못 미쳐요. 더 풍부한 구성을 원하면 실제 상품 설명과 사진을 보완해 다시 기획해 주세요.</p>}
+                {result.design.production.generatedTarget!==undefined&&<p>순수 AI 광고 컷 계획 {result.design.production.generatedActual}장 / 목표 {result.design.production.generatedTarget}장 · 원본 사진은 별도예요. 검수 미통과 컷은 제작 실행당 최대 2회(컷당 1회) 자동 재제작하며 추가 크레딧을 사용해요.</p>}
+                {(result.design.production.informationShortfall||result.design.production.visualShortfall||result.design.production.generatedShortfall)&&<p>현재 확인된 정보로는 목표에 못 미쳐요. 더 풍부한 구성을 원하면 실제 상품 설명과 사진을 보완해 다시 기획해 주세요.</p>}
               </div>}
               {result.design?.skillVersion&&<p>AX 상세페이지 Skill {result.design.skillVersion} · 실제 상품 사진 우선 · 승인한 기획으로 제작</p>}
               {result.design?.visualPlan&&<div className="ax-detail-note"><strong>시각 중심 구성</strong><p>중복 설명 {result.design.visualPlan.removed}개 통합 · 실제 상품 정보는 하단 정보표 및 관련 지면에 표시해요.</p></div>}

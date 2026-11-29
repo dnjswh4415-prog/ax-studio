@@ -1,6 +1,6 @@
 import type { DetailDraft, DetailLayout, CampaignRole, ArtDirection, DetailSection } from './detailPageApi';
 import {editorialProfile,editorialVariant,editorialCover,editorialBoard} from './features/detail-page/detailEditorial';
-import {productionCover,productionBoard,productionPictureClass} from './features/detail-page/detailProduction';
+import {productionCover,productionBoard,productionPictureClass,productionCategory,enhancedProductionArt} from './features/detail-page/detailProduction';
 
 /** V3: an editorial page with real content, intrinsic-size photos and controlled
  * AI art direction. No fixed-height contain boxes, arbitrary HTML or external URLs. */
@@ -130,6 +130,8 @@ function buildArtboards(draft: DetailDraft, projectName: string): string {
   const profile=v13&&plan?.editorialVersion==='1.0'?editorialProfile(plan.editorialProfile):'';
   const consistent=v13&&plan?.consistencyVersion==='1.0';
   const pattern=String(plan?.patternId||'other');
+  const enhancedProduction=v16&&plan?.production?.enhancementVersion==='1.1';
+  const productionCat=productionCategory(pattern);
   const patternClass=v13&&['fragrance','beauty','food','craft','fashion','electronics','living','other'].includes(pattern)?' v13-pattern-'+pattern:'';
   const layout=resolveDetailLayout(draft);
   const sourcePhotos=draft.photos.filter(p=>p&&!p.excluded&&p.role!=='exclude'&&safePhoto(p.data)).slice(0,5);
@@ -195,7 +197,7 @@ function buildArtboards(draft: DetailDraft, projectName: string): string {
   if(v13&&cover.composition==='overlay')cover={...cover,composition:'stack',anchor:'top'};
   if(skillV2&&cover.composition==='split'&&((result.headline||'').length+(result.subheading||'').length>48))cover={...cover,composition:'stack',anchor:'top'};
   if(profile)cover=editorialCover(cover,profile,layout);
-  if(v16)cover=productionCover(cover,layout);
+  if(v16)cover=enhancedProduction?enhancedProductionArt(cover,undefined,productionCat,profile,layout,true):productionCover(cover,layout);
   const coverHtml=board('v4-cover',cover,hero,heroCopy);
   const sections=(result.sections||[]).filter(s=>s&&s.title?.trim()&&s.body?.trim()&&!shipping.test(s.title+' '+s.body)).slice(0,(result.engineVersion??0)>=5?16:5);
   const sectionHtml=sections.map((s,i)=>{
@@ -234,12 +236,12 @@ function buildArtboards(draft: DetailDraft, projectName: string): string {
           art={...art,composition,anchor:composition==='overlay'?art.anchor:'bottom',align:composition==='overlay'?art.align:'left'};
         }
         if(profile)art=editorialBoard(art,s,profile,layout,Boolean(picture),i);
-        if(v16)art=productionBoard(art,s,layout,Boolean(picture));
+        if(v16)art=enhancedProduction?enhancedProductionArt(art,s,productionCat,profile,layout,Boolean(picture),i):productionBoard(art,s,layout,Boolean(picture));
         return board('v4-story v5-module v5-'+module.kind+(variant?' v13-editorial-'+variant:''),art,picture,module.html,role);
       }
     }
     const copy='<div class="v4-motif" aria-hidden="true"></div><h2>'+text(s.title)+'</h2><p>'+text(s.body)+'</p>';
-    if(v16)art=productionBoard(art,s,layout,Boolean(picture));
+    if(v16)art=enhancedProduction?enhancedProductionArt(art,s,productionCat,profile,layout,Boolean(picture),i):productionBoard(art,s,layout,Boolean(picture));
     return board('v4-story',art,picture,copy,role);
   }).join('');
   // Missing or unassigned AI imagery does not create empty advertising sections.
@@ -270,7 +272,7 @@ function buildArtboards(draft: DetailDraft, projectName: string): string {
   const facts=(result.facts||[]).filter(f=>f&&f.label?.trim()&&f.value?.trim()&&!/배송|운송|택배|shipping/i.test(f.label));
   const purchase=!skillV2&&(result.engineVersion===6||visualRetail)?buildPurchasePanel(facts,projectName):'';
   const specs=facts.length?'<section class="v4-spec"><h2>상품 정보</h2><dl>'+facts.map(f=>'<div><dt>'+escape(f.label)+'</dt><dd>'+escape(f.value)+'</dd></div>').join('')+'</dl></section>':'';
-  return '<article class="ppa-page v4-page '+((result.engineVersion??0)>=5?'v5-page '+((result.engineVersion??0)>=6?'v6-page ':'')+(visualRetail?'v7-page ':'')+(enhanced?'v8-page ':'')+(sourceFirst?'v9-page ':'')+(retailEditorial?'v10-page ':'')+(skillV2?'v11-page ':'')+(commercial?'v12-page ':'')+(v13?'v13-page ':'')+patternClass+(profile?' v13-profile-'+profile:'')+(consistent?' v13-consistent':'')+(v15?' v15-quality':'')+(v16?' v16-production':'')+' ':'')+'ppa-'+style+' ppa-layout-'+layout+' v4-type-'+typography+' v4-motif-'+motif+'" lang="ko"'+palette+'>'+coverHtml+purchase+sectionHtml+supplemental +(v15?infoHtml:'')+ending+galleryHtml+moodHtml+specs+'<footer class="v4-footer">'+escape(brand)+'</footer></article>';
+  return '<article class="ppa-page v4-page '+((result.engineVersion??0)>=5?'v5-page '+((result.engineVersion??0)>=6?'v6-page ':'')+(visualRetail?'v7-page ':'')+(enhanced?'v8-page ':'')+(sourceFirst?'v9-page ':'')+(retailEditorial?'v10-page ':'')+(skillV2?'v11-page ':'')+(commercial?'v12-page ':'')+(v13?'v13-page ':'')+patternClass+(profile?' v13-profile-'+profile:'')+(consistent?' v13-consistent':'')+(v15?' v15-quality':'')+(v16?' v16-production':'')+(enhancedProduction?' v16-enhanced v16-category-'+productionCat:'')+' ':'')+'ppa-'+style+' ppa-layout-'+layout+' v4-type-'+typography+' v4-motif-'+motif+'" lang="ko"'+palette+'>'+coverHtml+purchase+sectionHtml+supplemental +(v15?infoHtml:'')+ending+galleryHtml+moodHtml+specs+'<footer class="v4-footer">'+escape(brand)+'</footer></article>';
 }
 
 

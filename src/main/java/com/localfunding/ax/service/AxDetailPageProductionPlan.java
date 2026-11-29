@@ -99,6 +99,35 @@ final class AxDetailPageProductionPlan {
         sections.clear(); sections.addAll(kept);
         return Math.max(0,before-kept.size());
     }
+    /**
+     * The AI target excludes originals. If enough distinct, grounded questions
+     * exist, reserve their campaign shots and move displaced originals to the
+     * existing product gallery (the renderer retains every eligible original).
+     * Never invent a section or duplicate a role merely to meet the target.
+     */
+    static void reserveCampaignShots(List<Map<String,Object>> sections,Map<String,String> labels,boolean extended){
+        if(!extended)return;
+        Set<String> assigned=new HashSet<>();
+        for(var section:sections){
+            String role=String.valueOf(section.get("imageRole"));
+            if(!"none".equals(role))assigned.add(role);
+        }
+        var candidates=new LinkedHashMap<String,Map<String,Object>>();
+        for(var section:sections){
+            if(!(section.get("imageSlot") instanceof Number n)||n.intValue()<0)continue;
+            String role=shot(question(section,keys(section),labels),true);
+            if(!role.equals("none")&&!assigned.contains(role))candidates.putIfAbsent(role,section);
+        }
+        // A sparse plan should keep meaningful originals in context rather than
+        // spending credits moving them just to chase an unattainable number.
+        if(assigned.size()+candidates.size()<6)return;
+        for(var entry:candidates.entrySet()){
+            if(assigned.size()>=6)break;
+            entry.getValue().put("imageSlot",-1);
+            entry.getValue().put("imageRole",entry.getKey());
+            assigned.add(entry.getKey());
+        }
+    }
     private static boolean usableOriginal(int slot, Map<String,Object> section, List<String> roles,
                                           List<Integer> products, Set<Integer> used) {
         if (slot<0 || !products.contains(slot) || used.contains(slot)) return false;
@@ -114,7 +143,8 @@ final class AxDetailPageProductionPlan {
         int planned = originals + (int)sections.stream().filter(s -> !"none".equals(s.get("imageRole"))).count()+1;
         if (closingShot) planned++;
         int visualTarget = extended ? 6 : 4;
-        return Map.ofEntries(Map.entry("version","1.0"),Map.entry("length",extended?"extended":"standard"),
+        return Map.ofEntries(Map.entry("version","1.0"),Map.entry("enhancementVersion","1.1"),Map.entry("length",extended?"extended":"standard"),
+                Map.entry("generatedTarget",extended?6:4),Map.entry("generatedActual",imageRoles.size()),Map.entry("generatedShortfall",imageRoles.size()<(extended?6:4)),
                 Map.entry("bodyTarget",target),Map.entry("bodyMax",maximum),Map.entry("bodyActual",sections.size()),
                 Map.entry("visualTarget",visualTarget),Map.entry("visualActual",planned),
                 Map.entry("originalSections",originals+1),Map.entry("generatedRoles",List.copyOf(imageRoles)),
