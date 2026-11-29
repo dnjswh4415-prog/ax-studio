@@ -171,6 +171,22 @@ createRoot(document.getElementById('root')).render(createElement(StudioFlow,{ini
     });
     assert.equal(consistency.width,1340);
     assert.ok(consistency.colors.every(n=>n>1000),'all three differently shaped original photos remain visible');
+    const v15=await page.evaluate(async()=>{
+      const make=(w,h,color)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle=color;x.fillRect(0,0,w,h);return c.toDataURL('image/jpeg',.96);};
+      const photos=[{name:'hero',role:'hero',data:make(300,600,'#ef0080')},{name:'info',role:'info',data:make(300,900,'#00a050')},{name:'detail',role:'detail',data:make(800,400,'#0050ef')}];
+      const draft={style:'minimal',layout:'photo',photos,result:{engineVersion:15,aiGenerated:true,headline:'상품',subheading:'소개',design:{heroSlot:0,photoRoles:['hero','info','detail'],productPhotoSlots:[0,2],visualQualityVersion:'1.0',consistencyVersion:'2.0'},sections:[{title:'라벨',body:'실제 상품',imageSlot:2,purpose:'detail',module:'zoom'}]}};
+      const parts=await window.__detailConsistencyQA(draft,'테스트');
+      // Measure occupied width of each solid-color photo in real exported PNG.
+      let widths=[0,0,0];
+      for(const src of parts){const image=new Image();image.src=src;await image.decode();const c=document.createElement('canvas');c.width=image.naturalWidth;c.height=image.naturalHeight;
+        const ctx=c.getContext('2d');ctx.drawImage(image,0,0);
+        for(let y=0;y<c.height;y+=16){const row=ctx.getImageData(0,y,c.width,1).data;let counts=[0,0,0];
+          for(let x=0;x<c.width;x+=4){let i=x*4,r=row[i],g=row[i+1],b=row[i+2];if(r>190&&g<55&&b>65&&b<180)counts[0]+=4;if(r<55&&g>120&&b<120)counts[1]+=4;if(r<55&&g>35&&g<120&&b>180)counts[2]+=4;}
+          widths=widths.map((w,i)=>Math.max(w,counts[i]));
+        }
+      }return widths;
+    });
+    assert.ok(v15.every(w=>w>=1170&&w<=1200),'V15 portrait, infographic and landscape occupy the shared 1188px width: '+JSON.stringify(v15));
     await page.getByRole('button',{name:'AX 코치 열기',exact:true}).click();
     await page.locator('.ax-coach-drawer').waitFor();
     await page.locator('.ax-coach-drawer .ax-coach-project-picker').waitFor();

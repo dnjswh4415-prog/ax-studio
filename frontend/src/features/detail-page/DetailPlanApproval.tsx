@@ -15,7 +15,7 @@ export default function DetailPlanApproval({result,productPhotos,selectedRoles,b
               </div>}
               {result.design?.editorialProfile&&<p><strong>편집 디자인:</strong> {({journal:'브랜드 저널형',campaign:'캠페인 포스터형',sensory:'감각 정보형',guide:'구매 가이드형',catalog:'상품 카탈로그형'} as Record<string,string>)[result.design.editorialProfile]||'기본 편집형'} · 기획안과 실제 지면에 연결됩니다.</p>}
               {result.design?.consistencyVersion==='1.0'&&<p>공통 편집 규격 · 4:3 사진 프레임 · 좌우 여백 38px · 원본 비율 보존</p>}
-              {result.design?.preservationVersion==='1.0'&&<p>V14 · 원본 보존 합성을 지정한 실제 상품 사진은 자동 배경 분리 후 합성하며, 실패 시 원본을 유지합니다.</p>}
+              {result.design?.preservationVersion==='1.0'&&<p>원본 보존 합성을 지정한 실제 상품 사진은 자동 배경 분리 후 합성하며, 실패 시 원본을 유지합니다.</p>}
               {result.design?.visualQualityVersion==='1.0'&&<p>V15 · 공통 좌우 정렬, 원본 비율 유지, 의미별 사진 배치. AI 제작 시 광고 컷마다 상품 확인 검수를 추가 사용합니다.</p>}
               <p>{result.headline}</p><ol>{result.sections.map((section,i)=><li key={i}><strong>{section.title}</strong><small>{section.body}</small></li>)}</ol>
               {!!result.design?.missingInformation?.length&&<div className="ax-detail-note"><strong>추가하면 좋은 실제 상품 정보</strong>{result.design.missingInformation.map((item,i)=><p key={i}>{item}</p>)}</div>}

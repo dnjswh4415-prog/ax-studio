@@ -471,3 +471,25 @@ test('V14 uses V13 consistency layout without forcing old plans to change',()=>{
  const draft={style:'warm',photos:[{name:'a',data:'data:image/jpeg;base64,AAAA'}],result:{engineVersion:14,headline:'머그',subheading:'소개',sections:[],aiGenerated:true,design:{heroSlot:0,consistencyVersion:'1.0',preservationVersion:'1.0'}}};
  const html=buildDetailPageHtml(draft,'컵');assert.match(html,/v13-consistent/);assert.match(html,/AAAA/);
 });
+
+test('V15 shows infographics separately at natural size and hides unverified campaign assets',()=>{
+ const {buildDetailPageHtml}=loadTsSource('detailPageTemplate');
+ const photos=[{name:'hero',role:'hero',data:'data:image/jpeg;base64,AAAA'},{name:'infographic',role:'info',data:'data:image/jpeg;base64,BBBB'},{name:'detail',role:'detail',data:'data:image/jpeg;base64,CCCC'}];
+ const result={engineVersion:15,aiGenerated:true,headline:'향수',subheading:'일상',design:{heroSlot:0,photoRoles:['hero','info','detail'],productPhotoSlots:[0,2],consistencyVersion:'2.0',visualQualityVersion:'1.0'},sections:[
+ {title:'실제 병',body:'라벨 확인',purpose:'detail',imageSlot:1,imageRole:'detail',module:'zoom'},
+ {title:'향의 인상',body:'확인된 향 설명',purpose:'benefit',module:'sensory',imageSlot:-1,imageRole:'mood'},
+ ],campaignImages:[{role:'detail',data:'data:image/jpeg;base64,DDDD'},{role:'mood',data:'data:image/jpeg;base64,EEEE',qualityStatus:'ready'}]};
+ const html=buildDetailPageHtml({style:'warm',photos,result},'향수');
+ assert.match(html,/v15-quality/);assert.doesNotMatch(html,/v13-consistent/);
+ assert.match(html,/v15-information/);assert.match(html,/BBBB/);assert.match(html,/CCCC/);assert.doesNotMatch(html,/DDDD/);assert.match(html,/EEEE/);
+ assert.ok(html.indexOf('실제 병')<html.indexOf('v15-information'));
+ assert.equal(html.split('src="'+photos[1].data+'"').length-1,1);
+});
+test('V15 creation and replacement are gated on actual image review',()=>{
+ const source=read('src/pages/DetailPageWizard.tsx');
+ assert.match(source,/async function createVerifiedAsset/);
+ assert.match(source,/reviewDetailPage\(id,\[asset.data\],refs\[0\],refs,role\)/);
+ assert.match(source,/if\(!qualityReady\(assessment\)\)throw/);
+ assert.match(source,/qualityStatus:'ready' as const/);
+ assert.match(source,/if\(v15\)\{rejected.push\(message\);continue;/);
+});

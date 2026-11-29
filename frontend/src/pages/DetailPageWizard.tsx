@@ -236,6 +236,19 @@ export default function DetailPageWizard() {
     finally{actionPending.current=false;setBusy(false);}
   }
 
+  // Keep the image request and its visual review as separate HTTP requests.
+  // A slow image gateway must not add its timeout to the review timeout.
+  async function createVerifiedAsset(id:number,role:CampaignRole,result:NonNullable<DetailDraft['result']>,token:string){
+    const asset=await generateCampaignImage(id,role,campaignPrompt(result,role),campaignReferences(result,productPhotos),token);
+    if((result.engineVersion??0)<15)return asset;
+    const refs=reviewReferences(result,productPhotos);
+    if(!refs.length)throw new Error('실제 상품 참고 사진이 필요해요.');
+    setAiProgress({title:'광고 이미지 검수 중',detail:campaignLabels[role]+' · 실제 상품 및 문구와 대조'});
+    const assessment=await reviewDetailPage(id,[asset.data],refs[0],refs,role);
+    if(!qualityReady(assessment))throw new Error('검수 미통과: '+(assessment.issues.join(' / ')||assessment.summary||'상품 확인 필요'));
+    return {...asset,qualityStatus:'ready' as const};
+  }
+
   async function createCampaign(){
     if(!projectId||busy||actionPending.current||!approved||!draft.result||!hasProductPhotos)return;
     const result=draft.result;
@@ -244,17 +257,21 @@ export default function DetailPageWizard() {
     actionPending.current=true;setBusy(true);setError('');
     setAiProgress({title:'상세페이지를 제작 중입니다',detail:'승인한 기획안과 사진을 준비하고 있어요.'});
     try {
-      const remaining=chosen.filter(role=>!working.result?.campaignImages?.some(a=>a.role===role));
+      const v15=(result.engineVersion??0)>=15;
+      const rejected:string[]=[];
+      const remaining=chosen.filter(role=>!working.result?.campaignImages?.some(a=>a.role===role&&(!v15||a.qualityStatus==='ready')));
       for(const [index,role] of remaining.entries()){
         setNotice('광고 이미지 '+(index+1)+'/'+remaining.length+' · '+campaignLabels[role]+' 제작 중');
         setAiProgress({title:'이미지를 생성 중입니다',detail:'새 이미지 '+index+' / '+remaining.length+'장 완료 · '+campaignLabels[role]+' 생성 중'});
         try{
-          const asset=await generateCampaignImage(projectId,role,campaignPrompt(result,role),campaignReferences(result,productPhotos),draft.approvalId!);
-          const next={...working,result:{...result,campaignImages:[...(working.result?.campaignImages||[]),asset]}};
+          const asset=await createVerifiedAsset(projectId,role,result,draft.approvalId!);
+          const next={...working,result:{...result,campaignImages:[...(working.result?.campaignImages||[]).filter(a=>a.role!==role),asset]}};
           await saveDetailDraft(projectId,next);
           working=next;lastSavedRef.current=JSON.stringify(next);setDraft(next);setDirty(false);
         }catch(err){
-          setError('일부 광고 이미지 제작 실패: '+(err instanceof Error?err.message:'학교 AI 오류')+' · 결과에서 해당 이미지부터 다시 생성해 주세요.');
+          const message=campaignLabels[role]+': '+(err instanceof Error?err.message:'학교 AI 오류');
+          if(v15){rejected.push(message);continue;}
+          setError('일부 광고 이미지 제작 실패: '+message+' · 결과에서 해당 이미지부터 다시 생성해 주세요.');
           break;
         }
       }
@@ -262,7 +279,8 @@ export default function DetailPageWizard() {
       await saveDetailDraft(projectId,working);
       lastSavedRef.current=JSON.stringify(working);setDraft(working);setDirty(false);
       setStep(5);
-      setNotice('상세페이지를 준비했어요. 생성된 사진과 실제 상품 정보가 일치하는지 확인해 주세요.');
+      setNotice(rejected.length?'검수 통과한 사진만 배치했어요. '+rejected.length+'개 광고 컷은 미포함 상태입니다.':'상세페이지를 준비했어요. 생성된 사진과 실제 상품 정보가 일치하는지 확인해 주세요.');
+      if(rejected.length)setError(rejected.join(' / '));
     }catch(err){setError(err instanceof Error?err.message:'상세페이지 저장 실패');}
     finally{actionPending.current=false;setBusy(false);setAiProgress(null);}
   }
@@ -273,7 +291,7 @@ export default function DetailPageWizard() {
     actionPending.current=true;setBusy(true); setError(''); setNotice('학교 이미지 AI에서 광고 사진을 생성하고 있어요.');
     setAiProgress({title:'이미지를 생성 중입니다',detail:campaignLabels[role]+' 다시 생성 중 · 0 / 1장 완료'});
     try {
-      const asset = await generateCampaignImage(projectId,role,campaignPrompt(draft.result,role),campaignReferences(draft.result,productPhotos),draft.approvalId!);
+      const asset = await createVerifiedAsset(projectId,role,draft.result,draft.approvalId!);
       const updated={...draft,result:{...draft.result,campaignImages:[...(draft.result.campaignImages||[]).filter(item=>item.role!==role),asset]}};
       await saveDetailDraft(projectId,updated);
       lastSavedRef.current=JSON.stringify(updated);
@@ -323,7 +341,7 @@ export default function DetailPageWizard() {
           campaignPrompt(original,asset.role).slice(0,650)+' Correct the observed fidelity/clarity problems: '+(assessment.issues.join('; ')||assessment.summary).slice(0,190),
           campaignReferences(original,productPhotos),draft.approvalId!),
         message=>{setNotice(message);setAiProgress({title:'상세페이지 품질 개선 중',detail:message});});
-      const updated:DetailDraft=report.replaced.length?{...draft,result:{...original,campaignImages:report.assets}}:draft;
+      const updated:DetailDraft=report.replaced.length?{...draft,result:{...original,campaignImages:report.assets.map(asset=>(original.engineVersion??0)>=15&&report.replaced.includes(asset.role)?{...asset,qualityStatus:'ready' as const}:asset)}}:draft;
       const parts=report.replaced.length?await renderDetailPageParts(updated,productName,Boolean(inlineMedia)):pngParts;
       const assessments=[];
       for(const [i,part] of parts.entries()){
@@ -540,6 +558,7 @@ export default function DetailPageWizard() {
                       return <div className="ax-detail-campaign-card" key={role}>
                         {asset&&<img src={asset.data} alt={campaignLabels[role]}/>}
                         <strong>{campaignLabels[role]}</strong>
+                        {asset?.qualityStatus==='ready'&&<small>상품 및 문구 일치 AI 검수 통과</small>}
                         {asset?.preservation&&<small>{asset.preservation==='original-fallback'?'원본 사진 유지':'원본 상품 영역 합성'} · {asset.preservationNote}</small>}
                         {!!asset?.referenceSlots?.length&&<small>{asset.preservation?'합성에 사용한 원본: ':'AI에 전달한 사진: '}{asset.referenceSlots.map(i=>productPhotos[i]?.name||('사진 '+(i+1))).join(', ')}</small>}
                         <button type="button" disabled={busy} className="ax-detail-layout-choice" onClick={()=>{void regenerateCampaign(role);}}>
