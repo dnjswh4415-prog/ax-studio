@@ -15,6 +15,12 @@ const photo=(w,h,color)=>{const c=document.createElement('canvas');c.width=w;c.h
 const hero=photo(400,600,'#ef0080'),detail=photo(800,400,'#0050ef'),story=photo(600,400,'#00a050');
 const section=(title,role,purpose,module='story')=>({title,body:'등록한 상품의 확인된 정보를 살펴보세요.',purpose,module,imageSlot:-1,imageRole:role,evidence:[]});
 window.qaDraft={style:'warm',layout:'photo',length:'extended',focus:[],notes:'',photos:[{name:'상품 원본',role:'hero',data:hero}],planApproved:true,approvalId:'approved-v16',approvedRoles:['detail','story'],result:{engineVersion:16,aiGenerated:true,headline:'책을 펴기 전, 나만의 신호',subheading:'일상의 시작을 위한 향수',brandName:'Between',imageRoles:['detail','story'],design:{heroSlot:0,productPhotoSlots:[0],photoRoles:['hero'],consistencyVersion:'2.0',visualQualityVersion:'1.0',production:{version:'1.0',length:'extended',bodyTarget:7,bodyMax:9,bodyActual:2,visualTarget:6,visualActual:3,originalSections:1,generatedRoles:['detail','story'],informationShortfall:true,visualShortfall:true}},sections:[section('가까이 보는 상품','detail','detail','zoom'),section('일상에서 만나는 순간','story','use')],campaignImages:[{role:'detail',data:detail,qualityStatus:'ready'}]}};
+if(new URLSearchParams(location.search).has('enhanced')){
+ const plan=window.qaDraft.result.design.production;
+ Object.assign(plan,{enhancementVersion:'1.1',generatedTarget:6,generatedActual:2,generatedShortfall:true});
+ window.qaDraft.result.design.patternId='fragrance';
+ window.qaDraft.result.design.storyPrompt='Diagonal morning window composition with the original product in focus.';
+}
 window.qaStory=story;window.qaRender=renderDetailPageParts;window.qaHtml=buildDetailPageHtml;window.qaCss=css;
 sessionStorage.setItem('ax_access_token','local-production-test');sessionStorage.setItem('ax_user',JSON.stringify({id:1,name:'창작자'}));sessionStorage.setItem('ax_active_project_1','1');sessionStorage.setItem('ax_detail_open_version','1');
 createRoot(document.getElementById('root')).render(createElement(StudioFlow,{initialScreen:'detail_page',initialCoachOpen:false}));
@@ -24,7 +30,7 @@ createRoot(document.getElementById('root')).render(createElement(StudioFlow,{ini
  try{
   stop=await startBrowserFixture(root,fixture,port);
   browser=await chromium.launch({headless:true,...(process.env.AX_BROWSER_EXECUTABLE?{executablePath:process.env.AX_BROWSER_EXECUTABLE,args:['--no-sandbox']}:{} )});
-  const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[],calls=[],saves=[];
+  const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[],calls=[],saves=[],prompts=[];
   page.on('pageerror',err=>errors.push(err.message));
   let reviews=0;
   await page.route('**/api/**',async route=>{
@@ -41,7 +47,7 @@ createRoot(document.getElementById('root')).render(createElement(StudioFlow,{ini
    if(p.endsWith('/detail-page/versions'))return route.fulfill({json:[{id:1,title:'저장한 V16',createdAt:'2026-11-29'}]});
    if(p.endsWith('/detail-page/versions/1'))return route.fulfill({json:{content:await page.evaluate(()=>window.qaDraft)}});
    if(p.endsWith('/detail-page/images')){
-    const payload=JSON.parse(route.request().postData());calls.push(payload.role);
+    const payload=JSON.parse(route.request().postData());calls.push(payload.role);prompts.push(payload.prompt);
     assert.equal(payload.role,'story');assert.equal(payload.approvalId,'approved-v16');assert.ok(payload.photos.length);
     return route.fulfill({json:{role:'story',data:await page.evaluate(()=>window.qaStory)}});
    }
@@ -99,6 +105,23 @@ createRoot(document.getElementById('root')).render(createElement(StudioFlow,{ini
   },saves.at(-1));
   assert.ok(exported.sizes.length>=2);assert.ok(exported.sizes.every(([w,h])=>w===1340&&h>0&&h<=13000));
   if(process.env.AX_QA_OUTPUT_DIR){fs.mkdirSync(process.env.AX_QA_OUTPUT_DIR,{recursive:true});exported.parts.forEach((src,i)=>fs.writeFileSync(path.join(process.env.AX_QA_OUTPUT_DIR,'v16-export-'+(i+1)+'.png'),Buffer.from(src.split(',')[1],'base64')));}
+  // Newly planned V16.1: a rejected first image is retried automatically,
+  // while the existing V16 fixture above retains its manual retry behavior.
+  calls.length=0;prompts.length=0;saves.length=0;reviews=0;
+  await page.goto('http://127.0.0.1:'+port+'/tests/production-fixture.qa.html?enhanced=1');
+  await status.waitFor();
+  assert.match(await status.innerText(),/순수 AI 광고 목표 6장/);
+  await status.getByRole('button',{name:/미포함 1장 제작하기/}).click();
+  await status.getByText('선택한 AI 이미지 제작 완료',{exact:true}).waitFor();
+  assert.deepEqual(calls,['story','story']);assert.equal(reviews,2);
+  assert.match(prompts[0],/Diagonal morning window/);
+  assert.match(prompts[1],/상품이 보이지 않음/);
+  assert.ok(prompts.every(p=>p.length<=750));
+  assert.equal(saves.at(-1).result.campaignImages.length,2);
+  assert.deepEqual(saves.at(-1).productionStatus.failed,[]);
+  assert.equal(await page.locator('.ax-detail-alert.error').count(),0);
+  const enhancedApproved=await page.evaluate(()=>window.qaDraft.result);
+  assert.deepEqual(stripImages(saves.at(-1).result),stripImages(enhancedApproved));
   assert.deepEqual(errors,[]);
   console.log('V16 browser passed: saved-version retry, rejected-image exclusion, approval stability, 670/606px photos, 54px heading, natural ratios, '+exported.sizes.length+' PNG parts at 1340px');
  }finally{if(browser)await browser.close();if(stop)await stop();fs.rmSync(fixture,{force:true});}
