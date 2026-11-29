@@ -31,7 +31,7 @@ test('Instagram API uses authenticated project-specific endpoints and account-sp
   const calls = [];
   const client = api(async (url, options) => {
     calls.push({ url, options });
-    return { ok: true, status: 200, json: async () => ({ connected: false }) };
+    return { ok: true, status: 200, json: async () => ({ connected: false, publishPermission: false, accounts: [] }) };
   });
   await client.getInstagramStatus(42);
   await client.startInstagramOAuth(42);
@@ -61,4 +61,11 @@ test('Instagram API surfaces backend errors and invokes the existing expired-ses
 test('Instagram API rejects malformed success responses', async () => {
   const client = api(async () => ({ ok: true, status: 200, json: async () => { throw new Error('invalid JSON'); } }));
   await assert.rejects(client.startInstagramOAuth(1), /응답을 확인하지 못했습니다/);
+});
+
+test('Instagram status rejects unexpected response shapes without crashing the workspace', async () => {
+  for(const body of [[],{connected:false},{connected:false,publishPermission:false,accounts:null}]) {
+    const client=api(async()=>({ok:true,status:200,json:async()=>body}));
+    await assert.rejects(client.getInstagramStatus(42),/계정 상태 응답이 올바르지/);
+  }
 });
