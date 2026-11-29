@@ -58,10 +58,16 @@ createRoot(document.getElementById('root')).render(createElement(StudioFlow,{ini
   assert.match(await status.innerText(),/검수 통과 1장 · 미포함 1장/);
   await status.getByRole('button',{name:/미포함 1장 제작하기/}).click();
   await status.getByText(/검수 미통과/).waitFor();
+  const neutral=page.locator('.ax-detail-alert.neutral');
+  await neutral.waitFor();
+  assert.match(await neutral.innerText(),/제작 결과 안내/);
+  assert.equal(await page.locator('.ax-detail-alert.error').count(),0,'AI review rejection is not a red system error');
+  assert.equal(await page.getByText(/상품이 보이지 않음/).count(),1,'the detailed review is displayed only in production feedback');
   assert.equal(saves.at(-1).productionStatus.failed[0].role,'story');
   assert.equal(saves.at(-1).result.campaignImages.length,1);
   await status.getByRole('button',{name:/미포함 1장 제작하기/}).click();
   await status.getByText('선택한 AI 이미지 제작 완료',{exact:true}).waitFor();
+  assert.equal(await neutral.count(),0,'successful retry clears the previous neutral notice');
   assert.deepEqual(calls,['story','story']);assert.equal(reviews,2);
   assert.equal(saves.at(-1).result.campaignImages.length,2);
   assert.deepEqual(saves.at(-1).productionStatus.failed,[]);

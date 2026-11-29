@@ -489,9 +489,13 @@ test('V15 creation and replacement are gated on actual image review',()=>{
  const source=read('src/pages/DetailPageWizard.tsx');
  assert.match(source,/async function createVerifiedAsset/);
  assert.match(source,/reviewDetailPage\(id,\[asset.data\],refs\[0\],refs,role\)/);
- assert.match(source,/if\(!qualityReady\(assessment\)\)throw/);
+ assert.match(source,/if\(!qualityReady\(assessment\)\)throw new CampaignReviewRejection/);
  assert.match(source,/qualityStatus:'ready' as const/);
- assert.match(source,/if\(v15\)\{rejected.push\(message\);continue;/);
+ assert.match(source,/if\(v15\)\{\s*rejected.push\(message\);/);
+ assert.match(source,/err instanceof CampaignReviewRejection\)reviewNotes.push\(message\)/);
+ assert.match(source,/if\(operationalErrors.length\)setError\(operationalErrors.join/);
+ assert.match(source,/ax-detail-alert neutral/);
+ assert.doesNotMatch(source,/setError\(rejected.join/);
 });
 
 test('V15 info-only photos cannot count as a real product and are excluded from review references',()=>{
