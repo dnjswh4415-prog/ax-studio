@@ -97,18 +97,21 @@ export async function renderDetailPageParts(draft: DetailDraft, project: string,
 
 async function rasterizeDetail(wrapper:HTMLElement,width:number,height:number,format:'png'|'svg'):Promise<string>{
   const xhtml=new XMLSerializer().serializeToString(wrapper);
-  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'">'+
+  // Rasterize directly at 2x resolution instead of upscaling a 670px SVG bitmap.
+  const pixelRatio=format==='png'?2:1;
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+(width*pixelRatio)+'" height="'+(height*pixelRatio)+'" viewBox="0 0 '+width+' '+height+'">'+
     '<foreignObject width="100%" height="100%">'+xhtml+'</foreignObject></svg>';
   const svgUrl='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
   if(format==='svg')return svgUrl;
   const image=new Image();image.src=svgUrl;
   await image.decode();
   const canvas=document.createElement('canvas');
-  canvas.width = width * 2;
-  canvas.height = height * 2;
+  canvas.width = width * pixelRatio;
+  canvas.height = height * pixelRatio;
   const ctx=canvas.getContext('2d');
   if(!ctx)throw new Error('PNG 변환 기능을 사용할 수 없어요.');
   ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
   ctx.drawImage(image,0,0,canvas.width,canvas.height);
   const png=canvas.toDataURL('image/png');
   canvas.width=1;canvas.height=1;
@@ -119,7 +122,7 @@ async function rasterizeDetail(wrapper:HTMLElement,width:number,height:number,fo
 /** Review the actual exported pixels, not HTML or the original text brief. */
 export async function detailReviewSlices(png:string):Promise<string[]>{
   const image=new Image();image.src=png;await image.decode();
-  const width=Math.min(670,image.naturalWidth);
+  const width=Math.min(1340,image.naturalWidth);
   const count=Math.min(4,Math.max(1,Math.ceil(image.naturalHeight/image.naturalWidth)));
   const result:string[]=[];
   for(let i=0;i<count;i++){
@@ -132,7 +135,11 @@ export async function detailReviewSlices(png:string):Promise<string[]>{
     const ctx=canvas.getContext('2d');
     if(!ctx)throw new Error('검수 이미지를 만들지 못했어요.');
     ctx.drawImage(image,0,top,image.naturalWidth,end-top,0,0,canvas.width,canvas.height);
-    const data=canvas.toDataURL('image/jpeg',.82);
+    let data='';
+    for(const quality of [.94,.90,.86,.82]){
+      data=canvas.toDataURL('image/jpeg',quality);
+      if(data.length<=1_000_000)break;
+    }
     if(data.length>1_000_000)throw new Error('검수 이미지가 너무 커요.');
     result.push(data);
   }

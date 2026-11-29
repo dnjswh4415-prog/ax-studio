@@ -31,7 +31,7 @@ export type DetailCopy = {
   aiGenerated: boolean;
 };
 export type DetailPhotoRole = 'auto' | 'hero' | 'detail' | 'usage' | 'mood' | 'exclude';
-export type DetailPhoto = { name: string; data: string; excluded?: boolean; role?: DetailPhotoRole; requiredOriginal?: boolean };
+export type DetailPhoto = { name: string; data: string; excluded?: boolean; role?: DetailPhotoRole; requiredOriginal?: boolean; width?:number; height?:number };
 export type DetailDraft = {
   style: DetailStyle;
   length?: DetailLength;
@@ -121,18 +121,37 @@ export function compressDetailPhoto(file: File): Promise<DetailPhoto> {
     const img = new Image();
     img.onload = () => {
       try {
-        const scale = Math.min(1, 1400 / Math.max(img.naturalWidth, img.naturalHeight));
+        // Retain an already suitable JPEG byte-for-byte, without a second lossy encoding.
+        if(file.type==='image/jpeg'&&file.size<=749_970&&Math.max(img.naturalWidth,img.naturalHeight)<=2400){
+          const reader=new FileReader();
+          reader.onload=()=>{const data=String(reader.result);if(/^data:image\/jpeg;base64,/.test(data)&&data.length<=1_000_000)resolve({name:file.name.slice(0,160),data,width:img.naturalWidth,height:img.naturalHeight});else reject(new Error('사진 형식을 확인해주세요.'));};
+          reader.onerror=()=>reject(new Error('사진을 읽을 수 없어요.'));
+          reader.readAsDataURL(file);return;
+        }
+        const scale = Math.min(1, 2400 / Math.max(img.naturalWidth, img.naturalHeight));
         const canvas = document.createElement('canvas');
         canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
         canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
         const ctx = canvas.getContext('2d');
         if (!ctx) throw new Error('사진 변환 기능을 사용할 수 없어요.');
-        ctx.fillStyle = '#fff';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        const data = canvas.toDataURL('image/jpeg', 0.76);
-        if (data.length > 1_000_000) throw new Error('압축한 사진이 너무 커요. 다른 사진을 선택해주세요.');
-        resolve({ name: file.name.slice(0, 160), data });
+        // Prefer higher JPEG quality, then reduce dimensions from the ORIGINAL.
+        // Never upscale a small input, or repeatedly re-encode the same JPEG.
+        const longEdge=Math.max(img.naturalWidth,img.naturalHeight);
+        for(const limit of [2400,2000,1700,1440,1200,960]){
+          const ratio=Math.min(1,limit/longEdge);
+          canvas.width=Math.max(1,Math.round(img.naturalWidth*ratio));
+          canvas.height=Math.max(1,Math.round(img.naturalHeight*ratio));
+          ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+          ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+          ctx.drawImage(img,0,0,canvas.width,canvas.height);
+          for(const quality of [.96,.92,.88,.84,.80]){
+            const data=canvas.toDataURL('image/jpeg',quality);
+            if(data.length<=1_000_000){
+              resolve({name:file.name.slice(0,160),data,width:canvas.width,height:canvas.height});return;
+            }
+          }
+        }
+        throw new Error('선명도를 유지하면서 저장하기 어려운 사진이에요. 다른 원본을 선택해주세요.');
       } catch (error) {
         reject(error);
       } finally {

@@ -281,3 +281,13 @@
 /* V13 original-photo gallery: at most two images per row. */
 .v13-page .v4-original-row+.v4-original-row{margin-top:12px}
 .v13-page .v4-copy h2,.v13-page .v4-copy p{word-break:keep-all;overflow-wrap:anywhere}
+
+/* Category-specific editorial rhythm, preserving chosen palette, photos and facts.
+   No fixed image heights or generated text. */
+.v13-pattern-fragrance .v4-cover .v4-copy,.v13-pattern-fashion .v4-cover .v4-copy{padding-block:52px 44px;text-align:center}
+.v13-pattern-fragrance .v5-sensory .v4-copy,.v13-pattern-beauty .v5-sensory .v4-copy{border-top:1px solid var(--line);padding-block:42px}
+.v13-pattern-craft .v5-zoom .v4-copy,.v13-pattern-craft .v5-factstory .v4-copy{padding-block:44px;border-top:1px solid var(--line)}
+.v13-pattern-food .v5-benefits .v4-copy,.v13-pattern-beauty .v5-steps .v4-copy{padding-block:32px}
+.v13-pattern-electronics .v5-measure .v4-copy,.v13-pattern-electronics .v5-specs .v4-copy{padding-block:28px}
+.v13-pattern-living .v5-recommend .v4-copy{padding-block:42px}
+.v13-pattern-craft .v4-trust,.v13-pattern-fashion .v4-trust{padding-inline:28px}

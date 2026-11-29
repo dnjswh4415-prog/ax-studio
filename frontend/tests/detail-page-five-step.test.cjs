@@ -119,7 +119,7 @@ test('product page AI uses strict Responses JSON schema instead of prose coach f
   assert.match(writer, /json_schema/);
   assert.match(writer, /additionalProperties/);
   assert.match(writer, /store", false/);
-  assert.match(service, /ai\.write\(context, instruction \+ AxDetailPageSkill\.planningRules\(context\), photos\)/);
+  assert.match(service, /ai\.write\(context, instruction \+ AxDetailPageSkill\.planningRules\(context\) \+ AxDetailPageStrategy\.brief\(context\), photos\)/);
   assert.match(writer, /input_image/);
   assert.match(writer, /heroSlot/);
   assert.match(writer, /gpt-6\.2-sol/);
@@ -400,4 +400,19 @@ test('V13 renders all verified original product photos without treating mood as 
   const html=buildDetailPageHtml({style:'warm',photos,result},'도자기');
   for(const p of photos)assert.equal(html.split(p.data).length-1,1);
   assert.match(html,/v13-page/);assert.match(html,/v4-cover v4-stack/);
+});
+
+test('high-resolution export uses a 2x intrinsic SVG, not a low-resolution bitmap',()=>{
+ const source=read('src/detailPageCanvas.ts');
+ assert.match(source,/pixelRatio=format==='png'\?2:1/);
+ assert.match(source,/width\*pixelRatio/);assert.match(source,/height\*pixelRatio/);
+ assert.match(source,/viewBox="0 0 /);
+ assert.match(read('src/detailPageApi.ts'),/\[2400,2000,1700,1440,1200,960\]/);
+});
+test('V13 category profile is whitelisted and never injected as raw HTML',()=>{
+ const {buildDetailPageHtml}=loadTsSource('detailPageTemplate');
+ const draft={style:'warm',photos:[{data:'data:image/jpeg;base64,AAAA',name:'real'}],result:{engineVersion:13,aiGenerated:true,headline:'컵',subheading:'소개',sections:[],design:{heroSlot:0,patternId:'craft'}}};
+ assert.match(buildDetailPageHtml(draft,'컵'),/v13-pattern-craft/);
+ draft.result.design.patternId='evil" onclick="alert(1)';
+ assert.doesNotMatch(buildDetailPageHtml(draft,'컵'),/onclick=/);
 });
