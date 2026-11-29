@@ -465,3 +465,14 @@ test('automatic improvement has two total attempts and never replaces rejected a
  assert.equal(calls,2);assert.equal(report.attempts,2);assert.equal(report.assets[0].data,'good');
  assert.equal(report.assets[1].data,'old2');assert.equal(report.assets[2].data,'old3');assert.equal(report.unresolved.length,2);
 });
+
+test('V17 revision 2 keeps legacy pages separate and identifies preserved assets',()=>{
+ const {buildDetailPageHtml}=loadTsSource('detailPageTemplate');
+ const photos=[{name:'hero',data:'data:image/jpeg;base64,AAAA',role:'hero'}];
+ const result={engineVersion:13,aiGenerated:true,headline:'향수',subheading:'소개',sections:[{title:'크기',body:'확인된 상품 정보',imageSlot:-1,purpose:'detail',imageRole:'scale'}],design:{heroSlot:0,consistencyVersion:'1.0',patternId:'fragrance',qualityTrack:'V17',qualityRevision:'2'},campaignImages:[{role:'scale',data:'data:image/jpeg;base64,BBBB',preservation:'masked-studio'}]};
+ const html=buildDetailPageHtml({style:'premium',photos,result},'향수');
+ assert.match(html,/v17-editorial/);assert.match(html,/원본 보존 상품 사진/);
+ assert.doesNotMatch(html,/AI 연출 이미지/);
+ delete result.design.qualityRevision;
+ assert.doesNotMatch(buildDetailPageHtml({style:'premium',photos,result},'향수'),/v17-editorial/);
+});
