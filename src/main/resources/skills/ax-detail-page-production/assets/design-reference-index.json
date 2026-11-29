@@ -669,6 +669,151 @@
       "sourceIds": [],
       "urls": [],
       "scope": "original"
+    },
+    {
+      "id": "FR-06",
+      "category": "fragrance",
+      "title": "감각 서사와 확정 향 정보",
+      "styles": [
+        "premium",
+        "warm"
+      ],
+      "layouts": [
+        "editorial",
+        "photo"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "향",
+        "노트",
+        "브랜드"
+      ],
+      "modules": [
+        "story",
+        "sensory",
+        "specs"
+      ],
+      "principle": "실물과 감각적 설명을 도입에 두고, 확인된 향 구조와 용량을 별도 정보 블록으로 제시한다. 상품 고유의 향 정보만 사용한다.",
+      "sourceIds": [
+        "V17-F01",
+        "V17-F02",
+        "V17-F03"
+      ],
+      "urls": [
+        "https://nonfiction.com/products/santal-cream-parfum",
+        "https://nonfiction.com/products/gaiac-flower-parfum",
+        "https://nonfiction.com/products/dew-and-light-eau-de-parfum"
+      ],
+      "scope": "v17_public_structure"
+    },
+    {
+      "id": "BE-03",
+      "category": "beauty",
+      "title": "사용 맥락과 실제 성분 구분",
+      "styles": [
+        "minimal",
+        "warm"
+      ],
+      "layouts": [
+        "photo",
+        "feature"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "사용",
+        "성분",
+        "제형"
+      ],
+      "modules": [
+        "sensory",
+        "steps",
+        "specs"
+      ],
+      "principle": "확인된 제품 특징, 제형, 사용 방법과 성분 정보를 독립적으로 구성한다. 시험 결과나 수치는 원본 자료가 있는 경우에만 표현한다.",
+      "sourceIds": [
+        "V17-B01",
+        "V17-B02",
+        "V17-B03"
+      ],
+      "urls": [
+        "https://www.innisfree.com/kr/ko/dp/product/106475",
+        "https://www.innisfree.com/kr/ko/dp/product/106480",
+        "https://www.innisfree.com/kr/ko/dp/product/106316"
+      ],
+      "scope": "v17_public_search_structure"
+    },
+    {
+      "id": "CR-04",
+      "category": "craft",
+      "title": "실물 구성과 규격 분리",
+      "styles": [
+        "warm",
+        "minimal"
+      ],
+      "layouts": [
+        "editorial",
+        "gallery"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "소재",
+        "구성",
+        "크기"
+      ],
+      "modules": [
+        "zoom",
+        "measure",
+        "specs"
+      ],
+      "principle": "실제 물건의 표면과 전체 모습을 분리하고, 구성품 수와 확인된 치수·재질은 정보표로 명확히 전달한다. 선물 포장이나 제작 과정은 확인된 경우만 표현한다.",
+      "sourceIds": [
+        "V17-C01",
+        "V17-C02",
+        "V17-C03"
+      ],
+      "urls": [
+        "https://www.29cm.co.kr/products/4184154",
+        "https://www.29cm.co.kr/products/4189932",
+        "https://www.29cm.co.kr/products/4320595"
+      ],
+      "scope": "v17_public_search_structure"
+    },
+    {
+      "id": "FO-03",
+      "category": "food",
+      "title": "상품과 구성 중심 식품 편집",
+      "styles": [
+        "warm",
+        "minimal"
+      ],
+      "layouts": [
+        "photo",
+        "feature"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "원료",
+        "풍미",
+        "구성",
+        "보관"
+      ],
+      "modules": [
+        "story",
+        "sensory",
+        "specs"
+      ],
+      "principle": "실물과 패키지, 확인된 맛과 구성, 보관 또는 섭취 정보를 별도 지면으로 기획한다. 원재료와 연출 소품은 구분한다.",
+      "sourceIds": [
+        "V17-T01",
+        "V17-T02",
+        "V17-T03"
+      ],
+      "urls": [
+        "https://www.osulloc.com/kr/ko/shop/item/teashop/17004",
+        "https://www.osulloc.com/kr/ko/shop/item/bakery/22077",
+        "https://www.osulloc.com/kr/ko/shop/item/teashop/21706"
+      ],
+      "scope": "v17_public_structure"
     }
   ]
 }
