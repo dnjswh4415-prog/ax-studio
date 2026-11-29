@@ -289,5 +289,12 @@
 .ax-entry-root.ax-workspace-screen.ax-coach-closed.ax-setup-screen [data-name="Page 3 / Main"]{padding-inline:var(--ax-closed-inline)!important}
 .ax-entry-root.ax-workspace-screen.ax-coach-closed [data-name="Task content"]> :is(section,div),
 .ax-entry-root.ax-workspace-screen.ax-coach-closed.ax-setup-screen [data-name="Form"]{width:100%!important;max-width:100%!important;box-sizing:border-box}
-.ax-entry-root.ax-workspace-screen.ax-coach-closed .ig-workspace{padding-inline:0!important}
+/* Instagram's own content section is its actual layout surface; center that
+   section explicitly instead of relying on percentage padding of the legacy node. */
+.ax-entry-root.ax-instagram-screen.ax-coach-closed [data-name="Task content"]{padding-inline:0!important}
+.ax-entry-root.ax-instagram-screen.ax-coach-closed [data-name="Task content"]>.ig-workspace{
+  width:100%!important;max-width:var(--ax-scaled-max)!important;
+  padding-inline:var(--ax-scaled-gutter)!important;margin-inline:auto!important;
+  box-sizing:border-box!important;min-width:0!important;
+}
 .ax-entry-root.ax-workspace-screen.ax-coach-closed .ig-review{max-width:100%}

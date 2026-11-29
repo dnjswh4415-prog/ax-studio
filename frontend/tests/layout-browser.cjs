@@ -560,10 +560,12 @@ async function viewportOnly(page) {
       });
       for(const stage of ['setup','plan','product','target','brand','naming','pricing','shipping','sns_channel','sns_instagram','sns_youtube','document']){
         await page.goto(origin+'/tests/layout-fixture.qa.html?screen='+stage);
-        const content=page.locator(stage==='setup'?'[data-name="Page 3 / Main"]':'[data-name="Task content"]').first();
+        const content=page.locator(stage==='setup'?'[data-name="Page 3 / Main"]':stage==='sns_instagram'?'.ig-workspace':'[data-name="Task content"]').first();
         await content.waitFor();
+        await content.evaluate(async el=>{await document.fonts.ready;await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));});
         const bounds=await content.evaluate(el=>{
           const r=el.getBoundingClientRect(),c=getComputedStyle(el),scale=r.width/el.offsetWidth;
+          if(!Number.isFinite(scale)||!Number.isFinite(parseFloat(c.paddingLeft))||!Number.isFinite(parseFloat(c.paddingRight)))throw new Error('Invalid content geometry: '+JSON.stringify({tag:el.tagName,width:r.width,offsetWidth:el.offsetWidth,paddingLeft:c.paddingLeft,paddingRight:c.paddingRight,display:c.display}));
           return [r.left+parseFloat(c.paddingLeft)*scale,r.right-parseFloat(c.paddingRight)*scale];
         });
         assert.ok(Math.abs(bounds[0]-detail[0])<=3&&Math.abs(bounds[1]-detail[1])<=3,stage+' matches detail gutters at '+width+': '+JSON.stringify({bounds,detail}));
