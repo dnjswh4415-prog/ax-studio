@@ -245,6 +245,7 @@ export default function DetailPageWizard() {
     setAiProgress({title:'상세페이지를 제작 중입니다',detail:'승인한 기획안과 사진을 준비하고 있어요.'});
     try {
       const remaining=chosen.filter(role=>!working.result?.campaignImages?.some(a=>a.role===role));
+      const failed: string[]=[];
       for(const [index,role] of remaining.entries()){
         setNotice('광고 이미지 '+(index+1)+'/'+remaining.length+' · '+campaignLabels[role]+' 제작 중');
         setAiProgress({title:'이미지를 생성 중입니다',detail:'새 이미지 '+index+' / '+remaining.length+'장 완료 · '+campaignLabels[role]+' 생성 중'});
@@ -254,15 +255,19 @@ export default function DetailPageWizard() {
           await saveDetailDraft(projectId,next);
           working=next;lastSavedRef.current=JSON.stringify(next);setDraft(next);setDirty(false);
         }catch(err){
-          setError('일부 광고 이미지 제작 실패: '+(err instanceof Error?err.message:'학교 AI 오류')+' · 결과에서 해당 이미지부터 다시 생성해 주세요.');
-          break;
+          if(result.design?.qualityTrack!=='V17'){
+            setError('일부 광고 이미지 제작 실패: '+(err instanceof Error?err.message:'학교 AI 오류')+' · 결과에서 해당 이미지부터 다시 생성해 주세요.');
+            break;
+          }
+          failed.push(campaignLabels[role]);
+          // A failed role must not prevent later independent shots from being attempted.
         }
       }
       setAiProgress({title:'상세페이지를 제작 중입니다',detail:'완료된 이미지를 배치하고 결과를 저장하고 있어요.'});
       await saveDetailDraft(projectId,working);
       lastSavedRef.current=JSON.stringify(working);setDraft(working);setDirty(false);
       setStep(5);
-      setNotice('상세페이지를 준비했어요. 생성된 사진과 실제 상품 정보가 일치하는지 확인해 주세요.');
+      setNotice(failed.length?'일부 사진 제작이 완료되지 않았어요. '+failed.join(', ')+' · 결과에서 필요한 사진만 다시 생성할 수 있어요.':'상세페이지를 준비했어요. 생성된 사진과 실제 상품 정보가 일치하는지 확인해 주세요.');
     }catch(err){setError(err instanceof Error?err.message:'상세페이지 저장 실패');}
     finally{actionPending.current=false;setBusy(false);setAiProgress(null);}
   }
@@ -533,6 +538,7 @@ export default function DetailPageWizard() {
                   </div>)}
                 </div>
                 {draft.result?.aiGenerated && <div className="ax-detail-note"><strong>AI 광고 이미지 · 학교 크레딧 사용</strong>
+                  {draft.result.design?.qualityTrack==='V17'&&<p role="status">승인 {(draft.approvedRoles||[]).length}장 · 제작 완료 {(draft.approvedRoles||[]).filter(role=>draft.result?.campaignImages?.some(a=>a.role===role)).length}장 · 미완료 {(draft.approvedRoles||[]).filter(role=>!draft.result?.campaignImages?.some(a=>a.role===role)).length}장</p>}
                   <p>생성 이미지는 실제 제품과 비교해 주세요. 원본 사진은 결과물에도 유지됩니다.</p>
                   <div className="ax-detail-focus">
                     {plannedRoles(draft.result!).map(role=>{
