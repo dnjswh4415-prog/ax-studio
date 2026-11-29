@@ -187,20 +187,21 @@ public class AxDetailPageService {
             default -> "Brand atmosphere photograph with a distinct artistic angle, coordinated palette and believable props. The original product remains recognizable.";
         };
         boolean consistent="1.0".equals(stored.path("result").path("design").path("consistencyVersion").asText(""));
-        String aspect = consistent?"4:3":switch(request.role()) {
+        boolean v15=stored.path("result").path("engineVersion").asInt(0)>=15;
+        String aspect = v15?AxDetailPageQualityPolicy.aspect(request.role()):consistent?"4:3":switch(request.role()) {
             case "hero" -> "3:4";
             case "detail", "scale" -> "1:1";
             default -> "4:3";
         };
-        if(consistent){
+        if(consistent||v15){
             var design=stored.path("result").path("design");
             String palette=java.util.stream.Stream.of("paper","ink","accent")
                 .map(k->design.path(k).asText("")).filter(v->v.matches("#[0-9A-Fa-f]{6}")).collect(java.util.stream.Collectors.joining(", "));
             composition+=" Same collection: coordinated color temperature, soft directional lighting and neutral surface. Palette "+palette+
-                ". Consistent 4:3 frame, generous edge clearance, recognizable product. No borders or text.";
+                (v15?". Product must be clearly visible, not a tiny object or empty atmosphere. Make the real item the focal point; use role-specific framing. No background-only or props-only image.":". Consistent 4:3 frame, generous edge clearance, recognizable product. No borders or text.");
         }
         String requested=request.prompt()==null?"":request.prompt();
-        if(consistent)requested=bounded(requested,900);
+        if(consistent||v15)requested=bounded(requested,750);
         String key=projectId+":"+request.approvalId()+":"+request.role();
         if(!activeImages.add(key))throw AxDetailPageApproval.conflict("동일한 광고 이미지 제작이 진행 중이에요.");
         try{
@@ -284,6 +285,11 @@ public class AxDetailPageService {
             if(!AxDetailPageApproval.ROLES.contains(request.assetRole())||request.screenshots().size()!=1)
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"검수할 광고 이미지 역할을 확인해주세요.");
             context.put("assetRole",request.assetRole());
+            var saved=storedDraft(projectId,userId);
+            if(saved!=null)for(JsonNode section:saved.path("result").path("sections"))if(request.assetRole().equals(section.path("imageRole").asText(""))){
+                context.put("sectionTitle",bounded(section.path("title").asText(""),100));
+                context.put("sectionCopy",bounded(section.path("body").asText(""),200));break;
+            }
         }
         JsonNode review=json.readTree(ai.review(context,images));
         List<String> issues=new ArrayList<>();

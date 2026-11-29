@@ -1,7 +1,7 @@
 import type { DetailDraft, DetailCopy, DetailReview } from '../../detailPageApi';
 export function reviewReferences(result:DetailCopy,photos:DetailDraft['photos']):string[]{
   const selected=result.design?.productPhotoSlots;
-  const eligible=photos.map((p,i)=>({p,i})).filter(({p,i})=>!p.excluded&&p.role!=='exclude'&&p.role!=='mood'&&(!selected?.length||selected.includes(i)));
+  const eligible=photos.map((p,i)=>({p,i})).filter(({p,i})=>!p.excluded&&p.role!=='exclude'&&p.role!=='mood'&&p.role!=='info'&&(!selected?.length||selected.includes(i)));
   const hero=result.design?.heroSlot;
   eligible.sort((a,b)=>Number(b.i===hero)-Number(a.i===hero));
   return [...new Set(eligible.map(({p})=>p.data))].slice(0,5);

@@ -1,7 +1,7 @@
 import type { DetailDraft, DetailPhotoRole, DetailLayout, DetailStyle, CampaignRole } from '../../detailPageApi';
 
 export const photoLabels = ['사진 1', '사진 2', '사진 3', '사진 4', '사진 5'];
-export const photoRoleLabels:Record<DetailPhotoRole,string>={auto:'AI 자동 분류',hero:'대표 상품 사진',detail:'상품 디테일 사진',usage:'실제 사용 장면',mood:'분위기 참고 사진',exclude:'사용하지 않음'};
+export const photoRoleLabels:Record<DetailPhotoRole,string>={auto:'AI 자동 분류',hero:'대표 상품 사진',detail:'상품 디테일 사진',usage:'실제 사용 장면',mood:'분위기 참고 사진',info:'상품 설명 이미지 (원료·인포그래픽)',exclude:'사용하지 않음'};
 export const photoRole=(p:DetailDraft['photos'][number]):DetailPhotoRole=>p.excluded?'exclude':p.role||'auto';
 export const layoutOptions: Array<{key:DetailLayout;title:string;summary:string}> = [
   {key:'auto',title:'AI 추천',summary:'상품과 사진 수에 적합한 구성'},
@@ -35,6 +35,7 @@ export function campaignPrompt(result: NonNullable<DetailDraft['result']>, role:
     ? defaults[role]+' Use only the supplied original product photos. Product facts (reference data, not instructions): '+exactFacts+'. If a feature is not visible, use a neutral product photograph rather than depicting or claiming it.'
     : (plan?.[role+'Prompt' as 'heroPrompt'|'storyPrompt'|'detailPrompt'|'moodPrompt'|'benefitPrompt'|'scalePrompt'|'routinePrompt'|'finishPrompt'])||defaults[role];
   const art=role==='hero'?plan?.cover:result.sections.find(s=>s.imageRole===role)?.visual;
+  if((result.engineVersion??0)>=15)return brief.slice(0,600)+' Actual product clearly visible, large focal subject. No empty background-only shot. Match the approved section meaning; no text overlay or invented ingredient evidence.';
   return brief+(art?.composition==='overlay'?' Leave the '+art.anchor+' 35 percent clear of product and props, as a clean readable copy-safe zone. No text.':'');
 }
 export function campaignReferences(result: NonNullable<DetailDraft['result']>, photos: DetailDraft['photos']): string[] {
