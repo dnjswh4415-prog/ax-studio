@@ -27,4 +27,12 @@ class AxDetailPageReferenceRagTest {
         assertFalse(AxDetailPageReferenceRag.provenance(matches).isEmpty());
         assertTrue(AxDetailPageReferenceRag.retrieve(Map.of("product_name","알 수 없는 상품","photoCount",1)).stream().allMatch(m->m.reference().category().equals("other")));
     }
+    @Test void v17ResearchDoesNotChangeLegacyRanking() {
+        var ctx=new HashMap<String,Object>(Map.of("product_name","향수","photoCount",1,"style","premium","layoutPreference","photo","focus",List.of("향","노트","브랜드")));
+        assertTrue(AxDetailPageReferenceRag.retrieve(ctx).stream().noneMatch(m->m.reference().scope().startsWith("v17_")));
+        ctx.put("v17Research",true);
+        var matches=AxDetailPageReferenceRag.retrieve(ctx);
+        assertTrue(matches.stream().anyMatch(m->m.reference().id().equals("FR-06")));
+        assertFalse(AxDetailPageReferenceRag.prompt(matches).contains("https://"));
+    }
 }
