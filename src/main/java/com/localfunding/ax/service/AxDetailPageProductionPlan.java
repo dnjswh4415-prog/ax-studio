@@ -41,7 +41,8 @@ final class AxDetailPageProductionPlan {
                                                     Map<String,String> evidence, Map<String,String> labels, boolean configuration) {
         var block = new LinkedHashMap<>(source);
         block.put("title", configuration ? "크기와 구성, 한눈에" : "직접 살펴보는 소재");
-        block.put("body", evidence.get(ids.getFirst()));
+        String body=evidence.get(ids.getFirst());
+        block.put("body",body.substring(0,Math.min(body.length(),180)));
         block.put("module", configuration ? "measure" : "zoom");
         block.put("imageSlot", -1);
         block.put("evidenceKeys",ids);

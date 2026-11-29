@@ -39,7 +39,7 @@ export function campaignPrompt(result: NonNullable<DetailDraft['result']>, role:
     const facts=(section?.evidence||[]).map(item=>item.label+': '+item.value).join('; ').slice(0,280);
     return defaults[role]+' Photograph the actual product as the main, large focal subject. '+
       'Approved section reference data: '+(section?.title||'Closing product portrait')+'. '+facts+
-      '. Preserve the exact bottle, label and visible angle. No ingredient/flower props inferred from scent impressions. '+
+      '. Preserve the exact product shape, label and visible geometry. No ingredient/flower props inferred from scent impressions. '+
       'No invented packaging, body-use action, text overlay, effects or background-only shot. '+brief.slice(0,180);
   }
   if((result.engineVersion??0)>=15)return brief.slice(0,600)+' Actual product clearly visible, large focal subject. No empty background-only shot. Match the approved section meaning; no text overlay or invented ingredient evidence.';
