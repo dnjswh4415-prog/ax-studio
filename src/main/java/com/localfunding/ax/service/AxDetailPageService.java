@@ -237,6 +237,7 @@ public class AxDetailPageService {
                     "preservation","masked-studio","preservationNote","원본 상품 영역과 로컬 스튜디오 배경을 합성했어요.");
             }
         }catch(Exception ignored){ /* uncertain segmentation must not redraw the product */ }
+        try{source=AxDetailPageImageService.compress(source);}catch(Exception ex){throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,"원본 보존 이미지의 저장 용량을 맞추지 못했어요.",ex);}
         return Map.of("role","scale","data",source,"referenceSlots",List.of(slot),
             "preservation","original-fallback","preservationNote","배경 분리 조건을 충족하지 않아 원본을 유지했어요.");
     }
