@@ -277,3 +277,7 @@
 .v12-page .v12-product-name{font-size:23px;font-weight:600;line-height:1.5;overflow-wrap:anywhere;margin-bottom:12px}
 .v12-page .v5-module .v4-copy p{word-break:keep-all;overflow-wrap:anywhere;white-space:pre-line}
 .v12-page .v7-feature-list strong{overflow-wrap:anywhere;word-break:keep-all}
+
+/* V13 original-photo gallery: at most two images per row. */
+.v13-page .v4-original-row+.v4-original-row{margin-top:12px}
+.v13-page .v4-copy h2,.v13-page .v4-copy p{word-break:keep-all;overflow-wrap:anywhere}

@@ -383,3 +383,21 @@ test('V11 uses planned art direction and omits unassigned generated pictures',()
   for(const photo of photos.slice(0,3))assert.equal(html.split('src="'+photo.data+'"').length-1,1);
   assert.ok(!html.includes(photos[3].data));
  });
+
+test('V13 review compares selected product photos without mood references, and aggregates all parts',()=>{
+  const {reviewReferences,combineReviews}=loadTsSource('features/detail-page/detailQuality');
+  const photos=[{data:'fruit',role:'mood'},{data:'hero',role:'hero'},{data:'label',role:'detail'}];
+  const result={design:{heroSlot:1,productPhotoSlots:[1,2]}};
+  assert.deepEqual(Array.from(reviewReferences(result,photos)),['hero','label']);
+  const assessment=combineReviews([{verdict:'ready',summary:'ok',issues:[]},{verdict:'revise',summary:'fix',issues:['label']}]);
+  assert.equal(assessment.verdict,'revise');assert.equal(assessment.checkedParts,2);
+  assert.match(assessment.issues[0],/구간 2/);
+});
+test('V13 renders all verified original product photos without treating mood as product',()=>{
+  const {buildDetailPageHtml}=loadTsSource('detailPageTemplate');
+  const photos=['AAAA','BBBB','CCCC','DDDD','EEEE'].map((suffix,i)=>({name:String(i),data:'data:image/jpeg;base64,'+suffix,role:i===0?'hero':'detail'}));
+  const result={engineVersion:13,headline:'도자기',subheading:'일상',aiGenerated:true,sections:[],design:{heroSlot:0,photoRoles:['hero','detail','detail','detail','detail'],productPhotoSlots:[0,1,2,3,4],galleryPhotoSlots:[1,2],cover:{composition:'overlay',tone:'paper',anchor:'bottom',align:'left'}}};
+  const html=buildDetailPageHtml({style:'warm',photos,result},'도자기');
+  for(const p of photos)assert.equal(html.split(p.data).length-1,1);
+  assert.match(html,/v13-page/);assert.match(html,/v4-cover v4-stack/);
+});

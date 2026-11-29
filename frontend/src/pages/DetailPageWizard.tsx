@@ -19,6 +19,7 @@ import DetailPhotoUpload from '../features/detail-page/DetailPhotoUpload';
 import DetailStyleForm from '../features/detail-page/DetailStyleForm';
 import DetailPlanApproval from '../features/detail-page/DetailPlanApproval';
 import DetailPreview from '../features/detail-page/DetailPreview';
+import { reviewReferences, combineReviews } from '../features/detail-page/detailQuality';
 import {useDetailPreview} from '../features/detail-page/useDetailPreview';
 import {useDetailAutosave} from '../features/detail-page/useDetailAutosave';
 
@@ -287,15 +288,21 @@ export default function DetailPageWizard() {
     setNotice('승인한 기획안으로 미리봅니다. 추가 AI 이미지 호출 없이 등록한 사진과 기존 결과를 사용해요.');
   }
 
-  async function inspectDesign(){
-    if(!projectId||!png||busy||!draft.result||!hasProductPhotos)return;
-    setBusy(true);setError('');setReview(null);setNotice('완성 이미지의 디자인과 가독성을 검토하고 있어요.');
+  async function inspectDesign(all=false){
+    if(!projectId||!png||busy||actionPending.current||!draft.result||!hasProductPhotos)return;
+    actionPending.current=true;setBusy(true);setError('');setReview(null);
+    const parts=all?[...pngParts]:[png];
     try{
-      const reference=campaignReferences(draft.result,productPhotos)[0];
-      const assessment=await reviewDetailPage(projectId,await detailReviewSlices(png),reference);
-      setReview(assessment);setNotice('디자인 검수 완료. 확인하기 어려운 내용은 직접 검토해 주세요.');
+      const refs=reviewReferences(draft.result,productPhotos);
+      if(!refs.length)throw new Error('상품 동일성 검수에 사용할 실제 사진을 선택해 주세요.');
+      const assessments=[];
+      for(const [i,part] of parts.entries()){
+        setNotice('디자인 검수 '+(i+1)+' / '+parts.length+' 구간 · 원본 상품 '+refs.length+'장 대조');
+        assessments.push(await reviewDetailPage(projectId,await detailReviewSlices(part),refs[0],refs));
+      }
+      setReview(combineReviews(assessments));setNotice((all?'전체':'선택 구간')+' 디자인 검수 완료. 확인하기 어려운 내용은 직접 검토해 주세요.');
     }catch(err){setError(err instanceof Error?err.message:'디자인 검수 실패');}
-    finally{setBusy(false);}
+    finally{actionPending.current=false;setBusy(false);}
   }
 
   async function saveVersion() {
@@ -520,10 +527,11 @@ export default function DetailPageWizard() {
                 </div>
                 <div className="ax-detail-note">
                   <strong>완성본 AI 디자인 검수</strong>
-                  <p>실제 PNG와 상품 사진을 GPT-6.2에 전달해 가독성·구성·제품 일관성을 확인합니다. 학교 크레딧을 추가 사용합니다.</p>
+                  <p>실제 PNG와 선택된 원본 상품 사진을 대조해 가독성·구성·제품 일관성을 검토합니다. 구간당 AI 호출 1회이며 학교 크레딧을 추가 사용합니다.</p>
                   {pngParts.length>1&&<label>검수할 구간 <select disabled={busy} value={reviewPart} onChange={e=>setReviewPart(Number(e.target.value))}>
                     {pngParts.map((_,i)=><option key={i} value={i}>{i+1} / {pngParts.length} 구간</option>)}</select></label>}
                   <button type="button" className="ax-detail-secondary full" disabled={!png||busy} onClick={()=>{void inspectDesign();}}>AI 품질 검수하기</button>
+                  {pngParts.length>1&&<button type="button" className="ax-detail-secondary full" disabled={!png||busy} onClick={()=>{void inspectDesign(true);}}>전체 {pngParts.length}구간 검수하기</button>}
                   {review&&<div className="ax-detail-review"><strong>{review.verdict==='ready'?'디자인상 큰 문제 없음':'개선 권장'}</strong><p>{review.summary}</p>
                     {review.issues.map((issue,i)=><p key={i}>{i+1}. {issue}</p>)}
                   </div>}

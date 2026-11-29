@@ -14,7 +14,7 @@ export type DetailLength = 'standard' | 'extended';
 export type DetailModule = 'story' | 'benefits' | 'steps' | 'faq' | 'specs' | 'recommend' | 'sensory' | 'zoom' | 'quote' | 'comparison' | 'factstory' | 'guide' | 'measure';
 export type EvidenceItem = {key:string; label:string; value:string};
 export type DetailSection = { id?:string; title: string; body: string; imageSlot: number; presentation?: DetailBlock; purpose?: SectionPurpose; imageRole?: Exclude<CampaignRole,'hero'> | 'none'; visual?: ArtDirection; module?: DetailModule; evidence?: EvidenceItem[]; evidenceKeys?: string[]; sourceOnly?: boolean };
-export type DetailDesign = { skillVersion?:string; planVersion?:string; heroSlot: number; heroMode: 'wide' | 'split' | 'poster'; accent: string; paper: string; ink: string; rationale: string; heroPrompt?: string; storyPrompt?: string; detailPrompt?: string; moodPrompt?: string; cover?: ArtDirection; productPhotoSlots?: number[]; galleryPhotoSlots?: number[]; photoRoles?: DetailPhotoRole[]; moodPhotoSlots?: number[]; motif?: 'line' | 'curve' | 'none'; typography?: 'editorial' | 'modern' | 'soft'; closing?: string; benefitPrompt?: string; scalePrompt?: string; routinePrompt?: string; finishPrompt?: string; category?: string; missingInformation?: string[]; visualPlan?: {before:number;after:number;removed:number}; coverage?: {target:number;actual:number;aiSections:number;addedSections:string[];coveredFacts:number;availableFacts:number;shortfall:boolean; max?:number; imageTarget?:number; imageActual?:number; imageShortfall?:boolean; reason?:string} };
+export type DetailDesign = { patternId?:string; skillVersion?:string; planVersion?:string; heroSlot: number; heroMode: 'wide' | 'split' | 'poster'; accent: string; paper: string; ink: string; rationale: string; heroPrompt?: string; storyPrompt?: string; detailPrompt?: string; moodPrompt?: string; cover?: ArtDirection; productPhotoSlots?: number[]; galleryPhotoSlots?: number[]; photoRoles?: DetailPhotoRole[]; moodPhotoSlots?: number[]; motif?: 'line' | 'curve' | 'none'; typography?: 'editorial' | 'modern' | 'soft'; closing?: string; benefitPrompt?: string; scalePrompt?: string; routinePrompt?: string; finishPrompt?: string; category?: string; missingInformation?: string[]; visualPlan?: {before:number;after:number;removed:number}; coverage?: {target:number;actual:number;aiSections:number;addedSections:string[];coveredFacts:number;availableFacts:number;shortfall:boolean; max?:number; imageTarget?:number; imageActual?:number; imageShortfall?:boolean; reason?:string} };
 export type CampaignImage = { role: CampaignRole; data: string; referenceSlots?: number[] };
 export type DetailFact = { label: string; value: string };
 export type DetailCopy = {
@@ -97,9 +97,9 @@ export function approveDetailPlan(projectId:number,plan:DetailDraft,roles:Campai
 export function generateCampaignImage(projectId: number, role: CampaignImage['role'], prompt: string, photos: string[],approvalId:string): Promise<CampaignImage> {
   return request(projectId, '/images', {method:'POST',data:{role,prompt,photos,approvalId}});
 }
-export type DetailReview = { verdict: 'ready' | 'revise'; summary: string; issues: string[] };
-export function reviewDetailPage(projectId:number,screenshots:string[],reference:string):Promise<DetailReview>{
-  return request(projectId,'/review',{method:'POST',data:{screenshots,reference}});
+export type DetailReview = { verdict: 'ready' | 'revise'; summary: string; issues: string[]; checkedParts?:number };
+export function reviewDetailPage(projectId:number,screenshots:string[],reference:string,references?:string[]):Promise<DetailReview>{
+  return request(projectId,'/review',{method:'POST',data:{screenshots,reference,...(references?{references}:{})}});
 }
 export function listDetailVersions(projectId: number): Promise<DetailVersion[]> {
   return request(projectId, '/versions');

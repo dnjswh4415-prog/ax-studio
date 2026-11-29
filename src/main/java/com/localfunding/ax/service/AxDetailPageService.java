@@ -175,7 +175,7 @@ public class AxDetailPageService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "이미지 역할을 확인해주세요.");
         JsonNode stored=storedDraft(projectId,userId);
         AxDetailPageApproval.requireImage(stored,request.approvalId(),request.role(),request.photos());
-        var references=AxDetailPhotoRoles.references(stored);
+        var references=AxDetailPhotoRoles.references(stored,request.role());
         String composition = switch (request.role()) {
             case "hero" -> "Signature hero photograph. Strong recognizable product silhouette, precise original label, sophisticated studio light, all important product elements within central safe area.";
             case "story" -> "Lifestyle photograph, realistic use context appropriate to the actual product. Wide horizontal composition.";
@@ -200,7 +200,9 @@ public class AxDetailPageService {
         }finally{activeImages.remove(key);}
     }
 
-    public record ReviewRequest(List<String> screenshots, String reference) {}
+    public record ReviewRequest(List<String> screenshots, String reference, List<String> references) {
+        public ReviewRequest(List<String> screenshots,String reference){this(screenshots,reference,null);}
+    }
 
     public Map<String,Object> review(long projectId, Long userId, ReviewRequest request) {
         requireOwner(projectId,userId);
@@ -208,10 +210,18 @@ public class AxDetailPageService {
                 request.screenshots().size()>4||request.screenshots().stream().anyMatch(p->!reviewImage(p))||
                 !reviewImage(request.reference()))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"검수 이미지 형식 또는 용량을 확인해주세요.");
+        var references=new java.util.LinkedHashSet<String>();
+        references.add(request.reference());
+        if(request.references()!=null){
+            if(request.references().size()>5||request.references().stream().anyMatch(p->!reviewImage(p)))
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"상품 참고 사진을 확인해주세요.");
+            references.addAll(request.references());
+        }
+        if(references.size()>5)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"참고 사진은 최대 5장입니다.");
         List<String> images=new ArrayList<>(request.screenshots());
-        images.add(request.reference());
+        images.addAll(references);
         JsonNode review=json.readTree(ai.review(Map.of("pageSlices",request.screenshots().size(),
-                "referenceIndex",images.size()-1),images));
+                "referenceIndex",request.screenshots().size(),"referenceCount",references.size()),images));
         List<String> issues=new ArrayList<>();
         if(review.path("issues").isArray()) for(JsonNode issue:review.path("issues")) {
             String value=bounded(issue.asText("").strip(),160);
