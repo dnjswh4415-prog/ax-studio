@@ -46,7 +46,7 @@ final class AxDetailPageReferenceRag {
         String layout=String.valueOf(context.getOrDefault("layoutPreference","auto"));
         int count=context.get("photoCount") instanceof Number n?n.intValue():1;
         if(context.get("photoRolesByZeroBasedIndex") instanceof List<?> roles)
-            count=(int)roles.stream().filter(role->!"mood".equals(role)&&!"exclude".equals(role)).count();
+            count=(int)roles.stream().filter(role->!"mood".equals(role)&&!"exclude".equals(role)&&!"info".equals(role)).count();
         final int photos=Math.max(1,count);
         String query=(context.getOrDefault("product_name","")+" "+context.getOrDefault("product_category","")+" "+
                 context.getOrDefault("focus","")+" "+context.getOrDefault("evidenceLabels","")).toLowerCase(Locale.ROOT);

@@ -128,7 +128,7 @@ final class AxDetailPagePlanner {
                 module은 story/benefits/steps/faq/specs/recommend/sensory/zoom/quote/comparison 중 선택하세요. benefits는 특징 요약, steps는 제공된 사용법, faq는 실제 정보 질문, specs는 규격, recommend는 대상과 상황, sensory는 감각, zoom은 디테일, quote는 브랜드 메시지, comparison은 실제 확인된 두 특징을 나란히 보여줍니다. 경쟁사 비교나 우월성 수치를 만들지 마세요.
                 모든 본문 evidenceKeys는 제공된 evidence 객체의 실제 키 중 1~4개만 선택하세요. 없는 키 금지. extra_로 시작하는 키는 창작자가 직접 확인해 추가 입력한 상품 사실입니다. FAQ/규격/사용법은 서버가 원문 사실을 표시하므로 가상의 수치나 절차를 만들지 마세요.
                 module은 상품 자료와 구매 질문에 맞춰 고르세요. 필요한 정보가 적으면 같은 역할의 섹션을 합치고 새로운 장점을 만들어 개수를 맞추지 마세요. 같은 정보를 제목만 바꿔 반복하지 마세요.
-                standard 이미지 역할은 hero/story/detail/mood/benefit/scale, extended는 routine/finish도 선택 가능합니다. 원본 대표 사진을 유지하고, 가능한 경우 일반형 AI 보조 이미지 4장 이상, 확장형 6장 이상을 서로 다른 본문 역할에 배정하세요. 이미지 목적이 부족하면 억지로 채우지 마세요. 본문에 배정한 이미지 역할은 한 번만 사용하세요. hero는 표지 전용입니다. 추가 이미지 프롬프트 benefitPrompt, scalePrompt, routinePrompt, finishPrompt도 작성하며, 불필요하면 빈 문자열로 반환하세요.
+                standard 이미지 역할은 hero/story/detail/mood/benefit/scale, extended는 routine/finish도 선택 가능합니다. 원본 대표 사진을 유지하고, 필요한 보조 이미지만 서로 다른 본문 역할에 배정하세요. 목표 개수를 채우기 위해 배경 또는 같은 상품 구도를 반복 생성하지 마세요. 이미지 목적이 부족하면 억지로 채우지 마세요. 본문에 배정한 이미지 역할은 한 번만 사용하세요. hero는 표지 전용입니다. 추가 이미지 프롬프트 benefitPrompt, scalePrompt, routinePrompt, finishPrompt도 작성하며, 불필요하면 빈 문자열로 반환하세요.
                 연출 소품(과일, 꽃 등)은 실제 성분이나 구성품이라는 증거가 아닙니다. 사진에서 보이지 않는 속성을 지어내지 마세요.
                 layout은 photo(사진 강조), editorial(브랜드 이야기), feature(특징 요약),
                 gallery(사진 갤러리) 중 하나입니다. layoutPreference가 auto이면
@@ -158,10 +158,10 @@ final class AxDetailPagePlanner {
                 구매자가 무엇을 사는지, 어떤 느낌인지, 어떤 상황에 쓰는지, 실제 형태와 규격이 무엇인지 순서대로 이해하도록 설계하세요. 확인된 향 정보는 구체적으로 표현하되 원료/탑·미들·베이스 노트/부향률을 추측하지 마세요. 제목에 대표 광고, 상품의 전체 모습, 브랜드 무드 컷, 특징 강조 컷 등 내부 제작 역할명을 쓰지 마세요. 이미지별 서로 다른 구매 질문에 연결하고, 분위기 컷만 반복하지 마세요. 사진이 없는 사실 설명은 짧고 명료하게 구성하세요.\n                focus 항목을 우선 반영하고, 창작자 브랜드에 맞는 자연스러운 표현을 쓰세요.
                 """;
         try {
-            if(!photoRoles.isEmpty())instruction+="\n[사용자 지정 사진 역할 우선] photoRolesByZeroBasedIndex는 첨부 이미지 순서와 일치합니다. hero는 대표 실물, detail은 실물 확대, usage는 실물 사용 장면, mood는 색감·배경·소품 참고, auto는 AI 판단입니다. 명시된 실물 사진을 productPhotoSlots에서 제외하지 말고 mood는 heroSlot/productPhotoSlots/galleryPhotoSlots에 넣지 마세요. mood 사진의 과일·꽃은 연출 참고일 뿐 향료, 향 노트, 성분 또는 실제 구성품의 증거가 아닙니다. 사용자 지정 mood는 상품 정체성을 결정하지 않도록 하세요.";
+            if(!photoRoles.isEmpty())instruction+="\n[사용자 지정 사진 역할 우선] photoRolesByZeroBasedIndex는 첨부 이미지 순서와 일치합니다. hero는 대표 실물, detail은 실물 확대, usage는 실물 사용 장면, mood는 색감·배경·소품 참고, info는 사용자가 게시를 선택한 설명 이미지(상품 형태 참고 금지), auto는 AI 판단입니다. 명시된 실물 사진을 productPhotoSlots에서 제외하지 말고 mood와 info는 heroSlot/productPhotoSlots/galleryPhotoSlots에 넣지 마세요. auto 사진 중 글자·원료 설명·인포그래픽·문서가 주인 경우 productPhotoSlots에 절대 넣지 마세요. mood 사진의 과일·꽃은 연출 참고일 뿐 향료, 향 노트, 성분 또는 실제 구성품의 증거가 아닙니다. 사용자 지정 mood는 상품 정체성을 결정하지 않도록 하세요.";
             var references=AxDetailPageReferenceRag.retrieveV14(context);
             String editorialProfile=AxDetailPageEditorial.profile(references,options.style(),requestedLayout);
-            String response = ai.write(context, instruction + AxDetailPageSkill.planningRules(context) + AxDetailPageStrategy.brief(context) + AxDetailPageReferenceRag.prompt(references) + AxDetailPageEditorial.prompt(editorialProfile) + "\n모든 광고 컷은 동일한 4:3 프레임, 공통 색감과 광원 방향, 일관된 상품 크기와 여백을 사용하되 디테일 컷만 의도적으로 확대한다. 상품의 원본 비율과 라벨을 보존하고 문구는 사진 밖에 배치한다.", photos);
+            String response = ai.write(context, instruction + AxDetailPageSkill.planningRules(context) + AxDetailPageStrategy.brief(context) + AxDetailPageReferenceRag.prompt(references) + AxDetailPageEditorial.prompt(editorialProfile) + "\n좌우 정렬, 여백, 서체, 색감과 광원은 공통으로 유지하되 사진 높이는 역할과 원본 비율에 따른다. 모든 광고 컷에 실제 상품이 명확히 보이게 한다. 빈 스튜디오·빛·소품만 있는 무드 컷은 금지한다. 디테일 컷은 실제 제품 표면·라벨, 사용 컷은 실제 사용 상황, 향 설명은 확인된 향 정보와 제품 중심 사진을 연결한다. 설명 이미지를 병의 형태로 해석하지 않는다. 제품명·소재·규격·구성은 하단 상품 정보에서 한 번 정리하고 동일한 구매 질문을 여러 지면에서 반복하지 않는다. 카피는 고객의 실제 사용 맥락과 확인된 차별점을 구체적 구매 이유로 연결한다. 검은 캡/투명 병 같은 관찰 묘사만으로 구매 장점을 만들어내지 않는다. 확인된 근거 없는 효능·향료·인증은 쓰지 않는다. 원본 비율과 라벨을 보존하고 문구는 사진 밖에 배치한다.", photos);
             JsonNode generated = json.readTree(response);
             String headline = generated.path("headline").asText("").strip();
             String subheading = generated.path("subheading").asText("").strip();
@@ -255,7 +255,8 @@ final class AxDetailPagePlanner {
             art.put("patternId",AxDetailPageStrategy.category(context));
             art.put("referenceVersion",AxDetailPageReferenceRag.VERSION);
             art.put("editorialVersion",AxDetailPageEditorial.VERSION);
-            art.put("consistencyVersion","1.0");
+            art.put("consistencyVersion","2.0");
+            art.put("visualQualityVersion","1.0");
             art.put("preservationVersion","1.0");
             art.put("editorialProfile",editorialProfile);
             art.put("designReferences",AxDetailPageReferenceRag.provenance(references));
@@ -271,19 +272,22 @@ final class AxDetailPagePlanner {
             for(JsonNode item:design.path("missingInformation")){String value=bounded(item.asText("").strip(),100);if(!value.isBlank())missing.add(value);if(missing.size()>=5)break;}
             art.put("missingInformation",missing);
             AxDetailPageStrategy.assignOriginals(sections,photoRoles,productSlots,heroSlot);
+            int compacted=AxDetailPageQualityPolicy.compact(sections,photoRoles,productSlots,heroSlot);
+            art.put("visualPlan",Map.of("before",before,"after",sections.size(),"removed",Math.max(0,before-sections.size()),"compacted",compacted));
             AxDetailPageEditorial.apply(sections,editorialProfile);
             List<String> imageRoles=new ArrayList<>();
             for(Map<String,Object> block:sections){String role=String.valueOf(block.get("imageRole"));if(!role.equals("none")&&!imageRoles.contains(role))imageRoles.add(role);}
             // Only roles used by the planned sections and an explicitly planned closing shot are offered.
             if(length.equals("extended")&&!String.valueOf(art.getOrDefault("closing","")).isBlank()&&!String.valueOf(art.getOrDefault("finishPrompt","")).isBlank()&&!imageRoles.contains("finish"))imageRoles.add("finish");
-            art.put("coverage",lengthPlan.report(targetSections,maxSections,targetImages,imageRoles.size(),evidence.size()));
+            int covered=(int)sections.stream().flatMap(b->b.get("evidenceKeys") instanceof List<?> ids?ids.stream().map(String::valueOf):java.util.stream.Stream.<String>empty()).distinct().count();
+            art.put("coverage",new AxDetailPageLengthPlan.Result(Math.min(lengthPlan.aiSections(),sections.size()),sections.size(),lengthPlan.added().stream().filter(t->sections.stream().anyMatch(b->t.equals(b.get("title")))).toList(),covered).report(targetSections,maxSections,targetImages,imageRoles.size(),evidence.size()));
             art.put("skillVersion",AxDetailPageSkill.VERSION);
             art.put("planVersion",java.util.UUID.randomUUID().toString());
             for(int i=0;i<sections.size();i++)sections.get(i).put("id","section-"+(i+1));
             return Map.of("headline", headline, "subheading", subheading, "sections", sections, "design", art,
                     "facts", facts, "layout", layout,
                     "brandName", String.valueOf(context.getOrDefault("brand_name", "")),
-                    "aiGenerated", true, "engineVersion", 14, "imageRoles", imageRoles);
+                    "aiGenerated", true, "engineVersion", 15, "imageRoles", imageRoles);
         } catch (ResponseStatusException ex) { throw ex; }
 catch (Exception ex) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,

@@ -6,7 +6,7 @@ import java.util.*;
 /** Active photo indices are stable across planning, approval and rendering. */
 final class AxDetailPhotoRoles {
     private AxDetailPhotoRoles(){}
-    private static final List<String> ROLES=List.of("auto","hero","detail","usage","mood");
+    private static final List<String> ROLES=List.of("auto","hero","detail","usage","mood","info");
     static boolean validStoredRole(JsonNode photo){
         return photo.path("role").isMissingNode()||photo.path("role").isNull()||
             ROLES.contains(photo.path("role").asText(""))||"exclude".equals(photo.path("role").asText(""));
@@ -14,10 +14,11 @@ final class AxDetailPhotoRoles {
     static List<String> validate(List<String> roles,int count){
         if(roles==null||roles.isEmpty())return List.of();
         if(roles.size()!=count||roles.stream().anyMatch(r->r==null||!ROLES.contains(r))||
-                Collections.frequency(roles,"hero")>1||roles.stream().allMatch("mood"::equals))
+                Collections.frequency(roles,"hero")>1||roles.stream().allMatch(r->"mood".equals(r)||"info".equals(r)))
             throw AxDetailPageApproval.conflict("사진 역할을 확인하고 실제 상품 사진을 최소 한 장 등록해주세요.");
         return List.copyOf(roles);
     }
+    private static boolean isProductRole(String role){return !"mood".equals(role)&&!"info".equals(role);}
     static List<Integer> moodSlots(List<String> roles){
         List<Integer> result=new ArrayList<>();
         for(int i=0;i<roles.size();i++)if("mood".equals(roles.get(i)))result.add(i);
@@ -26,10 +27,10 @@ final class AxDetailPhotoRoles {
     static List<Integer> productSlots(List<String> roles,List<Integer> selected,int proposedHero){
         Set<Integer> result=new LinkedHashSet<>();
         for(int i=0;i<roles.size();i++)if(List.of("hero","detail","usage").contains(roles.get(i)))result.add(i);
-        for(int i:selected)if(i>=0&&i<roles.size()&&!"mood".equals(roles.get(i)))result.add(i);
+        for(int i:selected)if(i>=0&&i<roles.size()&&isProductRole(roles.get(i)))result.add(i);
         if(result.isEmpty()){
-            if(proposedHero>=0&&proposedHero<roles.size()&&!"mood".equals(roles.get(proposedHero)))result.add(proposedHero);
-            else for(int i=0;i<roles.size();i++)if(!"mood".equals(roles.get(i))){result.add(i);break;}
+            if(proposedHero>=0&&proposedHero<roles.size()&&isProductRole(roles.get(proposedHero)))result.add(proposedHero);
+            else for(int i=0;i<roles.size();i++)if(isProductRole(roles.get(i))){result.add(i);break;}
         }
         if(result.isEmpty())throw AxDetailPageApproval.conflict("실제 상품 사진이 필요해요.");
         return List.copyOf(result);
