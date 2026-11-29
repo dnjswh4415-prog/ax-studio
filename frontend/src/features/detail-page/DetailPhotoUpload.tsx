@@ -20,6 +20,7 @@ export default function DetailPhotoUpload({draft,busy,hasProductPhotos,mutate,ad
                     {photo ? <img src={photo.data} alt={label}/> : <span><b>＋</b>사진 등록하기</span>}
                   </button>
                   <small>{photo?.name || (index > draft.photos.length ? '앞 사진부터 등록해 주세요' : '이미지를 선택해 주세요')}</small>
+                  {photo?.width&&photo?.height&&<small>저장 해상도 {photo.width} × {photo.height}px{Math.max(photo.width,photo.height)<1340?' · 작은 원본은 확대 시 선명도가 떨어질 수 있어요.':''}</small>}
                   {photo && <button type="button" className="ax-detail-link"
                     disabled={busy} onClick={() => removePhoto(index)}>사진 제거</button>}
                   {photo && <div className="ax-detail-photo-role">
@@ -28,6 +29,8 @@ export default function DetailPhotoUpload({draft,busy,hasProductPhotos,mutate,ad
                       mutate({photos:draft.photos.map((p,i)=>i===index?{...p,role,excluded:role==='exclude',requiredOriginal:role==='exclude'?false:p.requiredOriginal}:role==='hero'&&photoRole(p)==='hero'?{...p,role:'detail'}:p)});
                     }}>{Object.entries(photoRoleLabels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
                     {photoRole(photo)!=='exclude'&&photoRole(photo)!=='auto'&&<label className="ax-detail-exclude-photo"><input type="checkbox" checked={!!photo.requiredOriginal} disabled={busy} onChange={e=>mutate({photos:draft.photos.map((p,i)=>i===index?{...p,requiredOriginal:e.target.checked}:p)})}/> 원본을 상세페이지에 반드시 포함</label>}
+                    {photoRole(photo)==='hero'&&<label className="ax-detail-exclude-photo"><input type="checkbox" checked={!!photo.preserveProduct} disabled={busy} onChange={e=>mutate({photos:draft.photos.map((p,i)=>i===index?{...p,preserveProduct:e.target.checked}:p)})}/> 단색 배경 불투명 상품 보존 (크기·구성 컷 전용)</label>}
+                    {photoRole(photo)==='hero'&&photo.preserveProduct&&<small>상품 전체가 보이는 단색 배경 사진 전용입니다. 투명·반사·복잡한 배경은 해제해 주세요.</small>}
                     {photoRole(photo)==='mood'&&<small>색감·배경·소품 참고용이며 향료나 성분의 근거로 사용하지 않아요.</small>}
                   </div>}
                   <input type="file" hidden accept="image/jpeg,image/png,image/webp"
@@ -41,7 +44,7 @@ export default function DetailPhotoUpload({draft,busy,hasProductPhotos,mutate,ad
             </div>
             <div className="ax-detail-tip">
               <strong>원본 상품 사진을 활용해요</strong>
-              <p>사진은 JPG로 압축해 저장돼요. 실제 상품 사진을 최소 한 장 등록하고, 과일·꽃·배경은 분위기 참고 사진으로 지정하세요. 지정한 역할의 사진은 AI 참조에 전달됩니다. 반드시 보여줄 원본은 별도로 체크하고, 문서나 불필요한 사진은 사용하지 않음으로 지정하세요.</p>
+              <p>사진은 최대 2,400px까지 선명도를 우선하여 저장해요. 기존 작은 사진은 자동으로 복원되지 않으므로 고해상도 원본을 다시 등록해 주세요. 실제 상품 사진을 최소 한 장 등록하고, 과일·꽃·배경은 분위기 참고 사진으로 지정하세요. 지정한 역할의 사진은 AI 참조에 전달됩니다. 반드시 보여줄 원본은 별도로 체크하고, 문서나 불필요한 사진은 사용하지 않음으로 지정하세요.</p>
             </div>
             <div className="ax-detail-actions">
               <button type="button" onClick={back} className="ax-detail-secondary">← 이전 단계</button>

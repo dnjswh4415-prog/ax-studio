@@ -1,0 +1,819 @@
+{
+  "version": "1.0",
+  "scope": "기존 향수 사례의 브랜드별 관찰 5계열, 새 공개 페이지의 텍스트 및 이미지 설명 기반 11계열, 자체 일반 설계 4계열. 전체 시각 캡처/전환 성과 미검증. 타사 문구·이미지·상품 사실은 생성에 사용하지 않는다.",
+  "items": [
+    {
+      "id": "FR-01",
+      "category": "fragrance",
+      "title": "향 선택 정보 중심",
+      "styles": [
+        "minimal",
+        "premium"
+      ],
+      "layouts": [
+        "photo",
+        "feature"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "향",
+        "특징",
+        "구성",
+        "용량"
+      ],
+      "modules": [
+        "sensory",
+        "specs"
+      ],
+      "principle": "실물 사진과 확정 상품 정보를 먼저 배치한다. 향의 인상과 확인된 향 구조를 간결한 정보 블록으로 제공한다. 노트 순서는 근거가 있는 경우만 표현한다.",
+      "sourceIds": [
+        "KR01",
+        "KR02",
+        "KR03",
+        "KR04",
+        "KR05",
+        "KR06"
+      ],
+      "urls": [
+        "https://nonfiction.kr/product/detail.html?product_no=14&cate_no=151&display_group=1",
+        "https://nonfiction.kr/product/detail.html?product_no=18&cate_no=151&display_group=1",
+        "https://nonfiction.kr/product/detail.html?product_no=19&cate_no=151&display_group=1",
+        "https://nonfiction.kr/product/detail.html?product_no=80&cate_no=151&display_group=1",
+        "https://nonfiction.kr/product/detail.html?product_no=158&cate_no=151&display_group=1",
+        "https://nonfiction.kr/product/detail.html?product_no=365&cate_no=151&display_group=1"
+      ],
+      "scope": "repository_observation_2026-11-25"
+    },
+    {
+      "id": "FR-02",
+      "category": "fragrance",
+      "title": "감성 이야기와 향 정보 분리",
+      "styles": [
+        "warm",
+        "premium"
+      ],
+      "layouts": [
+        "editorial"
+      ],
+      "minPhotos": 2,
+      "tags": [
+        "브랜드",
+        "이야기",
+        "향",
+        "제작"
+      ],
+      "modules": [
+        "story",
+        "sensory",
+        "quote"
+      ],
+      "principle": "짧은 감성 도입과 실제 향의 특징을 독립 지면으로 구분한다. 감성 문장을 사실 설명처럼 반복하지 않는다.",
+      "sourceIds": [
+        "KR07",
+        "KR08",
+        "KR09",
+        "KR10",
+        "KR11",
+        "KR12"
+      ],
+      "urls": [
+        "https://granhand.com/product/detail.html?product_no=698&cate_no=139&display_group=1",
+        "https://granhand.com/product/detail.html?product_no=697&cate_no=139&display_group=1",
+        "https://granhand.com/product/detail.html?product_no=696&cate_no=139&display_group=1",
+        "https://granhand.com/product/detail.html?product_no=695&cate_no=139&display_group=1",
+        "https://granhand.com/product/detail.html?product_no=694&cate_no=139&display_group=1",
+        "https://granhand.com/product/detail.html?product_no=669&cate_no=139&display_group=1"
+      ],
+      "scope": "repository_observation_2026-11-25"
+    },
+    {
+      "id": "FR-03",
+      "category": "fragrance",
+      "title": "사용 맥락과 실용 정보",
+      "styles": [
+        "warm",
+        "minimal"
+      ],
+      "layouts": [
+        "editorial",
+        "photo"
+      ],
+      "minPhotos": 2,
+      "tags": [
+        "사용",
+        "상황",
+        "공간",
+        "향"
+      ],
+      "modules": [
+        "story",
+        "recommend",
+        "specs"
+      ],
+      "principle": "확인된 사용 맥락에서 향의 인상으로 전환하고, 구성과 관리 정보는 명확한 별도 블록으로 분리한다.",
+      "sourceIds": [
+        "KR13",
+        "KR14",
+        "KR15",
+        "KR16",
+        "KR17",
+        "KR18"
+      ],
+      "urls": [
+        "https://sw19official.com/product/6am-%EC%98%A4-%EB%93%9C-%ED%8D%BC%ED%93%B8-50ml/13/category/191/display/1/",
+        "https://sw19official.com/product/8am-%EC%98%A4-%EB%93%9C-%ED%8D%BC%ED%93%B8-50ml/200/category/191/display/1/",
+        "https://sw19official.com/product/noon-%EC%98%A4-%EB%93%9C-%ED%8D%BC%ED%93%B8-50ml/11/category/191/display/1/",
+        "https://sw19official.com/product/3pm-%EC%98%A4-%EB%93%9C-%ED%8D%BC%ED%93%B8-50ml/14/category/191/display/1/",
+        "https://sw19official.com/product/5pm-%EC%98%A4-%EB%93%9C-%ED%8D%BC%ED%93%B8-50ml/383/category/191/display/1/",
+        "https://sw19official.com/product/midnight-%EC%98%A4-%EB%93%9C-%ED%8D%BC%ED%93%B8-50ml/12/category/191/display/1/"
+      ],
+      "scope": "repository_observation_2026-11-25"
+    },
+    {
+      "id": "FR-04",
+      "category": "fragrance",
+      "title": "단일 무드 또는 노트형",
+      "styles": [
+        "minimal",
+        "warm"
+      ],
+      "layouts": [
+        "feature",
+        "photo"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "향",
+        "무드",
+        "노트",
+        "특징"
+      ],
+      "modules": [
+        "sensory",
+        "benefits"
+      ],
+      "principle": "상품 정보에 따라 단일 감각 설명 또는 단계별 노트 중 하나를 선택한다. 없는 향 정보는 발명하지 않는다.",
+      "sourceIds": [
+        "KR19",
+        "KR20",
+        "KR21",
+        "KR22",
+        "KR23",
+        "KR24"
+      ],
+      "urls": [
+        "https://youssoful.kr/product/%EB%AF%B8%ED%8A%BC%EC%95%84%EC%9D%B4%EB%B3%B4%EB%A6%AC/132/category/47/display/1/",
+        "https://youssoful.kr/product/%ED%94%BC%EB%84%A4/105/category/47/display/1/",
+        "https://youssoful.kr/product/%EB%A9%94%EB%A6%AC%EC%8A%A4%EA%B0%80%EB%93%A0/106/category/47/display/1/",
+        "https://youssoful.kr/product/%EB%B2%A0%EB%A6%AC%EC%84%B9%EC%8B%9C/107/category/47/display/1/",
+        "https://youssoful.kr/product/%EC%A5%AC%EB%97%8C%EB%AF%80/108/category/47/display/1/",
+        "https://youssoful.kr/product/%EC%83%81%ED%83%88%EC%84%B8%EC%BD%B0%EC%9D%B4%EC%95%84/124/category/47/display/1/"
+      ],
+      "scope": "repository_observation_2026-11-25"
+    },
+    {
+      "id": "FR-05",
+      "category": "fragrance",
+      "title": "캠페인 챕터 편집",
+      "styles": [
+        "premium",
+        "warm"
+      ],
+      "layouts": [
+        "gallery",
+        "editorial"
+      ],
+      "minPhotos": 3,
+      "tags": [
+        "브랜드",
+        "사진",
+        "분위기",
+        "이야기"
+      ],
+      "modules": [
+        "story",
+        "sensory",
+        "zoom"
+      ],
+      "principle": "사진의 분위기와 타이포그래피를 일관되게 유지하고, 각 지면에 서로 다른 구매 질문을 연결한다. 실제 상품 확인 사진을 별도로 배치한다.",
+      "sourceIds": [
+        "KR25",
+        "KR26",
+        "KR27",
+        "KR28",
+        "KR29",
+        "KR30"
+      ],
+      "urls": [
+        "https://pesade.kr/product/last-saffron/99/category/59/display/1/",
+        "https://pesade.kr/product/orris-cocoon/100/category/59/display/1/",
+        "https://pesade.kr/product/oud-nights/101/category/59/display/1/",
+        "https://pesade.kr/product/veil-rose/85/category/59/display/1/",
+        "https://pesade.kr/product/blue-eyeshadow/89/category/59/display/1/",
+        "https://pesade.kr/product/lay-figure/87/category/59/display/1/"
+      ],
+      "scope": "repository_observation_2026-11-25"
+    },
+    {
+      "id": "CR-01",
+      "category": "craft",
+      "title": "제작 의도와 질감",
+      "styles": [
+        "warm",
+        "premium"
+      ],
+      "layouts": [
+        "editorial",
+        "photo"
+      ],
+      "minPhotos": 2,
+      "tags": [
+        "소재",
+        "제작",
+        "이야기",
+        "질감",
+        "도자기"
+      ],
+      "modules": [
+        "story",
+        "zoom",
+        "specs"
+      ],
+      "principle": "제작 의도와 재질의 관찰 가능한 특징을 설명하고 표면 원본 사진을 배치한다. 크기와 제작 편차는 확인된 정보만 별도 표시한다.",
+      "sourceIds": [],
+      "urls": [
+        "https://chapterone.kr/product/detail.html?cate_no=1014&display_group=1&product_no=16085"
+      ],
+      "scope": "public_text_and_image_description_2026-11-29"
+    },
+    {
+      "id": "CR-02",
+      "category": "craft",
+      "title": "구성과 사용 장면",
+      "styles": [
+        "minimal",
+        "warm"
+      ],
+      "layouts": [
+        "feature",
+        "photo"
+      ],
+      "minPhotos": 2,
+      "tags": [
+        "구성",
+        "사용",
+        "소재",
+        "관리",
+        "머그"
+      ],
+      "modules": [
+        "benefits",
+        "recommend",
+        "specs"
+      ],
+      "principle": "재질·형태 특징에서 실제 사용 상황으로 이어간다. 기본 구성과 추가 구성품, 관리 정보를 혼동하지 않도록 분리한다.",
+      "sourceIds": [],
+      "urls": [
+        "https://m.yeolmaedal.co.kr/product/%ED%98%84%EC%83%81%ED%99%94-%EB%A8%B8%EA%B7%B8-b-r/29/category/27/display/1/"
+      ],
+      "scope": "public_text_and_image_description_2026-11-29"
+    },
+    {
+      "id": "CR-03",
+      "category": "craft",
+      "title": "간결한 실물 규격",
+      "styles": [
+        "minimal"
+      ],
+      "layouts": [
+        "photo",
+        "feature"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "소재",
+        "크기",
+        "관리",
+        "구성"
+      ],
+      "modules": [
+        "zoom",
+        "specs",
+        "guide"
+      ],
+      "principle": "실제 상품 확인 컷 아래 소재, 치수, 관리 방법을 읽기 쉬운 항목으로 분리한다. 관리 가능 여부는 입력된 사실에 한정한다.",
+      "sourceIds": [],
+      "urls": [
+        "https://www.ikea.com/kr/ko/p/ikea-365-mug-white-00282943/"
+      ],
+      "scope": "public_text_and_image_description_2026-11-29"
+    },
+    {
+      "id": "BE-01",
+      "category": "beauty",
+      "title": "기능 설명과 사용 정보 분리",
+      "styles": [
+        "minimal",
+        "premium"
+      ],
+      "layouts": [
+        "feature",
+        "photo"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "특징",
+        "사용",
+        "성분",
+        "제형"
+      ],
+      "modules": [
+        "benefits",
+        "steps",
+        "specs"
+      ],
+      "principle": "확인된 제품 특징을 먼저 설명하고 사용법과 성분 정보를 별도 지면으로 둔다. 시험 결과와 수치를 참고 상품에서 가져오지 않는다.",
+      "sourceIds": [],
+      "urls": [
+        "https://www.innisfree.com/kr/ko/dp/product/106479",
+        "https://www.innisfree.com/kr/ko/dp/product/106377"
+      ],
+      "scope": "public_text_and_image_description_2026-11-29"
+    },
+    {
+      "id": "BE-02",
+      "category": "beauty",
+      "title": "구매 질문과 제형 설명",
+      "styles": [
+        "warm",
+        "minimal"
+      ],
+      "layouts": [
+        "editorial",
+        "feature"
+      ],
+      "minPhotos": 2,
+      "tags": [
+        "사용",
+        "제형",
+        "차별점",
+        "질문"
+      ],
+      "modules": [
+        "story",
+        "faq",
+        "steps"
+      ],
+      "principle": "사용 상황과 실제 제형 사진을 연결하고 구매자가 궁금해할 항목은 확인된 사실에 한해 질문답변 구조로 정리한다.",
+      "sourceIds": [],
+      "urls": [
+        "https://www.innisfree.com/kr/ko/dp/product/100166"
+      ],
+      "scope": "public_text_and_image_description_2026-11-29"
+    },
+    {
+      "id": "FO-01",
+      "category": "food",
+      "title": "풍미와 음용 방법",
+      "styles": [
+        "warm",
+        "premium"
+      ],
+      "layouts": [
+        "editorial",
+        "photo"
+      ],
+      "minPhotos": 2,
+      "tags": [
+        "원료",
+        "풍미",
+        "사용",
+        "맛"
+      ],
+      "modules": [
+        "sensory",
+        "steps",
+        "specs"
+      ],
+      "principle": "상품의 확인된 풍미·원료 설명과 실제 섭취 또는 준비 방법을 분리한다. 포장 정보는 실물 사진과 연결한다.",
+      "sourceIds": [],
+      "urls": [
+        "https://www.osulloc.com/kr/ko/shop/item/teashop/22024"
+      ],
+      "scope": "public_text_and_image_description_2026-11-29"
+    },
+    {
+      "id": "FO-02",
+      "category": "food",
+      "title": "세트 구성 중심",
+      "styles": [
+        "minimal",
+        "warm"
+      ],
+      "layouts": [
+        "feature",
+        "gallery"
+      ],
+      "minPhotos": 3,
+      "tags": [
+        "구성",
+        "선물",
+        "사용",
+        "포장"
+      ],
+      "modules": [
+        "benefits",
+        "specs",
+        "guide"
+      ],
+      "principle": "세트는 각 구성품을 명확히 보여주고 준비 방법과 포장 내용을 구분한다. 다른 상품의 수량이나 원료를 옮기지 않는다.",
+      "sourceIds": [],
+      "urls": [
+        "https://www.osulloc.com/kr/ko/shop/item/teashop/22216",
+        "https://www.osulloc.com/kr/ko/shop/item/teashop/22289"
+      ],
+      "scope": "public_text_and_image_description_2026-11-29"
+    },
+    {
+      "id": "FA-01",
+      "category": "fashion",
+      "title": "실루엣과 소재",
+      "styles": [
+        "minimal",
+        "premium"
+      ],
+      "layouts": [
+        "photo",
+        "editorial"
+      ],
+      "minPhotos": 2,
+      "tags": [
+        "소재",
+        "핏",
+        "규격",
+        "관리"
+      ],
+      "modules": [
+        "zoom",
+        "specs",
+        "guide"
+      ],
+      "principle": "실물의 형태와 확인된 핏 정보를 우선하고 소재와 세탁 방법을 별도 블록으로 제공한다. 착용 사진이나 신체 치수를 생성 근거로 단정하지 않는다.",
+      "sourceIds": [],
+      "urls": [
+        "https://www.uniqlo.com/kr/ko/products/E425213-000/00",
+        "https://www.uniqlo.com/kr/ko/products/E464744-000/01"
+      ],
+      "scope": "public_text_and_image_description_2026-11-29"
+    },
+    {
+      "id": "EL-01",
+      "category": "electronics",
+      "title": "기능별 설명과 상세 규격",
+      "styles": [
+        "minimal",
+        "premium"
+      ],
+      "layouts": [
+        "feature",
+        "photo"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "기능",
+        "차별점",
+        "규격",
+        "호환"
+      ],
+      "modules": [
+        "benefits",
+        "specs",
+        "faq"
+      ],
+      "principle": "기능 설명은 기능별로 분리하고 실제 규격·호환 정보는 표로 정리한다. 기술적 연출은 실제 기능의 증거가 아니며 수치나 내부 구조를 발명하지 않는다.",
+      "sourceIds": [],
+      "urls": [
+        "https://www.samsung.com/sec/buds/galaxy-buds/galaxy-buds4-pro/",
+        "https://www.samsung.com/sec/buds/galaxy-buds/galaxy-buds4-pro/specs/"
+      ],
+      "scope": "public_text_and_image_description_2026-11-29"
+    },
+    {
+      "id": "EL-02",
+      "category": "electronics",
+      "title": "구매 전 확인 질문",
+      "styles": [
+        "minimal"
+      ],
+      "layouts": [
+        "feature"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "구성",
+        "사용",
+        "질문",
+        "호환"
+      ],
+      "modules": [
+        "faq",
+        "specs",
+        "guide"
+      ],
+      "principle": "포함 여부, 사용 조건, 호환성을 확인된 정보로 구별한다. 비교 블록은 실제 입력한 사양이 있을 때만 구성한다.",
+      "sourceIds": [],
+      "urls": [
+        "https://www.samsung.com/sec/buds/galaxy-buds4-pro-r640/SM-R640NZKAKOO/"
+      ],
+      "scope": "public_text_and_image_description_2026-11-29"
+    },
+    {
+      "id": "LI-01",
+      "category": "living",
+      "title": "공간 연출과 관리 정보",
+      "styles": [
+        "warm",
+        "minimal"
+      ],
+      "layouts": [
+        "editorial",
+        "photo"
+      ],
+      "minPhotos": 2,
+      "tags": [
+        "공간",
+        "사용",
+        "관리",
+        "소재"
+      ],
+      "modules": [
+        "story",
+        "recommend",
+        "specs"
+      ],
+      "principle": "실제 상품과 활용 공간을 보여주는 구성을 제안하고 소재·관리 정보를 별도 정리한다. 연출 소품이 판매 구성품이라는 인상을 피한다.",
+      "sourceIds": [],
+      "urls": [
+        "https://www.ikea.com/kr/ko/p/strala-led-table-decoration-battery-operated-reindeer-20633346/"
+      ],
+      "scope": "public_text_and_image_description_2026-11-29"
+    },
+    {
+      "id": "GEN-01",
+      "category": "other",
+      "title": "미니멀 상품 확인형",
+      "styles": [
+        "minimal"
+      ],
+      "layouts": [
+        "photo",
+        "feature"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "구성",
+        "소재",
+        "크기",
+        "특징"
+      ],
+      "modules": [
+        "zoom",
+        "specs"
+      ],
+      "principle": "대표 실물, 확인된 핵심 특징, 규격 순서로 구성한다. 정보가 적으면 장식용 섹션을 추가하지 않는다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original"
+    },
+    {
+      "id": "GEN-02",
+      "category": "other",
+      "title": "따뜻한 브랜드 스토리형",
+      "styles": [
+        "warm"
+      ],
+      "layouts": [
+        "editorial"
+      ],
+      "minPhotos": 2,
+      "tags": [
+        "브랜드",
+        "이야기",
+        "제작",
+        "사용"
+      ],
+      "modules": [
+        "story",
+        "quote",
+        "recommend"
+      ],
+      "principle": "사용 상황과 실제 제작 의도를 별도 질문으로 구성하고 실제 사진으로 연결한다. 창작자 입력에 없는 스토리는 금지한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original"
+    },
+    {
+      "id": "GEN-03",
+      "category": "other",
+      "title": "프리미엄 사진 편집형",
+      "styles": [
+        "premium"
+      ],
+      "layouts": [
+        "gallery",
+        "editorial",
+        "photo"
+      ],
+      "minPhotos": 3,
+      "tags": [
+        "사진",
+        "분위기",
+        "차별점",
+        "브랜드"
+      ],
+      "modules": [
+        "story",
+        "zoom",
+        "specs"
+      ],
+      "principle": "대표 원본, 서로 다른 관찰 목적의 사진, 정보 블록을 교차 배치한다. 제품 정체성 보존을 장식보다 우선한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original"
+    },
+    {
+      "id": "GEN-04",
+      "category": "other",
+      "title": "구매 정보 중심형",
+      "styles": [
+        "minimal",
+        "warm",
+        "premium"
+      ],
+      "layouts": [
+        "feature"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "사용",
+        "규격",
+        "특징",
+        "구성"
+      ],
+      "modules": [
+        "benefits",
+        "guide",
+        "specs"
+      ],
+      "principle": "구매자가 확인할 실제 특징과 사용 정보, 규격을 명확하게 배치한다. 사진과 사실이 부족한 지면은 생략한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original"
+    },
+    {
+      "id": "FR-06",
+      "category": "fragrance",
+      "title": "감각 서사와 확정 향 정보",
+      "styles": [
+        "premium",
+        "warm"
+      ],
+      "layouts": [
+        "editorial",
+        "photo"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "향",
+        "노트",
+        "브랜드"
+      ],
+      "modules": [
+        "story",
+        "sensory",
+        "specs"
+      ],
+      "principle": "실물과 감각적 설명을 도입에 두고, 확인된 향 구조와 용량을 별도 정보 블록으로 제시한다. 상품 고유의 향 정보만 사용한다.",
+      "sourceIds": [
+        "V17-F01",
+        "V17-F02",
+        "V17-F03"
+      ],
+      "urls": [
+        "https://nonfiction.com/products/santal-cream-parfum",
+        "https://nonfiction.com/products/gaiac-flower-parfum",
+        "https://nonfiction.com/products/dew-and-light-eau-de-parfum"
+      ],
+      "scope": "v17_public_structure"
+    },
+    {
+      "id": "BE-03",
+      "category": "beauty",
+      "title": "사용 맥락과 실제 성분 구분",
+      "styles": [
+        "minimal",
+        "warm"
+      ],
+      "layouts": [
+        "photo",
+        "feature"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "사용",
+        "성분",
+        "제형"
+      ],
+      "modules": [
+        "sensory",
+        "steps",
+        "specs"
+      ],
+      "principle": "확인된 제품 특징, 제형, 사용 방법과 성분 정보를 독립적으로 구성한다. 시험 결과나 수치는 원본 자료가 있는 경우에만 표현한다.",
+      "sourceIds": [
+        "V17-B01",
+        "V17-B02",
+        "V17-B03"
+      ],
+      "urls": [
+        "https://www.innisfree.com/kr/ko/dp/product/106475",
+        "https://www.innisfree.com/kr/ko/dp/product/106480",
+        "https://www.innisfree.com/kr/ko/dp/product/106316"
+      ],
+      "scope": "v17_public_search_structure"
+    },
+    {
+      "id": "CR-04",
+      "category": "craft",
+      "title": "실물 구성과 규격 분리",
+      "styles": [
+        "warm",
+        "minimal"
+      ],
+      "layouts": [
+        "editorial",
+        "gallery"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "소재",
+        "구성",
+        "크기"
+      ],
+      "modules": [
+        "zoom",
+        "measure",
+        "specs"
+      ],
+      "principle": "실제 물건의 표면과 전체 모습을 분리하고, 구성품 수와 확인된 치수·재질은 정보표로 명확히 전달한다. 선물 포장이나 제작 과정은 확인된 경우만 표현한다.",
+      "sourceIds": [
+        "V17-C01",
+        "V17-C02",
+        "V17-C03"
+      ],
+      "urls": [
+        "https://www.29cm.co.kr/products/4184154",
+        "https://www.29cm.co.kr/products/4189932",
+        "https://www.29cm.co.kr/products/4320595"
+      ],
+      "scope": "v17_public_search_structure"
+    },
+    {
+      "id": "FO-03",
+      "category": "food",
+      "title": "상품과 구성 중심 식품 편집",
+      "styles": [
+        "warm",
+        "minimal"
+      ],
+      "layouts": [
+        "photo",
+        "feature"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "원료",
+        "풍미",
+        "구성",
+        "보관"
+      ],
+      "modules": [
+        "story",
+        "sensory",
+        "specs"
+      ],
+      "principle": "실물과 패키지, 확인된 맛과 구성, 보관 또는 섭취 정보를 별도 지면으로 기획한다. 원재료와 연출 소품은 구분한다.",
+      "sourceIds": [
+        "V17-T01",
+        "V17-T02",
+        "V17-T03"
+      ],
+      "urls": [
+        "https://www.osulloc.com/kr/ko/shop/item/teashop/17004",
+        "https://www.osulloc.com/kr/ko/shop/item/bakery/22077",
+        "https://www.osulloc.com/kr/ko/shop/item/teashop/21706"
+      ],
+      "scope": "v17_public_structure"
+    }
+  ]
+}

@@ -13,9 +13,10 @@ export type ArtDirection = { composition: ArtComposition; tone: ArtTone; anchor:
 export type DetailLength = 'standard' | 'extended';
 export type DetailModule = 'story' | 'benefits' | 'steps' | 'faq' | 'specs' | 'recommend' | 'sensory' | 'zoom' | 'quote' | 'comparison' | 'factstory' | 'guide' | 'measure';
 export type EvidenceItem = {key:string; label:string; value:string};
-export type DetailSection = { id?:string; title: string; body: string; imageSlot: number; presentation?: DetailBlock; purpose?: SectionPurpose; imageRole?: Exclude<CampaignRole,'hero'> | 'none'; visual?: ArtDirection; module?: DetailModule; evidence?: EvidenceItem[]; evidenceKeys?: string[]; sourceOnly?: boolean };
-export type DetailDesign = { skillVersion?:string; planVersion?:string; heroSlot: number; heroMode: 'wide' | 'split' | 'poster'; accent: string; paper: string; ink: string; rationale: string; heroPrompt?: string; storyPrompt?: string; detailPrompt?: string; moodPrompt?: string; cover?: ArtDirection; productPhotoSlots?: number[]; galleryPhotoSlots?: number[]; photoRoles?: DetailPhotoRole[]; moodPhotoSlots?: number[]; motif?: 'line' | 'curve' | 'none'; typography?: 'editorial' | 'modern' | 'soft'; closing?: string; benefitPrompt?: string; scalePrompt?: string; routinePrompt?: string; finishPrompt?: string; category?: string; missingInformation?: string[]; visualPlan?: {before:number;after:number;removed:number}; coverage?: {target:number;actual:number;aiSections:number;addedSections:string[];coveredFacts:number;availableFacts:number;shortfall:boolean; max?:number; imageTarget?:number; imageActual?:number; imageShortfall?:boolean; reason?:string} };
-export type CampaignImage = { role: CampaignRole; data: string; referenceSlots?: number[] };
+export type DetailSection = { editorialVariant?:string; id?:string; title: string; body: string; imageSlot: number; presentation?: DetailBlock; purpose?: SectionPurpose; imageRole?: Exclude<CampaignRole,'hero'> | 'none'; visual?: ArtDirection; module?: DetailModule; evidence?: EvidenceItem[]; evidenceKeys?: string[]; sourceOnly?: boolean };
+export type DetailDesignReference = {id:string;title:string;scope:string;reasons:string[];sourceIds:string[];urls:string[]};
+export type DetailDesign = { qualityTrack?:string; qualityRevision?:string; consistencyVersion?:string; editorialVersion?:string; editorialProfile?:string; referenceVersion?:string; designReferences?:DetailDesignReference[]; patternId?:string; skillVersion?:string; planVersion?:string; heroSlot: number; heroMode: 'wide' | 'split' | 'poster'; accent: string; paper: string; ink: string; rationale: string; heroPrompt?: string; storyPrompt?: string; detailPrompt?: string; moodPrompt?: string; cover?: ArtDirection; productPhotoSlots?: number[]; galleryPhotoSlots?: number[]; photoRoles?: DetailPhotoRole[]; moodPhotoSlots?: number[]; motif?: 'line' | 'curve' | 'none'; typography?: 'editorial' | 'modern' | 'soft'; closing?: string; benefitPrompt?: string; scalePrompt?: string; routinePrompt?: string; finishPrompt?: string; category?: string; missingInformation?: string[]; visualPlan?: {before:number;after:number;removed:number}; coverage?: {target:number;actual:number;aiSections:number;addedSections:string[];coveredFacts:number;availableFacts:number;shortfall:boolean; max?:number; imageTarget?:number; imageActual?:number; imageShortfall?:boolean; reason?:string} };
+export type CampaignImage = { role: CampaignRole; data: string; referenceSlots?: number[]; preservation?: 'masked-studio'|'original-fallback'; preservationNote?:string };
 export type DetailFact = { label: string; value: string };
 export type DetailCopy = {
   headline: string;
@@ -31,7 +32,7 @@ export type DetailCopy = {
   aiGenerated: boolean;
 };
 export type DetailPhotoRole = 'auto' | 'hero' | 'detail' | 'usage' | 'mood' | 'exclude';
-export type DetailPhoto = { name: string; data: string; excluded?: boolean; role?: DetailPhotoRole; requiredOriginal?: boolean };
+export type DetailPhoto = { name: string; data: string; excluded?: boolean; role?: DetailPhotoRole; requiredOriginal?: boolean; preserveProduct?:boolean; width?:number; height?:number };
 export type DetailDraft = {
   style: DetailStyle;
   length?: DetailLength;
@@ -97,9 +98,9 @@ export function approveDetailPlan(projectId:number,plan:DetailDraft,roles:Campai
 export function generateCampaignImage(projectId: number, role: CampaignImage['role'], prompt: string, photos: string[],approvalId:string): Promise<CampaignImage> {
   return request(projectId, '/images', {method:'POST',data:{role,prompt,photos,approvalId}});
 }
-export type DetailReview = { verdict: 'ready' | 'revise'; summary: string; issues: string[] };
-export function reviewDetailPage(projectId:number,screenshots:string[],reference:string):Promise<DetailReview>{
-  return request(projectId,'/review',{method:'POST',data:{screenshots,reference}});
+export type DetailReview = { verdict: 'ready' | 'revise'; summary: string; issues: string[]; checkedParts?:number };
+export function reviewDetailPage(projectId:number,screenshots:string[],reference:string,references?:string[],assetRole?:CampaignRole):Promise<DetailReview>{
+  return request(projectId,'/review',{method:'POST',data:{screenshots,reference,...(references?{references}:{}),...(assetRole?{assetRole}:{})}});
 }
 export function listDetailVersions(projectId: number): Promise<DetailVersion[]> {
   return request(projectId, '/versions');
@@ -121,18 +122,37 @@ export function compressDetailPhoto(file: File): Promise<DetailPhoto> {
     const img = new Image();
     img.onload = () => {
       try {
-        const scale = Math.min(1, 1400 / Math.max(img.naturalWidth, img.naturalHeight));
+        // Retain an already suitable JPEG byte-for-byte, without a second lossy encoding.
+        if(file.type==='image/jpeg'&&file.size<=749_970&&Math.max(img.naturalWidth,img.naturalHeight)<=2400){
+          const reader=new FileReader();
+          reader.onload=()=>{const data=String(reader.result);if(/^data:image\/jpeg;base64,/.test(data)&&data.length<=1_000_000)resolve({name:file.name.slice(0,160),data,width:img.naturalWidth,height:img.naturalHeight});else reject(new Error('사진 형식을 확인해주세요.'));};
+          reader.onerror=()=>reject(new Error('사진을 읽을 수 없어요.'));
+          reader.readAsDataURL(file);return;
+        }
+        const scale = Math.min(1, 2400 / Math.max(img.naturalWidth, img.naturalHeight));
         const canvas = document.createElement('canvas');
         canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
         canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
         const ctx = canvas.getContext('2d');
         if (!ctx) throw new Error('사진 변환 기능을 사용할 수 없어요.');
-        ctx.fillStyle = '#fff';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        const data = canvas.toDataURL('image/jpeg', 0.76);
-        if (data.length > 1_000_000) throw new Error('압축한 사진이 너무 커요. 다른 사진을 선택해주세요.');
-        resolve({ name: file.name.slice(0, 160), data });
+        // Prefer higher JPEG quality, then reduce dimensions from the ORIGINAL.
+        // Never upscale a small input, or repeatedly re-encode the same JPEG.
+        const longEdge=Math.max(img.naturalWidth,img.naturalHeight);
+        for(const limit of [2400,2000,1700,1440,1200,960]){
+          const ratio=Math.min(1,limit/longEdge);
+          canvas.width=Math.max(1,Math.round(img.naturalWidth*ratio));
+          canvas.height=Math.max(1,Math.round(img.naturalHeight*ratio));
+          ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+          ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+          ctx.drawImage(img,0,0,canvas.width,canvas.height);
+          for(const quality of [.96,.92,.88,.84,.80]){
+            const data=canvas.toDataURL('image/jpeg',quality);
+            if(data.length<=1_000_000){
+              resolve({name:file.name.slice(0,160),data,width:canvas.width,height:canvas.height});return;
+            }
+          }
+        }
+        throw new Error('선명도를 유지하면서 저장하기 어려운 사진이에요. 다른 원본을 선택해주세요.');
       } catch (error) {
         reject(error);
       } finally {

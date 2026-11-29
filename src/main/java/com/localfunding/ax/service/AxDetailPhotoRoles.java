@@ -68,15 +68,24 @@ final class AxDetailPhotoRoles {
             throw AxDetailPageApproval.conflict("사진 활용 계획을 다시 생성해주세요.");
     }
     record References(List<String> images,List<Integer> slots,String brief){}
-    static References references(JsonNode draft){
+    static References references(JsonNode draft){return references(draft,null);}
+    static References references(JsonNode draft,String shot){
         var design=draft.path("result").path("design");
         if(!design.path("photoRoles").isArray())return null;
         validateApproved(draft);
         var photos=active(draft);var roles=actualRoles(photos);
         var slots=new LinkedHashSet<Integer>();
-        slots.add(design.path("heroSlot").asInt());
-        slots.addAll(indices(design.path("productPhotoSlots")));
-        slots.addAll(moodSlots(roles));
+        boolean v13=draft.path("result").path("engineVersion").asInt(0)>=13&&shot!=null;
+        var products=indices(design.path("productPhotoSlots"));
+        int hero=design.path("heroSlot").asInt();
+        if(v13){
+            String preferred=List.of("detail","scale","benefit").contains(shot)?"detail":
+                List.of("story","routine").contains(shot)?"usage":"hero";
+            for(int slot:products)if(preferred.equals(roles.get(slot)))slots.add(slot);
+        }
+        slots.add(hero);
+        slots.addAll(products);
+        if(!v13||!List.of("detail","scale").contains(shot))slots.addAll(moodSlots(roles));
         var images=new ArrayList<String>();var descriptions=new ArrayList<String>();
         int n=0;
         for(int slot:slots){
@@ -86,6 +95,6 @@ final class AxDetailPhotoRoles {
         }
         return new References(List.copyOf(images),List.copyOf(slots),
                 "ORDERED USER REFERENCES (highest priority): "+String.join("; ",descriptions)+
-                ". Only REAL PRODUCT references define identity. Use MOOD ONLY references for visual atmosphere, never as ingredient, scent-note or included-item evidence. Use the mood direction where suitable; keep technical product details faithful.");
+                ". Only REAL PRODUCT references define identity. Use MOOD ONLY references for visual atmosphere, never as ingredient, scent-note or included-item evidence. Use the mood direction where suitable; keep technical product details faithful."+(v13?" First image is the shot-specific primary reference; preserve its visible angle and label.":""));
     }
 }

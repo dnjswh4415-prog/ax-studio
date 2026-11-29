@@ -4,9 +4,18 @@ type Props={result:DetailCopy;productPhotos:DetailDraft['photos'];selectedRoles:
 export default function DetailPlanApproval({result,productPhotos,selectedRoles,busy,approved,onToggle,approvePlan}:Props){
  return (<div className="ax-detail-plan">
               <h2>AI 기획안 · 본문 {result.sections.length}개</h2>
+              {result.design?.qualityTrack==='V17'&&<p>V17 · V13 편집 디자인 기반 · 원본 사진과 광고 컷을 별도 기획</p>}
               {result.design?.skillVersion&&<p>AX 상세페이지 Skill {result.design.skillVersion} · 실제 상품 사진 우선 · 승인한 기획으로 제작</p>}
               {result.design?.visualPlan&&<div className="ax-detail-note"><strong>시각 중심 구성</strong><p>중복 설명 {result.design.visualPlan.removed}개 통합 · 실제 상품 정보는 하단 정보표 및 관련 지면에 표시해요.</p></div>}
               {result.design?.coverage&&<div className="ax-detail-note" role="status"><strong>기획 충실도 · 본문 {result.design.coverage.actual}개 / 목표 {result.design.coverage.target}{result.design.coverage.max?'~'+result.design.coverage.max:''}개</strong><p>입력 정보 {result.design.coverage.coveredFacts}/{result.design.coverage.availableFacts}개 연결 · 확인된 정보로 보완한 지면 {result.design.coverage.addedSections.length}개</p>{result.design.coverage.imageTarget!==undefined&&<p>AI 광고 이미지 {result.design.coverage.imageActual}장 / 권장 {result.design.coverage.imageTarget}장 이상 · 원본 대표 사진 별도</p>}{(result.design.coverage.shortfall||result.design.coverage.imageShortfall)&&<p>{result.design.coverage.reason||'현재 입력으로는 목표 길이를 채우기 어려워요.'} 아래 추가 정보를 보완해 다시 기획하거나 현재 기획안으로 진행할 수 있어요.</p>}</div>}
+              {result.design?.patternId&&<p>상품별 디자인 패턴 · {({'fragrance':'향수·디퓨저','beauty':'뷰티','food':'식품','craft':'공예','fashion':'패션','electronics':'전자','living':'생활','other':'일반'} as Record<string,string>)[result.design.patternId]||'일반'}</p>}
+              {!!result.design?.designReferences?.length&&<div className="ax-detail-note">
+                <strong>디자인 참고 패턴 · {result.design.designReferences.length}개</strong>
+                <p>상품 카테고리, 스타일, 사진 수, 강조 항목에 맞는 편집 원리를 검색했어요. 다른 상품의 이미지나 문구는 복제하지 않습니다.</p>
+                {result.design.designReferences.map(ref=><div key={ref.id}><p><b>{ref.title}</b> · {ref.reasons.join(' / ')}</p><small>{ref.scope==='v17_public_structure'?'실제 공개 상품 페이지 정보 구조':ref.scope==='v17_public_search_structure'?'공개 검색 결과 정보 구조':ref.scope==='original'?'AX 자체 설계':ref.scope.startsWith('repository_')?'기존 국내 향수 관찰 자료':'공개 상품 설명 구조 참고'}</small></div>)}
+              </div>}
+              {result.design?.editorialProfile&&<p><strong>편집 디자인:</strong> {({journal:'브랜드 저널형',campaign:'캠페인 포스터형',sensory:'감각 정보형',guide:'구매 가이드형',catalog:'상품 카탈로그형'} as Record<string,string>)[result.design.editorialProfile]||'기본 편집형'} · 기획안과 실제 지면에 연결됩니다.</p>}
+              {result.design?.consistencyVersion==='1.0'&&<p>{result.design.qualityRevision==='2'?'V17 편집 규격 · 전체 폭 표지 · 자연 비율 사진 · 좌우 38px 본문':'공통 편집 규격 · 4:3 사진 프레임 · 좌우 여백 38px · 원본 비율 보존'}</p>}
               <p>{result.headline}</p><ol>{result.sections.map((section,i)=><li key={i}><strong>{section.title}</strong><small>{section.body}</small></li>)}</ol>
               {!!result.design?.missingInformation?.length&&<div className="ax-detail-note"><strong>추가하면 좋은 실제 상품 정보</strong>{result.design.missingInformation.map((item,i)=><p key={i}>{item}</p>)}</div>}
               {result.design?.photoRoles&&<div className="ax-detail-note"><strong>등록 사진 활용 계획</strong>{productPhotos.map((photo,i)=><p key={i}>{photo.name} · {photoRoleLabels[photoRole(photo)]} · {result.design?.productPhotoSlots?.includes(i)?'상품 기준 참조':result.design?.moodPhotoSlots?.includes(i)?'분위기 참조':'AI 미선택'}{photo.requiredOriginal?' · 원본 필수 포함':''}</p>)}</div>}

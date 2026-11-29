@@ -29,7 +29,7 @@ export async function renderDetailPageParts(draft: DetailDraft, project: string,
     await Promise.all(Array.from(page.querySelectorAll('img')).map(img=>img.decode()));
     if (document.fonts?.ready) await document.fonts.ready;
     // Match the two original-photo widths to their intrinsic ratios, not fixed boxes.
-    for(const row of page.querySelectorAll<HTMLElement>('.v4-original-row')) {
+    for(const row of page.querySelectorAll<HTMLElement>('.v4-original-row:not(.v13-consistent .v4-original-row)')) {
       const figures=Array.from(row.querySelectorAll<HTMLElement>('figure'));
       if(figures.length===2) for(const figure of figures) {
         const img=figure.querySelector('img')!;
@@ -50,12 +50,22 @@ export async function renderDetailPageParts(draft: DetailDraft, project: string,
       const rect=image.getBoundingClientRect();
       const frame=image.parentElement?.getBoundingClientRect();
       const expected=rect.width*image.naturalHeight/image.naturalWidth;
+      const consistent=Boolean(image.closest('.v13-consistent:not(.v17-editorial)')&&image.parentElement?.matches('.v4-visual,.v4-original'));
+      if(consistent){
+        const fit=window.getComputedStyle(image).objectFit;
+        if(!image.naturalWidth||!image.naturalHeight||!frame||rect.width<1||rect.width>width+1||fit!=='contain'||
+          Math.abs(rect.width-frame.width)>2||Math.abs(rect.height-frame.height)>2||Math.abs(frame.height-frame.width*.75)>2)
+          throw new Error('공통 사진 프레임 검수에 실패했어요.');
+        continue;
+      }
       if (!image.naturalWidth || !image.naturalHeight || rect.width<1 || !frame ||
           Math.abs(rect.height-expected)>2 || Math.abs(frame.height-rect.height)>2 ||
           Math.abs(frame.width-rect.width)>2 || rect.width>width+1) {
         throw new Error('사진 비율 또는 이미지 여백 검수에 실패했어요. 다른 사진으로 다시 시도해주세요.');
       }
     }
+    const mainFrames=Array.from(page.querySelectorAll<HTMLElement>('.v13-consistent:not(.v17-editorial) .v4-board>.v4-visual'));
+    if(mainFrames.some(frame=>Math.abs(frame.getBoundingClientRect().width-(width-76))>2))throw new Error('사진 너비 일관성 검수에 실패했어요.');
     const height = Math.ceil(wrapper.getBoundingClientRect().height);
     if (!Number.isFinite(height) || height<=0 || height>48_000)
       throw new Error('상세페이지가 너무 길어요. 상품 정보를 줄여주세요.');
@@ -97,18 +107,21 @@ export async function renderDetailPageParts(draft: DetailDraft, project: string,
 
 async function rasterizeDetail(wrapper:HTMLElement,width:number,height:number,format:'png'|'svg'):Promise<string>{
   const xhtml=new XMLSerializer().serializeToString(wrapper);
-  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'">'+
+  // Rasterize directly at 2x resolution instead of upscaling a 670px SVG bitmap.
+  const pixelRatio=format==='png'?2:1;
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+(width*pixelRatio)+'" height="'+(height*pixelRatio)+'" viewBox="0 0 '+width+' '+height+'">'+
     '<foreignObject width="100%" height="100%">'+xhtml+'</foreignObject></svg>';
   const svgUrl='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
   if(format==='svg')return svgUrl;
   const image=new Image();image.src=svgUrl;
   await image.decode();
   const canvas=document.createElement('canvas');
-  canvas.width = width * 2;
-  canvas.height = height * 2;
+  canvas.width = width * pixelRatio;
+  canvas.height = height * pixelRatio;
   const ctx=canvas.getContext('2d');
   if(!ctx)throw new Error('PNG 변환 기능을 사용할 수 없어요.');
   ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
   ctx.drawImage(image,0,0,canvas.width,canvas.height);
   const png=canvas.toDataURL('image/png');
   canvas.width=1;canvas.height=1;
@@ -119,7 +132,7 @@ async function rasterizeDetail(wrapper:HTMLElement,width:number,height:number,fo
 /** Review the actual exported pixels, not HTML or the original text brief. */
 export async function detailReviewSlices(png:string):Promise<string[]>{
   const image=new Image();image.src=png;await image.decode();
-  const width=Math.min(670,image.naturalWidth);
+  const width=Math.min(1340,image.naturalWidth);
   const count=Math.min(4,Math.max(1,Math.ceil(image.naturalHeight/image.naturalWidth)));
   const result:string[]=[];
   for(let i=0;i<count;i++){
@@ -132,7 +145,11 @@ export async function detailReviewSlices(png:string):Promise<string[]>{
     const ctx=canvas.getContext('2d');
     if(!ctx)throw new Error('검수 이미지를 만들지 못했어요.');
     ctx.drawImage(image,0,top,image.naturalWidth,end-top,0,0,canvas.width,canvas.height);
-    const data=canvas.toDataURL('image/jpeg',.82);
+    let data='';
+    for(const quality of [.94,.90,.86,.82]){
+      data=canvas.toDataURL('image/jpeg',quality);
+      if(data.length<=1_000_000)break;
+    }
     if(data.length>1_000_000)throw new Error('검수 이미지가 너무 커요.');
     result.push(data);
   }

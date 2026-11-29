@@ -128,7 +128,7 @@ final class AxDetailPagePlanner {
                 module은 story/benefits/steps/faq/specs/recommend/sensory/zoom/quote/comparison 중 선택하세요. benefits는 특징 요약, steps는 제공된 사용법, faq는 실제 정보 질문, specs는 규격, recommend는 대상과 상황, sensory는 감각, zoom은 디테일, quote는 브랜드 메시지, comparison은 실제 확인된 두 특징을 나란히 보여줍니다. 경쟁사 비교나 우월성 수치를 만들지 마세요.
                 모든 본문 evidenceKeys는 제공된 evidence 객체의 실제 키 중 1~4개만 선택하세요. 없는 키 금지. extra_로 시작하는 키는 창작자가 직접 확인해 추가 입력한 상품 사실입니다. FAQ/규격/사용법은 서버가 원문 사실을 표시하므로 가상의 수치나 절차를 만들지 마세요.
                 module은 상품 자료와 구매 질문에 맞춰 고르세요. 필요한 정보가 적으면 같은 역할의 섹션을 합치고 새로운 장점을 만들어 개수를 맞추지 마세요. 같은 정보를 제목만 바꿔 반복하지 마세요.
-                standard 이미지 역할은 hero/story/detail/mood/benefit/scale, extended는 routine/finish도 선택 가능합니다. 원본 대표 사진을 유지하고, 가능한 경우 일반형 AI 보조 이미지 4장 이상, 확장형 6장 이상을 서로 다른 본문 역할에 배정하세요. 이미지 목적이 부족하면 억지로 채우지 마세요. 본문에 배정한 이미지 역할은 한 번만 사용하세요. hero는 표지 전용입니다. 추가 이미지 프롬프트 benefitPrompt, scalePrompt, routinePrompt, finishPrompt도 작성하며, 불필요하면 빈 문자열로 반환하세요.
+                standard 이미지 역할은 hero/story/detail/mood/benefit/scale, extended는 routine/finish도 선택 가능합니다. 원본 대표 사진을 유지하고, 가능한 경우 일반형 AI 보조 이미지 4장 이상, 확장형 6장 이상을 서로 다른 본문 역할에 배정하세요. 원본이 배치된 지면과 AI 광고 지면을 별도로 계획하고, 사진에 어울리는 구체적인 구매 질문과 서로 다른 촬영 거리·구도를 설계하세요. 실제 상품을 주피사체로 유지하고 소품만 담은 광고는 만들지 마세요. 이미지 목적이 부족하면 억지로 채우지 마세요. 본문에 배정한 이미지 역할은 한 번만 사용하세요. hero는 표지 전용입니다. 추가 이미지 프롬프트 benefitPrompt, scalePrompt, routinePrompt, finishPrompt도 작성하며, 불필요하면 빈 문자열로 반환하세요.
                 연출 소품(과일, 꽃 등)은 실제 성분이나 구성품이라는 증거가 아닙니다. 사진에서 보이지 않는 속성을 지어내지 마세요.
                 layout은 photo(사진 강조), editorial(브랜드 이야기), feature(특징 요약),
                 gallery(사진 갤러리) 중 하나입니다. layoutPreference가 auto이면
@@ -159,7 +159,10 @@ final class AxDetailPagePlanner {
                 """;
         try {
             if(!photoRoles.isEmpty())instruction+="\n[사용자 지정 사진 역할 우선] photoRolesByZeroBasedIndex는 첨부 이미지 순서와 일치합니다. hero는 대표 실물, detail은 실물 확대, usage는 실물 사용 장면, mood는 색감·배경·소품 참고, auto는 AI 판단입니다. 명시된 실물 사진을 productPhotoSlots에서 제외하지 말고 mood는 heroSlot/productPhotoSlots/galleryPhotoSlots에 넣지 마세요. mood 사진의 과일·꽃은 연출 참고일 뿐 향료, 향 노트, 성분 또는 실제 구성품의 증거가 아닙니다. 사용자 지정 mood는 상품 정체성을 결정하지 않도록 하세요.";
-            String response = ai.write(context, instruction + AxDetailPageSkill.planningRules(context), photos);
+            context.put("v17Research",true);
+            var references=AxDetailPageReferenceRag.retrieve(context);
+            String editorialProfile=AxDetailPageEditorial.profile(references,options.style(),requestedLayout);
+            String response = ai.write(context, instruction + AxDetailPageSkill.planningRules(context) + AxDetailPageStrategy.brief(context) + AxDetailPageReferenceRag.prompt(references) + AxDetailPageEditorial.prompt(editorialProfile) + AxDetailPageArtDirection.planning(AxDetailPageStrategy.category(context)) + "\n모든 광고 컷은 동일한 4:3 프레임, 공통 색감과 광원 방향, 일관된 상품 크기와 여백을 사용하되 디테일 컷만 의도적으로 확대한다. 상품의 원본 비율과 라벨을 보존하고 문구는 사진 밖에 배치한다.", photos);
             JsonNode generated = json.readTree(response);
             String headline = generated.path("headline").asText("").strip();
             String subheading = generated.path("subheading").asText("").strip();
@@ -250,6 +253,12 @@ final class AxDetailPagePlanner {
             art.put("closing", bounded(design.path("closing").asText(""),36));
             String category=choice(design.path("category").asText(""),List.of("fragrance","beauty","food","craft","fashion","electronics","living","other"),"other");
             art.put("category",category);
+            art.put("patternId",AxDetailPageStrategy.category(context));
+            art.put("referenceVersion",AxDetailPageReferenceRag.VERSION);
+            art.put("editorialVersion",AxDetailPageEditorial.VERSION);
+            art.put("consistencyVersion","1.0");
+            art.put("editorialProfile",editorialProfile);
+            art.put("designReferences",AxDetailPageReferenceRag.provenance(references));
             // Length is a user preference, not a hard minimum that permits invented facts.
             // Preserve distinct evidence, then supplement only genuinely unused confirmed facts.
             int before=sections.size();
@@ -261,6 +270,11 @@ final class AxDetailPagePlanner {
             List<String> missing=new ArrayList<>();
             for(JsonNode item:design.path("missingInformation")){String value=bounded(item.asText("").strip(),100);if(!value.isBlank())missing.add(value);if(missing.size()>=5)break;}
             art.put("missingInformation",missing);
+            AxDetailPageStrategy.assignOriginals(sections,photoRoles,productSlots,heroSlot);
+            AxDetailPageStrategy.allocateCampaign(sections,length.equals("extended"));
+            art.put("qualityTrack","V17");
+            art.put("qualityRevision","2");
+            AxDetailPageEditorial.apply(sections,editorialProfile);
             List<String> imageRoles=new ArrayList<>();
             for(Map<String,Object> block:sections){String role=String.valueOf(block.get("imageRole"));if(!role.equals("none")&&!imageRoles.contains(role))imageRoles.add(role);}
             // Only roles used by the planned sections and an explicitly planned closing shot are offered.
@@ -272,7 +286,7 @@ final class AxDetailPagePlanner {
             return Map.of("headline", headline, "subheading", subheading, "sections", sections, "design", art,
                     "facts", facts, "layout", layout,
                     "brandName", String.valueOf(context.getOrDefault("brand_name", "")),
-                    "aiGenerated", true, "engineVersion", 12, "imageRoles", imageRoles);
+                    "aiGenerated", true, "engineVersion", 13, "imageRoles", imageRoles);
         } catch (ResponseStatusException ex) { throw ex; }
 catch (Exception ex) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,

@@ -19,6 +19,8 @@ import DetailPhotoUpload from '../features/detail-page/DetailPhotoUpload';
 import DetailStyleForm from '../features/detail-page/DetailStyleForm';
 import DetailPlanApproval from '../features/detail-page/DetailPlanApproval';
 import DetailPreview from '../features/detail-page/DetailPreview';
+import { reviewReferences, combineReviews } from '../features/detail-page/detailQuality';
+import { repairCampaignAssets, qualityReady } from '../features/detail-page/detailAutoQuality';
 import {useDetailPreview} from '../features/detail-page/useDetailPreview';
 import {useDetailAutosave} from '../features/detail-page/useDetailAutosave';
 
@@ -55,6 +57,7 @@ export default function DetailPageWizard() {
   const [selectedRoles,setSelectedRoles]=useState<CampaignRole[]|null>(null);
   const [dirty, setDirty] = useState(false);
   const [draft, setDraft] = useState<DetailDraft>(EMPTY_DETAIL_DRAFT);
+  const [autoQuality,setAutoQuality]=useState<{draft:DetailDraft;summary:string;issues:string[]}|null>(null);
   const approved = draft.planApproved === true && Boolean(draft.approvalId && draft.result?.aiGenerated);
   const actionPending = useRef(false);
   const [versions, setVersions] = useState<DetailVersion[]>([]);
@@ -242,6 +245,7 @@ export default function DetailPageWizard() {
     setAiProgress({title:'상세페이지를 제작 중입니다',detail:'승인한 기획안과 사진을 준비하고 있어요.'});
     try {
       const remaining=chosen.filter(role=>!working.result?.campaignImages?.some(a=>a.role===role));
+      const failed: string[]=[];
       for(const [index,role] of remaining.entries()){
         setNotice('광고 이미지 '+(index+1)+'/'+remaining.length+' · '+campaignLabels[role]+' 제작 중');
         setAiProgress({title:'이미지를 생성 중입니다',detail:'새 이미지 '+index+' / '+remaining.length+'장 완료 · '+campaignLabels[role]+' 생성 중'});
@@ -251,15 +255,19 @@ export default function DetailPageWizard() {
           await saveDetailDraft(projectId,next);
           working=next;lastSavedRef.current=JSON.stringify(next);setDraft(next);setDirty(false);
         }catch(err){
-          setError('일부 광고 이미지 제작 실패: '+(err instanceof Error?err.message:'학교 AI 오류')+' · 결과에서 해당 이미지부터 다시 생성해 주세요.');
-          break;
+          if(result.design?.qualityTrack!=='V17'){
+            setError('일부 광고 이미지 제작 실패: '+(err instanceof Error?err.message:'학교 AI 오류')+' · 결과에서 해당 이미지부터 다시 생성해 주세요.');
+            break;
+          }
+          failed.push(campaignLabels[role]);
+          // A failed role must not prevent later independent shots from being attempted.
         }
       }
       setAiProgress({title:'상세페이지를 제작 중입니다',detail:'완료된 이미지를 배치하고 결과를 저장하고 있어요.'});
       await saveDetailDraft(projectId,working);
       lastSavedRef.current=JSON.stringify(working);setDraft(working);setDirty(false);
       setStep(5);
-      setNotice('상세페이지를 준비했어요. 생성된 사진과 실제 상품 정보가 일치하는지 확인해 주세요.');
+      setNotice(failed.length?'일부 사진 제작이 완료되지 않았어요. '+failed.join(', ')+' · 결과에서 필요한 사진만 다시 생성할 수 있어요.':'상세페이지를 준비했어요. 생성된 사진과 실제 상품 정보가 일치하는지 확인해 주세요.');
     }catch(err){setError(err instanceof Error?err.message:'상세페이지 저장 실패');}
     finally{actionPending.current=false;setBusy(false);setAiProgress(null);}
   }
@@ -287,15 +295,59 @@ export default function DetailPageWizard() {
     setNotice('승인한 기획안으로 미리봅니다. 추가 AI 이미지 호출 없이 등록한 사진과 기존 결과를 사용해요.');
   }
 
-  async function inspectDesign(){
-    if(!projectId||!png||busy||!draft.result||!hasProductPhotos)return;
-    setBusy(true);setError('');setReview(null);setNotice('완성 이미지의 디자인과 가독성을 검토하고 있어요.');
+  async function inspectDesign(all=false){
+    if(!projectId||!png||busy||actionPending.current||!draft.result||!hasProductPhotos)return;
+    actionPending.current=true;setBusy(true);setError('');setReview(null);
+    const parts=all?[...pngParts]:[png];
     try{
-      const reference=campaignReferences(draft.result,productPhotos)[0];
-      const assessment=await reviewDetailPage(projectId,await detailReviewSlices(png),reference);
-      setReview(assessment);setNotice('디자인 검수 완료. 확인하기 어려운 내용은 직접 검토해 주세요.');
+      const refs=reviewReferences(draft.result,productPhotos);
+      if(!refs.length)throw new Error('상품 동일성 검수에 사용할 실제 사진을 선택해 주세요.');
+      const assessments=[];
+      for(const [i,part] of parts.entries()){
+        setNotice('디자인 검수 '+(i+1)+' / '+parts.length+' 구간 · 원본 상품 '+refs.length+'장 대조');
+        assessments.push(await reviewDetailPage(projectId,await detailReviewSlices(part),refs[0],refs));
+      }
+      setReview(combineReviews(assessments));setNotice((all?'전체':'선택 구간')+' 디자인 검수 완료. 확인하기 어려운 내용은 직접 검토해 주세요.');
     }catch(err){setError(err instanceof Error?err.message:'디자인 검수 실패');}
-    finally{setBusy(false);}
+    finally{actionPending.current=false;setBusy(false);}
+  }
+
+  async function improveQuality(){
+    if(!projectId||!approved||busy||actionPending.current||!draft.result||!png)return;
+    actionPending.current=true;setBusy(true);setError('');setReview(null);setAutoQuality(null);
+    const original=draft.result;
+    const productName=txt(studio?.values?.productName)||projects.find(p=>p.id===projectId)?.title||'내 상품';
+    try{
+      const refs=reviewReferences(original,productPhotos);
+      if(!refs.length)throw new Error('검수에 사용할 실제 상품 사진이 필요해요.');
+      // Verify each approved existing asset directly; never guess which asset a
+      // full-page screenshot is referring to. Keep old images until the new ones pass.
+      const report=await repairCampaignAssets(original.campaignImages||[],draft.approvedRoles||[],
+        asset=>reviewDetailPage(projectId,[asset.data],refs[0],refs,asset.role),
+        (asset,assessment)=>generateCampaignImage(projectId,asset.role,
+          campaignPrompt(original,asset.role).slice(0,650)+' Correct the observed fidelity/clarity problems: '+(assessment.issues.join('; ')||assessment.summary).slice(0,190),
+          campaignReferences(original,productPhotos),draft.approvalId!),
+        message=>{setNotice(message);setAiProgress({title:'상세페이지 품질 개선 중',detail:message});});
+      const updated:DetailDraft=report.replaced.length?{...draft,result:{...original,campaignImages:report.assets}}:draft;
+      const parts=report.replaced.length?await renderDetailPageParts(updated,productName,Boolean(inlineMedia)):pngParts;
+      const assessments=[];
+      for(const [i,part] of parts.entries()){
+        const detail='최종 지면 재검수 '+(i+1)+' / '+parts.length;
+        setNotice(detail);setAiProgress({title:'상세페이지 품질 개선 중',detail});
+        assessments.push(await reviewDetailPage(projectId,await detailReviewSlices(part),refs[0],refs));
+      }
+      const final=combineReviews(assessments);
+      const issues=[...report.unresolved,...final.issues];
+      if(!qualityReady(final)&&!final.issues.length)issues.push(final.summary||'최종 지면 확인이 필요해요.');
+      if(activeProjectId()!==projectId)throw new Error('프로젝트가 변경되어 자동 개선 결과를 저장하지 않았어요.');
+      if(report.replaced.length){
+        await saveDetailDraft(projectId,updated);
+        lastSavedRef.current=JSON.stringify(updated);setDraft(updated);setDirty(false);
+      }
+      const summary='광고 컷 '+report.replaced.length+'장 교체 · 재생성 '+report.attempts+'회 · 지면 '+parts.length+'구간 검수. '+(issues.length?'남은 항목은 직접 검토해 주세요.':'검수에서 큰 문제를 찾지 못했어요.');
+      setAutoQuality({draft:updated,summary,issues});setNotice(summary);
+    }catch(err){setError(err instanceof Error?err.message:'자동 품질 개선 실패');}
+    finally{actionPending.current=false;setBusy(false);setAiProgress(null);}
   }
 
   async function saveVersion() {
@@ -486,6 +538,7 @@ export default function DetailPageWizard() {
                   </div>)}
                 </div>
                 {draft.result?.aiGenerated && <div className="ax-detail-note"><strong>AI 광고 이미지 · 학교 크레딧 사용</strong>
+                  {draft.result.design?.qualityTrack==='V17'&&<p role="status">승인 {(draft.approvedRoles||[]).length}장 · 제작 완료 {(draft.approvedRoles||[]).filter(role=>draft.result?.campaignImages?.some(a=>a.role===role)).length}장 · 미완료 {(draft.approvedRoles||[]).filter(role=>!draft.result?.campaignImages?.some(a=>a.role===role)).length}장</p>}
                   <p>생성 이미지는 실제 제품과 비교해 주세요. 원본 사진은 결과물에도 유지됩니다.</p>
                   <div className="ax-detail-focus">
                     {plannedRoles(draft.result!).map(role=>{
@@ -493,6 +546,7 @@ export default function DetailPageWizard() {
                       return <div className="ax-detail-campaign-card" key={role}>
                         {asset&&<img src={asset.data} alt={campaignLabels[role]}/>}
                         <strong>{campaignLabels[role]}</strong>
+                        {asset?.preservationNote&&<small>{asset.preservationNote}</small>}
                         {!!asset?.referenceSlots?.length&&<small>AI에 전달한 사진: {asset.referenceSlots.map(i=>productPhotos[i]?.name||('사진 '+(i+1))).join(', ')}</small>}
                         <button type="button" disabled={busy} className="ax-detail-layout-choice" onClick={()=>{void regenerateCampaign(role);}}>
                           {asset?'다시 생성':'생성'}
@@ -520,10 +574,14 @@ export default function DetailPageWizard() {
                 </div>
                 <div className="ax-detail-note">
                   <strong>완성본 AI 디자인 검수</strong>
-                  <p>실제 PNG와 상품 사진을 GPT-6.2에 전달해 가독성·구성·제품 일관성을 확인합니다. 학교 크레딧을 추가 사용합니다.</p>
+                  <p>실제 PNG와 선택된 원본 상품 사진을 대조해 가독성·구성·제품 일관성을 검토합니다. 구간당 AI 호출 1회이며 학교 크레딧을 추가 사용합니다.</p>
                   {pngParts.length>1&&<label>검수할 구간 <select disabled={busy} value={reviewPart} onChange={e=>setReviewPart(Number(e.target.value))}>
                     {pngParts.map((_,i)=><option key={i} value={i}>{i+1} / {pngParts.length} 구간</option>)}</select></label>}
                   <button type="button" className="ax-detail-secondary full" disabled={!png||busy} onClick={()=>{void inspectDesign();}}>AI 품질 검수하기</button>
+                  {pngParts.length>1&&<button type="button" className="ax-detail-secondary full" disabled={!png||busy} onClick={()=>{void inspectDesign(true);}}>전체 {pngParts.length}구간 검수하기</button>}
+                  {approved&&<button type="button" className="ax-detail-secondary full" disabled={!png||busy||previewRendering} onClick={()=>{void improveQuality();}}>AI 자동 품질 개선 · 최대 2회 재생성</button>}
+                  {approved&&<small>승인한 광고 컷을 원본과 대조하고 문제 컷만 재생성해요. 재검수에 통과한 컷만 교체하며 전체 지면도 다시 검토합니다. 추가 학교 크레딧을 사용해요.</small>}
+                  {autoQuality?.draft===draft&&<div className="ax-detail-review" role="status"><strong>자동 개선 결과</strong><p>{autoQuality.summary}</p>{autoQuality.issues.map((issue,i)=><p key={i}>{issue}</p>)}</div>}
                   {review&&<div className="ax-detail-review"><strong>{review.verdict==='ready'?'디자인상 큰 문제 없음':'개선 권장'}</strong><p>{review.summary}</p>
                     {review.issues.map((issue,i)=><p key={i}>{i+1}. {issue}</p>)}
                   </div>}

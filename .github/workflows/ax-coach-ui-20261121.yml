@@ -1,9 +1,9 @@
 name: AX 코치 UI 및 추천 적용 테스트
 on:
   push:
-    branches: [feature/coach-drawer-asta-stage-apply-20261121, feature/detail-page-v3-quality-engine-20261124]
+    branches: [feature/coach-drawer-asta-stage-apply-20261121, feature/detail-page-v3-quality-engine-20261124, feature/detail-page-v17-v13-baseline-20261129]
   pull_request:
-    branches: [main, integration/instagram-youtube-detail-20261125]
+    branches: [main, integration/instagram-youtube-detail-20261125, feature/detail-page-v13-quality-20261129]
   workflow_dispatch:
 permissions:
   contents: read
