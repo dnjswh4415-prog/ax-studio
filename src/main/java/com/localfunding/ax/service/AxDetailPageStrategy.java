@@ -46,4 +46,29 @@ final class AxDetailPageStrategy {
             else section.put("imageSlot",-1);
         }
     }
+    /** Keep V13 boards and original photos. Reserve only shots that can actually be displayed. */
+    static void allocateCampaign(List<Map<String,Object>> sections, boolean extended) {
+        Set<String> used = new HashSet<>();
+        for (var section : sections) {
+            int slot = section.get("imageSlot") instanceof Number n ? n.intValue() : -1;
+            if (slot >= 0) {
+                section.put("imageRole", "none");
+                continue;
+            }
+            String purpose = String.valueOf(section.get("purpose"));
+            String module = String.valueOf(section.get("module"));
+            List<String> choices = switch (purpose) {
+                case "detail" -> List.of("detail", "scale");
+                case "use" -> extended ? List.of("story", "routine") : List.of("story");
+                case "brand" -> extended ? List.of("mood", "finish") : List.of("mood");
+                case "benefit" -> "sensory".equals(module) ? List.of("mood", "benefit") : List.of("benefit");
+                default -> List.of();
+            };
+            String preferred = String.valueOf(section.get("imageRole"));
+            String role = choices.contains(preferred) && !used.contains(preferred) ? preferred :
+                    choices.stream().filter(r -> !used.contains(r)).findFirst().orElse("none");
+            if (!role.equals("none")) used.add(role);
+            section.put("imageRole", role);
+        }
+    }
 }
