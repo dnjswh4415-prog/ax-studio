@@ -29,7 +29,8 @@ export default function DetailPhotoUpload({draft,busy,hasProductPhotos,mutate,ad
                       mutate({photos:draft.photos.map((p,i)=>i===index?{...p,role,excluded:role==='exclude',requiredOriginal:role==='exclude'?false:p.requiredOriginal}:role==='hero'&&photoRole(p)==='hero'?{...p,role:'detail'}:p)});
                     }}>{Object.entries(photoRoleLabels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
                     {photoRole(photo)!=='exclude'&&photoRole(photo)!=='auto'&&<label className="ax-detail-exclude-photo"><input type="checkbox" checked={!!photo.requiredOriginal} disabled={busy} onChange={e=>mutate({photos:draft.photos.map((p,i)=>i===index?{...p,requiredOriginal:e.target.checked}:p)})}/> 원본을 상세페이지에 반드시 포함</label>}
-                    {['hero','detail'].includes(photoRole(photo))&&<label className="ax-detail-exclude-photo"><input type="checkbox" checked={!!photo.preserveProduct} disabled={busy} onChange={e=>mutate({photos:draft.photos.map((p,i)=>i===index?{...p,preserveProduct:e.target.checked}:p)})}/> 단색 배경 상품 보존 (크기·구성 컷 전용)</label>}
+                    {photoRole(photo)==='hero'&&<label className="ax-detail-exclude-photo"><input type="checkbox" checked={!!photo.preserveProduct} disabled={busy} onChange={e=>mutate({photos:draft.photos.map((p,i)=>i===index?{...p,preserveProduct:e.target.checked}:p)})}/> 단색 배경 불투명 상품 보존 (크기·구성 컷 전용)</label>}
+                    {photoRole(photo)==='hero'&&photo.preserveProduct&&<small>상품 전체가 보이는 단색 배경 사진 전용입니다. 투명·반사·복잡한 배경은 해제해 주세요.</small>}
                     {photoRole(photo)==='mood'&&<small>색감·배경·소품 참고용이며 향료나 성분의 근거로 사용하지 않아요.</small>}
                   </div>}
                   <input type="file" hidden accept="image/jpeg,image/png,image/webp"
