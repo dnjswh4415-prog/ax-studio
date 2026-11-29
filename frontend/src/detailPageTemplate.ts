@@ -157,7 +157,7 @@ function buildArtboards(draft: DetailDraft, projectName: string): string {
   const motif=['line','curve','none'].includes(plan?.motif||'')?plan!.motif:'line';
   const assets=new Map<CampaignRole,string>();
   for(const asset of result.campaignImages||[])if(asset&&roles.includes(asset.role)&&safePhoto(asset.data)&&!assets.has(asset.role))assets.set(asset.role,asset.data);
-  const preserved=new Set((result.campaignImages||[]).filter(a=>a.preservation==='masked-studio'||a.preservation==='original-fallback').map(a=>a.role));
+  const preserved=new Set((result.campaignImages||[]).filter(a=>a&&(a.preservation==='masked-studio'||a.preservation==='original-fallback')).map(a=>a.role));
   const used=new Set<CampaignRole>();
   const usedOriginal=new Set<number>(retailEditorial?[]:gallery);
   const take=(role:CampaignRole|undefined)=>{
