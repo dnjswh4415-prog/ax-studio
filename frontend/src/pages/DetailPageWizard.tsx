@@ -138,7 +138,7 @@ export default function DetailPageWizard() {
   const current = projects.find(p => p.id === projectId);
   const values = studio?.values || {};
   const productPhotos = draft.photos.filter(photo=>photoRole(photo)!=='exclude');
-  const hasProductPhotos=productPhotos.some(photo=>photoRole(photo)!=='mood');
+  const hasProductPhotos=productPhotos.some(photo=>!['mood','info'].includes(photoRole(photo)));
   const fields = useMemo(() => [
     { label: '상품명', value: txt(values.productName) || txt(values.projectName) },
     { label: '브랜드명', value: txt(values.brandName) },

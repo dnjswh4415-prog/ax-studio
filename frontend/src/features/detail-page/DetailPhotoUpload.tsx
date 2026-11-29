@@ -26,7 +26,7 @@ export default function DetailPhotoUpload({draft,busy,hasProductPhotos,mutate,ad
                   {photo && <div className="ax-detail-photo-role">
                     <label>사진 역할<select aria-label={label+' 역할'} disabled={busy} value={photoRole(photo)} onChange={e=>{
                       const role=e.target.value as DetailPhotoRole;
-                      mutate({photos:draft.photos.map((p,i)=>i===index?{...p,role,excluded:role==='exclude',requiredOriginal:role==='exclude'?false:role==='info'?true:p.requiredOriginal}:role==='hero'&&photoRole(p)==='hero'?{...p,role:'detail'}:p)});
+                      mutate({photos:draft.photos.map((p,i)=>i===index?{...p,role,excluded:role==='exclude',requiredOriginal:role==='exclude'?false:role==='info'?true:p.requiredOriginal,preserveProduct:['hero','detail','usage'].includes(role)?p.preserveProduct:false}:role==='hero'&&photoRole(p)==='hero'?{...p,role:'detail'}:p)});
                     }}>{Object.entries(photoRoleLabels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
                     {photoRole(photo)!=='exclude'&&photoRole(photo)!=='auto'&&<label className="ax-detail-exclude-photo"><input type="checkbox" checked={!!photo.requiredOriginal} disabled={busy} onChange={e=>mutate({photos:draft.photos.map((p,i)=>i===index?{...p,requiredOriginal:e.target.checked}:p)})}/> 원본을 상세페이지에 반드시 포함</label>}
                     {['hero','detail','usage'].includes(photoRole(photo))&&<label className="ax-detail-exclude-photo"><input type="checkbox" checked={!!photo.preserveProduct} disabled={busy} onChange={e=>mutate({photos:draft.photos.map((p,i)=>i===index?{...p,preserveProduct:e.target.checked}:p)})}/> 단색 배경 상품 원본 보존 합성 (불투명 상품만)</label>}

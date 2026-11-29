@@ -493,3 +493,12 @@ test('V15 creation and replacement are gated on actual image review',()=>{
  assert.match(source,/qualityStatus:'ready' as const/);
  assert.match(source,/if\(v15\)\{rejected.push\(message\);continue;/);
 });
+
+test('V15 info-only photos cannot count as a real product and are excluded from review references',()=>{
+ const {reviewReferences}=loadTsSource('features/detail-page/detailQuality');
+ const {campaignReferences}=loadTsSource('features/detail-page/detailOptions');
+ const photos=[{name:'info',role:'info',data:'info'},{name:'mood',role:'mood',data:'mood'},{name:'hero',role:'hero',data:'hero'}];
+ assert.deepEqual(Array.from(reviewReferences({design:{}},photos)),['hero']);
+ assert.deepEqual(Array.from(campaignReferences({design:{}},photos)),['hero']);
+ assert.match(read('src/pages/DetailPageWizard.tsx'),/hasProductPhotos=productPhotos.some\(photo=>!\['mood','info'\].includes/);
+});

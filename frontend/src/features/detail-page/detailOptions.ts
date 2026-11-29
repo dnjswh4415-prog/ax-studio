@@ -45,7 +45,7 @@ export function campaignReferences(result: NonNullable<DetailDraft['result']>, p
     const indices=[result.design.heroSlot,...(slots||[]),...(result.design.moodPhotoSlots||[])];
     return [...new Set(indices)].filter(i=>i>=0&&i<photos.length).map(i=>photos[i].data);
   }
-  return picked.length?Array.from(new Set(picked)):photos.map(photo=>photo.data);
+  return picked.length?Array.from(new Set(picked)):photos.filter(photo=>!['mood','info','exclude'].includes(photoRole(photo))).map(photo=>photo.data);
 }
 
 export const focusOptions = ['제품 특징', '차별점', '브랜드 이야기', '사용 방법', '상품 구성'];
