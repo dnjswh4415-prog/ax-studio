@@ -19,6 +19,8 @@ import DetailPhotoUpload from '../features/detail-page/DetailPhotoUpload';
 import DetailStyleForm from '../features/detail-page/DetailStyleForm';
 import DetailPlanApproval from '../features/detail-page/DetailPlanApproval';
 import DetailPreview from '../features/detail-page/DetailPreview';
+import DetailProductionStatus from '../features/detail-page/DetailProductionStatus';
+import {productionInventory} from '../features/detail-page/detailProduction';
 import { reviewReferences, combineReviews } from '../features/detail-page/detailQuality';
 import { repairCampaignAssets, qualityReady } from '../features/detail-page/detailAutoQuality';
 import {useDetailPreview} from '../features/detail-page/useDetailPreview';
@@ -209,7 +211,7 @@ export default function DetailPageWizard() {
         photos: productPhotos.map(photo=>photo.data),
         photoRoles:productPhotos.map(photoRole),
       });
-      const updated = { ...draft, result, planApproved:false, approvalId:undefined, approvedRoles:undefined };
+      const updated = { ...draft, result, productionStatus:undefined, planApproved:false, approvalId:undefined, approvedRoles:undefined };
       await saveDetailDraft(projectId, updated);
       lastSavedRef.current = JSON.stringify(updated);
       setDraft(updated);
@@ -226,7 +228,7 @@ export default function DetailPageWizard() {
     const chosen=(selectedRoles||plannedRoles(draft.result)).filter(role=>plannedRoles(draft.result!).includes(role));
     actionPending.current=true;setBusy(true);setError('');
     try{
-      const pending={...draft,planApproved:false,approvalId:undefined,approvedRoles:undefined};
+      const pending={...draft,productionStatus:undefined,planApproved:false,approvalId:undefined,approvedRoles:undefined};
       await saveDetailDraft(projectId,pending);
       const {approvalId}=await approveDetailPlan(projectId,pending,chosen);
       const updated={...pending,planApproved:true,approvalId,approvedRoles:chosen};
@@ -253,13 +255,14 @@ export default function DetailPageWizard() {
     if(!projectId||busy||actionPending.current||!approved||!draft.result||!hasProductPhotos)return;
     const result=draft.result;
     const chosen=(draft.approvedRoles||[]).filter(role=>plannedRoles(result).includes(role));
-    let working={...draft,result:{...result,campaignImages:(result.campaignImages||[]).filter(a=>chosen.includes(a.role))}};
+    let working={...draft,productionStatus:(result.engineVersion??0)>=16?{failed:[] as {role:CampaignRole;message:string}[]}:draft.productionStatus,result:{...result,campaignImages:(result.campaignImages||[]).filter(a=>chosen.includes(a.role))}};
     actionPending.current=true;setBusy(true);setError('');
     setAiProgress({title:'상세페이지를 제작 중입니다',detail:'승인한 기획안과 사진을 준비하고 있어요.'});
     try {
       const v15=(result.engineVersion??0)>=15;
       const rejected:string[]=[];
-      const remaining=chosen.filter(role=>!working.result?.campaignImages?.some(a=>a.role===role&&(!v15||a.qualityStatus==='ready')));
+      const remaining=(result.engineVersion??0)>=16?productionInventory(working.result,chosen).missing:
+        chosen.filter(role=>!working.result?.campaignImages?.some(a=>a.role===role&&(!v15||a.qualityStatus==='ready')));
       for(const [index,role] of remaining.entries()){
         setNotice('광고 이미지 '+(index+1)+'/'+remaining.length+' · '+campaignLabels[role]+' 제작 중');
         setAiProgress({title:'이미지를 생성 중입니다',detail:'새 이미지 '+index+' / '+remaining.length+'장 완료 · '+campaignLabels[role]+' 생성 중'});
@@ -269,7 +272,9 @@ export default function DetailPageWizard() {
           await saveDetailDraft(projectId,next);
           working=next;lastSavedRef.current=JSON.stringify(next);setDraft(next);setDirty(false);
         }catch(err){
-          const message=campaignLabels[role]+': '+(err instanceof Error?err.message:'학교 AI 오류');
+          const reason=err instanceof Error?err.message:'학교 AI 오류';
+          const message=campaignLabels[role]+': '+reason;
+          if((result.engineVersion??0)>=16)working={...working,productionStatus:{failed:[...(working.productionStatus?.failed||[]),{role,message:reason.slice(0,300)}]}};
           if(v15){rejected.push(message);continue;}
           setError('일부 광고 이미지 제작 실패: '+message+' · 결과에서 해당 이미지부터 다시 생성해 주세요.');
           break;
@@ -292,7 +297,7 @@ export default function DetailPageWizard() {
     setAiProgress({title:'이미지를 생성 중입니다',detail:campaignLabels[role]+' 다시 생성 중 · 0 / 1장 완료'});
     try {
       const asset = await createVerifiedAsset(projectId,role,draft.result,draft.approvalId!);
-      const updated={...draft,result:{...draft.result,campaignImages:[...(draft.result.campaignImages||[]).filter(item=>item.role!==role),asset]}};
+      const updated={...draft,productionStatus:draft.productionStatus?{failed:draft.productionStatus.failed.filter(item=>item.role!==role)}:undefined,result:{...draft.result,campaignImages:[...(draft.result.campaignImages||[]).filter(item=>item.role!==role),asset]}};
       await saveDetailDraft(projectId,updated);
       lastSavedRef.current=JSON.stringify(updated);
       setDraft(updated);setDirty(false);
@@ -532,6 +537,7 @@ export default function DetailPageWizard() {
               <h1>상세페이지를 확인해 주세요</h1>
               <p>실제 상품 사진과 확인된 정보를 배치했어요. 결과물을 저장하거나 PNG 파일로 내려받을 수 있어요.</p>
             </div>
+            <DetailProductionStatus draft={draft} busy={busy} retry={()=>{void createCampaign();}}/>
             <div className={'ax-detail-result-grid'+(widePreview?' ax-detail-wide-preview':'')}>
               <DetailPreview pngParts={pngParts} overview={overview} overviewRatio={overviewRatio} widePreview={widePreview} inlineMedia={inlineMedia} setOverview={setOverview} setWidePreview={setWidePreview}/>
               <div className="ax-detail-result-side">

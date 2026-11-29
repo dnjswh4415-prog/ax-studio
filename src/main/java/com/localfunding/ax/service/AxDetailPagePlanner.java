@@ -119,9 +119,9 @@ final class AxDetailPagePlanner {
                 overlay는 짧은 제목과 1문장만 사용하며 반드시 해당 이미지 프롬프트에 문구가 들어갈 anchor 영역 약 35퍼센트에 제품과 소품 없이 깨끗한 여백을 확보하도록 지시하세요. 이미지 모델은 문구를 그리지 않습니다.
                 제품 사진 번호 productPhotoSlots에는 실제 상품이 뚜렷하게 확인되는 사진만 선택하세요. 문서, 가격표, 화면 캡처, 텍스트 중심 이미지는 제외하세요. galleryPhotoSlots는 그중 실제 제품 확인에 가장 도움이 되는 서로 다른 사진 최대 2개만 선택하세요. 유사 연출 컷을 하단에 모두 반복하지 마세요.
                 typography는 editorial(세리프 제목), modern(산세리프), soft(부드러운 제목) 중 상품에 맞게 선택하고, motif는 line/curve/none 중 선택하세요. closing은 사실에 근거한 짧은 브랜드 마무리 문구(최대 36자), 필요 없으면 빈 문자열입니다.
-                모바일 쇼핑몰 상세페이지에 맞게 사진 중심으로 기획합니다.
+                실제 판매에 사용할 상품 상세페이지에 맞게 큰 상품 사진과 읽기 쉬운 독립 지면을 중심으로 기획합니다.
                 headline 8~24자, subheading 12~45자, 섹션 제목 4~18자,
-                body는 짧은 핵심 문장과 필요할 때 근거 있는 설명을 포함해 20~150자 정도, 최대 180자로 작성하세요. 근거 항목은 기존 evidenceKeys를 활용하고 body와 동일한 원문을 반복하지 마세요. 일반형 본문 5~6개, 확장형 본문 7~9개를 우선 설계하세요. 실제 정보가 충분하면 선택한 길이를 충족해야 합니다. 길이 목표를 채우려고 내용을 발명하지 마세요. 이미지와 핵심 카피를 결합하고 한 화면에 한 메시지만 남기세요. 구매 질문과 확인된 근거가 다른 지면만 만들고, 불필요한 사진은 생략하세요. 같은 사용법과 규격을 별도 FAQ, 특징, 추천 지면에서 반복하지 마세요. 원문 사실은 하단 정보표에 보존하세요. 이미지가 있는 독립적인 시각 지면을 우선하고 긴 텍스트 전용 지면은 최소화하세요. 확인된 사용 상황과 사용 방법, 제작 의도, 소재와 실제 구성 등 서로 다른 구매 질문은 한 섹션으로 과도하게 압축하지 마세요. 모든 선택 강조 항목을 검토한 뒤 근거가 부족할 때만 줄이고 missingInformation에 필요한 추가 정보(최대 5개)를 알려주세요. maxSections를 넘지 마세요.
+                body는 짧은 핵심 문장과 필요할 때 근거 있는 설명을 포함해 20~150자 정도, 최대 180자로 작성하세요. 근거 항목은 기존 evidenceKeys를 활용하고 body와 동일한 원문을 반복하지 마세요. 일반형 본문 5~6개, 확장형 본문 7~9개를 우선 설계하세요. 실제 정보가 충분하면 선택한 길이를 충족해야 합니다. 길이 목표를 채우려고 내용을 발명하지 마세요. 이미지와 핵심 카피를 결합하고 한 화면에 한 메시지만 남기세요. 구매 질문과 확인된 근거가 다른 지면만 만들고, 불필요한 사진은 생략하세요. 같은 사용법과 규격을 별도 FAQ, 특징, 추천 지면에서 반복하지 마세요. 원문 사실은 하단 정보표에 보존하세요. 이미지가 있는 독립적인 시각 지면을 우선하고 긴 텍스트 전용 지면은 최소화하세요. 확인된 사용 상황과 사용 방법, 제작 의도, 소재와 실제 구성 등 서로 다른 구매 질문은 한 섹션으로 과도하게 압축하지 마세요. 소재를 확인하는 근접 사진과 크기·구성을 확인하는 전체 사진은 서로 다른 구매 질문입니다. 확장형에서는 확인된 사실이 충분할 때 이를 구분하고, 사실을 하단 표에 넣었다는 이유만으로 본문과 사진 계획에서 삭제하지 마세요. 모든 선택 강조 항목을 검토한 뒤 근거가 부족할 때만 줄이고 missingInformation에 필요한 추가 정보(최대 5개)를 알려주세요. maxSections를 넘지 마세요.
                 실제 제품 설명, 차별점, 감각 정보, 사용 상황, 제작 의도, 관리, 규격, 추천 대상과 추가 입력 정보 중 있는 항목을 먼저 검토하세요. 향수의 경우 향의 이름만 반복하지 말고 확인된 향 정보와 제조/구성 정보를 별도로 다루세요. 내용이 적으면 반복 문장을 추가하지 마세요. 각 지면은 서로 다른 구매 질문에 답해야 합니다.
                 category는 실제 상품에 맞게 fragrance/beauty/food/craft/fashion/electronics/living/other 중 고르세요.
                 향수는 향의 인상, 실제 용량, 사용 맥락, 제작 의도, 확인된 노트/성분만. 화장품은 실제 제형, 사용법, 확인된 성분·시험만. 식품은 확인된 원료, 풍미, 조리/보관. 공예는 소재와 제작 의도·구성. 패션은 실제 소재·핏·크기. 전자/생활은 기능·규격·사용법을 중심으로 합니다.
@@ -272,13 +272,16 @@ final class AxDetailPagePlanner {
             for(JsonNode item:design.path("missingInformation")){String value=bounded(item.asText("").strip(),100);if(!value.isBlank())missing.add(value);if(missing.size()>=5)break;}
             art.put("missingInformation",missing);
             AxDetailPageStrategy.assignOriginals(sections,photoRoles,productSlots,heroSlot);
-            int compacted=AxDetailPageQualityPolicy.compact(sections,photoRoles,productSlots,heroSlot);
+            int compacted=AxDetailPageProductionPlan.refine(sections,evidence,labels,photoRoles,productSlots,heroSlot,
+                    length.equals("extended"),maxSections);
             art.put("visualPlan",Map.of("before",before,"after",sections.size(),"removed",Math.max(0,before-sections.size()),"compacted",compacted));
             AxDetailPageEditorial.apply(sections,editorialProfile);
             List<String> imageRoles=new ArrayList<>();
             for(Map<String,Object> block:sections){String role=String.valueOf(block.get("imageRole"));if(!role.equals("none")&&!imageRoles.contains(role))imageRoles.add(role);}
             // Only roles used by the planned sections and an explicitly planned closing shot are offered.
             if(length.equals("extended")&&!String.valueOf(art.getOrDefault("closing","")).isBlank()&&!String.valueOf(art.getOrDefault("finishPrompt","")).isBlank()&&!imageRoles.contains("finish"))imageRoles.add("finish");
+            boolean closingShot=imageRoles.contains("finish")&&sections.stream().noneMatch(s->"finish".equals(s.get("imageRole")));
+            art.put("production",AxDetailPageProductionPlan.report(sections,imageRoles,closingShot,length.equals("extended"),targetSections,maxSections));
             int covered=(int)sections.stream().flatMap(b->b.get("evidenceKeys") instanceof List<?> ids?ids.stream().map(String::valueOf):java.util.stream.Stream.<String>empty()).distinct().count();
             art.put("coverage",new AxDetailPageLengthPlan.Result(Math.min(lengthPlan.aiSections(),sections.size()),sections.size(),lengthPlan.added().stream().filter(t->sections.stream().anyMatch(b->t.equals(b.get("title")))).toList(),covered).report(targetSections,maxSections,targetImages,imageRoles.size(),evidence.size()));
             art.put("skillVersion",AxDetailPageSkill.VERSION);
@@ -287,7 +290,7 @@ final class AxDetailPagePlanner {
             return Map.of("headline", headline, "subheading", subheading, "sections", sections, "design", art,
                     "facts", facts, "layout", layout,
                     "brandName", String.valueOf(context.getOrDefault("brand_name", "")),
-                    "aiGenerated", true, "engineVersion", 15, "imageRoles", imageRoles);
+                    "aiGenerated", true, "engineVersion", 16, "imageRoles", imageRoles);
         } catch (ResponseStatusException ex) { throw ex; }
 catch (Exception ex) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,

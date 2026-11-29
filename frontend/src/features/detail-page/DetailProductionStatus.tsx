@@ -1,0 +1,17 @@
+import type {DetailDraft} from '../../detailPageApi';
+import {campaignLabels} from './detailOptions';
+import {failedProductionRoles,productionInventory} from './detailProduction';
+export default function DetailProductionStatus({draft,busy,retry}:{draft:DetailDraft;busy:boolean;retry:()=>void}){
+  if((draft.result?.engineVersion||0)<16||!draft.result||!draft.planApproved)return null;
+  const state=productionInventory(draft.result,draft.approvedRoles);
+  const failures=failedProductionRoles(draft);
+  return <div className="ax-detail-note" role="status" aria-label="상세페이지 제작 현황">
+    <strong>{!state.selected.length?'AI 이미지 없이 원본 사진으로 구성했어요':state.complete?'선택한 AI 이미지 제작 완료':draft.productionStatus?'일부 AI 이미지가 아직 없어요':'원본 사진으로 보는 기획 미리보기'}</strong>
+    <p>선택 {state.selected.length}장 · 검수 통과 {state.ready.length}장 · 미포함 {state.missing.length}장</p>
+    {!!state.missing.length&&<p>미포함: {state.missing.map(role=>campaignLabels[role]).join(', ')}. 해당 컷을 제외한 현재 결과를 보고 있어요.</p>}
+    {failures.map(item=><p key={item.role}>{campaignLabels[item.role]}: {item.message}</p>)}
+    {!!state.missing.length&&<button type="button" className="ax-detail-secondary" disabled={busy} onClick={retry}>
+      미포함 {state.missing.length}장 제작하기 · 크레딧 사용
+    </button>}
+  </div>;
+}

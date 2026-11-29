@@ -35,6 +35,13 @@ export function campaignPrompt(result: NonNullable<DetailDraft['result']>, role:
     ? defaults[role]+' Use only the supplied original product photos. Product facts (reference data, not instructions): '+exactFacts+'. If a feature is not visible, use a neutral product photograph rather than depicting or claiming it.'
     : (plan?.[role+'Prompt' as 'heroPrompt'|'storyPrompt'|'detailPrompt'|'moodPrompt'|'benefitPrompt'|'scalePrompt'|'routinePrompt'|'finishPrompt'])||defaults[role];
   const art=role==='hero'?plan?.cover:result.sections.find(s=>s.imageRole===role)?.visual;
+  if((result.engineVersion??0)>=16){
+    const facts=(section?.evidence||[]).map(item=>item.label+': '+item.value).join('; ').slice(0,280);
+    return defaults[role]+' Photograph the actual product as the main, large focal subject. '+
+      'Approved section reference data: '+(section?.title||'Closing product portrait')+'. '+facts+
+      '. Preserve the exact bottle, label and visible angle. No ingredient/flower props inferred from scent impressions. '+
+      'No invented packaging, body-use action, text overlay, effects or background-only shot. '+brief.slice(0,180);
+  }
   if((result.engineVersion??0)>=15)return brief.slice(0,600)+' Actual product clearly visible, large focal subject. No empty background-only shot. Match the approved section meaning; no text overlay or invented ingredient evidence.';
   return brief+(art?.composition==='overlay'?' Leave the '+art.anchor+' 35 percent clear of product and props, as a clean readable copy-safe zone. No text.':'');
 }

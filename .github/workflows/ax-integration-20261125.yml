@@ -1,9 +1,9 @@
 name: AX Instagram YouTube detail integration
 on:
   push:
-    branches: [integration/instagram-youtube-detail-20261125, feature/detail-page-v14-original-preservation-20261129, feature/detail-page-v15-visual-quality-20261129]
+    branches: [integration/instagram-youtube-detail-20261125, feature/detail-page-v14-original-preservation-20261129, feature/detail-page-v15-visual-quality-20261129, feature/detail-page-v16-expanded-campaign-20261129]
   pull_request:
-    branches: [main, integration/instagram-youtube-detail-20261125, feature/detail-page-v13-quality-20261129, feature/detail-page-v14-original-preservation-20261129]
+    branches: [main, integration/instagram-youtube-detail-20261125, feature/detail-page-v13-quality-20261129, feature/detail-page-v14-original-preservation-20261129, feature/detail-page-v15-visual-quality-20261129]
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,6 +23,10 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm test
+      - run: npm install --no-save --package-lock=false playwright@1.62.1
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/detail-page-browser.cjs
+      - run: node tests/detail-production-browser.cjs
   backend:
     runs-on: ubuntu-24.04
     services:
