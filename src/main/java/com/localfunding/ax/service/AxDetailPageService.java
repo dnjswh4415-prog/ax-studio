@@ -199,15 +199,46 @@ public class AxDetailPageService {
             composition+=" Same collection: coordinated color temperature, soft directional lighting and neutral surface. Palette "+palette+
                 ". Consistent 4:3 frame, generous edge clearance, recognizable product. No borders or text.";
         }
+        boolean v17="2".equals(stored.path("result").path("design").path("qualityRevision").asText(""));
+        if(v17)composition+=" "+AxDetailPageArtDirection.shot(stored.path("result").path("design").path("patternId").asText("other"),request.role());
         String requested=request.prompt()==null?"":request.prompt();
-        if(consistent)requested=bounded(requested,900);
+        if(consistent)requested=bounded(requested,v17?750:900);
         String key=projectId+":"+request.approvalId()+":"+request.role();
         if(!activeImages.add(key))throw AxDetailPageApproval.conflict("동일한 광고 이미지 제작이 진행 중이에요.");
         try{
-            String image=imageAi.render(references==null?composition+"\n"+requested:references.brief()+"\n"+composition+"\n"+requested,references==null?request.photos():references.images(),aspect);
+            if(v17&&"scale".equals(request.role())&&references!=null&&!references.slots().isEmpty()){
+                // The approved photo index is stable; never select a mood reference.
+                int primary=references.slots().getFirst();
+                var active=new ArrayList<JsonNode>();
+                for(JsonNode p:stored.path("photos"))if(!p.path("excluded").asBoolean(false)&&!"exclude".equals(p.path("role").asText("")))active.add(p);
+                var photo=active.get(primary);
+                if(photo.path("preserveProduct").asBoolean(false)&&List.of("hero","detail").contains(photo.path("role").asText(""))){
+                    var asset=preserveScale(stored,photo,primary);
+                    AxDetailPageApproval.requireImage(storedDraft(projectId,userId),request.approvalId(),request.role(),request.photos());
+                    return asset;
+                }
+            }
+            String brief=references==null?composition+"\n"+requested:references.brief()+"\n"+composition+"\n"+requested;
+            String image=imageAi.render(v17?bounded(brief,2000):brief,references==null?request.photos():references.images(),aspect);
             AxDetailPageApproval.requireImage(storedDraft(projectId,userId),request.approvalId(),request.role(),request.photos());
             return references==null?Map.of("role",request.role(),"data",image):Map.of("role",request.role(),"data",image,"referenceSlots",references.slots());
         }finally{activeImages.remove(key);}
+    }
+
+    // Local composition avoids redrawing the product and does not call the paid image provider.
+    static Map<String,Object> preserveScale(JsonNode stored,JsonNode photo,int slot){
+        String source=photo.path("data").asText("");
+        try{
+            var mask=AxDetailProductMask.separate(source);
+            if(mask.isPresent()){
+                String result=AxDetailProductMask.render(mask.get(),null,
+                    AxDetailProductMask.palette(stored.path("result").path("design").path("paper").asText("")));
+                return Map.of("role","scale","data",result,"referenceSlots",List.of(slot),
+                    "preservation","masked-studio","preservationNote","원본 상품 영역과 로컬 스튜디오 배경을 합성했어요.");
+            }
+        }catch(Exception ignored){ /* uncertain segmentation must not redraw the product */ }
+        return Map.of("role","scale","data",source,"referenceSlots",List.of(slot),
+            "preservation","original-fallback","preservationNote","배경 분리 조건을 충족하지 않아 원본을 유지했어요.");
     }
 
     public record ReviewRequest(List<String> screenshots, String reference, List<String> references,String assetRole) {
