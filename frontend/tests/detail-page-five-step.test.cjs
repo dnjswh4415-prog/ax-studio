@@ -227,7 +227,11 @@ test('V3 links four individual campaign assets to their intended stories and kee
   assert.match(html,/v3-original-grid/);
   assert.equal((html.match(/AI 연출 이미지/g)||[]).length,4);
   assert.match(read('src/detailPageTemplate.css'),/height:auto;max-width:100%;object-fit:cover/);
-  assert.doesNotMatch(read('src/detailPageTemplate.css'),/object-fit:\s*contain/);
+  // V3 retains its original full-width intrinsic image behavior. Contain is
+  // allowed only in the explicitly versioned V13 consistency frames.
+  const css=read('src/detailPageTemplate.css');
+  assert.doesNotMatch(css.split('/* V13 consistency 1.0.')[0],/object-fit:\s*contain/);
+  assert.match(css,/\.v13-page\.v13-consistent[^{}]*>img\s*\{[^}]*object-fit:contain/);
   assert.match(read('src/detailPageCanvas.ts'),/Math.abs\(frame.height-rect.height\)>2/);
 });
 
