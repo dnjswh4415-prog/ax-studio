@@ -39,7 +39,7 @@ function photo(src:string,label:string,cls:string,generated=false):string {
 }
 export function buildDetailPageHtml(draft: DetailDraft, projectName: string): string {
   const result=draft.result;
-  if (result?.engineVersion === 4 || result?.engineVersion === 5 || result?.engineVersion === 6 || result?.engineVersion === 7 || result?.engineVersion === 8 || result?.engineVersion === 9 || result?.engineVersion === 10 || result?.engineVersion === 11 || result?.engineVersion === 12 || result?.engineVersion === 13) return buildArtboards(draft,projectName);
+  if (result?.engineVersion === 4 || result?.engineVersion === 5 || result?.engineVersion === 6 || result?.engineVersion === 7 || result?.engineVersion === 8 || result?.engineVersion === 9 || result?.engineVersion === 10 || result?.engineVersion === 11 || result?.engineVersion === 12 || result?.engineVersion === 13 || result?.engineVersion === 14) return buildArtboards(draft,projectName);
   if (!result) throw new Error('상세페이지 문구를 먼저 생성해주세요.');
   const photos=draft.photos.filter(p=>p&&!p.excluded&&safePhoto(p.data)).slice(0,5).map(p=>p.data);
   if (!photos.length) throw new Error('상품 사진이 필요해요.');
@@ -123,7 +123,7 @@ function buildArtboards(draft: DetailDraft, projectName: string): string {
   const retailEditorial=(result.engineVersion??0)>=10;
   const skillV2=(result.engineVersion??0)>=11;
   const commercial=(result.engineVersion??0)>=12;
-  const v13=result.engineVersion===13;
+  const v13=result.engineVersion===13||result.engineVersion===14;
   const profile=v13&&plan?.editorialVersion==='1.0'?editorialProfile(plan.editorialProfile):'';
   const consistent=v13&&plan?.consistencyVersion==='1.0';
   const pattern=String(plan?.patternId||'other');

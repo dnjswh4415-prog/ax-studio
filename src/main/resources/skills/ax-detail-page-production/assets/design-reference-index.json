@@ -1,6 +1,6 @@
 {
-  "version": "1.0",
-  "scope": "기존 향수 사례의 브랜드별 관찰 5계열, 새 공개 페이지의 텍스트 및 이미지 설명 기반 11계열, 자체 일반 설계 4계열. 전체 시각 캡처/전환 성과 미검증. 타사 문구·이미지·상품 사실은 생성에 사용하지 않는다.",
+  "version": "2.0",
+  "scope": "20 existing editorial patterns + 84 original AX recipes. Original recipes are not observed external pages or distinct market templates. Existing provenance retained; new public text observations stored separately.",
   "items": [
     {
       "id": "FR-01",
@@ -669,6 +669,2080 @@
       "sourceIds": [],
       "urls": [],
       "scope": "original"
+    },
+    {
+      "id": "FR-20",
+      "category": "fragrance",
+      "title": "단일 향 인상",
+      "styles": [
+        "minimal"
+      ],
+      "layouts": [
+        "photo"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "향",
+        "무드"
+      ],
+      "modules": [
+        "sensory"
+      ],
+      "principle": "향 설명이 하나의 무드인 경우 실물과 확인된 향 표현을 한 지면으로 묶는다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "FR-21",
+      "category": "fragrance",
+      "title": "노트 정보 계층",
+      "styles": [
+        "minimal"
+      ],
+      "layouts": [
+        "feature"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "노트",
+        "향"
+      ],
+      "modules": [
+        "sensory",
+        "specs"
+      ],
+      "principle": "제공된 노트 분류를 순서대로 정리하되 지속 시간은 추정하지 않는다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "FR-22",
+      "category": "fragrance",
+      "title": "시향 장면",
+      "styles": [
+        "warm"
+      ],
+      "layouts": [
+        "editorial"
+      ],
+      "minPhotos": 2,
+      "tags": [
+        "사용",
+        "공간"
+      ],
+      "modules": [
+        "story",
+        "recommend"
+      ],
+      "principle": "실제 사용 장면과 향 선택 이유를 분리하고 장소의 분위기를 연결한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "FR-23",
+      "category": "fragrance",
+      "title": "라벨 클로즈업",
+      "styles": [
+        "premium"
+      ],
+      "layouts": [
+        "photo"
+      ],
+      "minPhotos": 2,
+      "tags": [
+        "라벨",
+        "용기",
+        "소재"
+      ],
+      "modules": [
+        "zoom",
+        "specs"
+      ],
+      "principle": "정면 컷과 실제 라벨 사진을 별도로 배열해 제품 확인이 쉽도록 한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "FR-24",
+      "category": "fragrance",
+      "title": "선물 구성",
+      "styles": [
+        "warm"
+      ],
+      "layouts": [
+        "gallery"
+      ],
+      "minPhotos": 2,
+      "tags": [
+        "선물",
+        "구성",
+        "포장"
+      ],
+      "modules": [
+        "zoom",
+        "specs"
+      ],
+      "principle": "구매 구성과 포장 사진을 나란히 배치하며 별도 소품은 구성에서 제외한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "FR-25",
+      "category": "fragrance",
+      "title": "조향 이야기",
+      "styles": [
+        "warm"
+      ],
+      "layouts": [
+        "editorial"
+      ],
+      "minPhotos": 2,
+      "tags": [
+        "브랜드",
+        "제작",
+        "이야기"
+      ],
+      "modules": [
+        "story",
+        "quote"
+      ],
+      "principle": "실제 제작 의도를 짧은 챕터로 구성하고 향의 사실 설명은 다음 지면으로 분리한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "FR-26",
+      "category": "fragrance",
+      "title": "휴대 용량",
+      "styles": [
+        "minimal"
+      ],
+      "layouts": [
+        "feature"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "용량",
+        "크기",
+        "휴대"
+      ],
+      "modules": [
+        "measure",
+        "specs"
+      ],
+      "principle": "용량과 크기를 명확히 표기하고 확인되지 않은 사용 횟수는 제외한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "FR-27",
+      "category": "fragrance",
+      "title": "향의 대비",
+      "styles": [
+        "premium"
+      ],
+      "layouts": [
+        "editorial"
+      ],
+      "minPhotos": 2,
+      "tags": [
+        "향",
+        "차별점"
+      ],
+      "modules": [
+        "sensory",
+        "comparison"
+      ],
+      "principle": "판매자가 제공한 두 향 특성을 대비해 설명하며 경쟁 제품과 비교하지 않는다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "FR-28",
+      "category": "fragrance",
+      "title": "사용·관리",
+      "styles": [
+        "minimal"
+      ],
+      "layouts": [
+        "feature"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "사용",
+        "관리",
+        "주의"
+      ],
+      "modules": [
+        "steps",
+        "guide"
+      ],
+      "principle": "확정된 사용·보관 지침만 단계 또는 항목으로 제시한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "FR-29",
+      "category": "fragrance",
+      "title": "캠페인 연속 컷",
+      "styles": [
+        "premium"
+      ],
+      "layouts": [
+        "gallery"
+      ],
+      "minPhotos": 3,
+      "tags": [
+        "사진",
+        "분위기",
+        "브랜드"
+      ],
+      "modules": [
+        "story",
+        "zoom"
+      ],
+      "principle": "같은 조명과 배경색으로 실물 각도와 디테일 사진을 묶는다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "FR-30",
+      "category": "fragrance",
+      "title": "공간 제품 구분",
+      "styles": [
+        "warm"
+      ],
+      "layouts": [
+        "photo"
+      ],
+      "minPhotos": 2,
+      "tags": [
+        "디퓨저",
+        "공간",
+        "사용"
+      ],
+      "modules": [
+        "recommend",
+        "specs"
+      ],
+      "principle": "공간 사용 상황과 실제 용기 및 구성품 사진을 분리한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "FR-31",
+      "category": "fragrance",
+      "title": "향 선택 질문",
+      "styles": [
+        "minimal"
+      ],
+      "layouts": [
+        "feature"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "질문",
+        "향",
+        "대상"
+      ],
+      "modules": [
+        "faq",
+        "sensory"
+      ],
+      "principle": "확인된 향 정보와 사용 대상에 한해 구매 질문으로 정리한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "BE-20",
+      "category": "beauty",
+      "title": "제형 확대",
+      "styles": [
+        "premium"
+      ],
+      "layouts": [
+        "photo"
+      ],
+      "minPhotos": 2,
+      "tags": [
+        "제형",
+        "질감"
+      ],
+      "modules": [
+        "zoom",
+        "sensory"
+      ],
+      "principle": "실제 제형 사진을 제품 정면과 분리하고 확인 가능한 질감만 설명한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "BE-21",
+      "category": "beauty",
+      "title": "사용 순서",
+      "styles": [
+        "minimal"
+      ],
+      "layouts": [
+        "feature"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "사용",
+        "단계"
+      ],
+      "modules": [
+        "steps",
+        "guide"
+      ],
+      "principle": "판매자가 입력한 순서만 번호로 배열하고 사용량을 추정하지 않는다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "BE-22",
+      "category": "beauty",
+      "title": "성분 정보 분리",
+      "styles": [
+        "minimal"
+      ],
+      "layouts": [
+        "feature"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "성분",
+        "원료"
+      ],
+      "modules": [
+        "specs",
+        "faq"
+      ],
+      "principle": "확정 성분은 구체적으로 표시하되 효능과 동일시하지 않는다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "BE-23",
+      "category": "beauty",
+      "title": "스킨케어 루틴",
+      "styles": [
+        "warm"
+      ],
+      "layouts": [
+        "editorial"
+      ],
+      "minPhotos": 2,
+      "tags": [
+        "사용",
+        "상황"
+      ],
+      "modules": [
+        "story",
+        "steps"
+      ],
+      "principle": "실제 사용 상황과 확인된 사용법을 두 지면으로 연결한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "BE-24",
+      "category": "beauty",
+      "title": "제품 세트",
+      "styles": [
+        "warm"
+      ],
+      "layouts": [
+        "gallery"
+      ],
+      "minPhotos": 2,
+      "tags": [
+        "구성",
+        "세트"
+      ],
+      "modules": [
+        "specs",
+        "zoom"
+      ],
+      "principle": "세트 실물 사진과 품목별 정보를 한 묶음으로 제공한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "BE-25",
+      "category": "beauty",
+      "title": "특징 카드",
+      "styles": [
+        "minimal"
+      ],
+      "layouts": [
+        "feature"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "특징",
+        "차별점"
+      ],
+      "modules": [
+        "benefits",
+        "specs"
+      ],
+      "principle": "근거가 짧고 명확한 특징만 동일 크기의 카드로 정리한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "BE-26",
+      "category": "beauty",
+      "title": "사용 대상",
+      "styles": [
+        "warm"
+      ],
+      "layouts": [
+        "feature"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "대상",
+        "피부"
+      ],
+      "modules": [
+        "recommend",
+        "faq"
+      ],
+      "principle": "확인된 사용 대상과 유의 사항을 별도로 표시한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "BE-27",
+      "category": "beauty",
+      "title": "용기 디테일",
+      "styles": [
+        "premium"
+      ],
+      "layouts": [
+        "photo"
+      ],
+      "minPhotos": 2,
+      "tags": [
+        "용기",
+        "라벨",
+        "소재"
+      ],
+      "modules": [
+        "zoom",
+        "specs"
+      ],
+      "principle": "실제 용기와 인쇄 정보를 보여주고 포장 재질은 입력된 경우만 설명한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "BE-28",
+      "category": "beauty",
+      "title": "여행·휴대 구성",
+      "styles": [
+        "minimal"
+      ],
+      "layouts": [
+        "photo"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "크기",
+        "용량",
+        "휴대"
+      ],
+      "modules": [
+        "measure",
+        "specs"
+      ],
+      "principle": "크기와 용량 정보를 명료하게 구분하며 휴대 가능 여부는 사실에 따른다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "BE-29",
+      "category": "beauty",
+      "title": "주의 및 보관",
+      "styles": [
+        "minimal"
+      ],
+      "layouts": [
+        "feature"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "주의",
+        "관리",
+        "보관"
+      ],
+      "modules": [
+        "guide",
+        "faq"
+      ],
+      "principle": "확인된 주의 사항을 독립 정보 블록으로 구분한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "BE-30",
+      "category": "beauty",
+      "title": "브랜드 철학",
+      "styles": [
+        "warm"
+      ],
+      "layouts": [
+        "editorial"
+      ],
+      "minPhotos": 2,
+      "tags": [
+        "제작",
+        "브랜드",
+        "이야기"
+      ],
+      "modules": [
+        "story",
+        "quote"
+      ],
+      "principle": "실제 브랜드 이야기와 제품 특성을 구분하고 허구의 인증을 만들지 않는다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "BE-31",
+      "category": "beauty",
+      "title": "실물 중심 캠페인",
+      "styles": [
+        "premium"
+      ],
+      "layouts": [
+        "gallery"
+      ],
+      "minPhotos": 3,
+      "tags": [
+        "사진",
+        "분위기"
+      ],
+      "modules": [
+        "story",
+        "zoom"
+      ],
+      "principle": "통일된 빛과 실제 제품 사진으로 캠페인을 구성하며 전후 비교를 발명하지 않는다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "CR-20",
+      "category": "craft",
+      "title": "유약과 표면",
+      "styles": [
+        "warm"
+      ],
+      "layouts": [
+        "photo"
+      ],
+      "minPhotos": 2,
+      "tags": [
+        "소재",
+        "질감",
+        "유약"
+      ],
+      "modules": [
+        "zoom",
+        "sensory"
+      ],
+      "principle": "실제 표면 확대 사진과 확인된 마감 정보를 묶고 질감의 차이를 시각화한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "CR-21",
+      "category": "craft",
+      "title": "공방 이야기",
+      "styles": [
+        "warm"
+      ],
+      "layouts": [
+        "editorial"
+      ],
+      "minPhotos": 2,
+      "tags": [
+        "제작",
+        "공방",
+        "이야기"
+      ],
+      "modules": [
+        "story",
+        "quote"
+      ],
+      "principle": "실제 작업 과정이나 창작 의도를 사진과 한 챕터로 설명한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "CR-22",
+      "category": "craft",
+      "title": "손잡이와 형태",
+      "styles": [
+        "minimal"
+      ],
+      "layouts": [
+        "photo"
+      ],
+      "minPhotos": 2,
+      "tags": [
+        "형태",
+        "손잡이",
+        "특징"
+      ],
+      "modules": [
+        "zoom",
+        "benefits"
+      ],
+      "principle": "실제 형태 사진을 중심으로 확인된 구조 특징을 설명한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "CR-23",
+      "category": "craft",
+      "title": "크기와 규격",
+      "styles": [
+        "minimal"
+      ],
+      "layouts": [
+        "feature"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "크기",
+        "규격",
+        "치수"
+      ],
+      "modules": [
+        "measure",
+        "specs"
+      ],
+      "principle": "확정 치수를 표로 정리하고 AI 눈금자나 비교 물체는 생성하지 않는다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "CR-24",
+      "category": "craft",
+      "title": "식탁 사용",
+      "styles": [
+        "warm"
+      ],
+      "layouts": [
+        "editorial"
+      ],
+      "minPhotos": 2,
+      "tags": [
+        "사용",
+        "식탁",
+        "머그"
+      ],
+      "modules": [
+        "recommend",
+        "story"
+      ],
+      "principle": "실제 사용 장면과 구매 구성품을 구분한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "CR-25",
+      "category": "craft",
+      "title": "세트 구성",
+      "styles": [
+        "minimal"
+      ],
+      "layouts": [
+        "gallery"
+      ],
+      "minPhotos": 2,
+      "tags": [
+        "구성",
+        "세트"
+      ],
+      "modules": [
+        "zoom",
+        "specs"
+      ],
+      "principle": "각 구성품을 동일 크기의 원본 사진 슬롯으로 배열한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "CR-26",
+      "category": "craft",
+      "title": "선물용 공예",
+      "styles": [
+        "premium"
+      ],
+      "layouts": [
+        "editorial"
+      ],
+      "minPhotos": 2,
+      "tags": [
+        "선물",
+        "포장"
+      ],
+      "modules": [
+        "story",
+        "specs"
+      ],
+      "principle": "실제 포장 여부와 선물용 표현을 구분하고 추가 구성은 명시한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "CR-27",
+      "category": "craft",
+      "title": "작품의 차이",
+      "styles": [
+        "warm"
+      ],
+      "layouts": [
+        "feature"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "수공예",
+        "차별점",
+        "제작"
+      ],
+      "modules": [
+        "benefits",
+        "factstory"
+      ],
+      "principle": "제작 편차에 대해 창작자가 확인한 설명만 사용한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "CR-28",
+      "category": "craft",
+      "title": "세척·관리",
+      "styles": [
+        "minimal"
+      ],
+      "layouts": [
+        "feature"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "관리",
+        "세척",
+        "주의"
+      ],
+      "modules": [
+        "guide",
+        "steps"
+      ],
+      "principle": "실제 사용 가능한 관리법과 제한 사항을 간단히 정리한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "CR-29",
+      "category": "craft",
+      "title": "소재와 원산지",
+      "styles": [
+        "minimal"
+      ],
+      "layouts": [
+        "feature"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "소재",
+        "원산지"
+      ],
+      "modules": [
+        "specs",
+        "faq"
+      ],
+      "principle": "확정 소재 및 원산지를 구분하고 친환경 등 인증은 추정하지 않는다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "CR-30",
+      "category": "craft",
+      "title": "공간 속 오브제",
+      "styles": [
+        "premium"
+      ],
+      "layouts": [
+        "gallery"
+      ],
+      "minPhotos": 3,
+      "tags": [
+        "공간",
+        "인테리어",
+        "장식"
+      ],
+      "modules": [
+        "story",
+        "recommend"
+      ],
+      "principle": "실제 오브제와 배경 연출을 분리하고 통일된 색감으로 배열한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "CR-31",
+      "category": "craft",
+      "title": "작품 서명과 디테일",
+      "styles": [
+        "premium"
+      ],
+      "layouts": [
+        "photo"
+      ],
+      "minPhotos": 2,
+      "tags": [
+        "라벨",
+        "서명",
+        "디테일"
+      ],
+      "modules": [
+        "zoom",
+        "specs"
+      ],
+      "principle": "실제 서명이나 표시를 확인할 수 있는 원본 컷을 배치한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "FO-20",
+      "category": "food",
+      "title": "확인된 풍미",
+      "styles": [
+        "warm"
+      ],
+      "layouts": [
+        "editorial"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "풍미",
+        "맛",
+        "향"
+      ],
+      "modules": [
+        "sensory",
+        "story"
+      ],
+      "principle": "실제 제공된 맛 설명을 짧은 문장으로 구성하고 원료를 추정하지 않는다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "FO-21",
+      "category": "food",
+      "title": "원료 정보",
+      "styles": [
+        "minimal"
+      ],
+      "layouts": [
+        "feature"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "원료",
+        "성분",
+        "원산지"
+      ],
+      "modules": [
+        "specs",
+        "faq"
+      ],
+      "principle": "입력된 원료와 원산지를 구분해 정리하고 함량을 발명하지 않는다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "FO-22",
+      "category": "food",
+      "title": "조리 순서",
+      "styles": [
+        "minimal"
+      ],
+      "layouts": [
+        "feature"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "조리",
+        "사용",
+        "방법"
+      ],
+      "modules": [
+        "steps",
+        "guide"
+      ],
+      "principle": "확정 조리 순서와 시간만 표시한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "FO-23",
+      "category": "food",
+      "title": "음용 장면",
+      "styles": [
+        "warm"
+      ],
+      "layouts": [
+        "editorial"
+      ],
+      "minPhotos": 2,
+      "tags": [
+        "음용",
+        "사용",
+        "차",
+        "커피"
+      ],
+      "modules": [
+        "story",
+        "steps"
+      ],
+      "principle": "실제 음용 상황과 확인된 준비 방법을 분리한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "FO-24",
+      "category": "food",
+      "title": "제품 단면",
+      "styles": [
+        "premium"
+      ],
+      "layouts": [
+        "photo"
+      ],
+      "minPhotos": 2,
+      "tags": [
+        "단면",
+        "질감"
+      ],
+      "modules": [
+        "zoom",
+        "sensory"
+      ],
+      "principle": "실제 단면 사진이 있는 경우 질감과 단면을 연결하고 내부 재료를 발명하지 않는다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "FO-25",
+      "category": "food",
+      "title": "포장 단위",
+      "styles": [
+        "minimal"
+      ],
+      "layouts": [
+        "gallery"
+      ],
+      "minPhotos": 2,
+      "tags": [
+        "구성",
+        "포장",
+        "중량"
+      ],
+      "modules": [
+        "zoom",
+        "specs"
+      ],
+      "principle": "확정 포장 단위와 실제 구성 사진을 함께 배치한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "FO-26",
+      "category": "food",
+      "title": "선물 세트",
+      "styles": [
+        "premium"
+      ],
+      "layouts": [
+        "gallery"
+      ],
+      "minPhotos": 3,
+      "tags": [
+        "선물",
+        "세트",
+        "구성"
+      ],
+      "modules": [
+        "story",
+        "specs"
+      ],
+      "principle": "세트 구성품 사진의 크기를 통일하고 개별 중량은 확인된 경우만 표기한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "FO-27",
+      "category": "food",
+      "title": "보관과 유통",
+      "styles": [
+        "minimal"
+      ],
+      "layouts": [
+        "feature"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "보관",
+        "주의",
+        "소비기한"
+      ],
+      "modules": [
+        "guide",
+        "specs"
+      ],
+      "principle": "판매자가 입력한 보관 조건과 소비기한 정보를 별도 블록으로 제공한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "FO-28",
+      "category": "food",
+      "title": "제조 이야기",
+      "styles": [
+        "warm"
+      ],
+      "layouts": [
+        "editorial"
+      ],
+      "minPhotos": 2,
+      "tags": [
+        "제조",
+        "제작",
+        "공정"
+      ],
+      "modules": [
+        "story",
+        "factstory"
+      ],
+      "principle": "실제 제조 과정 설명을 활용하되 공정이나 위생 인증을 추정하지 않는다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "FO-29",
+      "category": "food",
+      "title": "특징 비교",
+      "styles": [
+        "minimal"
+      ],
+      "layouts": [
+        "feature"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "차별점",
+        "특징"
+      ],
+      "modules": [
+        "benefits",
+        "comparison"
+      ],
+      "principle": "같은 상품의 확인된 특징을 분리하고 건강 효능을 발명하지 않는다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "FO-30",
+      "category": "food",
+      "title": "한 끼 활용",
+      "styles": [
+        "warm"
+      ],
+      "layouts": [
+        "photo"
+      ],
+      "minPhotos": 2,
+      "tags": [
+        "사용",
+        "상황",
+        "식사"
+      ],
+      "modules": [
+        "recommend",
+        "story"
+      ],
+      "principle": "실제 섭취 상황을 소개하고 연출 식재료와 판매 구성품을 구분한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "FO-31",
+      "category": "food",
+      "title": "구매 전 질문",
+      "styles": [
+        "minimal"
+      ],
+      "layouts": [
+        "feature"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "질문",
+        "주의",
+        "원료"
+      ],
+      "modules": [
+        "faq",
+        "specs"
+      ],
+      "principle": "입력된 구매 질문만 답하며 알레르기 안전성을 추정하지 않는다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "FA-20",
+      "category": "fashion",
+      "title": "실루엣 중심",
+      "styles": [
+        "premium"
+      ],
+      "layouts": [
+        "photo"
+      ],
+      "minPhotos": 2,
+      "tags": [
+        "핏",
+        "형태",
+        "실루엣"
+      ],
+      "modules": [
+        "zoom",
+        "story"
+      ],
+      "principle": "실제 실루엣을 확인할 수 있는 컷을 우선하고 핏을 추정하지 않는다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "FA-21",
+      "category": "fashion",
+      "title": "소재 확대",
+      "styles": [
+        "warm"
+      ],
+      "layouts": [
+        "photo"
+      ],
+      "minPhotos": 2,
+      "tags": [
+        "소재",
+        "질감",
+        "원단"
+      ],
+      "modules": [
+        "zoom",
+        "specs"
+      ],
+      "principle": "실제 원단 확대 사진과 확인된 혼용률을 연결한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "FA-22",
+      "category": "fashion",
+      "title": "사이즈 정보",
+      "styles": [
+        "minimal"
+      ],
+      "layouts": [
+        "feature"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "사이즈",
+        "규격",
+        "크기"
+      ],
+      "modules": [
+        "measure",
+        "specs"
+      ],
+      "principle": "확정 치수는 표로 분리하고 신체 치수나 착용감을 추정하지 않는다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "FA-23",
+      "category": "fashion",
+      "title": "착용 상황",
+      "styles": [
+        "warm"
+      ],
+      "layouts": [
+        "editorial"
+      ],
+      "minPhotos": 2,
+      "tags": [
+        "사용",
+        "착용",
+        "상황"
+      ],
+      "modules": [
+        "recommend",
+        "story"
+      ],
+      "principle": "실제 착용 사진 또는 확인된 사용 설명으로 상황을 제시한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "FA-24",
+      "category": "fashion",
+      "title": "봉제 디테일",
+      "styles": [
+        "premium"
+      ],
+      "layouts": [
+        "photo"
+      ],
+      "minPhotos": 2,
+      "tags": [
+        "제작",
+        "봉제",
+        "디테일"
+      ],
+      "modules": [
+        "zoom",
+        "factstory"
+      ],
+      "principle": "확인된 봉제·마감 사진을 별도 블록으로 배치한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "FA-25",
+      "category": "fashion",
+      "title": "색상 옵션",
+      "styles": [
+        "minimal"
+      ],
+      "layouts": [
+        "gallery"
+      ],
+      "minPhotos": 2,
+      "tags": [
+        "색상",
+        "옵션",
+        "구성"
+      ],
+      "modules": [
+        "zoom",
+        "specs"
+      ],
+      "principle": "실제 색상별 사진만 표시하고 AI가 새 색을 생성하지 않도록 한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "FA-26",
+      "category": "fashion",
+      "title": "세탁 관리",
+      "styles": [
+        "minimal"
+      ],
+      "layouts": [
+        "feature"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "관리",
+        "세탁",
+        "주의"
+      ],
+      "modules": [
+        "guide",
+        "steps"
+      ],
+      "principle": "제공된 세탁 방법과 주의 사항만 분리해 표시한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "FA-27",
+      "category": "fashion",
+      "title": "가방 수납",
+      "styles": [
+        "minimal"
+      ],
+      "layouts": [
+        "photo"
+      ],
+      "minPhotos": 2,
+      "tags": [
+        "가방",
+        "구성",
+        "수납"
+      ],
+      "modules": [
+        "zoom",
+        "benefits"
+      ],
+      "principle": "실제 내부 사진과 확인된 수납 구성을 연결한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "FA-28",
+      "category": "fashion",
+      "title": "신발 구조",
+      "styles": [
+        "premium"
+      ],
+      "layouts": [
+        "photo"
+      ],
+      "minPhotos": 2,
+      "tags": [
+        "신발",
+        "소재",
+        "특징"
+      ],
+      "modules": [
+        "zoom",
+        "specs"
+      ],
+      "principle": "실제 갑피와 밑창 사진을 구분하며 성능 수치를 추정하지 않는다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "FA-29",
+      "category": "fashion",
+      "title": "브랜드 룩북",
+      "styles": [
+        "premium"
+      ],
+      "layouts": [
+        "gallery"
+      ],
+      "minPhotos": 3,
+      "tags": [
+        "브랜드",
+        "사진",
+        "분위기"
+      ],
+      "modules": [
+        "story",
+        "quote"
+      ],
+      "principle": "동일한 색감의 실제 상품 컷을 연결하고 별도 의류를 구성품으로 표시하지 않는다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "FA-30",
+      "category": "fashion",
+      "title": "제작 의도",
+      "styles": [
+        "warm"
+      ],
+      "layouts": [
+        "editorial"
+      ],
+      "minPhotos": 2,
+      "tags": [
+        "제작",
+        "이야기"
+      ],
+      "modules": [
+        "story",
+        "factstory"
+      ],
+      "principle": "확인된 디자인 의도와 소재 선택을 이야기로 구성한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "FA-31",
+      "category": "fashion",
+      "title": "구매 질문",
+      "styles": [
+        "minimal"
+      ],
+      "layouts": [
+        "feature"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "질문",
+        "대상",
+        "규격"
+      ],
+      "modules": [
+        "faq",
+        "specs"
+      ],
+      "principle": "실제 사이즈와 구성·관리 정보만 구매 질문으로 정리한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "EL-20",
+      "category": "electronics",
+      "title": "핵심 기능",
+      "styles": [
+        "minimal"
+      ],
+      "layouts": [
+        "feature"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "기능",
+        "특징"
+      ],
+      "modules": [
+        "benefits",
+        "specs"
+      ],
+      "principle": "확정 기능을 독립 항목으로 배치하고 성능 수치를 생성하지 않는다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "EL-21",
+      "category": "electronics",
+      "title": "포트·버튼",
+      "styles": [
+        "premium"
+      ],
+      "layouts": [
+        "photo"
+      ],
+      "minPhotos": 2,
+      "tags": [
+        "포트",
+        "버튼",
+        "디테일"
+      ],
+      "modules": [
+        "zoom",
+        "specs"
+      ],
+      "principle": "실제 포트와 버튼 사진을 보여주고 존재하지 않는 단자를 만들지 않는다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "EL-22",
+      "category": "electronics",
+      "title": "설치 과정",
+      "styles": [
+        "minimal"
+      ],
+      "layouts": [
+        "feature"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "설치",
+        "사용",
+        "방법"
+      ],
+      "modules": [
+        "steps",
+        "guide"
+      ],
+      "principle": "확인된 설치 순서만 사용한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "EL-23",
+      "category": "electronics",
+      "title": "호환 정보",
+      "styles": [
+        "minimal"
+      ],
+      "layouts": [
+        "feature"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "호환",
+        "규격"
+      ],
+      "modules": [
+        "faq",
+        "specs"
+      ],
+      "principle": "지원 기기와 조건을 확인된 범위로 분리한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "EL-24",
+      "category": "electronics",
+      "title": "구성품 확인",
+      "styles": [
+        "minimal"
+      ],
+      "layouts": [
+        "gallery"
+      ],
+      "minPhotos": 2,
+      "tags": [
+        "구성",
+        "포장"
+      ],
+      "modules": [
+        "zoom",
+        "specs"
+      ],
+      "principle": "실물 구성품을 명확히 표시하고 연출 액세서리를 제외한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "EL-25",
+      "category": "electronics",
+      "title": "크기 정보",
+      "styles": [
+        "minimal"
+      ],
+      "layouts": [
+        "feature"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "크기",
+        "치수",
+        "규격"
+      ],
+      "modules": [
+        "measure",
+        "specs"
+      ],
+      "principle": "확정된 치수를 명시하고 AI 그림에 가짜 측정선을 넣지 않는다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "EL-26",
+      "category": "electronics",
+      "title": "사용 장면",
+      "styles": [
+        "warm"
+      ],
+      "layouts": [
+        "editorial"
+      ],
+      "minPhotos": 2,
+      "tags": [
+        "사용",
+        "공간",
+        "상황"
+      ],
+      "modules": [
+        "story",
+        "recommend"
+      ],
+      "principle": "확인된 실제 사용 상황을 보여주되 새 기능을 암시하지 않는다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "EL-27",
+      "category": "electronics",
+      "title": "소재·마감",
+      "styles": [
+        "premium"
+      ],
+      "layouts": [
+        "photo"
+      ],
+      "minPhotos": 2,
+      "tags": [
+        "소재",
+        "질감",
+        "마감"
+      ],
+      "modules": [
+        "zoom",
+        "factstory"
+      ],
+      "principle": "실제 소재와 표면 마감 정보를 설명한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "EL-28",
+      "category": "electronics",
+      "title": "전원과 충전",
+      "styles": [
+        "minimal"
+      ],
+      "layouts": [
+        "feature"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "충전",
+        "전원",
+        "배터리"
+      ],
+      "modules": [
+        "guide",
+        "specs"
+      ],
+      "principle": "제공된 전원 조건과 충전 지침을 별도 정리한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "EL-29",
+      "category": "electronics",
+      "title": "관리와 주의",
+      "styles": [
+        "minimal"
+      ],
+      "layouts": [
+        "feature"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "주의",
+        "관리"
+      ],
+      "modules": [
+        "guide",
+        "faq"
+      ],
+      "principle": "확정된 안전·관리 지침을 눈에 띄게 표시한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "EL-30",
+      "category": "electronics",
+      "title": "제품 캠페인",
+      "styles": [
+        "premium"
+      ],
+      "layouts": [
+        "gallery"
+      ],
+      "minPhotos": 3,
+      "tags": [
+        "사진",
+        "브랜드",
+        "분위기"
+      ],
+      "modules": [
+        "story",
+        "zoom"
+      ],
+      "principle": "제품의 실제 형상과 정돈된 스튜디오 연출을 공통 톤으로 보여준다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "EL-31",
+      "category": "electronics",
+      "title": "구매 조건",
+      "styles": [
+        "minimal"
+      ],
+      "layouts": [
+        "feature"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "질문",
+        "구성",
+        "지원"
+      ],
+      "modules": [
+        "faq",
+        "specs"
+      ],
+      "principle": "판매자가 확정한 구매 전 확인 항목만 나열한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "LI-20",
+      "category": "living",
+      "title": "공간 활용",
+      "styles": [
+        "warm"
+      ],
+      "layouts": [
+        "editorial"
+      ],
+      "minPhotos": 2,
+      "tags": [
+        "공간",
+        "인테리어",
+        "사용"
+      ],
+      "modules": [
+        "story",
+        "recommend"
+      ],
+      "principle": "실제 상품과 활용 공간의 관계를 보여주고 연출 소품을 구분한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "LI-21",
+      "category": "living",
+      "title": "소재 표면",
+      "styles": [
+        "premium"
+      ],
+      "layouts": [
+        "photo"
+      ],
+      "minPhotos": 2,
+      "tags": [
+        "소재",
+        "질감"
+      ],
+      "modules": [
+        "zoom",
+        "specs"
+      ],
+      "principle": "실제 표면의 재질을 확대하고 확인된 소재만 설명한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "LI-22",
+      "category": "living",
+      "title": "설치·배치",
+      "styles": [
+        "minimal"
+      ],
+      "layouts": [
+        "feature"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "설치",
+        "배치",
+        "사용"
+      ],
+      "modules": [
+        "steps",
+        "guide"
+      ],
+      "principle": "확정 설치 또는 배치 지침만 단계화한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "LI-23",
+      "category": "living",
+      "title": "규격과 공간",
+      "styles": [
+        "minimal"
+      ],
+      "layouts": [
+        "feature"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "크기",
+        "규격",
+        "치수"
+      ],
+      "modules": [
+        "measure",
+        "specs"
+      ],
+      "principle": "실제 치수와 필요한 공간 조건을 구분해 정리한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "LI-24",
+      "category": "living",
+      "title": "세트 구성",
+      "styles": [
+        "minimal"
+      ],
+      "layouts": [
+        "gallery"
+      ],
+      "minPhotos": 2,
+      "tags": [
+        "구성",
+        "세트"
+      ],
+      "modules": [
+        "zoom",
+        "specs"
+      ],
+      "principle": "구성품 실물 사진을 균일한 프레임으로 배치한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "LI-25",
+      "category": "living",
+      "title": "일상 관리",
+      "styles": [
+        "minimal"
+      ],
+      "layouts": [
+        "feature"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "관리",
+        "세척",
+        "보관"
+      ],
+      "modules": [
+        "guide",
+        "faq"
+      ],
+      "principle": "확정된 세척과 관리 내용을 분리한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "LI-26",
+      "category": "living",
+      "title": "수납 구조",
+      "styles": [
+        "minimal"
+      ],
+      "layouts": [
+        "photo"
+      ],
+      "minPhotos": 2,
+      "tags": [
+        "수납",
+        "형태",
+        "구성"
+      ],
+      "modules": [
+        "zoom",
+        "benefits"
+      ],
+      "principle": "실제 수납 구조를 보여주고 용량은 확인된 경우만 표시한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "LI-27",
+      "category": "living",
+      "title": "조명 분위기",
+      "styles": [
+        "premium"
+      ],
+      "layouts": [
+        "gallery"
+      ],
+      "minPhotos": 3,
+      "tags": [
+        "조명",
+        "빛",
+        "공간"
+      ],
+      "modules": [
+        "story",
+        "specs"
+      ],
+      "principle": "실제 조명 제품 사진을 중심으로 분위기를 연결하고 밝기나 전력은 추정하지 않는다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "LI-28",
+      "category": "living",
+      "title": "브랜드 공간 이야기",
+      "styles": [
+        "warm"
+      ],
+      "layouts": [
+        "editorial"
+      ],
+      "minPhotos": 2,
+      "tags": [
+        "브랜드",
+        "이야기"
+      ],
+      "modules": [
+        "story",
+        "quote"
+      ],
+      "principle": "실제 브랜드 의도와 생활 장면을 구분한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "LI-29",
+      "category": "living",
+      "title": "사용 대상",
+      "styles": [
+        "warm"
+      ],
+      "layouts": [
+        "feature"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "대상",
+        "상황"
+      ],
+      "modules": [
+        "recommend",
+        "faq"
+      ],
+      "principle": "입력된 대상과 생활 상황을 구매 판단 정보로 정리한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "LI-30",
+      "category": "living",
+      "title": "색상과 마감",
+      "styles": [
+        "premium"
+      ],
+      "layouts": [
+        "gallery"
+      ],
+      "minPhotos": 2,
+      "tags": [
+        "색상",
+        "마감",
+        "옵션"
+      ],
+      "modules": [
+        "zoom",
+        "specs"
+      ],
+      "principle": "실제 옵션 사진만 사용하고 화면 색의 차이는 과장하지 않는다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
+    },
+    {
+      "id": "LI-31",
+      "category": "living",
+      "title": "구매 전 확인",
+      "styles": [
+        "minimal"
+      ],
+      "layouts": [
+        "feature"
+      ],
+      "minPhotos": 1,
+      "tags": [
+        "질문",
+        "설치",
+        "구성"
+      ],
+      "modules": [
+        "faq",
+        "specs"
+      ],
+      "principle": "확정된 구성·설치 조건과 관리 정보를 정리한다.",
+      "sourceIds": [],
+      "urls": [],
+      "scope": "original_v14"
     }
   ]
 }

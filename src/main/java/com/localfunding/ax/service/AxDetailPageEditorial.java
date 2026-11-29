@@ -17,7 +17,13 @@ final class AxDetailPageEditorial {
             case "FR-01","FR-04","FO-01","BE-02" -> "sensory";
             case "CR-02","BE-01","FO-02","EL-02","GEN-04" -> "guide";
             case "CR-03","EL-01","GEN-01" -> "catalog";
-            default -> "premium".equals(style)?"campaign":"warm".equals(style)?"journal":"catalog";
+            default -> {
+                var modules=refs.isEmpty()?List.<String>of():refs.getFirst().reference().modules();
+                if(modules.contains("sensory"))yield "sensory";
+                if(modules.contains("guide")||modules.contains("steps")||modules.contains("faq"))yield "guide";
+                if(modules.contains("story"))yield "premium".equals(style)?"campaign":"journal";
+                yield "premium".equals(style)?"campaign":"catalog";
+            }
         };
     }
     static String variant(Map<String,Object> section,String profile){
