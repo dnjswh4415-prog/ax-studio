@@ -340,3 +340,19 @@
 .v13-page.v13-consistent .v4-board>.v4-visual:first-child{margin-top:32px}
 .v13-page.v13-consistent .v4-original-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--detail-image-gap);align-items:start}
 .v13-page.v13-consistent .v4-original-row>.v4-original:only-child{grid-column:1/-1;width:calc((100% - var(--detail-image-gap))/2);justify-self:center}
+
+/* V17 revision 2 — opt-in via stored plan marker, V13 saved pages unchanged.
+   Natural image height; full-width original/campaign cover, readable text rhythm. */
+.v13-page.v13-consistent.v17-editorial .v4-board>.v4-visual,
+.v13-page.v13-consistent.v17-editorial .v4-original-row>.v4-original{aspect-ratio:auto;height:auto;overflow:hidden}
+.v13-page.v13-consistent.v17-editorial .v4-board>.v4-visual>img,
+.v13-page.v13-consistent.v17-editorial .v4-original-row>.v4-original>img{position:static;inset:auto;width:100%;height:auto;object-fit:contain}
+.v13-page.v13-consistent.v17-editorial .v4-cover{padding:0}
+.v13-page.v13-consistent.v17-editorial .v4-cover .v4-copy{padding:50px 38px 36px}
+.v13-page.v13-consistent.v17-editorial .v4-cover>.v4-visual{margin:0}
+.v13-page.v13-consistent.v17-editorial .v4-original-row>.v4-original:only-child{width:100%}
+.v13-page.v13-consistent.v17-editorial.v13-pattern-fragrance .v4-cover .v4-copy{text-align:center;padding-block:56px 40px}
+.v13-page.v13-consistent.v17-editorial.v13-pattern-fragrance .v5-sensory .v4-copy{padding-block:44px;text-align:center}
+.v13-page.v13-consistent.v17-editorial.v13-pattern-craft .v4-story .v4-copy{padding-block:38px;border-top:1px solid var(--line)}
+.v13-page.v13-consistent.v17-editorial.v13-pattern-beauty .v5-steps .v4-copy{padding-block:36px;text-align:left}
+.v13-page.v13-consistent.v17-editorial.v13-pattern-food .v5-sensory .v4-copy{padding-block:40px}
