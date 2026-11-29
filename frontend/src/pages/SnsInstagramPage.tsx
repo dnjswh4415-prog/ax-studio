@@ -7,7 +7,6 @@ import { InstagramConnection } from '../components/InstagramConnection';
 import { InstagramAutomationPanel, type InstagramPublishMode } from '../components/InstagramAutomationPanel';
 import {InstagramPreview,InstagramCardThumbnail} from '../components/InstagramPreview';
 import {InstagramCaptionRewrite} from '../components/InstagramCaptionRewrite';
-import {InstagramPeopleDrawer} from '../components/InstagramPeopleDrawer';
 import { currentCoachWriting } from '../coachWriting';
 import { instagramAutomationRequest, loadInstagramSourceBlob, type InstagramGenerationJob } from '../instagramAutomationApi';
 import { activeProjectId } from '../workspaceApi';
@@ -30,7 +29,7 @@ const intro: Record<InstagramView, [string, string]> = {
   settings:['장수와 메시지를 정해 볼까요?', '전하고 싶은 이야기의 깊이와 마지막 장에서 이끌 행동을 선택하세요.'],
   review:['이대로 내려받을까요?', '카드별 문구와 캡션을 확인하고, 이미지를 내려받아 Instagram에 직접 올려 주세요.'],
 };
-type Dialog = 'guide' | 'ai' | 'tags' | 'collaborators' | 'downloaded' | 'caption' | null;
+type Dialog = 'guide' | 'ai' | 'downloaded' | 'caption' | null;
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : '작업을 완료하지 못했습니다.';
 
 export default function SnsInstagramPage() {
@@ -65,8 +64,6 @@ export default function SnsInstagramPage() {
   const [scope, setScope] = useState('');
   const [editingCards,setEditingCards]=useState<InstagramCard[]|null>(null);
   const appliedJob=useRef('');
-  const people=(key:string)=>text(key).split(',').map(value=>value.replace(/^@/,'').trim()).filter(Boolean);
-  const userTags=people('instagramUserTags'),collaborators=people('instagramCollaborators');
   const picker = useRef<HTMLInputElement>(null);
   const replaceIndex = useRef<number | null>(null);
   const mounted = useRef(true);
@@ -137,8 +134,8 @@ export default function SnsInstagramPage() {
 
   useEffect(() => { setSlide(0); }, [view, cards.length, count]);
   useEffect(() => {
-    if (dialog && !['caption','tags','collaborators'].includes(dialog) && (dialog!=='ai'||generationJob?.status==='FAILED'||Boolean(error)) && !dialogRef.current?.open) dialogRef.current?.showModal();
-    else if (!dialog||['caption','tags','collaborators'].includes(dialog)||(dialog==='ai'&&generationJob?.status!=='FAILED'&&!error)) dialogRef.current?.close();
+    if (dialog && dialog!=='caption' && (dialog!=='ai'||generationJob?.status==='FAILED'||Boolean(error)) && !dialogRef.current?.open) dialogRef.current?.showModal();
+    else if (!dialog||dialog==='caption'||(dialog==='ai'&&generationJob?.status!=='FAILED'&&!error)) dialogRef.current?.close();
   }, [dialog,generationJob?.status,error]);
 
   const set = (key: string, value: string | number | boolean) => studio?.setValue(key, value);
@@ -338,7 +335,6 @@ export default function SnsInstagramPage() {
                 </section>
                 {!editingCards&&<section className="ig-panel ig-caption-editor"><label htmlFor="ig-caption">캡션</label><textarea id="ig-caption" rows={5} maxLength={2200} value={caption} onChange={event => change('instagramCaption',event.target.value)} placeholder="게시물 설명과 해시태그를 입력해 주세요" />
                   <div className="ig-label-row"><button type="button" className="ig-text-button" disabled={busy || Boolean(studio?.chat?.pending)} onClick={() => setDialog('caption')}>✦ AI로 다시 쓰기</button><small>{caption.length} / 2200</small></div></section>}
-                {!editingCards&&<div className="ig-extra-actions"><button type="button" disabled={!selectedAccount} onClick={() => setDialog('tags')}>인물 태그 <span>›</span></button><button type="button" disabled={!selectedAccount} onClick={() => setDialog('collaborators')}>공동 작업자 초대 <span>›</span></button></div>}
               </div><div className="ig-review-preview"><InstagramPreview card={previewCard} image={images.find(image=>image.id===previewCard.imageId)} brand={brand} username={selectedAccount?.username} color={color} size={size.key} index={Math.min(slide,previewCount-1)} total={previewCount} onMove={setSlide} post caption={caption} accountControl={!editingCards?<details className="ig-account-menu"><summary>계정 변경⌄</summary><div>{connected.map(item=><button type="button" key={item.id} onClick={event=>{change('instagramAccountId',String(item.id));const menu=event.currentTarget.closest('details');if(menu)menu.open=false;}}>@{item.username} {item.id===selectedAccount?.id?'✓':''}</button>)}<button type="button" onClick={()=>go('connect')}>＋ 다른 계정 연결하기</button>{selectedAccount&&<button type="button" onClick={()=>void task(async()=>{if(project){await disconnectInstagram(project,selectedAccount.id);setAccount(await getInstagramStatus(project));}})}>연결 해제</button>}</div></details>:undefined}/>
                 {connected.length > 1 && <label>대상 계정<select value={selectedAccount?.id || ''} onChange={event => change('instagramAccountId',event.target.value)}>{connected.map(item => <option key={item.id} value={item.id}>@{item.username}</option>)}</select></label>}
               </div></div>
@@ -349,7 +345,7 @@ export default function SnsInstagramPage() {
           </>}
           </fieldset>
           {view==='review'&&project&&autoPublish&&<InstagramAutomationPanel key={`${project}:${selectedAccount?.id||0}`} project={project} account={selectedAccount}
-            mode={publishMode} close={()=>setPublishMode(null)} connect={()=>go('connect')} schedule={()=>setPublishMode('schedule')} download={exportCards} prepareNext={()=>go('format')} editTags={()=>setDialog('tags')} editCollaborators={()=>setDialog('collaborators')} cards={cards} images={images} caption={caption} brand={brand} color={color} size={size.key} userTags={userTags} collaborators={collaborators}/>}
+            mode={publishMode} close={()=>setPublishMode(null)} connect={()=>go('connect')} schedule={()=>setPublishMode('schedule')} download={exportCards} prepareNext={()=>go('format')} cards={cards} images={images} caption={caption} brand={brand} color={color} size={size.key}/>}
           <footer className="ig-footer"><button type="button" className="ig-secondary" disabled={busy} onClick={editingCards?()=>setEditingCards(null):previous}>{editingCards?'취소':'이전 단계'}</button><div>
             {view === 'connect' && <><button type="button" className="ig-text-button" disabled={busy} onClick={() => go('format')}>연결 없이 직접 올릴게요</button><button type="button" className="ig-primary" disabled={busy||connectionWaiting||!selectedAccount} onClick={() => go('format')}>다음 →</button></>}
             {view === 'format' && <button type="button" className="ig-primary" disabled={!format || busy} onClick={() => go('settings')}>{format || '형식 선택 후'}로 계속하기 →</button>}
@@ -364,11 +360,10 @@ export default function SnsInstagramPage() {
     </DesignNode><WorkspaceSidebar /><ProjectHeader variant="sns_channel" />
     <input ref={picker} type="file" accept="image/jpeg,image/png" multiple={replaceIndex.current === null} hidden onChange={event => { const files = Array.from(event.target.files || []); event.target.value = ''; addImages(files); }} />
     {dialog==='caption'&&project&&<InstagramCaptionRewrite project={project} target={editingCards?'card':'caption'} caption={editingCards?activeCard?.body||'':caption} close={()=>setDialog(null)} apply={value=>{if(editingCards)editCard({body:value});else change('instagramCaption',value);setDialog(null);}}/>}
-    {(dialog==='tags'||dialog==='collaborators')&&<InstagramPeopleDrawer kind={dialog} names={dialog==='tags'?userTags:collaborators} close={()=>setDialog(null)} save={async names=>{await persist({[dialog==='tags'?'instagramUserTags':'instagramCollaborators']:names.join(',')});}}/>}
     <dialog ref={dialogRef} className={`ig-dialog${dialog==='guide'?' ig-guide-dialog':dialog==='ai'?' ig-generation-error':''}`} aria-labelledby="ig-dialog-title" onCancel={() => setDialog(null)} onClose={() => setDialog(null)}>
       <button type="button" className="ig-dialog-close" aria-label="안내 닫기" onClick={() => setDialog(null)}>×</button>
       <span className="ig-dialog-icon">{dialog === 'downloaded' ? '✓' : '◎'}</span>
-      <h2 id="ig-dialog-title">{dialog === 'guide' ? '프로페셔널 계정 연결 안내' : dialog === 'ai' ? '앗, 결과물을 만들지 못했어요' : dialog === 'downloaded' ? '카드 파일을 준비했어요' : dialog === 'tags' ? '인물 태그' : dialog === 'collaborators' ? '공동 작업자 초대' : 'Instagram 게시 안내'}</h2>
+      <h2 id="ig-dialog-title">{dialog === 'guide' ? '프로페셔널 계정 연결 안내' : dialog === 'ai' ? '앗, 결과물을 만들지 못했어요' : dialog === 'downloaded' ? '카드 파일을 준비했어요' : 'Instagram 게시 안내'}</h2>
       {error && <p role="alert">{error}</p>}
       {dialog === 'guide' && <><p>인스타그램 앱에서 바꿀 수 있어요. 바꾼 뒤 이 화면으로 돌아와 다시 연결해 주세요.</p><ol className="ig-account-guide"><li><strong>프로페셔널 설정 메뉴 열기</strong><p>프로필 오른쪽 위 메뉴에서 설정을 눌러요.</p></li><li><strong>계정 유형 바꾸기</strong><p>계정 유형 및 도구에서 프로페셔널 계정으로 전환을 눌러요.</p></li><li><strong>비즈니스 또는 크리에이터 고르기</strong><p>브랜드를 운영한다면 비즈니스를 추천해요.</p></li></ol></>}
       {dialog === 'ai' && <>

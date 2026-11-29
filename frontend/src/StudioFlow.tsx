@@ -896,7 +896,7 @@ export default function StudioFlow({
         }}
       >
         <main
-          className={`ax-entry-root ${screen.startsWith('sns_') ? 'ax-screen-sns' : ''}${screen === 'sns_instagram' ? ' ax-instagram-screen' : ''}${workspaceScreen ? ' ax-workspace-screen' : ''}${screen === 'setup' ? ' ax-setup-screen' : ''}${landing ? ' ax-landing-screen' : ''}${screen === 'home' ? ' ax-home-screen' : ''}${detailScreen ? ' ax-detail-screen' : ''}`}
+          className={`ax-entry-root ${screen.startsWith('sns_') ? 'ax-screen-sns' : ''}${screen === 'sns_instagram' ? ' ax-instagram-screen' : ''}${workspaceScreen ? ' ax-workspace-screen' : ''}${!coachVisible ? ' ax-coach-closed' : ''}${screen === 'setup' ? ' ax-setup-screen' : ''}${landing ? ' ax-landing-screen' : ''}${screen === 'home' ? ' ax-home-screen' : ''}${detailScreen ? ' ax-detail-screen' : ''}`}
           data-ax-sns-channel={String(values.snsChannel ?? '')}
           aria-busy={busy}
           style={{
@@ -906,6 +906,7 @@ export default function StudioFlow({
             overflow: 'hidden',
             transform: landing ? 'none' : `translateX(${sidebarOffset}px) scale(${scale})`,
             '--ax-auth-unit': `${1/scale}px`,
+            '--ax-layout-scale': scale,
             transformOrigin: 'top left',
           } as CSSProperties}
           onClickCapture={(e) => handleAXPageClick(e, {

@@ -275,3 +275,19 @@
   .ax-coach-docked .ax-workspace-header .ax-workspace-header-button{padding-inline:6px!important}
   .ax-coach-docked .ax-workspace-header .ax-workspace-project-icon{width:32px;height:32px;flex-basis:32px}
 }
+
+/* Closed-coach workspace uses the same outer box and inline padding as detail. */
+.ax-entry-root{--ax-content-max:1230px;--ax-content-gutter:36px}
+@media(max-width:1150px){.ax-entry-root{--ax-content-gutter:20px}}
+@media(max-width:760px){.ax-entry-root{--ax-content-gutter:12px}}
+.ax-entry-root.ax-workspace-screen.ax-coach-closed{
+  --ax-scaled-gutter:calc(var(--ax-content-gutter) / var(--ax-layout-scale,1));
+  --ax-scaled-max:calc(var(--ax-content-max) / var(--ax-layout-scale,1));
+  --ax-closed-inline:max(var(--ax-scaled-gutter),calc((100% - var(--ax-scaled-max)) / 2 + var(--ax-scaled-gutter)));
+}
+.ax-entry-root.ax-workspace-screen.ax-coach-closed [data-name="Task content"],
+.ax-entry-root.ax-workspace-screen.ax-coach-closed.ax-setup-screen [data-name="Page 3 / Main"]{padding-inline:var(--ax-closed-inline)!important}
+.ax-entry-root.ax-workspace-screen.ax-coach-closed [data-name="Task content"]> :is(section,div),
+.ax-entry-root.ax-workspace-screen.ax-coach-closed.ax-setup-screen [data-name="Form"]{width:100%!important;max-width:100%!important;box-sizing:border-box}
+.ax-entry-root.ax-workspace-screen.ax-coach-closed .ig-workspace{padding-inline:0!important}
+.ax-entry-root.ax-workspace-screen.ax-coach-closed .ig-review{max-width:100%}

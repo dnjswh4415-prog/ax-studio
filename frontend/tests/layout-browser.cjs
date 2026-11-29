@@ -228,6 +228,16 @@ async function viewportOnly(page) {
     assert.equal(firstCoachPosts.at(-1).body.after,2);
     // No forced clicks: the real footer and confirmation must be reachable
     // with the default-open coach at laptop resolution.
+    const quantityWarning=revisit.getByText('예상 판매 수량은 제작 수량보다 높을 수 없습니다.',{exact:true});
+    const salesQuantity=revisit.getByRole('textbox',{name:'예상 판매 수량',exact:true});
+    assert.equal(await quantityWarning.count(),0);
+    await salesQuantity.fill('120');
+    assert.equal(await quantityWarning.count(),0,'equal quantities are valid');
+    await salesQuantity.fill('121');
+    await quantityWarning.waitFor();
+    assert.ok(await revisit.getByRole('button',{name:/예상 손익 확인하기/}).isDisabled());
+    await salesQuantity.fill('100');
+    await quantityWarning.waitFor({state:'hidden'});
     await revisit.getByRole('button',{name:/예상 손익 확인하기/}).click();
     await revisit.getByRole('heading',{name:'예상 손익을 확인해요'}).waitFor();
     await revisit.getByRole('button',{name:/판매 계획 확정하기/}).click();
@@ -326,13 +336,13 @@ async function viewportOnly(page) {
       await img.decode();
       const style=getComputedStyle(el), imageStyle=getComputedStyle(img);
       return {width:el.clientWidth,height:el.clientHeight,radius:style.borderRadius,
-        background:style.backgroundColor,iconWidth:parseFloat(imageStyle.width),
+        background:style.backgroundImage,iconWidth:parseFloat(imageStyle.width),
         iconHeight:parseFloat(imageStyle.height),loaded:img.naturalWidth>0};
     });
     assert.equal(markStyle.width,44);
     assert.equal(markStyle.height,44);
     assert.equal(markStyle.radius,'50%');
-    assert.equal(markStyle.background,'rgb(166, 83, 59)');
+    assert.match(markStyle.background,/linear-gradient/);
     assert.equal(markStyle.iconWidth,23);
     assert.equal(markStyle.iconHeight,23);
     assert.ok(markStyle.loaded,'original Figma star asset loads');
@@ -538,6 +548,25 @@ async function viewportOnly(page) {
         const mark=await rect(page,'.ax-auth-brand .ax-home-mark');
         assert.ok(Math.abs(mark.width-34)<1&&Math.abs(mark.height-34)<1,screen+' uses same logo size at '+width);
         assert.equal(await page.getByRole('button',{name:/로그아웃/}).count(),0);
+      }
+    }
+    // Compare the closed-coach content box with the detail builder.
+    for(const width of [1920,1440,1280]){
+      await page.setViewportSize({width,height:900});
+      await page.goto(origin+'/tests/layout-fixture.qa.html?screen=detail_page');
+      const detail=await page.locator('.ax-detail-inner').evaluate(el=>{
+        const r=el.getBoundingClientRect(),c=getComputedStyle(el);
+        return [r.left+parseFloat(c.paddingLeft),r.right-parseFloat(c.paddingRight)];
+      });
+      for(const stage of ['setup','plan','product','target','brand','naming','pricing','shipping','sns_channel','sns_instagram','sns_youtube','document']){
+        await page.goto(origin+'/tests/layout-fixture.qa.html?screen='+stage);
+        const content=page.locator(stage==='setup'?'[data-name="Page 3 / Main"]':'[data-name="Task content"]').first();
+        await content.waitFor();
+        const bounds=await content.evaluate(el=>{
+          const r=el.getBoundingClientRect(),c=getComputedStyle(el),scale=r.width/el.offsetWidth;
+          return [r.left+parseFloat(c.paddingLeft)*scale,r.right-parseFloat(c.paddingRight)*scale];
+        });
+        assert.ok(Math.abs(bounds[0]-detail[0])<=3&&Math.abs(bounds[1]-detail[1])<=3,stage+' matches detail gutters at '+width+': '+JSON.stringify({bounds,detail}));
       }
     }
     await page.setViewportSize({width:1700,height:850});

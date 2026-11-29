@@ -218,12 +218,8 @@ export default function PricingPage() {
           </span>}
           <span className="ax-p4-unit">{qty ? '개' : fee ? '%' : '원'}</span>
         </span>
-        {key === 'expectedSales' && (
-          <span className="ax-p4-invalid" role={exceedsProduction ? 'alert' : 'note'}>
-            {exceedsProduction
-              ? '예상 판매 수량이 제작 수량을 초과했습니다. 값을 수정해주세요.'
-              : '예상 판매 수량은 제작 수량보다 높을 수 없습니다.'}
-          </span>
+        {key === 'expectedSales' && exceedsProduction && (
+          <span className="ax-p4-invalid" role="alert">예상 판매 수량은 제작 수량보다 높을 수 없습니다.</span>
         )}
       </label>
     );
@@ -339,7 +335,7 @@ export default function PricingPage() {
                       <p className="ax-p4-tax-info">ⓘ 세금과 반품 비용은 계산에 포함되지 않아요.</p>
                     </aside>
                   </div>
-                  {!valid&&<p className="ax-p4-validation-note" role="status">{exceedsProduction?'예상 판매 수량은 제작 수량 이하여야 해요.':`입력 또는 범위를 확인해 주세요: ${invalidFields.map(field=>labels[field]).join(', ')}`}</p>}
+                  {invalidFields.length>0&&<p className="ax-p4-validation-note" role="status">입력 또는 범위를 확인해 주세요: {invalidFields.map(field=>labels[field]).join(', ')}</p>}
                   <footer className="ax-p4-footer">
                     <button type="button" className="ax-p4-light" onClick={()=>studio?.navigate(studio?.values.brandingExists === 'YES' ? 'plan' : 'naming')}>이전 단계</button>
                     <div>
