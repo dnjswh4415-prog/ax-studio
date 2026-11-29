@@ -107,7 +107,7 @@ test('PNG rasterizes measured self-contained HTML/CSS at 2x without Python', () 
   assert.match(capture,/buildDetailPageHtml/);
   assert.match(capture,/XMLSerializer/);
   assert.match(capture,/foreignObject/);
-  assert.match(capture,/canvas\.width = width \* 2/);
+  assert.match(capture,/canvas\.width = width \* pixelRatio/);
   assert.match(capture,/canvas\.toDataURL\('image\/png'\)/);
   assert.match(capture,/getBoundingClientRect/);
   assert.match(read('src/detailPageTemplate.css'),/v3-essentials/);
@@ -119,7 +119,7 @@ test('product page AI uses strict Responses JSON schema instead of prose coach f
   assert.match(writer, /json_schema/);
   assert.match(writer, /additionalProperties/);
   assert.match(writer, /store", false/);
-  assert.match(service, /ai\.write\(context, instruction \+ AxDetailPageSkill\.planningRules\(context\) \+ AxDetailPageStrategy\.brief\(context\), photos\)/);
+  assert.match(service, /ai\.write\(context, instruction \+ AxDetailPageSkill\.planningRules\(context\) \+ AxDetailPageStrategy\.brief\(context\) \+ AxDetailPageReferenceRag\.prompt\(references\), photos\)/);
   assert.match(writer, /input_image/);
   assert.match(writer, /heroSlot/);
   assert.match(writer, /gpt-6\.2-sol/);
