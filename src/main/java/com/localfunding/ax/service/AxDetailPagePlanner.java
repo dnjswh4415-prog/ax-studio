@@ -160,7 +160,8 @@ final class AxDetailPagePlanner {
         try {
             if(!photoRoles.isEmpty())instruction+="\n[사용자 지정 사진 역할 우선] photoRolesByZeroBasedIndex는 첨부 이미지 순서와 일치합니다. hero는 대표 실물, detail은 실물 확대, usage는 실물 사용 장면, mood는 색감·배경·소품 참고, auto는 AI 판단입니다. 명시된 실물 사진을 productPhotoSlots에서 제외하지 말고 mood는 heroSlot/productPhotoSlots/galleryPhotoSlots에 넣지 마세요. mood 사진의 과일·꽃은 연출 참고일 뿐 향료, 향 노트, 성분 또는 실제 구성품의 증거가 아닙니다. 사용자 지정 mood는 상품 정체성을 결정하지 않도록 하세요.";
             var references=AxDetailPageReferenceRag.retrieve(context);
-            String response = ai.write(context, instruction + AxDetailPageSkill.planningRules(context) + AxDetailPageStrategy.brief(context) + AxDetailPageReferenceRag.prompt(references), photos);
+            String editorialProfile=AxDetailPageEditorial.profile(references,options.style(),requestedLayout);
+            String response = ai.write(context, instruction + AxDetailPageSkill.planningRules(context) + AxDetailPageStrategy.brief(context) + AxDetailPageReferenceRag.prompt(references) + AxDetailPageEditorial.prompt(editorialProfile), photos);
             JsonNode generated = json.readTree(response);
             String headline = generated.path("headline").asText("").strip();
             String subheading = generated.path("subheading").asText("").strip();
@@ -253,6 +254,8 @@ final class AxDetailPagePlanner {
             art.put("category",category);
             art.put("patternId",AxDetailPageStrategy.category(context));
             art.put("referenceVersion",AxDetailPageReferenceRag.VERSION);
+            art.put("editorialVersion",AxDetailPageEditorial.VERSION);
+            art.put("editorialProfile",editorialProfile);
             art.put("designReferences",AxDetailPageReferenceRag.provenance(references));
             // Length is a user preference, not a hard minimum that permits invented facts.
             // Preserve distinct evidence, then supplement only genuinely unused confirmed facts.
@@ -266,6 +269,7 @@ final class AxDetailPagePlanner {
             for(JsonNode item:design.path("missingInformation")){String value=bounded(item.asText("").strip(),100);if(!value.isBlank())missing.add(value);if(missing.size()>=5)break;}
             art.put("missingInformation",missing);
             AxDetailPageStrategy.assignOriginals(sections,photoRoles,productSlots,heroSlot);
+            AxDetailPageEditorial.apply(sections,editorialProfile);
             List<String> imageRoles=new ArrayList<>();
             for(Map<String,Object> block:sections){String role=String.valueOf(block.get("imageRole"));if(!role.equals("none")&&!imageRoles.contains(role))imageRoles.add(role);}
             // Only roles used by the planned sections and an explicitly planned closing shot are offered.

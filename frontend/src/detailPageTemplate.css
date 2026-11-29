@@ -291,3 +291,30 @@
 .v13-pattern-electronics .v5-measure .v4-copy,.v13-pattern-electronics .v5-specs .v4-copy{padding-block:28px}
 .v13-pattern-living .v5-recommend .v4-copy{padding-block:42px}
 .v13-pattern-craft .v4-trust,.v13-pattern-fashion .v4-trust{padding-inline:28px}
+
+/* RAG-derived editorial profiles. All copy stays in its own readable panel;
+   photos retain the measured intrinsic ratio required by the exporter. */
+.v13-profile-journal .v4-cover.v4-inset{padding:36px 36px 0}
+.v13-profile-journal .v4-cover .v4-copy{padding:24px 0 36px;text-align:left}
+.v13-profile-campaign .v4-cover .v4-copy{text-align:center;padding:55px 42px}
+.v13-profile-sensory .v4-cover .v4-copy{text-align:center;padding:48px 48px}
+.v13-profile-catalog .v4-cover .v4-copy,.v13-profile-guide .v4-cover .v4-copy{padding:34px 38px 32px}
+.v13-page .v13-editorial-story-chapter .v4-copy{padding:52px 46px}
+.v13-page .v13-editorial-story-chapter .v4-copy h2{font-size:46px;line-height:1.25}
+.v13-page .v13-editorial-statement .v4-copy{padding:52px 40px;text-align:center}
+.v13-page .v13-editorial-statement .v4-copy h2{font-size:46px}
+.v13-page .v13-editorial-detail-study.v4-inset{padding:30px 30px 0}
+.v13-page .v13-editorial-detail-study .v4-copy{padding:30px 36px 42px}
+.v13-page .v13-editorial-sensory-panel .v4-copy{padding:44px 42px}
+.v13-page .v13-editorial-question-panel .v4-copy{padding:35px 38px}
+.v13-page .v13-spec-sheet{margin:24px 0 0;border-top:2px solid currentColor}
+.v13-page .v13-spec-sheet>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:18px;padding:18px 0;border-bottom:1px solid var(--line)}
+.v13-page .v13-spec-sheet dt{font-size:22px;font-weight:600;overflow-wrap:anywhere}
+.v13-page .v13-spec-sheet dd{margin:0;font-size:25px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.v13-page .v13-feature-grid,.v13-page .v13-feature-list,.v13-page .v13-guide-panel{display:grid;gap:14px;margin-top:24px}
+.v13-page .v13-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.v13-page .v13-feature-grid>div,.v13-page .v13-feature-list>div,.v13-page .v13-guide-panel>div{min-width:0;padding:20px 22px;background:var(--panel);border:1px solid var(--line);color:var(--ink)}
+.v13-page .v13-feature-grid>div:last-child:nth-child(odd){grid-column:1/-1}
+.v13-page .v13-feature-grid h3,.v13-page .v13-feature-list h3,.v13-page .v13-guide-panel h3{font-size:21px;line-height:1.4;margin:0 0 8px;color:var(--ink);overflow-wrap:anywhere}
+.v13-page .v13-feature-grid p,.v13-page .v13-feature-list p,.v13-page .v13-guide-panel p{font-size:24px;line-height:1.5;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.v13-page .v13-guide-panel>div{border-left:4px solid var(--text-accent)}

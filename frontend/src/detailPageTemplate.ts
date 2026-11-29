@@ -1,4 +1,5 @@
 import type { DetailDraft, DetailLayout, CampaignRole, ArtDirection, DetailSection } from './detailPageApi';
+import {editorialProfile,editorialVariant,editorialCover,editorialBoard} from './features/detail-page/detailEditorial';
 
 /** V3: an editorial page with real content, intrinsic-size photos and controlled
  * AI art direction. No fixed-height contain boxes, arbitrary HTML or external URLs. */
@@ -123,6 +124,7 @@ function buildArtboards(draft: DetailDraft, projectName: string): string {
   const skillV2=(result.engineVersion??0)>=11;
   const commercial=(result.engineVersion??0)>=12;
   const v13=result.engineVersion===13;
+  const profile=v13&&plan?.editorialVersion==='1.0'?editorialProfile(plan.editorialProfile):'';
   const pattern=String(plan?.patternId||'other');
   const patternClass=v13&&['fragrance','beauty','food','craft','fashion','electronics','living','other'].includes(pattern)?' v13-pattern-'+pattern:'';
   const layout=resolveDetailLayout(draft);
@@ -187,6 +189,7 @@ function buildArtboards(draft: DetailDraft, projectName: string): string {
   if(retailEditorial&&!skillV2)cover={...cover,composition:'stack',anchor:'top',align:'left'};
   if(v13&&cover.composition==='overlay')cover={...cover,composition:'stack',anchor:'top'};
   if(skillV2&&cover.composition==='split'&&((result.headline||'').length+(result.subheading||'').length>48))cover={...cover,composition:'stack',anchor:'top'};
+  if(profile)cover=editorialCover(cover,profile,layout);
   const coverHtml=board('v4-cover',cover,hero,heroCopy);
   const sections=(result.sections||[]).filter(s=>s&&s.title?.trim()&&s.body?.trim()&&!shipping.test(s.title+' '+s.body)).slice(0,(result.engineVersion??0)>=5?16:5);
   const sectionHtml=sections.map((s,i)=>{
@@ -207,7 +210,8 @@ function buildArtboards(draft: DetailDraft, projectName: string): string {
     if(layout==='feature'&&picture)art={...art,composition:'inset',anchor:'top'};
     if(layout==='gallery'&&picture)art={...art,composition:'stack',anchor:'bottom'};
     if((result.engineVersion??0)>=5){
-      const module=buildV5Module(s,result.engineVersion===6||visualRetail,visualRetail,commercial);
+      const variant=profile?editorialVariant(s.editorialVariant):'';
+      const module=buildV5Module(s,result.engineVersion===6||visualRetail,visualRetail,commercial,variant);
       if(module){
         // Dense factual content is never placed over a photo.
         const factual=['benefits','steps','faq','specs','recommend','comparison','factstory','guide','measure'].includes(s.module||'');
@@ -221,7 +225,8 @@ function buildArtboards(draft: DetailDraft, projectName: string): string {
             simple&&art.composition==='split'&&(!retailEditorial||(s.body||'').length<=35)?'split':i%3===1?'inset':'stack';
           art={...art,composition,anchor:composition==='overlay'?art.anchor:'bottom',align:composition==='overlay'?art.align:'left'};
         }
-        return board('v4-story v5-module v5-'+module.kind,art,picture,module.html);
+        if(profile)art=editorialBoard(art,s,profile,layout,Boolean(picture),i);
+        return board('v4-story v5-module v5-'+module.kind+(variant?' v13-editorial-'+variant:''),art,picture,module.html);
       }
     }
     const copy='<div class="v4-motif" aria-hidden="true"></div><h2>'+text(s.title)+'</h2><p>'+text(s.body)+'</p>';
@@ -254,14 +259,14 @@ function buildArtboards(draft: DetailDraft, projectName: string): string {
   const facts=(result.facts||[]).filter(f=>f&&f.label?.trim()&&f.value?.trim()&&!/배송|운송|택배|shipping/i.test(f.label));
   const purchase=!skillV2&&(result.engineVersion===6||visualRetail)?buildPurchasePanel(facts,projectName):'';
   const specs=facts.length?'<section class="v4-spec"><h2>상품 정보</h2><dl>'+facts.map(f=>'<div><dt>'+escape(f.label)+'</dt><dd>'+escape(f.value)+'</dd></div>').join('')+'</dl></section>':'';
-  return '<article class="ppa-page v4-page '+((result.engineVersion??0)>=5?'v5-page '+((result.engineVersion??0)>=6?'v6-page ':'')+(visualRetail?'v7-page ':'')+(enhanced?'v8-page ':'')+(sourceFirst?'v9-page ':'')+(retailEditorial?'v10-page ':'')+(skillV2?'v11-page ':'')+(commercial?'v12-page ':'')+(v13?'v13-page ':'')+patternClass+' ':'')+'ppa-'+style+' ppa-layout-'+layout+' v4-type-'+typography+' v4-motif-'+motif+'" lang="ko"'+palette+'>'+coverHtml+purchase+sectionHtml+supplemental +ending+galleryHtml+moodHtml+specs+'<footer class="v4-footer">'+escape(brand)+'</footer></article>';
+  return '<article class="ppa-page v4-page '+((result.engineVersion??0)>=5?'v5-page '+((result.engineVersion??0)>=6?'v6-page ':'')+(visualRetail?'v7-page ':'')+(enhanced?'v8-page ':'')+(sourceFirst?'v9-page ':'')+(retailEditorial?'v10-page ':'')+(skillV2?'v11-page ':'')+(commercial?'v12-page ':'')+(v13?'v13-page ':'')+patternClass+(profile?' v13-profile-'+profile:'')+' ':'')+'ppa-'+style+' ppa-layout-'+layout+' v4-type-'+typography+' v4-motif-'+motif+'" lang="ko"'+palette+'>'+coverHtml+purchase+sectionHtml+supplemental +ending+galleryHtml+moodHtml+specs+'<footer class="v4-footer">'+escape(brand)+'</footer></article>';
 }
 
 
 /** Exact evidence is supplied by the server, never invented by the browser.
  * Marketing copy is distinct from factual modules; no made-up measurements,
  * procedures, performance comparison or customer reviews. */
-function buildV5Module(section:DetailSection,retail=false,visualRetail=false,commercial=false):{kind:string;html:string}|null{
+function buildV5Module(section:DetailSection,retail=false,visualRetail=false,commercial=false,variant=''):{kind:string;html:string}|null{
   const kind=section.module||'story';
   const valid=['story','benefits','steps','faq','specs','recommend','sensory','zoom','quote','comparison','factstory','guide','measure'];
   if(!valid.includes(kind))return null;
@@ -275,6 +280,14 @@ function buildV5Module(section:DetailSection,retail=false,visualRetail=false,com
   const glyph='<svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M15 24l6 6 12-13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const base=(visualRetail?'':'<div class="v5-rule"></div>')+title;
   if(!items.length)return {kind:'story',html:base+intro};
+  // Presentation variants reuse only the original evidence values. Long entries
+  // remain a single column rather than being squeezed into decorative cards.
+  if(variant==='spec-sheet')return {kind,html:base+'<dl class="v13-spec-sheet">'+items.map(e=>'<div><dt>'+label(e)+'</dt><dd>'+value(e)+'</dd></div>').join('')+'</dl>'};
+  if(variant==='feature-grid'||variant==='feature-list'){
+    const details=kind==='recommend'?items.filter(e=>['target_customer','use_case'].includes(e.key)):items;
+    if(details.length)return {kind,html:base+intro+'<div class="v13-feature-'+(variant==='feature-grid'&&details.length>=2&&details.every(e=>e.value.length<=55&&!e.value.includes('\n'))?'grid':'list')+'">'+details.map(e=>'<div><h3>'+label(e)+'</h3><p>'+value(e)+'</p></div>').join('')+'</div>'};
+  }
+  if(variant==='guide-panel'&&kind==='guide')return {kind,html:base+'<div class="v13-guide-panel">'+items.map(e=>'<div><h3>'+label(e)+'</h3><p>'+value(e)+'</p></div>').join('')+'</div>'};
   if(kind==='factstory'||kind==='guide'){
     const cards=items.map(e=>'<div class="v6-source-item"><h3>'+label(e)+'</h3><p>'+value(e)+'</p></div>').join('');
     return {kind,html:base+'<div class="v6-source-list">'+cards+'</div>'};

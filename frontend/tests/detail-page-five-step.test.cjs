@@ -119,7 +119,7 @@ test('product page AI uses strict Responses JSON schema instead of prose coach f
   assert.match(writer, /json_schema/);
   assert.match(writer, /additionalProperties/);
   assert.match(writer, /store", false/);
-  assert.match(service, /ai\.write\(context, instruction \+ AxDetailPageSkill\.planningRules\(context\) \+ AxDetailPageStrategy\.brief\(context\) \+ AxDetailPageReferenceRag\.prompt\(references\), photos\)/);
+  assert.match(service, /ai\.write\(context, instruction \+ AxDetailPageSkill\.planningRules\(context\) \+ AxDetailPageStrategy\.brief\(context\) \+ AxDetailPageReferenceRag\.prompt\(references\) \+ AxDetailPageEditorial\.prompt\(editorialProfile\), photos\)/);
   assert.match(writer, /input_image/);
   assert.match(writer, /heroSlot/);
   assert.match(writer, /gpt-6\.2-sol/);
@@ -415,4 +415,29 @@ test('V13 category profile is whitelisted and never injected as raw HTML',()=>{
  assert.match(buildDetailPageHtml(draft,'컵'),/v13-pattern-craft/);
  draft.result.design.patternId='evil" onclick="alert(1)';
  assert.doesNotMatch(buildDetailPageHtml(draft,'컵'),/onclick=/);
+});
+
+test('editorial profiles create distinct covers and evidence-backed grids without changing originals',()=>{
+ const {buildDetailPageHtml}=loadTsSource('detailPageTemplate');
+ const data='data:image/jpeg;base64,AAAA';
+ const section={title:'컵의 특징',body:'일상의 차 한 잔',imageSlot:-1,module:'benefits',editorialVariant:'feature-grid',evidence:[{key:'material',label:'소재',value:'도자기'},{key:'dimensions',label:'크기',value:'8cm'}]};
+ const draft={style:'warm',layout:'photo',photos:[{name:'cup',data}],result:{engineVersion:13,aiGenerated:true,headline:'머그컵',subheading:'한 잔의 여유',sections:[section],design:{heroSlot:0,editorialVersion:'1.0',editorialProfile:'journal'}}};
+ const journal=buildDetailPageHtml(draft,'컵');
+ draft.result.design.editorialProfile='campaign';
+ const campaign=buildDetailPageHtml(draft,'컵');
+ assert.match(journal,/v13-profile-journal/);assert.match(journal,/v4-cover v4-inset/);
+ assert.match(campaign,/v13-profile-campaign/);assert.match(campaign,/v4-cover v4-stack/);
+ assert.match(campaign,/v13-feature-grid/);assert.match(campaign,/도자기/);assert.match(campaign,/8cm/);
+ assert.equal(campaign.split('src="'+data+'"').length-1,1);
+ section.evidence[0].value='긴 설명 '.repeat(30);
+ assert.match(buildDetailPageHtml(draft,'컵'),/class="v13-feature-list"/);
+ delete draft.result.design.editorialVersion;
+ assert.doesNotMatch(buildDetailPageHtml(draft,'컵'),/v13-profile-/);
+});
+test('unknown editorial IDs do not inject markup and explicit gallery stays image-first',()=>{
+ const {editorialProfile,editorialVariant,editorialCover}=loadTsSource('features/detail-page/detailEditorial');
+ assert.equal(editorialProfile('bad" onclick="x'),'');
+ assert.equal(editorialVariant('bad" onclick="x'),'standard');
+ const cover=editorialCover({composition:'overlay',tone:'paper',anchor:'top',align:'left'},'journal','gallery');
+ assert.equal(cover.composition,'stack');assert.equal(cover.anchor,'bottom');
 });

@@ -69,6 +69,9 @@ class AxDetailPageHttpIntegrationTest {
         var result=expect(200,request("POST",base+"/generate",owner,input));
         assertEquals(13,result.path("engineVersion").asInt());
         assertEquals("1.0",result.path("design").path("referenceVersion").asText());
+        assertEquals("1.0",result.path("design").path("editorialVersion").asText());
+        assertFalse(result.path("design").path("editorialProfile").asText("").isBlank());
+        assertFalse(result.path("sections").get(0).path("editorialVariant").asText("").isBlank());
         assertFalse(result.path("design").path("designReferences").isEmpty());
         assertEquals(1,result.path("design").path("heroSlot").asInt());
         assertEquals(0,result.path("design").path("moodPhotoSlots").get(0).asInt());
