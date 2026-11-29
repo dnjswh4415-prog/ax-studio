@@ -12,10 +12,10 @@ final class AxDetailPageEditorial {
         // the editorial rhythm, not a replacement for the chosen layout.
         String id=refs.isEmpty()?"":refs.getFirst().reference().id();
         return switch(id){
-            case "FR-02","FR-03","CR-01","LI-01","GEN-02" -> "journal";
+            case "FR-02","FR-03","CR-01","CR-04","LI-01","GEN-02" -> "journal";
             case "FR-05","FA-01","GEN-03" -> "campaign";
-            case "FR-01","FR-04","FO-01","BE-02" -> "sensory";
-            case "CR-02","BE-01","FO-02","EL-02","GEN-04" -> "guide";
+            case "FR-01","FR-04","FR-06","FO-01","FO-03","BE-02" -> "sensory";
+            case "CR-02","BE-01","BE-03","FO-02","EL-02","GEN-04" -> "guide";
             case "CR-03","EL-01","GEN-01" -> "catalog";
             default -> "premium".equals(style)?"campaign":"warm".equals(style)?"journal":"catalog";
         };
