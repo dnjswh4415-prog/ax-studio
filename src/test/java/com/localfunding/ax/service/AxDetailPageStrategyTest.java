@@ -16,4 +16,27 @@ class AxDetailPageStrategyTest {
         AxDetailPageStrategy.assignOriginals(List.of(detail,usage,benefit),List.of("mood","hero","detail","usage"),List.of(1,2,3),1);
         assertEquals(2,detail.get("imageSlot"));assertEquals(3,usage.get("imageSlot"));assertEquals(-1,benefit.get("imageSlot"));
     }
+    @Test void campaignAllocationKeepsBoardsAndAvoidsOriginalConflicts() {
+        var original=new HashMap<String,Object>(Map.of("purpose","detail","imageSlot",2,"imageRole","detail"));
+        var texture=new HashMap<String,Object>(Map.of("purpose","detail","imageSlot",-1,"imageRole","none"));
+        var scale=new HashMap<String,Object>(Map.of("purpose","detail","imageSlot",-1,"imageRole","none"));
+        var use=new HashMap<String,Object>(Map.of("purpose","use","imageSlot",-1,"imageRole","none"));
+        var routine=new HashMap<String,Object>(Map.of("purpose","use","imageSlot",-1,"imageRole","none"));
+        var sections=new ArrayList<>(List.of(original,texture,scale,use,routine));
+        AxDetailPageStrategy.allocateCampaign(sections,true);
+        assertEquals(5,sections.size());
+        assertEquals(2,original.get("imageSlot"));
+        assertEquals("none",original.get("imageRole"));
+        assertEquals("detail",texture.get("imageRole"));
+        assertEquals("scale",scale.get("imageRole"));
+        assertEquals("story",use.get("imageRole"));
+        assertEquals("routine",routine.get("imageRole"));
+    }
+    @Test void standardDoesNotInventExtraRoles() {
+        var a=new HashMap<String,Object>(Map.of("purpose","use","imageSlot",-1,"imageRole","routine"));
+        var b=new HashMap<String,Object>(Map.of("purpose","use","imageSlot",-1,"imageRole","routine"));
+        AxDetailPageStrategy.allocateCampaign(List.of(a,b),false);
+        assertEquals("story",a.get("imageRole"));
+        assertEquals("none",b.get("imageRole"));
+    }
 }
