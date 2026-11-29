@@ -167,8 +167,25 @@ createRoot(document.getElementById('root')).render(createElement(StudioFlow,{ini
           if(r<55&&g>35&&g<120&&b>180)colors[2]++;
         }
       }
-      return {width,colors};
+      const v17={...draft,result:{...draft.result,design:{...draft.result.design,qualityTrack:'V17',qualityRevision:'2',patternId:'craft'}}};
+      const v17Parts=await window.__detailConsistencyQA(v17,'테스트');
+      const v17Colors=[0,0,0];let v17Width=0;
+      for(const src of v17Parts){
+        const image=new Image();image.src=src;await image.decode();v17Width=image.naturalWidth;
+        const c=document.createElement('canvas');c.width=image.naturalWidth;c.height=image.naturalHeight;
+        const ctx=c.getContext('2d');ctx.drawImage(image,0,0);
+        const pixels=ctx.getImageData(0,0,c.width,c.height).data;
+        for(let i=0;i<pixels.length;i+=32){
+          const [r,g,b]=[pixels[i],pixels[i+1],pixels[i+2]];
+          if(r>190&&g<55&&b>65&&b<180)v17Colors[0]++;
+          if(r<55&&g>120&&b<120)v17Colors[1]++;
+          if(r<55&&g>35&&g<120&&b>180)v17Colors[2]++;
+        }
+      }
+      return {width,colors,v17Width,v17Colors};
     });
+    assert.equal(consistency.v17Width,1340);
+    assert.ok(consistency.v17Colors.every(n=>n>1000),'V17 natural-ratio export retains all source photos');
     assert.equal(consistency.width,1340);
     assert.ok(consistency.colors.every(n=>n>1000),'all three differently shaped original photos remain visible');
     await page.getByRole('button',{name:'AX 코치 열기',exact:true}).click();
