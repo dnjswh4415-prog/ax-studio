@@ -20,6 +20,7 @@ export default function DetailPhotoUpload({draft,busy,hasProductPhotos,mutate,ad
                     {photo ? <img src={photo.data} alt={label}/> : <span><b>＋</b>사진 등록하기</span>}
                   </button>
                   <small>{photo?.name || (index > draft.photos.length ? '앞 사진부터 등록해 주세요' : '이미지를 선택해 주세요')}</small>
+                  {photo?.width&&photo?.height&&<small>저장 해상도 {photo.width} × {photo.height}px{Math.max(photo.width,photo.height)<1340?' · 작은 원본은 확대 시 선명도가 떨어질 수 있어요.':''}</small>}
                   {photo && <button type="button" className="ax-detail-link"
                     disabled={busy} onClick={() => removePhoto(index)}>사진 제거</button>}
                   {photo && <div className="ax-detail-photo-role">
@@ -41,7 +42,7 @@ export default function DetailPhotoUpload({draft,busy,hasProductPhotos,mutate,ad
             </div>
             <div className="ax-detail-tip">
               <strong>원본 상품 사진을 활용해요</strong>
-              <p>사진은 JPG로 압축해 저장돼요. 실제 상품 사진을 최소 한 장 등록하고, 과일·꽃·배경은 분위기 참고 사진으로 지정하세요. 지정한 역할의 사진은 AI 참조에 전달됩니다. 반드시 보여줄 원본은 별도로 체크하고, 문서나 불필요한 사진은 사용하지 않음으로 지정하세요.</p>
+              <p>사진은 최대 2,400px까지 선명도를 우선하여 저장해요. 기존 작은 사진은 자동으로 복원되지 않으므로 고해상도 원본을 다시 등록해 주세요. 실제 상품 사진을 최소 한 장 등록하고, 과일·꽃·배경은 분위기 참고 사진으로 지정하세요. 지정한 역할의 사진은 AI 참조에 전달됩니다. 반드시 보여줄 원본은 별도로 체크하고, 문서나 불필요한 사진은 사용하지 않음으로 지정하세요.</p>
             </div>
             <div className="ax-detail-actions">
               <button type="button" onClick={back} className="ax-detail-secondary">← 이전 단계</button>

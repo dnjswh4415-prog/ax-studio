@@ -107,7 +107,7 @@ test('PNG rasterizes measured self-contained HTML/CSS at 2x without Python', () 
   assert.match(capture,/buildDetailPageHtml/);
   assert.match(capture,/XMLSerializer/);
   assert.match(capture,/foreignObject/);
-  assert.match(capture,/canvas\.width = width \* 2/);
+  assert.match(capture,/canvas\.width = width \* pixelRatio/);
   assert.match(capture,/canvas\.toDataURL\('image\/png'\)/);
   assert.match(capture,/getBoundingClientRect/);
   assert.match(read('src/detailPageTemplate.css'),/v3-essentials/);
@@ -119,7 +119,7 @@ test('product page AI uses strict Responses JSON schema instead of prose coach f
   assert.match(writer, /json_schema/);
   assert.match(writer, /additionalProperties/);
   assert.match(writer, /store", false/);
-  assert.match(service, /ai\.write\(context, instruction \+ AxDetailPageSkill\.planningRules\(context\), photos\)/);
+  assert.match(service, /ai\.write\(context, instruction \+ AxDetailPageSkill\.planningRules\(context\) \+ AxDetailPageStrategy\.brief\(context\) \+ AxDetailPageReferenceRag\.prompt\(references\) \+ AxDetailPageEditorial\.prompt\(editorialProfile\) \+ "[^"\n]*"\s*, photos\)/);
   assert.match(writer, /input_image/);
   assert.match(writer, /heroSlot/);
   assert.match(writer, /gpt-6\.2-sol/);
@@ -227,7 +227,11 @@ test('V3 links four individual campaign assets to their intended stories and kee
   assert.match(html,/v3-original-grid/);
   assert.equal((html.match(/AI 연출 이미지/g)||[]).length,4);
   assert.match(read('src/detailPageTemplate.css'),/height:auto;max-width:100%;object-fit:cover/);
-  assert.doesNotMatch(read('src/detailPageTemplate.css'),/object-fit:\s*contain/);
+  // V3 retains its original full-width intrinsic image behavior. Contain is
+  // allowed only in the explicitly versioned V13 consistency frames.
+  const css=read('src/detailPageTemplate.css');
+  assert.doesNotMatch(css.split('/* V13 consistency 1.0.')[0],/object-fit:\s*contain/);
+  assert.match(css,/\.v13-page\.v13-consistent[^{}]*>img\s*\{[^}]*object-fit:contain/);
   assert.match(read('src/detailPageCanvas.ts'),/Math.abs\(frame.height-rect.height\)>2/);
 });
 
@@ -383,3 +387,81 @@ test('V11 uses planned art direction and omits unassigned generated pictures',()
   for(const photo of photos.slice(0,3))assert.equal(html.split('src="'+photo.data+'"').length-1,1);
   assert.ok(!html.includes(photos[3].data));
  });
+
+test('V13 review compares selected product photos without mood references, and aggregates all parts',()=>{
+  const {reviewReferences,combineReviews}=loadTsSource('features/detail-page/detailQuality');
+  const photos=[{data:'fruit',role:'mood'},{data:'hero',role:'hero'},{data:'label',role:'detail'}];
+  const result={design:{heroSlot:1,productPhotoSlots:[1,2]}};
+  assert.deepEqual(Array.from(reviewReferences(result,photos)),['hero','label']);
+  const assessment=combineReviews([{verdict:'ready',summary:'ok',issues:[]},{verdict:'revise',summary:'fix',issues:['label']}]);
+  assert.equal(assessment.verdict,'revise');assert.equal(assessment.checkedParts,2);
+  assert.match(assessment.issues[0],/구간 2/);
+});
+test('V13 renders all verified original product photos without treating mood as product',()=>{
+  const {buildDetailPageHtml}=loadTsSource('detailPageTemplate');
+  const photos=['AAAA','BBBB','CCCC','DDDD','EEEE'].map((suffix,i)=>({name:String(i),data:'data:image/jpeg;base64,'+suffix,role:i===0?'hero':'detail'}));
+  const result={engineVersion:13,headline:'도자기',subheading:'일상',aiGenerated:true,sections:[],design:{heroSlot:0,photoRoles:['hero','detail','detail','detail','detail'],productPhotoSlots:[0,1,2,3,4],galleryPhotoSlots:[1,2],cover:{composition:'overlay',tone:'paper',anchor:'bottom',align:'left'}}};
+  const html=buildDetailPageHtml({style:'warm',photos,result},'도자기');
+  for(const p of photos)assert.equal(html.split(p.data).length-1,1);
+  assert.match(html,/v13-page/);assert.match(html,/v4-cover v4-stack/);
+});
+
+test('high-resolution export uses a 2x intrinsic SVG, not a low-resolution bitmap',()=>{
+ const source=read('src/detailPageCanvas.ts');
+ assert.match(source,/pixelRatio=format==='png'\?2:1/);
+ assert.match(source,/width\*pixelRatio/);assert.match(source,/height\*pixelRatio/);
+ assert.match(source,/viewBox="0 0 /);
+ assert.match(read('src/detailPageApi.ts'),/\[2400,2000,1700,1440,1200,960\]/);
+});
+test('V13 category profile is whitelisted and never injected as raw HTML',()=>{
+ const {buildDetailPageHtml}=loadTsSource('detailPageTemplate');
+ const draft={style:'warm',photos:[{data:'data:image/jpeg;base64,AAAA',name:'real'}],result:{engineVersion:13,aiGenerated:true,headline:'컵',subheading:'소개',sections:[],design:{heroSlot:0,patternId:'craft'}}};
+ assert.match(buildDetailPageHtml(draft,'컵'),/v13-pattern-craft/);
+ draft.result.design.patternId='evil" onclick="alert(1)';
+ assert.doesNotMatch(buildDetailPageHtml(draft,'컵'),/onclick=/);
+});
+
+test('editorial profiles create distinct covers and evidence-backed grids without changing originals',()=>{
+ const {buildDetailPageHtml}=loadTsSource('detailPageTemplate');
+ const data='data:image/jpeg;base64,AAAA';
+ const section={title:'컵의 특징',body:'일상의 차 한 잔',imageSlot:-1,module:'benefits',editorialVariant:'feature-grid',evidence:[{key:'material',label:'소재',value:'도자기'},{key:'dimensions',label:'크기',value:'8cm'}]};
+ const draft={style:'warm',layout:'photo',photos:[{name:'cup',data}],result:{engineVersion:13,aiGenerated:true,headline:'머그컵',subheading:'한 잔의 여유',sections:[section],design:{heroSlot:0,editorialVersion:'1.0',editorialProfile:'journal'}}};
+ const journal=buildDetailPageHtml(draft,'컵');
+ draft.result.design.editorialProfile='campaign';
+ const campaign=buildDetailPageHtml(draft,'컵');
+ assert.match(journal,/v13-profile-journal/);assert.match(journal,/v4-cover v4-inset/);
+ assert.match(campaign,/v13-profile-campaign/);assert.match(campaign,/v4-cover v4-stack/);
+ assert.match(campaign,/v13-feature-grid/);assert.match(campaign,/도자기/);assert.match(campaign,/8cm/);
+ assert.equal(campaign.split('src="'+data+'"').length-1,1);
+ section.evidence[0].value='긴 설명 '.repeat(30);
+ assert.match(buildDetailPageHtml(draft,'컵'),/class="v13-feature-list"/);
+ delete draft.result.design.editorialVersion;
+ assert.doesNotMatch(buildDetailPageHtml(draft,'컵'),/v13-profile-/);
+});
+test('unknown editorial IDs do not inject markup and explicit gallery stays image-first',()=>{
+ const {editorialProfile,editorialVariant,editorialCover}=loadTsSource('features/detail-page/detailEditorial');
+ assert.equal(editorialProfile('bad" onclick="x'),'');
+ assert.equal(editorialVariant('bad" onclick="x'),'standard');
+ const cover=editorialCover({composition:'overlay',tone:'paper',anchor:'top',align:'left'},'journal','gallery');
+ assert.equal(cover.composition,'stack');assert.equal(cover.anchor,'bottom');
+});
+
+test('consistency mode uses common photo boards and leaves legacy layouts unchanged',()=>{
+ const {buildDetailPageHtml}=loadTsSource('detailPageTemplate');
+ const draft={style:'warm',layout:'photo',photos:[{name:'a',data:'data:image/jpeg;base64,AAAA'},{name:'b',data:'data:image/jpeg;base64,BBBB'}],result:{engineVersion:13,aiGenerated:true,headline:'머그',subheading:'소개',sections:[{title:'디테일',body:'설명',purpose:'detail',imageSlot:1,visual:{composition:'split',tone:'paper',anchor:'top',align:'left'}}],design:{heroSlot:0,consistencyVersion:'1.0',cover:{composition:'overlay',tone:'paper',anchor:'top',align:'left'}}}};
+ const html=buildDetailPageHtml(draft,'컵');
+ assert.match(html,/v13-consistent/);assert.doesNotMatch(html,/v4-board[^"]* v4-(split|overlay) /);
+ for(const p of draft.photos)assert.equal(html.split('src="'+p.data+'"').length-1,1);
+ delete draft.result.design.consistencyVersion;
+ assert.doesNotMatch(buildDetailPageHtml(draft,'컵'),/v13-consistent/);
+ const css=read('src/detailPageTemplate.css');assert.match(css,/aspect-ratio:4\/3/);assert.match(css,/object-fit:contain/);
+});
+test('automatic improvement has two total attempts and never replaces rejected assets',async()=>{
+ const {repairCampaignAssets}=loadTsSource('features/detail-page/detailAutoQuality');
+ const assets=[{role:'story',data:'old1'},{role:'detail',data:'old2'},{role:'mood',data:'old3'}];
+ let calls=0;
+ const review=async a=>a.data==='good'?{verdict:'ready',summary:'ok',issues:[]}:{verdict:'revise',summary:'fix',issues:['label']};
+ const report=await repairCampaignAssets(assets,['story','detail','mood'],review,async a=>({...a,data:++calls===2?'good':'bad'}),()=>{});
+ assert.equal(calls,2);assert.equal(report.attempts,2);assert.equal(report.assets[0].data,'good');
+ assert.equal(report.assets[1].data,'old2');assert.equal(report.assets[2].data,'old3');assert.equal(report.unresolved.length,2);
+});

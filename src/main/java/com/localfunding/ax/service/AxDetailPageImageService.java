@@ -98,25 +98,32 @@ public class AxDetailPageImageService {
             } finally {reader.dispose();}
         }
         if(input==null) throw new IllegalArgumentException("Unreadable image");
-        double scale=Math.min(1.0,2000.0/Math.max(input.getWidth(),input.getHeight()));
-        var output=new BufferedImage(Math.max(1,(int)(input.getWidth()*scale)),
-                Math.max(1,(int)(input.getHeight()*scale)),BufferedImage.TYPE_INT_RGB);
-        Graphics2D g=output.createGraphics();
-        g.setColor(Color.WHITE);g.fillRect(0,0,output.getWidth(),output.getHeight());
-        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-        g.drawImage(input,0,0,output.getWidth(),output.getHeight(),null);g.dispose();
-        for(float quality:new float[]{.90f,.82f,.68f,.52f,.38f,.25f}){
-            var writer=ImageIO.getImageWritersByFormatName("jpeg").next();
-            try(var bytesOut=new ByteArrayOutputStream();var imageOut=ImageIO.createImageOutputStream(bytesOut)){
-                writer.setOutput(imageOut);
-                var settings=writer.getDefaultWriteParam();
-                settings.setCompressionMode(ImageWriteParam.MODE_EXPLICIT);
-                settings.setCompressionQuality(quality);
-                writer.write(null,new IIOImage(output,null,null),settings);
-                imageOut.flush();
-                String result="data:image/jpeg;base64,"+Base64.getEncoder().encodeToString(bytesOut.toByteArray());
-                if(result.length()<=600_000)return result;
-            } finally{writer.dispose();}
+        // No second lossy encoding when the provider has already met the budget.
+        if(url.startsWith("data:image/jpeg;base64,")&&url.length()<=600_000&&
+                Math.max(input.getWidth(),input.getHeight())<=2400)return url;
+        int longEdge=Math.max(input.getWidth(),input.getHeight());
+        for(int limit:new int[]{2400,2000,1700,1440,1200,960}){
+            double scale=Math.min(1.0,(double)limit/longEdge);
+            var output=new BufferedImage(Math.max(1,(int)Math.round(input.getWidth()*scale)),
+                    Math.max(1,(int)Math.round(input.getHeight()*scale)),BufferedImage.TYPE_INT_RGB);
+            Graphics2D g=output.createGraphics();
+            g.setColor(Color.WHITE);g.fillRect(0,0,output.getWidth(),output.getHeight());
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+            g.setRenderingHint(RenderingHints.KEY_RENDERING,RenderingHints.VALUE_RENDER_QUALITY);
+            g.drawImage(input,0,0,output.getWidth(),output.getHeight(),null);g.dispose();
+            for(float quality:new float[]{.96f,.92f,.88f,.84f,.80f}){
+                var writer=ImageIO.getImageWritersByFormatName("jpeg").next();
+                try(var bytesOut=new ByteArrayOutputStream();var imageOut=ImageIO.createImageOutputStream(bytesOut)){
+                    writer.setOutput(imageOut);
+                    var settings=writer.getDefaultWriteParam();
+                    settings.setCompressionMode(ImageWriteParam.MODE_EXPLICIT);
+                    settings.setCompressionQuality(quality);
+                    writer.write(null,new IIOImage(output,null,null),settings);
+                    imageOut.flush();
+                    String result="data:image/jpeg;base64,"+Base64.getEncoder().encodeToString(bytesOut.toByteArray());
+                    if(result.length()<=600_000)return result;
+                } finally{writer.dispose();}
+            }
         }
         throw new IllegalArgumentException("Generated image too large");
     }

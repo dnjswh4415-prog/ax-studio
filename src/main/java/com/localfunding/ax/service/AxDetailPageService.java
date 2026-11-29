@@ -175,7 +175,7 @@ public class AxDetailPageService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "이미지 역할을 확인해주세요.");
         JsonNode stored=storedDraft(projectId,userId);
         AxDetailPageApproval.requireImage(stored,request.approvalId(),request.role(),request.photos());
-        var references=AxDetailPhotoRoles.references(stored);
+        var references=AxDetailPhotoRoles.references(stored,request.role());
         String composition = switch (request.role()) {
             case "hero" -> "Signature hero photograph. Strong recognizable product silhouette, precise original label, sophisticated studio light, all important product elements within central safe area.";
             case "story" -> "Lifestyle photograph, realistic use context appropriate to the actual product. Wide horizontal composition.";
@@ -186,21 +186,34 @@ public class AxDetailPageService {
             case "detail" -> "True macro close-up of a visible product surface, genuine label or cap/seam, sharply focused, realistic texture. A distinctly tighter crop than the hero. Do not invent internal components or ingredients.";
             default -> "Brand atmosphere photograph with a distinct artistic angle, coordinated palette and believable props. The original product remains recognizable.";
         };
-        String aspect = switch(request.role()) {
+        boolean consistent="1.0".equals(stored.path("result").path("design").path("consistencyVersion").asText(""));
+        String aspect = consistent?"4:3":switch(request.role()) {
             case "hero" -> "3:4";
             case "detail", "scale" -> "1:1";
             default -> "4:3";
         };
+        if(consistent){
+            var design=stored.path("result").path("design");
+            String palette=java.util.stream.Stream.of("paper","ink","accent")
+                .map(k->design.path(k).asText("")).filter(v->v.matches("#[0-9A-Fa-f]{6}")).collect(java.util.stream.Collectors.joining(", "));
+            composition+=" Same collection: coordinated color temperature, soft directional lighting and neutral surface. Palette "+palette+
+                ". Consistent 4:3 frame, generous edge clearance, recognizable product. No borders or text.";
+        }
+        String requested=request.prompt()==null?"":request.prompt();
+        if(consistent)requested=bounded(requested,900);
         String key=projectId+":"+request.approvalId()+":"+request.role();
         if(!activeImages.add(key))throw AxDetailPageApproval.conflict("동일한 광고 이미지 제작이 진행 중이에요.");
         try{
-            String image=imageAi.render(references==null?composition+"\n"+(request.prompt()==null?"":request.prompt()):references.brief()+"\n"+composition+"\n"+(request.prompt()==null?"":request.prompt()),references==null?request.photos():references.images(),aspect);
+            String image=imageAi.render(references==null?composition+"\n"+requested:references.brief()+"\n"+composition+"\n"+requested,references==null?request.photos():references.images(),aspect);
             AxDetailPageApproval.requireImage(storedDraft(projectId,userId),request.approvalId(),request.role(),request.photos());
             return references==null?Map.of("role",request.role(),"data",image):Map.of("role",request.role(),"data",image,"referenceSlots",references.slots());
         }finally{activeImages.remove(key);}
     }
 
-    public record ReviewRequest(List<String> screenshots, String reference) {}
+    public record ReviewRequest(List<String> screenshots, String reference, List<String> references,String assetRole) {
+        public ReviewRequest(List<String> screenshots,String reference){this(screenshots,reference,null,null);}
+        public ReviewRequest(List<String> screenshots,String reference,List<String> references){this(screenshots,reference,references,null);}
+    }
 
     public Map<String,Object> review(long projectId, Long userId, ReviewRequest request) {
         requireOwner(projectId,userId);
@@ -208,10 +221,26 @@ public class AxDetailPageService {
                 request.screenshots().size()>4||request.screenshots().stream().anyMatch(p->!reviewImage(p))||
                 !reviewImage(request.reference()))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"검수 이미지 형식 또는 용량을 확인해주세요.");
+        var references=new java.util.LinkedHashSet<String>();
+        references.add(request.reference());
+        if(request.references()!=null){
+            if(request.references().size()>5||request.references().stream().anyMatch(p->!reviewImage(p)))
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"상품 참고 사진을 확인해주세요.");
+            references.addAll(request.references());
+        }
+        if(references.size()>5)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"참고 사진은 최대 5장입니다.");
         List<String> images=new ArrayList<>(request.screenshots());
-        images.add(request.reference());
-        JsonNode review=json.readTree(ai.review(Map.of("pageSlices",request.screenshots().size(),
-                "referenceIndex",images.size()-1),images));
+        images.addAll(references);
+        Map<String,Object> context=new LinkedHashMap<>();
+        context.put("pageSlices",request.screenshots().size());
+        context.put("referenceIndex",request.screenshots().size());
+        context.put("referenceCount",references.size());
+        if(request.assetRole()!=null){
+            if(!AxDetailPageApproval.ROLES.contains(request.assetRole())||request.screenshots().size()!=1)
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"검수할 광고 이미지 역할을 확인해주세요.");
+            context.put("assetRole",request.assetRole());
+        }
+        JsonNode review=json.readTree(ai.review(context,images));
         List<String> issues=new ArrayList<>();
         if(review.path("issues").isArray()) for(JsonNode issue:review.path("issues")) {
             String value=bounded(issue.asText("").strip(),160);

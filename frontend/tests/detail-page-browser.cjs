@@ -14,6 +14,8 @@ fs.writeFileSync(fixture, `<!doctype html><html lang="ko"><head><meta name="view
 import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import StudioFlow from '/src/StudioFlow.tsx';
+import { renderDetailPageParts } from '/src/detailPageCanvas.ts';
+window.__detailConsistencyQA=renderDetailPageParts;
 sessionStorage.setItem('ax_access_token','local-detail-ui-test-token');
 sessionStorage.setItem('ax_user',JSON.stringify({id:1,name:'창작자'}));
 createRoot(document.getElementById('root')).render(createElement(StudioFlow,{initialScreen:'detail_page',initialCoachOpen:false}));
@@ -128,6 +130,47 @@ createRoot(document.getElementById('root')).render(createElement(StudioFlow,{ini
     await page.goto(origin+'/tests/detail-fixture.qa.html');
     try{await page.getByRole('heading',{name:'어떤 상품의 상세페이지를 만들까요?'}).waitFor();}
     catch(error){console.error('Detail startup failed',{url:page.url(),body:(await page.locator('body').innerText()).slice(0,1200),errors:pageErrors});throw error;}
+    // Mixed portrait, square and landscape inputs must all export with
+    // consistent frames while preserving actual source pixels.
+    const consistency=await page.evaluate(async()=>{
+      const original=(w,h,color)=>{
+        const c=document.createElement('canvas');c.width=w;c.height=h;
+        const ctx=c.getContext('2d');ctx.fillStyle=color;ctx.fillRect(0,0,w,h);
+        return c.toDataURL('image/jpeg',.96);
+      };
+      const photos=[
+        {name:'portrait',data:original(300,600,'#ef0080'),role:'hero'},
+        {name:'landscape',data:original(800,400,'#00a050'),role:'detail'},
+        {name:'square',data:original(500,500,'#0050ef'),role:'usage'},
+      ];
+      const draft={style:'minimal',layout:'photo',photos,result:{
+        engineVersion:13,aiGenerated:true,headline:'테스트 상품',subheading:'테스트 상세페이지',
+        design:{heroSlot:0,photoRoles:['hero','detail','usage'],productPhotoSlots:[0,1,2],galleryPhotoSlots:[1,2],
+          paper:'#faf9f5',ink:'#202820',accent:'#51654e',consistencyVersion:'1.0',editorialVersion:'1.0',editorialProfile:'journal',
+          cover:{composition:'inset',tone:'paper',anchor:'bottom',align:'left'}},
+        sections:[
+          {title:'디테일',body:'실제 상품',purpose:'detail',imageSlot:1,module:'zoom',editorialVariant:'detail-study'},
+          {title:'사용',body:'실제 사용',purpose:'use',imageSlot:2,module:'story',editorialVariant:'standard'},
+        ]
+      }};
+      const parts=await window.__detailConsistencyQA(draft,'테스트');
+      const colors=[0,0,0];let width=0;
+      for(const src of parts){
+        const image=new Image();image.src=src;await image.decode();width=image.naturalWidth;
+        const c=document.createElement('canvas');c.width=image.naturalWidth;c.height=image.naturalHeight;
+        const ctx=c.getContext('2d');ctx.drawImage(image,0,0);
+        const pixels=ctx.getImageData(0,0,c.width,c.height).data;
+        for(let i=0;i<pixels.length;i+=32){
+          const [r,g,b]=[pixels[i],pixels[i+1],pixels[i+2]];
+          if(r>190&&g<55&&b>65&&b<180)colors[0]++;
+          if(r<55&&g>120&&b<120)colors[1]++;
+          if(r<55&&g>35&&g<120&&b>180)colors[2]++;
+        }
+      }
+      return {width,colors};
+    });
+    assert.equal(consistency.width,1340);
+    assert.ok(consistency.colors.every(n=>n>1000),'all three differently shaped original photos remain visible');
     await page.getByRole('button',{name:'AX 코치 열기',exact:true}).click();
     await page.locator('.ax-coach-drawer').waitFor();
     await page.locator('.ax-coach-drawer .ax-coach-project-picker').waitFor();
