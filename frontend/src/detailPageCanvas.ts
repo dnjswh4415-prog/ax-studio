@@ -50,7 +50,7 @@ export async function renderDetailPageParts(draft: DetailDraft, project: string,
       const rect=image.getBoundingClientRect();
       const frame=image.parentElement?.getBoundingClientRect();
       const expected=rect.width*image.naturalHeight/image.naturalWidth;
-      const consistent=Boolean(image.closest('.v13-consistent')&&image.parentElement?.matches('.v4-visual,.v4-original'));
+      const consistent=Boolean(image.closest('.v13-consistent:not(.v17-editorial)')&&image.parentElement?.matches('.v4-visual,.v4-original'));
       if(consistent){
         const fit=window.getComputedStyle(image).objectFit;
         if(!image.naturalWidth||!image.naturalHeight||!frame||rect.width<1||rect.width>width+1||fit!=='contain'||
@@ -64,7 +64,7 @@ export async function renderDetailPageParts(draft: DetailDraft, project: string,
         throw new Error('사진 비율 또는 이미지 여백 검수에 실패했어요. 다른 사진으로 다시 시도해주세요.');
       }
     }
-    const mainFrames=Array.from(page.querySelectorAll<HTMLElement>('.v13-consistent .v4-board>.v4-visual'));
+    const mainFrames=Array.from(page.querySelectorAll<HTMLElement>('.v13-consistent:not(.v17-editorial) .v4-board>.v4-visual'));
     if(mainFrames.some(frame=>Math.abs(frame.getBoundingClientRect().width-(width-76))>2))throw new Error('사진 너비 일관성 검수에 실패했어요.');
     const height = Math.ceil(wrapper.getBoundingClientRect().height);
     if (!Number.isFinite(height) || height<=0 || height>48_000)
