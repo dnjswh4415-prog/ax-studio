@@ -115,6 +115,7 @@ async function viewportOnly(page) {
         if(url.pathname==='/api/ax/projects/42/coach'&&firstHistoryFailure){firstHistoryFailure=false;return route.fulfill({status:503,body:'{}'});}
         return route.fulfill({status:200,json:{messages:[],before:null}});
       }
+      if(url.pathname.endsWith('/instagram/status'))return route.fulfill({json:{connected:false,publishPermission:false,accounts:[]}});
       return route.fulfill({status:200,json:[]});
     };
     await page.route('**/api/**',routeApi);
