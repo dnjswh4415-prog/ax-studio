@@ -66,8 +66,15 @@ export async function renderDetailPageParts(draft: DetailDraft, project: string,
     }
     const mainFrames=Array.from(page.querySelectorAll<HTMLElement>('.v13-consistent .v4-board>.v4-visual'));
     if(mainFrames.some(frame=>Math.abs(frame.getBoundingClientRect().width-(width-76))>2))throw new Error('사진 너비 일관성 검수에 실패했어요.');
-    const naturalFrames=Array.from(page.querySelectorAll<HTMLElement>('.v15-quality .v4-board>.v4-visual,.v15-quality .v4-original-row>.v4-original,.v15-quality .v15-information>.v4-original'));
+    const naturalFrames=Array.from(page.querySelectorAll<HTMLElement>('.v15-quality:not(.v16-production) .v4-board>.v4-visual,.v15-quality:not(.v16-production) .v4-original-row>.v4-original,.v15-quality:not(.v16-production) .v15-information>.v4-original'));
     if(naturalFrames.some(frame=>Math.abs(frame.getBoundingClientRect().width-(width-76))>2))throw new Error('V15 이미지 너비 또는 정렬 검수에 실패했어요.');
+    // V16 deliberately uses full-width campaign photographs and inset detail studies.
+    for(const frame of page.querySelectorAll<HTMLElement>('.v16-production .v4-board>.v4-visual')) {
+      const board=frame.parentElement!;
+      const expected=board.classList.contains('v16-full-bleed')?width:width-64;
+      if(Math.abs(frame.getBoundingClientRect().width-expected)>2)
+        throw new Error('사진의 계획 너비 또는 정렬을 확인해주세요.');
+    }
     const height = Math.ceil(wrapper.getBoundingClientRect().height);
     if (!Number.isFinite(height) || height<=0 || height>48_000)
       throw new Error('상세페이지가 너무 길어요. 상품 정보를 줄여주세요.');

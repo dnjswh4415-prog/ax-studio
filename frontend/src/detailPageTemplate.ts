@@ -1,5 +1,6 @@
 import type { DetailDraft, DetailLayout, CampaignRole, ArtDirection, DetailSection } from './detailPageApi';
 import {editorialProfile,editorialVariant,editorialCover,editorialBoard} from './features/detail-page/detailEditorial';
+import {productionCover,productionBoard,productionPictureClass,productionCategory,enhancedProductionArt} from './features/detail-page/detailProduction';
 
 /** V3: an editorial page with real content, intrinsic-size photos and controlled
  * AI art direction. No fixed-height contain boxes, arbitrary HTML or external URLs. */
@@ -39,7 +40,7 @@ function photo(src:string,label:string,cls:string,generated=false):string {
 }
 export function buildDetailPageHtml(draft: DetailDraft, projectName: string): string {
   const result=draft.result;
-  if (result?.engineVersion === 4 || result?.engineVersion === 5 || result?.engineVersion === 6 || result?.engineVersion === 7 || result?.engineVersion === 8 || result?.engineVersion === 9 || result?.engineVersion === 10 || result?.engineVersion === 11 || result?.engineVersion === 12 || result?.engineVersion === 13 || result?.engineVersion === 14 || result?.engineVersion === 15) return buildArtboards(draft,projectName);
+  if (result?.engineVersion === 4 || result?.engineVersion === 5 || result?.engineVersion === 6 || result?.engineVersion === 7 || result?.engineVersion === 8 || result?.engineVersion === 9 || result?.engineVersion === 10 || result?.engineVersion === 11 || result?.engineVersion === 12 || result?.engineVersion === 13 || result?.engineVersion === 14 || result?.engineVersion === 15 || result?.engineVersion === 16) return buildArtboards(draft,projectName);
   if (!result) throw new Error('상세페이지 문구를 먼저 생성해주세요.');
   const photos=draft.photos.filter(p=>p&&!p.excluded&&safePhoto(p.data)).slice(0,5).map(p=>p.data);
   if (!photos.length) throw new Error('상품 사진이 필요해요.');
@@ -123,11 +124,14 @@ function buildArtboards(draft: DetailDraft, projectName: string): string {
   const retailEditorial=(result.engineVersion??0)>=10;
   const skillV2=(result.engineVersion??0)>=11;
   const commercial=(result.engineVersion??0)>=12;
-  const v15=result.engineVersion===15&&plan?.visualQualityVersion==='1.0';
+  const v16=result.engineVersion===16&&plan?.production?.version==='1.0';
+  const v15=(result.engineVersion===15&&plan?.visualQualityVersion==='1.0')||v16;
   const v13=result.engineVersion===13||result.engineVersion===14||v15;
   const profile=v13&&plan?.editorialVersion==='1.0'?editorialProfile(plan.editorialProfile):'';
   const consistent=v13&&plan?.consistencyVersion==='1.0';
   const pattern=String(plan?.patternId||'other');
+  const enhancedProduction=v16&&plan?.production?.enhancementVersion==='1.1';
+  const productionCat=productionCategory(pattern);
   const patternClass=v13&&['fragrance','beauty','food','craft','fashion','electronics','living','other'].includes(pattern)?' v13-pattern-'+pattern:'';
   const layout=resolveDetailLayout(draft);
   const sourcePhotos=draft.photos.filter(p=>p&&!p.excluded&&p.role!=='exclude'&&safePhoto(p.data)).slice(0,5);
@@ -171,12 +175,12 @@ function buildArtboards(draft: DetailDraft, projectName: string): string {
     anchor:v?.anchor==='top'||v?.anchor==='bottom'?v.anchor:fallback.anchor,
     align:v?.align==='center'?'center':v?.align==='left'?'left':fallback.align
   });
-  const board=(className:string,art:ArtDirection,visualHtml:string,copy:string)=>{
+  const board=(className:string,art:ArtDirection,visualHtml:string,copy:string,role?:string)=>{
     let composition=visualHtml?art.composition:'statement';
     if(composition==='statement'&&visualHtml)composition='stack';
-    if((consistent||v15)&&visualHtml&&['overlay','split'].includes(composition))composition='stack';
+    if((consistent||(v15&&!v16))&&visualHtml&&['overlay','split'].includes(composition))composition='stack';
     const markup='<div class="v4-copy">'+copy+'</div>';
-    return '<section class="v4-board '+className+' v4-'+composition+' v4-tone-'+art.tone+' v4-anchor-'+art.anchor+' v4-align-'+art.align+'">'+
+    return '<section class="v4-board '+className+(v16&&visualHtml?' '+productionPictureClass(layout,role,className==='v4-cover'):'')+' v4-'+composition+' v4-tone-'+art.tone+' v4-anchor-'+art.anchor+' v4-align-'+art.align+'">'+
       (art.anchor==='top'&&composition!=='overlay'?markup+visualHtml:visualHtml+markup)+'</section>';
   };
   let cover=visual(plan?.cover,{composition:'inset',tone:'paper',anchor:'top',align:'left'});
@@ -193,12 +197,13 @@ function buildArtboards(draft: DetailDraft, projectName: string): string {
   if(v13&&cover.composition==='overlay')cover={...cover,composition:'stack',anchor:'top'};
   if(skillV2&&cover.composition==='split'&&((result.headline||'').length+(result.subheading||'').length>48))cover={...cover,composition:'stack',anchor:'top'};
   if(profile)cover=editorialCover(cover,profile,layout);
+  if(v16)cover=enhancedProduction?enhancedProductionArt(cover,undefined,productionCat,profile,layout,true):productionCover(cover,layout);
   const coverHtml=board('v4-cover',cover,hero,heroCopy);
   const sections=(result.sections||[]).filter(s=>s&&s.title?.trim()&&s.body?.trim()&&!shipping.test(s.title+' '+s.body)).slice(0,(result.engineVersion??0)>=5?16:5);
   const sectionHtml=sections.map((s,i)=>{
     const role=s.imageRole&&s.imageRole!=='none'?s.imageRole:undefined;
     let picture='';
-    const compatibleOriginal=!v15||(sourcePhotos[s.imageSlot]?.role==='detail'&&(s.purpose==='detail'||s.purpose==='benefit'&&!['sensory','recommend','story'].includes(s.module||'')))||(sourcePhotos[s.imageSlot]?.role==='usage'&&s.purpose==='use');
+    const compatibleOriginal=(v16&&s.purpose==='detail'&&sourcePhotos[s.imageSlot]?.role==='auto')||!v15||(sourcePhotos[s.imageSlot]?.role==='detail'&&(s.purpose==='detail'||s.purpose==='benefit'&&!['sensory','recommend','story'].includes(s.module||'')))||(sourcePhotos[s.imageSlot]?.role==='usage'&&s.purpose==='use');
     if(compatibleOriginal&&sourceFirst&&(s.purpose==='detail'||(v13&&s.purpose==='use'&&sourcePhotos[s.imageSlot]?.role==='usage')||(roleAware&&sourcePhotos[s.imageSlot]?.requiredOriginal))&&s.imageSlot>=0&&product.includes(s.imageSlot)&&!usedOriginal.has(s.imageSlot)){
       picture=photo(originals[s.imageSlot],'실제 상품 디테일','v4-visual');usedOriginal.add(s.imageSlot);
     }
@@ -231,17 +236,19 @@ function buildArtboards(draft: DetailDraft, projectName: string): string {
           art={...art,composition,anchor:composition==='overlay'?art.anchor:'bottom',align:composition==='overlay'?art.align:'left'};
         }
         if(profile)art=editorialBoard(art,s,profile,layout,Boolean(picture),i);
-        return board('v4-story v5-module v5-'+module.kind+(variant?' v13-editorial-'+variant:''),art,picture,module.html);
+        if(v16)art=enhancedProduction?enhancedProductionArt(art,s,productionCat,profile,layout,Boolean(picture),i):productionBoard(art,s,layout,Boolean(picture));
+        return board('v4-story v5-module v5-'+module.kind+(variant?' v13-editorial-'+variant:''),art,picture,module.html,role);
       }
     }
     const copy='<div class="v4-motif" aria-hidden="true"></div><h2>'+text(s.title)+'</h2><p>'+text(s.body)+'</p>';
-    return board('v4-story',art,picture,copy);
+    if(v16)art=enhancedProduction?enhancedProductionArt(art,s,productionCat,profile,layout,Boolean(picture),i):productionBoard(art,s,layout,Boolean(picture));
+    return board('v4-story',art,picture,copy,role);
   }).join('');
   // Missing or unassigned AI imagery does not create empty advertising sections.
   // Only show an unassigned campaign photo as a deliberate closing visual, not an endless gallery.
   const closing=text(plan?.closing);
   const unused=closing?(skillV2?take('finish'):(take('finish')||take('mood')||take('story')||take('detail'))):'';
-  const ending=closing?board('v4-ending',{composition:unused?'stack':'statement',tone:'ink',anchor:'bottom',align:'center'},unused,'<h2>'+closing+'</h2>'):'';
+  const ending=closing?board('v4-ending',{composition:unused?'stack':'statement',tone:'ink',anchor:'bottom',align:'center'},unused,'<h2>'+closing+'</h2>','finish'):'';
   const supplemental=skillV2?'':retailEditorial?(()=>{
     const detail=take('detail'),scale=take('scale');
     const pair=[detail,scale].filter(Boolean);
@@ -265,7 +272,7 @@ function buildArtboards(draft: DetailDraft, projectName: string): string {
   const facts=(result.facts||[]).filter(f=>f&&f.label?.trim()&&f.value?.trim()&&!/배송|운송|택배|shipping/i.test(f.label));
   const purchase=!skillV2&&(result.engineVersion===6||visualRetail)?buildPurchasePanel(facts,projectName):'';
   const specs=facts.length?'<section class="v4-spec"><h2>상품 정보</h2><dl>'+facts.map(f=>'<div><dt>'+escape(f.label)+'</dt><dd>'+escape(f.value)+'</dd></div>').join('')+'</dl></section>':'';
-  return '<article class="ppa-page v4-page '+((result.engineVersion??0)>=5?'v5-page '+((result.engineVersion??0)>=6?'v6-page ':'')+(visualRetail?'v7-page ':'')+(enhanced?'v8-page ':'')+(sourceFirst?'v9-page ':'')+(retailEditorial?'v10-page ':'')+(skillV2?'v11-page ':'')+(commercial?'v12-page ':'')+(v13?'v13-page ':'')+patternClass+(profile?' v13-profile-'+profile:'')+(consistent?' v13-consistent':'')+(v15?' v15-quality':'')+' ':'')+'ppa-'+style+' ppa-layout-'+layout+' v4-type-'+typography+' v4-motif-'+motif+'" lang="ko"'+palette+'>'+coverHtml+purchase+sectionHtml+supplemental +(v15?infoHtml:'')+ending+galleryHtml+moodHtml+specs+'<footer class="v4-footer">'+escape(brand)+'</footer></article>';
+  return '<article class="ppa-page v4-page '+((result.engineVersion??0)>=5?'v5-page '+((result.engineVersion??0)>=6?'v6-page ':'')+(visualRetail?'v7-page ':'')+(enhanced?'v8-page ':'')+(sourceFirst?'v9-page ':'')+(retailEditorial?'v10-page ':'')+(skillV2?'v11-page ':'')+(commercial?'v12-page ':'')+(v13?'v13-page ':'')+patternClass+(profile?' v13-profile-'+profile:'')+(consistent?' v13-consistent':'')+(v15?' v15-quality':'')+(v16?' v16-production':'')+(enhancedProduction?' v16-enhanced v16-category-'+productionCat:'')+' ':'')+'ppa-'+style+' ppa-layout-'+layout+' v4-type-'+typography+' v4-motif-'+motif+'" lang="ko"'+palette+'>'+coverHtml+purchase+sectionHtml+supplemental +(v15?infoHtml:'')+ending+galleryHtml+moodHtml+specs+'<footer class="v4-footer">'+escape(brand)+'</footer></article>';
 }
 
 

@@ -67,7 +67,8 @@ class AxDetailPageHttpIntegrationTest {
         input.putArray("photos").add(MOOD).add(PRODUCT);
         input.putArray("photoRoles").add("mood").add("hero");
         var result=expect(200,request("POST",base+"/generate",owner,input));
-        assertEquals(15,result.path("engineVersion").asInt());
+        assertEquals(16,result.path("engineVersion").asInt());
+        assertEquals("1.0",result.path("design").path("production").path("version").asText());
         assertEquals("2.0",result.path("design").path("referenceVersion").asText());
         assertEquals("1.0",result.path("design").path("preservationVersion").asText());
         assertEquals("1.0",result.path("design").path("editorialVersion").asText());

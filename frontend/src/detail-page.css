@@ -302,3 +302,13 @@
 .ax-entry-root.ax-detail-screen .ax-detail-photo-role>label:first-child{display:flex;flex-direction:column;gap:5px;font-size:12px}
 .ax-entry-root.ax-detail-screen .ax-detail-photo-role select{width:100%;min-width:0;padding:8px;border:1px solid #e2d6cd;border-radius:7px;background:white;color:#352c26;font:inherit}
 .ax-entry-root.ax-detail-screen .ax-detail-photo-role small{line-height:1.5;white-space:normal}
+
+/* Review suggestions are ordinary production feedback, not system errors. */
+.ax-entry-root.ax-detail-screen .ax-detail-alert.neutral{color:#534d46;background:#f7f5f1;border:1px solid #e4ded6}
+.ax-entry-root.ax-detail-screen .ax-detail-alert.neutral strong{display:block;font-weight:600;margin-bottom:4px}
+.ax-entry-root.ax-detail-screen .ax-detail-alert.neutral p{margin:0;overflow-wrap:anywhere}
+.ax-entry-root.ax-detail-screen .ax-detail-production-feedback{padding:12px 14px;margin:10px 0;background:#f7f5f1;border:1px solid #e4ded6;border-radius:8px;color:#534d46;font-size:12px;line-height:1.7;overflow-wrap:anywhere}
+.ax-entry-root.ax-detail-screen .ax-detail-production-feedback summary{cursor:pointer;font-weight:600;color:#534d46}
+.ax-entry-root.ax-detail-screen .ax-detail-production-feedback ul{margin:10px 0;padding-left:18px}
+.ax-entry-root.ax-detail-screen .ax-detail-production-feedback li+li{margin-top:10px}
+.ax-entry-root.ax-detail-screen .ax-detail-production-feedback p{margin:3px 0 0;color:#534d46}
