@@ -1,9 +1,9 @@
 name: AX Instagram YouTube detail integration
 on:
   push:
-    branches: [integration/instagram-youtube-detail-20261125]
+    branches: [integration/instagram-youtube-detail-20261125, feature/detail-page-v14-original-preservation-20261129]
   pull_request:
-    branches: [main, integration/instagram-youtube-detail-20261125]
+    branches: [main, integration/instagram-youtube-detail-20261125, feature/detail-page-v13-quality-20261129]
   workflow_dispatch:
 permissions:
   contents: read

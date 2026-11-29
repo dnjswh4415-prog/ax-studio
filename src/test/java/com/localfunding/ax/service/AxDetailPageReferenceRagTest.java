@@ -27,4 +27,13 @@ class AxDetailPageReferenceRagTest {
         assertFalse(AxDetailPageReferenceRag.provenance(matches).isEmpty());
         assertTrue(AxDetailPageReferenceRag.retrieve(Map.of("product_name","알 수 없는 상품","photoCount",1)).stream().allMatch(m->m.reference().category().equals("other")));
     }
+    @Test void expandedCatalogContains104DistinctRecipesAndRanksSpecificNeeds(){
+        assertEquals(104,AxDetailPageReferenceRag.catalogSize());
+        var context=Map.<String,Object>of("product_name","도자기 컵","style","warm","layoutPreference","photo","photoCount",2,"focus",List.of("유약","질감","소재"));
+        var matches=AxDetailPageReferenceRag.retrieveV14(context);
+        assertTrue(matches.size()<=3);
+        assertTrue(matches.stream().anyMatch(m->m.reference().scope().equals("original_v14")));
+        assertTrue(matches.stream().allMatch(m->List.of("craft","other").contains(m.reference().category())));
+        assertFalse(AxDetailPageReferenceRag.prompt(matches).contains("https://"));
+    }
 }

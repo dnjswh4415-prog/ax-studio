@@ -1,0 +1,117 @@
+{
+  "scope": "공개 검색 결과에서 확인한 설명 구조만 기록. 전체 페이지 시각 검수, 전환율, 원본 사진 및 상품 사실 미사용.",
+  "items": [
+    {
+      "id": "V14-S01",
+      "category": "craft",
+      "url": "https://www.ikea.com/kr/ko/p/vardagen-mug-white-60636531/",
+      "principle": "소재 및 관리 정보 분리",
+      "scope": "public_search_excerpt_2026-11-29"
+    },
+    {
+      "id": "V14-S02",
+      "category": "craft",
+      "url": "https://www.ikea.com/kr/ko/p/tobisfisk-mug-patterned-beige-20603684/",
+      "principle": "일상 사용 맥락과 재질 정보 구분",
+      "scope": "public_search_excerpt_2026-11-29"
+    },
+    {
+      "id": "V14-S03",
+      "category": "craft",
+      "url": "https://www.ikea.com/kr/ko/p/sandskaedda-mug-light-grey-beige-40559454/",
+      "principle": "표면의 디자인 설명과 시리즈 구성 구분",
+      "scope": "public_search_excerpt_2026-11-29"
+    },
+    {
+      "id": "V14-S04",
+      "category": "craft",
+      "url": "https://www.ikea.com/kr/ko/p/gladelig-mug-grey-70581463/",
+      "principle": "단독 활용과 시리즈 활용 구분",
+      "scope": "public_search_excerpt_2026-11-29"
+    },
+    {
+      "id": "V14-S05",
+      "category": "craft",
+      "url": "https://www.ikea.com/kr/ko/p/vaerdera-mug-white-30277365/",
+      "principle": "형태의 특징과 관리 정보 연결",
+      "scope": "public_search_excerpt_2026-11-29"
+    },
+    {
+      "id": "V14-S06",
+      "category": "craft",
+      "url": "https://www.ikea.com/kr/ko/p/ofantligt-mug-white-20319021/",
+      "principle": "소재 설명과 실용 정보 분리",
+      "scope": "public_search_excerpt_2026-11-29"
+    },
+    {
+      "id": "V14-S07",
+      "category": "craft",
+      "url": "https://www.ikea.com/kr/ko/p/dinera-mug-beige-20350648/",
+      "principle": "마감 설명과 소재 항목 분리",
+      "scope": "public_search_excerpt_2026-11-29"
+    },
+    {
+      "id": "V14-S08",
+      "category": "beauty",
+      "url": "https://www.innisfree.com/kr/ko/dp/product/106475",
+      "principle": "세트 구성과 성분 정보 분리",
+      "scope": "public_search_excerpt_2026-11-29"
+    },
+    {
+      "id": "V14-S09",
+      "category": "beauty",
+      "url": "https://www.innisfree.com/kr/ko/dp/product/106480",
+      "principle": "성분 설명과 기재 정보 구분",
+      "scope": "public_search_excerpt_2026-11-29"
+    },
+    {
+      "id": "V14-S10",
+      "category": "food",
+      "url": "https://www.osulloc.com/kr/ko/shop/item/teashop/21773?f=func",
+      "principle": "세트 소개와 음용법 구분",
+      "scope": "public_search_excerpt_2026-11-29"
+    },
+    {
+      "id": "V14-S11",
+      "category": "fashion",
+      "url": "https://www.uniqlo.com/kr/ko/products/E448801-000/00",
+      "principle": "치수와 세탁 안내 구분",
+      "scope": "public_search_excerpt_2026-11-29"
+    },
+    {
+      "id": "V14-S12",
+      "category": "fashion",
+      "url": "https://www.uniqlo.com/kr/ko/products/E457705-000/00",
+      "principle": "디자인 설명과 관리 정보 분리",
+      "scope": "public_search_excerpt_2026-11-29"
+    },
+    {
+      "id": "V14-S13",
+      "category": "fashion",
+      "url": "https://www.uniqlo.com/kr/ko/products/E447267-000/00",
+      "principle": "실루엣 설명과 소재 관리 분리",
+      "scope": "public_search_excerpt_2026-11-29"
+    },
+    {
+      "id": "V14-S14",
+      "category": "fashion",
+      "url": "https://www.uniqlo.com/kr/ko/products/E481004-000/00",
+      "principle": "특징 이미지와 관리 안내 구분",
+      "scope": "public_search_excerpt_2026-11-29"
+    },
+    {
+      "id": "V14-S15",
+      "category": "fashion",
+      "url": "https://www.uniqlo.com/kr/ko/products/E475377-000/01",
+      "principle": "구조 특징과 세탁 유의사항 분리",
+      "scope": "public_search_excerpt_2026-11-29"
+    },
+    {
+      "id": "V14-S16",
+      "category": "fashion",
+      "url": "https://www.uniqlo.com/kr/ko/products/E475945-000/01",
+      "principle": "소재 정보와 마찰 관련 관리 분리",
+      "scope": "public_search_excerpt_2026-11-29"
+    }
+  ]
+}

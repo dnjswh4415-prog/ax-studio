@@ -465,3 +465,9 @@ test('automatic improvement has two total attempts and never replaces rejected a
  assert.equal(calls,2);assert.equal(report.attempts,2);assert.equal(report.assets[0].data,'good');
  assert.equal(report.assets[1].data,'old2');assert.equal(report.assets[2].data,'old3');assert.equal(report.unresolved.length,2);
 });
+
+test('V14 uses V13 consistency layout without forcing old plans to change',()=>{
+ const {buildDetailPageHtml}=loadTsSource('detailPageTemplate');
+ const draft={style:'warm',photos:[{name:'a',data:'data:image/jpeg;base64,AAAA'}],result:{engineVersion:14,headline:'머그',subheading:'소개',sections:[],aiGenerated:true,design:{heroSlot:0,consistencyVersion:'1.0',preservationVersion:'1.0'}}};
+ const html=buildDetailPageHtml(draft,'컵');assert.match(html,/v13-consistent/);assert.match(html,/AAAA/);
+});

@@ -9,7 +9,7 @@ import java.util.*;
  * The generation prompt receives editorial principles ONLY; provenance remains
  * in the approved plan, not in product evidence or rendered copy. */
 final class AxDetailPageReferenceRag {
-    static final String VERSION="1.0";
+    static final String VERSION="2.0";
     private static final String ROOT="skills/ax-detail-page-production/assets/design-reference-index.json";
     record Reference(String id,String category,String title,List<String> styles,List<String> layouts,int minPhotos,
                      List<String> tags,List<String> modules,String principle,List<String> sourceIds,List<String> urls,String scope){}
@@ -38,7 +38,9 @@ final class AxDetailPageReferenceRag {
         }catch(Exception e){throw new IllegalStateException("Cannot load detail reference index",e);}
     }
     private static final List<Reference> INDEX=load();
-    static List<Match> retrieve(Map<String,Object> context){
+    static List<Match> retrieve(Map<String,Object> context){return retrieve(context,false);}
+    static List<Match> retrieveV14(Map<String,Object> context){return retrieve(context,true);}
+    private static List<Match> retrieve(Map<String,Object> context,boolean expanded){
         String category=AxDetailPageStrategy.category(context);
         String style=String.valueOf(context.getOrDefault("style","minimal"));
         String layout=String.valueOf(context.getOrDefault("layoutPreference","auto"));
@@ -50,6 +52,8 @@ final class AxDetailPageReferenceRag {
                 context.getOrDefault("focus","")+" "+context.getOrDefault("evidenceLabels","")).toLowerCase(Locale.ROOT);
         var ranked=new ArrayList<Match>();
         for(var ref:INDEX){
+            boolean recipe="original_v14".equals(ref.scope());
+            if(recipe&&!expanded)continue;
             // Hard category and asset filters prevent unrelated retrieval.
             if((!ref.category().equals(category)&&!ref.category().equals("other"))||ref.minPhotos()>photos)continue;
             int score=ref.category().equals(category)?40:8;
@@ -57,7 +61,9 @@ final class AxDetailPageReferenceRag {
             if(ref.styles().contains(style)){score+=12;reasons.add("선택 스타일 일치");}
             if(!layout.equals("auto")&&ref.layouts().contains(layout)){score+=12;reasons.add("선택 레이아웃 일치");}
             int overlap=0;for(String tag:ref.tags())if(query.contains(tag.toLowerCase(Locale.ROOT)))overlap++;
-            score+=Math.min(12,overlap*3);if(overlap>0)reasons.add("상품 특징·강조 항목 일치");
+            if(recipe&&overlap==0)continue;
+            score+=Math.min(12,overlap*3);
+            if(recipe)score+=Math.min(8,overlap*2);if(overlap>0)reasons.add("상품 특징·강조 항목 일치");
             if(ref.minPhotos()==photos)score+=2;
             ranked.add(new Match(ref,score,List.copyOf(reasons)));
         }
@@ -68,6 +74,7 @@ final class AxDetailPageReferenceRag {
         for(var m:ranked)if(m.reference().category().equals("other")&&!result.contains(m)&&result.size()<3)result.add(m);
         return List.copyOf(result);
     }
+    static int catalogSize(){return INDEX.size();}
     static String prompt(List<Match> matches){
         var out=new StringBuilder("\n[검색된 상세페이지 편집 레퍼런스 — 상품 근거가 아닌 설계 원리]\n");
         for(var m:matches){
