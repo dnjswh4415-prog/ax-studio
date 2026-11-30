@@ -53,7 +53,7 @@
 }
 .ax-entry-root.ax-detail-screen .ax-detail-topbar span:last-child{font-size:11px;color:#9a8c83;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ax-entry-root.ax-detail-screen .ax-detail-scroll{flex:1;min-width:0;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
-.ax-entry-root.ax-detail-screen .ax-detail-inner{max-width:1230px;margin:0 auto;padding:32px 36px 90px;display:flex;flex-direction:column;gap:20px}
+.ax-entry-root.ax-detail-screen .ax-detail-inner{max-width:var(--ax-content-max,1230px);margin:0 auto;padding:32px var(--ax-content-gutter,36px) 90px;display:flex;flex-direction:column;gap:20px}
 .ax-entry-root.ax-detail-screen .ax-detail-stepbar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:10px}
 .ax-entry-root.ax-detail-screen .ax-detail-step{display:flex;align-items:center;gap:8px;min-width:0;padding:8px 5px}
 .ax-entry-root.ax-detail-screen .ax-detail-step>span{
@@ -223,7 +223,7 @@
   outline:2px solid #a6533b;outline-offset:2px
 }
 @media(max-width:1150px){
-  .ax-entry-root.ax-detail-screen .ax-detail-inner{padding:25px 20px 80px}
+  .ax-entry-root.ax-detail-screen .ax-detail-inner{padding:25px var(--ax-content-gutter,20px) 80px}
   .ax-entry-root.ax-detail-screen .ax-detail-project-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .ax-entry-root.ax-detail-screen .ax-detail-photo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
@@ -235,7 +235,7 @@
   .ax-entry-root.ax-detail-screen .ax-detail-brand strong{display:none}
   .ax-entry-root.ax-detail-screen .ax-detail-sidebar nav button{justify-content:center;font-size:18px}
   .ax-entry-root.ax-detail-screen .ax-detail-topbar{padding:0 15px}
-  .ax-entry-root.ax-detail-screen .ax-detail-inner{padding:18px 12px 65px}
+  .ax-entry-root.ax-detail-screen .ax-detail-inner{padding:18px var(--ax-content-gutter,12px) 65px}
   .ax-entry-root.ax-detail-screen .ax-detail-stepbar{gap:2px}
   .ax-entry-root.ax-detail-screen .ax-detail-step{justify-content:center}
   .ax-entry-root.ax-detail-screen .ax-detail-step small{display:none}

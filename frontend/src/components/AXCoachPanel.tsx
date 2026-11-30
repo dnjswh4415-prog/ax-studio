@@ -7,13 +7,12 @@ import { workflowStepForScreen, workflowSteps, type WorkflowStep } from '../work
 import { workflowStatus } from '../workflowStatus';
 import { stageMicroProgress } from '../stageMicroProgress';
 import { listAxProjects, type AxProjectSummary } from '../workspaceApi';
-import coachIcon from '../assets/29c3c2fe-c407-4fe8-9f55-daf8b3dbc6d3.svg';
+import { CoachMark } from './CoachMark';
 // Reuse the toolbar's coach mark and the original Figma action icons.
 import copyIcon from '../assets/a0913043-c866-4af7-8087-b6b4131e5b0e.svg';
 import helpfulIcon from '../assets/3518edbe-4f23-4571-9179-370c31e33729.svg';
 import sendIcon from '../assets/2743a5c1-c407-4b76-8ca5-119d688acdd8.svg';
 import './ax-coach.css';
-import './coach-mark-icon.css';
 
 const recommendedWork: Record<WorkflowStep, { title: string; question: string }> = {
   product: { title:'상품 소개 다듬기', question:'내가 입력한 상품 설명을 더 명확하게 개선해 주세요.' },
@@ -124,7 +123,7 @@ export function AXCoachPanel({ variant = 'default' }: { variant?: string }) {
       }}
     >
       <header className="ax-coach-header">
-        <span className="ax-coach-mark-icon" aria-hidden="true"><img src={coachIcon} alt="" />{chat.projectId&&<i className="ax-coach-online-dot"/>}</span>
+        <CoachMark online={Boolean(chat.projectId&&chat.ready)} />
         <div className="ax-coach-header-info"><h2>AX 코치</h2>
           <small>{chat.projectId&&<i aria-hidden="true"/>}{chat.projectId?(chat.loading?'대화 연결 중…':chat.ready?'프로젝트 정보 반영 중':'대화 연결 확인 필요'):'프로젝트 선택 후 대화 가능'}</small></div>
         <button type="button" aria-expanded={chat.open} onClick={() => chat.setOpen(!chat.open)}>
@@ -153,7 +152,7 @@ export function AXCoachPanel({ variant = 'default' }: { variant?: string }) {
             )}
             {chat.history.messages.map((message) => (
               <article key={message.id} className={`ax-coach-message ax-coach-${message.role}`}>
-                {message.role === 'assistant' ? <div className="ax-coach-answer-heading"><span className="ax-coach-mark-icon" aria-hidden="true"><img src={coachIcon} alt=""/></span><strong>AX 코치</strong></div> : <strong className="ax-coach-sr-only">나</strong>}
+                {message.role === 'assistant' ? <div className="ax-coach-answer-heading"><CoachMark /><strong>AX 코치</strong></div> : <strong className="ax-coach-sr-only">나</strong>}
                 <p>{message.content}</p>
                 {message.role === 'assistant' && (
                   <div className="ax-coach-message-actions">
@@ -181,7 +180,7 @@ export function AXCoachPanel({ variant = 'default' }: { variant?: string }) {
                   <p>{chat.pending.question}</p>
                 </article>
                 <article className="ax-coach-message ax-coach-assistant">
-                  <div className="ax-coach-answer-heading"><span className="ax-coach-mark-icon" aria-hidden="true"><img src={coachIcon} alt=""/></span><strong>AX 코치</strong></div>
+                  <div className="ax-coach-answer-heading"><CoachMark /><strong>AX 코치</strong></div>
                   {chat.pending.answer && <p>{chat.pending.answer}</p>}
                   <span role="status">{chat.pending.answer ? '답변 작성 중…' : '답변을 준비하고 있어요…'}</span>
                 </article>
@@ -198,7 +197,7 @@ export function AXCoachPanel({ variant = 'default' }: { variant?: string }) {
             </section>}
             {chat.ready && !chat.history.messages.length && !chat.pending && (
               <div className="ax-coach-intro">
-                <div className="ax-coach-answer-heading"><span className="ax-coach-mark-icon" aria-hidden="true"><img src={coachIcon} alt=""/></span><strong>AX 코치</strong></div>
+                <div className="ax-coach-answer-heading"><CoachMark /><strong>AX 코치</strong></div>
                 <strong>{stageLabel} 작업을 함께 준비해요</strong>
                 <p>작성한 내용의 문제점과 개선 방향을 물어보세요.</p>
               </div>

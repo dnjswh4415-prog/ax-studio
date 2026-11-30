@@ -9,7 +9,7 @@ export interface InstagramCapabilities {
   accountId:number;username:string;permissions:string[];serverEnabled:boolean;publish:boolean;
   userTags:boolean;collaborators:boolean;
 }
-export interface PublicationRequest {accountId:number;assetIds:string[];caption:string;snapshot:unknown;idempotencyKey:string;approved:true;scheduledAt:string|null;mediaType:'IMAGE';userTags?:string[];collaborators?:string[]}
+export interface PublicationRequest {accountId:number;assetIds:string[];caption:string;snapshot:unknown;idempotencyKey:string;approved:true;scheduledAt:string|null;mediaType:'IMAGE'}
 export interface InstagramGenerationJob {id:string;status:'QUEUED'|'PROCESSING'|'COMPLETED'|'FAILED'|'CANCELLED';errorMessage:string|null;
  configuration:{count:number;format:string;goal:string};
  result:{cards:{role:string;title:string;body:string;imagePrompt:string}[];caption:string;coaching:string;needsConfirmation:string[]}|null;inputTokens:number|null;outputTokens:number|null;model:string|null}
@@ -32,7 +32,10 @@ export async function instagramAutomationRequest<T>(project:number,path:string,m
   }
 }
 export const listInstagramPublications=(p:number)=>instagramAutomationRequest<InstagramPublication[]>(p,'publications');
-export const createInstagramPublication=(p:number,body:PublicationRequest)=>instagramAutomationRequest<InstagramPublication>(p,'publications','POST',body);
+export const createInstagramPublication=(p:number,body:PublicationRequest)=>{
+  const {accountId,assetIds,caption,snapshot,idempotencyKey,approved,scheduledAt,mediaType}=body;
+  return instagramAutomationRequest<InstagramPublication>(p,'publications','POST',{accountId,assetIds,caption,snapshot,idempotencyKey,approved,scheduledAt,mediaType});
+};
 export async function uploadInstagramAsset(project:number,blob:Blob,index:number):Promise<string>{
   const form=new FormData();form.append('file',blob,`card-${index+1}.png`);
   const result=await instagramAutomationRequest<{id:string}>(project,'assets','POST',form);return result.id;

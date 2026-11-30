@@ -12,7 +12,7 @@ test('approved publication preserves idempotency, schedule, account and immutabl
  const body={accountId:4,assetIds:['asset-1'],caption:'캡션',snapshot:{title:'입력 제목'},approved:true,idempotencyKey:'request-once',scheduledAt:'2026-12-01T03:00:00Z',mediaType:'IMAGE',userTags:['creator'],collaborators:['partner']};
  const result=await api.createInstagramPublication(12,body);
  assert.equal(result.status,'QUEUED');assert.equal(sent.url,'/api/ax/projects/12/instagram/publications');
- assert.deepEqual(JSON.parse(sent.body),body);assert.equal(sent.headers.Authorization,'Bearer qa-token');
+ const {userTags,collaborators,...expected}=body;assert.deepEqual(JSON.parse(sent.body),expected);assert.equal(sent.headers.Authorization,'Bearer qa-token');
 });
 test('Meta reconnect errors retain the precise user guidance',async()=>{
  const api=load(async()=>({ok:false,status:409,json:async()=>({code:'TOKEN_EXPIRED',message:'Instagram 계정을 다시 연결해 주세요.'})}));

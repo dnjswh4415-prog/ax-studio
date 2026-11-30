@@ -1,5 +1,6 @@
 /* Shared Figma-inspired coach mark: white star on the existing warm gradient. */
 .ax-coach-mark-icon {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;

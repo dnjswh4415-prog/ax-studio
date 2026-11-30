@@ -34,7 +34,12 @@ async function request<T>(projectId: number, method: string, resource: string): 
   } finally { window.clearTimeout(timer); }
 }
 
-export const getInstagramStatus = (project: number) => request<InstagramStatus>(project, 'GET', 'status');
+export async function getInstagramStatus(project:number):Promise<InstagramStatus> {
+  const status=await request<InstagramStatus>(project,'GET','status');
+  if(typeof status.connected!=='boolean'||typeof status.publishPermission!=='boolean'||!Array.isArray(status.accounts))
+    throw new Error('Instagram 계정 상태 응답이 올바르지 않습니다. 다시 시도해 주세요.');
+  return status;
+}
 export const startInstagramOAuth = (project: number) => request<{ authorizationUrl: string }>(project, 'POST', 'authorize');
 export const disconnectInstagram = (project: number, account: number) =>
   request<{ disconnected: boolean }>(project, 'DELETE', `connection?accountId=${account}`);

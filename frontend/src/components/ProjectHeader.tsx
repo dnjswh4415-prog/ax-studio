@@ -3,6 +3,7 @@ import { DesignNode, DesignLink, DesignText, DesignButton, StudioContext } from 
 import { workflowStatus } from '../workflowStatus';
 import { workflowStepForScreen, workflowSteps, isProjectWorkspaceScreen } from '../workflow';
 import { ActionButton } from './ActionButton';
+import { CoachMark } from './CoachMark';
 
 import asset0 from '../assets/e52bed94-60ce-470e-b8a1-3655ac0fb16c.svg';
 import asset1 from '../assets/1f97f744-f1bf-4551-9936-e3ee29a6554c.svg';
@@ -477,10 +478,7 @@ function HeaderSaveButton({ className }: { className: string }) {
         title="AX 코치 채팅 열기·닫기"
         aria-expanded={ctx.chat.open}
         onClick={event => { event.stopPropagation(); ctx.chat?.setOpen(!ctx.chat.open); }}>
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
-          <path d="m12 2 2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4L12 2Z"
-            stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"/>
-        </svg>
+        <CoachMark />
         AX 코치
       </button>}
       <button
