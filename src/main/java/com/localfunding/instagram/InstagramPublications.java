@@ -43,6 +43,19 @@ public class InstagramPublications {
             return present(existing.getFirst());
         }
         access.requireEnabled(); var account=access.account(project,user,request.accountId()); access.require(account,"instagram_content_publish");
+        var campaignCards=request.snapshot().path("cards");
+        if(campaignCards.isArray()&&java.util.stream.StreamSupport.stream(campaignCards.spliterator(),false).anyMatch(card->card.hasNonNull("generatedImageId"))){
+            if(!Set.of(3,5,7).contains(campaignCards.size())||campaignCards.size()!=request.assetIds().size())throw fail(HttpStatus.BAD_REQUEST,"완성한 AI 카드 장수와 게시 이미지 장수가 다릅니다.");
+            for(var card:campaignCards){
+                String generated=card.path("generatedImageId").asText(),job=card.path("generationJobId").asText();
+                var rows=db.queryForList("SELECT result_json FROM ax_instagram_generation_jobs WHERE id=? AND ax_project_id=? AND user_id=? AND status='COMPLETED'",job,project,user);
+                if(rows.isEmpty()||generated.isBlank())throw fail(HttpStatus.CONFLICT,"AI 이미지 생성이 끝난 뒤 게시해 주세요.");
+                boolean found=false;for(var result:json.readTree(String.valueOf(rows.getFirst().get("result_json"))).path("cards"))if(generated.equals(result.path("generatedImageId").asText()))found=true;
+                if(!found)throw fail(HttpStatus.CONFLICT,"게시 이미지와 생성 결과가 다릅니다.");
+                try{assets.generatedPath(project,user,generated);}catch(java.io.IOException ex){throw fail(HttpStatus.CONFLICT,"생성된 이미지 파일을 확인해 주세요.");}
+                if(card.path("usesOriginal").asBoolean())try{assets.sourcePath(project,user,card.path("imageId").asText());}catch(java.io.IOException ex){throw fail(HttpStatus.CONFLICT,"선택한 원본 사진을 확인해 주세요.");}
+            }
+        }
         String mediaType=request.mediaType()==null?"IMAGE":request.mediaType();
         for(String id:request.assetIds()) {
             assets.requirePublishable(project,user,id);

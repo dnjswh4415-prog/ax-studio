@@ -35,6 +35,11 @@ public class InstagramAutomationController {
     }
     @DeleteMapping("/api/ax/projects/{project}/instagram/assets/{id}")
     public ResponseEntity<Void> deleteSource(@PathVariable long project,@AuthenticationPrincipal Long user,@PathVariable String id) throws IOException {assets.removeSource(project,user,id);return ResponseEntity.noContent().build();}
+    @GetMapping("/api/ax/projects/{project}/instagram/assets/{id}/generated-file")
+    public ResponseEntity<org.springframework.core.io.Resource> generatedImage(@PathVariable long project,@AuthenticationPrincipal Long user,@PathVariable String id) throws IOException {
+        return ResponseEntity.ok().contentType(MediaType.IMAGE_JPEG).cacheControl(CacheControl.noStore()).header("X-Content-Type-Options","nosniff")
+            .body(new org.springframework.core.io.FileSystemResource(assets.generatedPath(project,user,id)));
+    }
     @GetMapping("/api/instagram/media/{id}")
     public ResponseEntity<org.springframework.core.io.Resource> media(@PathVariable String id,@RequestParam long expires,@RequestParam String signature) throws IOException {
         var path=assets.signedPath(id,expires,signature);
@@ -49,6 +54,12 @@ public class InstagramAutomationController {
     public Map<String,Object> generation(@PathVariable long project,@AuthenticationPrincipal Long user,@PathVariable String id) {return generation.get(project,user,id);}
     @PostMapping("/api/ax/projects/{project}/instagram/generation-jobs/{id}/cancel")
     public Map<String,Object> cancelGeneration(@PathVariable long project,@AuthenticationPrincipal Long user,@PathVariable String id) {return generation.cancel(project,user,id);}
+    @PostMapping("/api/ax/projects/{project}/instagram/generation-jobs/{id}/retry")
+    public Map<String,Object> retryGeneration(@PathVariable long project,@AuthenticationPrincipal Long user,@PathVariable String id) {return generation.retry(project,user,id);}
+    @PostMapping("/api/ax/projects/{project}/instagram/image-revisions")
+    public ResponseEntity<?> reviseImages(@PathVariable long project,@AuthenticationPrincipal Long user,@RequestBody InstagramGeneration.Revision request) {return ResponseEntity.accepted().body(generation.revise(project,user,request));}
+    @PostMapping("/api/ax/projects/{project}/instagram/generation-jobs/{id}/apply")
+    public Map<String,String> applyImages(@PathVariable long project,@AuthenticationPrincipal Long user,@PathVariable String id) {return generation.approveRevision(project,user,id);}
     @PostMapping("/api/ax/projects/{project}/instagram/caption-revisions")
     public tools.jackson.databind.JsonNode caption(@PathVariable long project,@AuthenticationPrincipal Long user,@RequestBody InstagramGeneration.CaptionRequest request) {return generation.reviseCaption(project,user,request);}
     @PostMapping("/api/ax/projects/{project}/instagram/publications")

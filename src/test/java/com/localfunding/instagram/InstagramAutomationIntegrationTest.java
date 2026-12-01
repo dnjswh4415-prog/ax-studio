@@ -31,7 +31,7 @@ import static org.mockito.ArgumentMatchers.*;
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT,properties={"instagram.meta-app-id=12345","instagram.meta-app-secret=test-secret","instagram.config-id=67890",
  "instagram.redirect-uri=https://ax.example.test/api/instagram/oauth/callback","instagram.automation-enabled=true",
  "instagram.scheduler-initial-delay-ms=999999999","instagram.webhook-verify-token=test-verify",
- "instagram.storage-dir=/tmp/instagram-integration-assets","instagram.token-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="})
+ "instagram.storage-dir=/tmp/instagram-integration-assets","school-ai.api-key=mock-image-test-only","school-ai.image-model=gpt-image-2.5-sunburst","instagram.token-encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="})
 @EnabledIfEnvironmentVariable(named="AX_INSTAGRAM_TEST",matches="true")
 class InstagramAutomationIntegrationTest {
  @Autowired JdbcTemplate db;@Autowired UserService users;@Autowired AxGoalService goals;@Autowired AxProjectDeletionService deletion;
@@ -39,6 +39,8 @@ class InstagramAutomationIntegrationTest {
  @Autowired InstagramTokenCipher cipher;@Autowired JsonMapper json;
  @MockitoBean InstagramMetaClient meta;
  @MockitoBean com.localfunding.ax.service.AxCoachOpenAi ai;
+ @MockitoBean InstagramPlanner planner;
+ @MockitoBean InstagramImageGateway imageProvider;
  @Autowired InstagramGeneration generation;
  @org.springframework.boot.test.web.server.LocalServerPort int port;
  long user,project,account;String asset;
@@ -63,6 +65,8 @@ class InstagramAutomationIntegrationTest {
      return json.readTree("{\"id\":\""+external.incrementAndGet()+"\"}");});
    var buffer=new ByteArrayOutputStream();ImageIO.write(new BufferedImage(1080,1080,BufferedImage.TYPE_INT_RGB),"png",buffer);
    asset=String.valueOf(assets.upload(project,user,new MockMultipartFile("file","card.png","image/png",buffer.toByteArray())).get("id"));
+   when(imageProvider.render(anyString(),anyList(),anyString())).thenReturn("data:image/jpeg;base64,"+Base64.getEncoder().encodeToString(buffer.toByteArray()));
+   when(planner.revision(anyString(),any(),anyString(),anyList())).thenAnswer(call->new com.localfunding.ax.service.AxCoachOpenAi.Reply(json.writeValueAsString(revisionFixture(call.getArgument(1),2,true)),"gpt-6.2-sol",12,20));
  }
  @AfterEach void cleanup(){if(project>0)deletion.delete(project,user);if(user>0)db.update("DELETE FROM users WHERE id=?",user);}
  InstagramPublications.Request request(int count,Instant scheduled){return new InstagramPublications.Request(account,Collections.nCopies(count,asset),"프로젝트 캡션 #도자기",json.createObjectNode().put("title","프로젝트"),UUID.randomUUID().toString(),true,scheduled);}
@@ -144,11 +148,13 @@ class InstagramAutomationIntegrationTest {
    assertThrows(ResponseStatusException.class,()->assets.requireOwned(project,user+1000,asset));
  }
  @Test void aiPlansValidateCountsPreserveHistoryAndReuseRequestKeys() throws Exception {
+   addSource();
    for(int count:new int[]{3,5,7}){
      var result=json.createObjectNode();var cards=result.putArray("cards");
      for(int i=0;i<count;i++)cards.addObject().put("role","소개").put("title","입력 제목").put("body","확인된 설명").put("imagePrompt","사용자 제품 사진 사용");
      result.put("caption","확인된 캡션");result.put("coaching","입력 정보를 바탕으로 구성했습니다.");result.putArray("needsConfirmation").add("제품 크기 확인");
-     when(ai.generate(anyString(),anyList(),anyString(),any(),anyInt())).thenReturn(new com.localfunding.ax.service.AxCoachOpenAi.Reply(json.writeValueAsString(result),"mock-model",20,30));
+     enrichPlan(result,"저장 유도");
+     when(planner.plan(anyString(),anyInt(),anyString(),anyString(),anyList())).thenReturn(new com.localfunding.ax.service.AxCoachOpenAi.Reply(json.writeValueAsString(result),"mock-model",20,30));
      var request=new InstagramGeneration.Request(count,"제품 소개 글","저장 유도",json.createObjectNode().put("instagramTitle","입력 제목"),UUID.randomUUID().toString());
      String id=String.valueOf(generation.create(project,user,request).get("id"));
      assertEquals(id,generation.create(project,user,request).get("id"));generation.tick();
@@ -177,17 +183,133 @@ class InstagramAutomationIntegrationTest {
    verify(meta).post(eq("123456789/media"),anyString(),argThat(value->"CAROUSEL".equals(value.get("media_type"))&&String.valueOf(value.get("collaborators")).contains("co.creator")));
  }
  @Test void cancelledGenerationDoesNotRunOrOverwriteInputs() throws Exception {
+   addSource();
    String id=String.valueOf(generation.create(project,user,new InstagramGeneration.Request(3,"제품 소개 글","저장 유도",json.createObjectNode(),UUID.randomUUID().toString())).get("id"));
    assertEquals("CANCELLED",generation.cancel(project,user,id).get("status"));generation.tick();
-   assertEquals("CANCELLED",generation.get(project,user,id).get("status"));verify(ai,never()).generate(anyString(),anyList(),anyString(),any(),anyInt());
+   assertEquals("CANCELLED",generation.get(project,user,id).get("status"));verify(planner,never()).plan(anyString(),anyInt(),anyString(),anyString(),anyList());
+ }
+ String addSource() throws Exception {
+   var buffer=new ByteArrayOutputStream();ImageIO.write(new BufferedImage(400,600,BufferedImage.TYPE_INT_RGB),"png",buffer);
+   return String.valueOf(assets.upload(project,user,new MockMultipartFile("file","product.png","image/png",buffer.toByteArray()),true,null).get("id"));
+ }
+ String campaign(int count) throws Exception {
+   return campaign(count,InstagramImageSize.PORTRAIT);
+ }
+ String campaign(int count,InstagramImageSize size) throws Exception {
+   addSource();var result=json.createObjectNode();var cards=result.putArray("cards");
+   for(int i=0;i<count;i++)cards.addObject().put("role","소개 "+i).put("title","카드 "+i).put("body","확인된 설명").put("imagePrompt","실제 제품을 보존하고 밝은 아이보리 배경과 자연광으로 연출");
+   result.put("caption","기존 캡션").put("coaching","검증된 프로젝트 정보").put("designDirection","따뜻한 아이보리, 일관된 조명");result.putArray("needsConfirmation");
+   enrichPlan(result,"저장 유도");
+   when(planner.plan(anyString(),anyInt(),anyString(),anyString(),anyList())).thenReturn(new com.localfunding.ax.service.AxCoachOpenAi.Reply(json.writeValueAsString(result),"mock-plan",10,20));
+   return String.valueOf(generation.create(project,user,new InstagramGeneration.Request(count,"제품 소개 글","저장 유도",json.createObjectNode(),UUID.randomUUID().toString(),null,size.key)).get("id"));
+ }
+ static java.util.stream.Stream<org.junit.jupiter.params.provider.Arguments> sizesAndCounts(){return Arrays.stream(InstagramImageSize.values()).flatMap(size->java.util.stream.Stream.of(3,5,7).map(count->org.junit.jupiter.params.provider.Arguments.of(size,count)));}
+ @Test void sizeChangesDoNotReuseAnExistingGenerationAndUnknownSizesAreRejected() throws Exception {
+   addSource();String key=UUID.randomUUID().toString();var square=new InstagramGeneration.Request(3,"제품 소개 글","저장 유도",json.createObjectNode(),key,null,"feed-square");
+   var first=generation.create(project,user,square);assertEquals(first.get("id"),generation.create(project,user,square).get("id"));
+   var conflict=assertThrows(ResponseStatusException.class,()->generation.create(project,user,new InstagramGeneration.Request(3,"제품 소개 글","저장 유도",json.createObjectNode(),key,null,"story")));assertEquals(409,conflict.getStatusCode().value());
+   var invalid=assertThrows(ResponseStatusException.class,()->generation.create(project,user,new InstagramGeneration.Request(3,"제품 소개 글","저장 유도",json.createObjectNode(),UUID.randomUUID().toString(),null,"invalid")));assertEquals(400,invalid.getStatusCode().value());
+ }
+ @Test void oneCardRevisionRetainsLandscapeSizeAndUntouchedImages() throws Exception {
+   String base=campaign(3,InstagramImageSize.LANDSCAPE);generation.tick();var original=(tools.jackson.databind.JsonNode)generation.get(project,user,base).get("result");var cards=json.createArrayNode();
+   for(var card:original.path("cards"))cards.addObject().put("id",UUID.randomUUID().toString()).put("role",card.path("role").asText()).put("title",card.path("title").asText()).put("body",card.path("body").asText()).put("imageId","source").put("generatedImageId",card.path("generatedImageId").asText()).put("generationJobId",base).put("size","feed-landscape");
+   draftService.save(project,user,"sns_instagram",json.createObjectNode().put("instagramCards",json.writeValueAsString(cards)).put("instagramAppliedGenerationJobId",base).put("instagramCaption","기존 캡션").put("instagramSize","feed-landscape"));
+   clearInvocations(imageProvider);String id=String.valueOf(generation.revise(project,user,new InstagramGeneration.Revision(base,List.of(2),"3번째 카드 배경 변경",UUID.randomUUID().toString(),cards,"기존 캡션")).get("id"));generation.tick();var done=generation.get(project,user,id);assertEquals("COMPLETED",done.get("status"));
+   assertEquals("feed-landscape",((Map<?,?>)done.get("configuration")).get("size"));var revised=(tools.jackson.databind.JsonNode)done.get("result");
+   for(int i=0;i<3;i++){String asset=revised.path("cards").path(i).path("generatedImageId").asText();assets.requireGeneratedSize(project,user,asset,InstagramImageSize.LANDSCAPE);if(i<2)assertEquals(original.path("cards").path(i).path("generatedImageId").asText(),asset);}
+   verify(imageProvider,times(1)).render(contains("1080x566"),anyList(),eq("1080:566"));var applied=generation.approveRevision(project,user,id);for(var card:json.readTree(applied.get("instagramCards")))assertEquals("feed-landscape",card.path("size").asText());
+ }
+ @org.junit.jupiter.params.ParameterizedTest @org.junit.jupiter.params.provider.MethodSource("sizesAndCounts")
+ void selectedSizeReachesPlannerProviderDatabaseAndEveryStoredCard(InstagramImageSize size,int count) throws Exception {
+   String id=campaign(count,size);generation.tick();var job=generation.get(project,user,id);assertEquals("COMPLETED",job.get("status"));
+   assertEquals(size.key,((Map<?,?>)job.get("configuration")).get("size"));var result=(tools.jackson.databind.JsonNode)job.get("result");assertEquals(size.width,result.path("width").asInt());assertEquals(size.height,result.path("height").asInt());
+   for(var card:result.path("cards")){String asset=card.path("generatedImageId").asText();var image=ImageIO.read(assets.generatedPath(project,user,asset).toFile());assertEquals(size.width,image.getWidth());assertEquals(size.height,image.getHeight());var stored=db.queryForMap("SELECT width,height FROM ax_instagram_assets WHERE id=?",asset);assertEquals(size.width,((Number)stored.get("width")).intValue());assertEquals(size.height,((Number)stored.get("height")).intValue());}
+   verify(planner).plan(argThat(context->json.readTree(context).path("imageSpecification").path("size").asText().equals(size.key)),eq(count),anyString(),anyString(),anyList());
+   verify(imageProvider,times(count)).render(contains(size.width+"x"+size.height),anyList(),eq(size.aspectRatio));
+ }
+ @Test void wrongFinalGoalRetriesPlanningBeforeGeneratingImages() throws Exception {
+   String id=campaign(3);var calls=new java.util.concurrent.atomic.AtomicInteger();
+   doAnswer(call->{
+     var result=json.createObjectNode();var cards=result.putArray("cards");
+     for(int i=0;i<3;i++)cards.addObject().put("role","소개").put("title","제품 소개").put("body","확인된 제품 정보").put("imagePrompt","원본 제품 보존");
+     result.put("caption","저장해 두세요").put("coaching","프로젝트 기반");result.putArray("needsConfirmation");enrichPlan(result,"저장 유도");
+     if(calls.getAndIncrement()==0)((tools.jackson.databind.node.ObjectNode)cards.path(2)).put("cta","상품 보기");
+     return new com.localfunding.ax.service.AxCoachOpenAi.Reply(json.writeValueAsString(result),"mock-plan",10,20);
+   }).when(planner).plan(anyString(),anyInt(),anyString(),anyString(),anyList());
+   generation.tick();var done=generation.get(project,user,id);assertEquals("COMPLETED",done.get("status"));assertEquals(2,calls.get());
+   assertEquals("저장 유도",((tools.jackson.databind.JsonNode)done.get("result")).path("cards").path(2).path("cta").asText());
+   verify(imageProvider,times(3)).render(anyString(),anyList(),anyString());
+ }
+ @Test void legacyFailedPlanResumesWithoutReplanningOrReplacingCompletedImages() throws Exception {
+   String id=campaign(3);generation.tick();var done=generation.get(project,user,id);
+   var legacy=(tools.jackson.databind.node.ObjectNode)((tools.jackson.databind.JsonNode)done.get("result")).deepCopy();
+   String first=legacy.path("cards").path(0).path("generatedImageId").asText();
+   for(var card:legacy.path("cards"))((tools.jackson.databind.node.ObjectNode)card).remove("cta");
+   var last=(tools.jackson.databind.node.ObjectNode)legacy.path("cards").path(2);last.put("role","저장 유도");last.remove("generatedImageId");last.put("imageStatus","FAILED");
+   db.update("UPDATE ax_instagram_generation_jobs SET status='FAILED',result_json=?,error_message=? WHERE id=?",json.writeValueAsString(legacy),"마지막 카드의 홍보 목표가 선택한 목표와 다릅니다.",id);
+   clearInvocations(planner,imageProvider);generation.retry(project,user,id);generation.tick();
+   var resumed=generation.get(project,user,id);assertEquals("COMPLETED",resumed.get("status"));var result=(tools.jackson.databind.JsonNode)resumed.get("result");
+   assertEquals("저장 유도",result.path("cards").path(2).path("cta").asText());assertEquals(first,result.path("cards").path(0).path("generatedImageId").asText());
+   verify(planner,never()).plan(anyString(),anyInt(),anyString(),anyString(),anyList());verify(imageProvider,times(1)).render(anyString(),anyList(),anyString());
+ }
+ @Test void generatedImagesUseReferencesPersistPortraitAndRetryOnlyMissingCards() throws Exception {
+   db.update("INSERT INTO ax_brand_profiles(ax_project_id,concept_code,concept_name,brand_name,tone,status) VALUES(?,'A','실제 브랜드 콘셉트','DB 브랜드 고유명','차분한 분위기','CONFIRMED')",project);
+   String id=campaign(3);
+   when(imageProvider.render(anyString(),anyList(),anyString())).thenReturn(inlineFixture()).thenThrow(new ResponseStatusException(HttpStatus.BAD_GATEWAY,"mock provider timeout")).thenReturn(inlineFixture());
+   generation.tick();var failed=generation.get(project,user,id);assertEquals("FAILED",failed.get("status"));
+   var partial=(tools.jackson.databind.JsonNode)failed.get("result");String first=partial.path("cards").path(0).path("generatedImageId").asText();assertFalse(first.isBlank());
+   assertTrue(java.nio.file.Files.exists(assets.generatedPath(project,user,first)));
+   assertEquals("QUEUED",generation.retry(project,user,id).get("status"));generation.tick();
+   var done=generation.get(project,user,id);assertEquals("COMPLETED",done.get("status"));var result=(tools.jackson.databind.JsonNode)done.get("result");assertEquals(first,result.path("cards").path(0).path("generatedImageId").asText());
+   for(var card:result.path("cards")){var image=ImageIO.read(assets.generatedPath(project,user,card.path("generatedImageId").asText()).toFile());assertEquals(1080,image.getWidth());assertEquals(1350,image.getHeight());}
+   assertEquals(1,assets.sources(project,user).size());
+   verify(imageProvider,times(4)).render(contains("REAL reference product"),argThat(refs->!refs.isEmpty()&&refs.getFirst().startsWith("data:image/jpeg;base64,")),eq("4:5"));
+   verify(imageProvider,times(4)).render(contains("DB 브랜드 고유명"),anyList(),eq("4:5"));
+   assertThrows(ResponseStatusException.class,()->assets.generatedPath(project,user+1000,first));
+ }
+ String inlineFixture() throws Exception {var out=new ByteArrayOutputStream();ImageIO.write(new BufferedImage(600,800,BufferedImage.TYPE_INT_RGB),"jpg",out);return "data:image/jpeg;base64,"+Base64.getEncoder().encodeToString(out.toByteArray());}
+ void enrichPlan(tools.jackson.databind.node.ObjectNode result,String goal){
+   result.put("contentTitle","확인된 제품 홍보").put("concept","실제 상품 정보로 전달하는 이야기").put("keyMessage","확인된 제품의 가치").put("targetAudience","확인이 필요한 타깃").put("designDirection","아이보리 색상, 자연광, 중앙 제품과 상하단 문구 여백");result.putArray("hashtags").add("#제품소개");
+   for(int i=0;i<result.path("cards").size();i++)((tools.jackson.databind.node.ObjectNode)result.path("cards").path(i)).put("visualDirection","자연광 아래 실제 제품").put("cta",i==result.path("cards").size()-1?goal:"없음");
+ }
+ tools.jackson.databind.JsonNode revisionFixture(tools.jackson.databind.JsonNode cards,int index,boolean regenerate){
+   var result=json.createObjectNode().put("summary",regenerate?"지정한 카드 배경 수정":"지정한 카드 문구 수정").put("changeCaption",false).put("caption","");
+   var source=cards.path(index);result.putArray("changes").addObject().put("cardIndex",index).put("title",regenerate?source.path("title").asText():"수정된 제목").put("body",source.path("body").asText()).put("imagePrompt",source.path("imagePrompt").asText()).put("visualDirection",source.path("visualDirection").asText()).put("regenerateImage",regenerate);return result;
+ }
+ @Test void oneCardRevisionRequiresApprovalPreservesOthersAndDetectsConflicts() throws Exception {
+   String base=campaign(3);generation.tick();var original=(tools.jackson.databind.JsonNode)generation.get(project,user,base).get("result");var cards=json.createArrayNode();
+   for(var card:original.path("cards"))cards.addObject().put("id",UUID.randomUUID().toString()).put("role",card.path("role").asText()).put("title",card.path("title").asText()).put("body",card.path("body").asText()).put("imageId","source").put("generatedImageId",card.path("generatedImageId").asText()).put("generationJobId",base);
+   var values=json.createObjectNode().put("instagramCards",json.writeValueAsString(cards)).put("instagramAppliedGenerationJobId",base).put("instagramCaption","사용자가 수정한 캡션");draftService.save(project,user,"sns_instagram",values);
+   String id=String.valueOf(generation.revise(project,user,new InstagramGeneration.Revision(base,List.of(2),"3번째 카드 배경을 밝게",UUID.randomUUID().toString(),cards)).get("id"));generation.tick();
+   assertEquals(base,draftService.load(project,user).path("values").path("instagramAppliedGenerationJobId").asText());
+   var result=(tools.jackson.databind.JsonNode)generation.get(project,user,id).get("result");for(int i=0;i<2;i++)assertEquals(cards.path(i).path("generatedImageId").asText(),result.path("cards").path(i).path("generatedImageId").asText());
+   assertNotEquals(cards.path(2).path("generatedImageId").asText(),result.path("cards").path(2).path("generatedImageId").asText());
+   verify(imageProvider,times(4)).render(anyString(),anyList(),anyString());
+   values.put("instagramCards",json.writeValueAsString(cards).replace("카드 0","변경된 카드"));draftService.save(project,user,"sns_instagram",values);
+   assertThrows(ResponseStatusException.class,()->generation.approveRevision(project,user,id));
+   values.put("instagramCards",json.writeValueAsString(cards));draftService.save(project,user,"sns_instagram",values);generation.approveRevision(project,user,id);
+   assertEquals(id,draftService.load(project,user).path("values").path("instagramAppliedGenerationJobId").asText());assertEquals("사용자가 수정한 캡션",draftService.load(project,user).path("values").path("instagramCaption").asText());
+ }
+ @Test void gptCopyOnlyRevisionDoesNotCallGeminiAndCaptionConflictIsRejected() throws Exception {
+   String base=campaign(3);generation.tick();var original=(tools.jackson.databind.JsonNode)generation.get(project,user,base).get("result");var cards=json.createArrayNode();
+   for(var card:original.path("cards"))cards.addObject().put("id",UUID.randomUUID().toString()).put("role",card.path("role").asText()).put("title",card.path("title").asText()).put("body",card.path("body").asText()).put("imageId","source").put("generatedImageId",card.path("generatedImageId").asText()).put("generationJobId",base);
+   var values=json.createObjectNode().put("instagramCards",json.writeValueAsString(cards)).put("instagramAppliedGenerationJobId",base).put("instagramCaption","현재 캡션");draftService.save(project,user,"sns_instagram",values);
+   doAnswer(call->{var plan=(tools.jackson.databind.node.ObjectNode)revisionFixture(call.getArgument(1),2,false);plan.put("changeCaption",true).put("caption","GPT가 다듬은 캡션");return new com.localfunding.ax.service.AxCoachOpenAi.Reply(json.writeValueAsString(plan),"gpt-6.2-sol",10,20);}).when(planner).revision(anyString(),any(),anyString(),anyList());
+   String id=String.valueOf(generation.revise(project,user,new InstagramGeneration.Revision(base,List.of(2),"3번째 카드 문구와 캡션을 수정",UUID.randomUUID().toString(),cards,"현재 캡션")).get("id"));generation.tick();
+   var done=generation.get(project,user,id);assertEquals("COMPLETED",done.get("status"));assertEquals("COPY",((tools.jackson.databind.JsonNode)done.get("result")).path("revisionKind").asText());
+   for(var card:((tools.jackson.databind.JsonNode)done.get("result")).path("cards"))assertEquals(0,card.path("imageAttempts").asInt());
+   verify(imageProvider,times(3)).render(anyString(),anyList(),anyString());
+   values.put("instagramCaption","그 사이 사용자가 바꾼 캡션");draftService.save(project,user,"sns_instagram",values);assertThrows(ResponseStatusException.class,()->generation.approveRevision(project,user,id));
+   values.put("instagramCaption","현재 캡션");draftService.save(project,user,"sns_instagram",values);generation.approveRevision(project,user,id);
+   var applied=draftService.load(project,user).path("values");assertEquals("GPT가 다듬은 캡션",applied.path("instagramCaption").asText());assertEquals("수정된 제목",json.readTree(applied.path("instagramCards").asText()).path(2).path("title").asText());
  }
  @Test void captionSuggestionsPreserveFactsAndReuseRequestKeys() throws Exception {
    db.update("UPDATE ax_projects SET title=? WHERE id=?","검증 프로젝트 고유명",project);
-   when(ai.generate(anyString(),anyList(),anyString(),any(),anyInt())).thenReturn(new com.localfunding.ax.service.AxCoachOpenAi.Reply("{\"captions\":[\"확인된 첫 문구\",\"확인된 두 번째 문구\"]}","mock-caption",12,24));
+   when(planner.caption(anyString(),anyString(),anyString(),anyInt())).thenReturn(new com.localfunding.ax.service.AxCoachOpenAi.Reply("{\"captions\":[\"확인된 첫 문구\",\"확인된 두 번째 문구\"]}","mock-caption",12,24));
    var request=new InstagramGeneration.CaptionRequest("기존 캡션","감성적으로",UUID.randomUUID().toString());
    assertEquals(2,generation.reviseCaption(project,user,request).path("captions").size());
    assertEquals(2,generation.reviseCaption(project,user,request).path("captions").size());
-   verify(ai,times(1)).generate(contains("검증 프로젝트 고유명"),anyList(),contains("기존 캡션"),any(),anyInt());
+   verify(planner,times(1)).caption(contains("검증 프로젝트 고유명"),contains("기존 캡션"),anyString(),anyInt());
    assertThrows(ResponseStatusException.class,()->generation.reviseCaption(project,user+1000,request));
    assertEquals(12,db.queryForObject("SELECT input_tokens FROM ax_instagram_generation_jobs WHERE ax_project_id=?",Integer.class,project));
  }
@@ -200,7 +322,7 @@ class InstagramAutomationIntegrationTest {
    assets.upload(project,user,file,true,first);assertEquals(5,assets.sources(project,user).size());
  }
  @Test void invalidCardRevisionNeverChangesTheOriginalDraft() throws Exception {
-   when(ai.generate(anyString(),anyList(),anyString(),any(),anyInt())).thenReturn(new com.localfunding.ax.service.AxCoachOpenAi.Reply("{\"captions\":[\""+"긴".repeat(61)+"\",\"정상 문구\"]}","mock-caption",12,24));
+   when(planner.caption(anyString(),anyString(),anyString(),anyInt())).thenReturn(new com.localfunding.ax.service.AxCoachOpenAi.Reply("{\"captions\":[\""+"긴".repeat(61)+"\",\"정상 문구\"]}","mock-caption",12,24));
    assertThrows(ResponseStatusException.class,()->generation.reviseCaption(project,user,new InstagramGeneration.CaptionRequest("기존 카드 문구","담백하게",UUID.randomUUID().toString(),"card")));
    assertEquals("FAILED",db.queryForObject("SELECT status FROM ax_instagram_generation_jobs WHERE ax_project_id=?",String.class,project));
  }

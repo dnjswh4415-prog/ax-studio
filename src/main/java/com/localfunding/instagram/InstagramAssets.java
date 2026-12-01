@@ -109,6 +109,47 @@ public class InstagramAssets {
         if(id==null || !id.matches("[a-f0-9-]{36}") || db.queryForList("SELECT id FROM ax_instagram_assets WHERE id=? AND ax_project_id=? AND user_id=?",id,project,user).isEmpty())
             throw InstagramMetaClient.failure(HttpStatus.NOT_FOUND,"프로젝트 이미지를 찾을 수 없습니다.");
     }
+    public Map<String,Object> saveGenerated(long project,Long user,byte[] bytes) throws IOException {
+        return saveGenerated(project,user,bytes,InstagramImageSize.PORTRAIT);
+    }
+    public Map<String,Object> saveGenerated(long project,Long user,byte[] bytes,InstagramImageSize size) throws IOException {
+        access.owner(project,user);
+        if(bytes.length>18_000_000)throw new IOException("Generated image exceeds budget");
+        BufferedImage input;
+        try(var stream=ImageIO.createImageInputStream(new ByteArrayInputStream(bytes))){
+            var readers=ImageIO.getImageReaders(stream);if(!readers.hasNext())throw new IOException("Unreadable generated image");
+            var reader=readers.next();try{reader.setInput(stream,true,true);int width=reader.getWidth(0),height=reader.getHeight(0);
+                if(width<1||height<1||(long)width*height>20_000_000L)throw new IOException("Generated raster exceeds pixel budget");input=reader.read(0);
+            }finally{reader.dispose();}
+        }
+        if(input==null)throw new IOException("Invalid generated image");
+        // Center crop the provider's supported output without stretching. Prompts reserve a 65% product safe area.
+        var output=new BufferedImage(size.width,size.height,BufferedImage.TYPE_INT_RGB);var g=output.createGraphics();
+        g.setColor(new Color(input.getRGB(0,0)));g.fillRect(0,0,size.width,size.height);
+        double scale=Math.max((double)size.width/input.getWidth(),(double)size.height/input.getHeight());
+        int width=(int)Math.round(input.getWidth()*scale),height=(int)Math.round(input.getHeight()*scale);
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+        g.drawImage(input,(size.width-width)/2,(size.height-height)/2,width,height,null);g.dispose();input.flush();
+        String id=UUID.randomUUID().toString();Path target=root().resolve(id+".jpg");
+        try{if(!ImageIO.write(output,"jpeg",target.toFile())||Files.size(target)>8*1024*1024)throw new IOException("Generated JPEG cannot be stored");
+            var stored=ImageIO.read(target.toFile());try{if(stored==null||stored.getWidth()!=size.width||stored.getHeight()!=size.height)throw new IOException("Stored image size differs from requested output");}finally{if(stored!=null)stored.flush();}
+            db.update("INSERT INTO ax_instagram_assets(id,ax_project_id,user_id,storage_name,width,height) VALUES(?,?,?,?,?,?)",id,project,user,id+".jpg",size.width,size.height);
+        }catch(Exception ex){Files.deleteIfExists(target);throw ex;}finally{output.flush();}
+        return Map.of("id",id,"width",size.width,"height",size.height);
+    }
+    public void requireGeneratedSize(long project,Long user,String id,InstagramImageSize size) throws IOException {
+        try(var stream=ImageIO.createImageInputStream(generatedPath(project,user,id).toFile())){
+            var readers=ImageIO.getImageReaders(stream);if(!readers.hasNext())throw new IOException("Unreadable stored image");
+            var reader=readers.next();try{reader.setInput(stream,true,true);if(reader.getWidth(0)!=size.width||reader.getHeight(0)!=size.height)
+                throw InstagramPublications.fail(HttpStatus.CONFLICT,"저장된 이미지 규격이 선택한 규격과 다릅니다. 새 구성안을 만들어 주세요.");}finally{reader.dispose();}
+        }
+    }
+    public Path generatedPath(long project,Long user,String id) throws IOException {
+        access.owner(project,user);requirePublishable(project,user,id);
+        Path path=root().resolve(id+".jpg");
+        if(!Files.isRegularFile(path))throw InstagramPublications.fail(HttpStatus.NOT_FOUND,"생성된 이미지 파일이 없습니다. 해당 카드만 다시 생성해 주세요.");
+        return path;
+    }
     public java.util.List<Map<String,Object>> sources(long project,Long user) {
         access.owner(project,user);
         return db.queryForList("SELECT id,width,height FROM ax_instagram_assets WHERE ax_project_id=? AND user_id=? AND storage_name LIKE 'source-%' ORDER BY created_at,id",project,user);

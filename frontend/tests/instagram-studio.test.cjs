@@ -97,3 +97,72 @@ test('source image capacity follows the chosen carousel length',()=>{const api=s
 test('feed export formats use backend-compatible dimensions and old drafts default square',()=>{const api=studio();assert.equal(api.instagramSize(undefined).key,'feed-square');assert.equal(api.instagramSize('feed-portrait').height,1350);for(const item of api.instagramSizes){assert.equal(item.width,1080);if(api.instagramAutoPublishSupported(item.key))assert.ok(item.width/item.height>=.8&&item.width/item.height<=1.91);else assert.equal(item.height,1920);}});
 
 test('renderer exports the exact selected dimensions including manual story',async()=>{const dimensions=[];const ctx={fillRect(){},translate(){},scale(){},measureText(s){return {width:s.length*10}},fillText(){}};const api=studio({document:{fonts:{ready:Promise.resolve()},createElement(){return {getContext(){return ctx},toBlob(cb){dimensions.push([this.width,this.height]);cb(new Blob(['png'],{type:'image/png'}));}}}}});for(const item of api.instagramSizes){await api.renderInstagramCard({title:'제목',body:'본문'},undefined,'브랜드','#ffffff',item.key);assert.deepEqual(dimensions.at(-1),[item.width,item.height]);}assert.equal(api.instagramAutoPublishSupported('story'),false);});
+
+test('AI cards require the generated asset and render editable Korean copy on a 4:5 campaign image',async()=>{
+  const draws=[],words=[],dimensions=[];const ctx={fillRect(){},drawImage(...args){draws.push(args)},createLinearGradient(){return {addColorStop(){}}},measureText(s){return {width:s.length*10}},fillText(s){words.push(s)}};
+  const api=studio({createImageBitmap:async blob=>({blob,width:1080,height:1350,close(){}}),document:{fonts:{ready:Promise.resolve()},createElement(){return {getContext:()=>ctx,toBlob(cb){dimensions.push([this.width,this.height]);cb(new Blob(['png'],{type:'image/png'}));}}}}});
+  const card={id:'card',title:'제품 제목',body:'검증된 문구',imageId:'original',generatedImageId:'generated'};
+  assert.match(api.instagramExportIssues([card],[{id:'original'}]).join(' '),/이미지/);
+  assert.equal(api.instagramExportIssues([card],[{id:'generated'}]).length,0);
+  await assert.rejects(api.renderInstagramCard(card,{id:'original',blob:new Blob()},'브랜드','#ffffff'),/AI 홍보 이미지/);
+  await api.renderInstagramCard(card,{id:'generated',blob:new Blob()},'브랜드','#ffffff','feed-square');
+  assert.deepEqual(dimensions.at(-1),[1080,1350]);assert.equal(draws.length,1);assert.equal(draws[0][3],1080);assert.equal(draws[0][4],1350);
+  assert.ok(words.includes('제품 제목'));assert.ok(words.includes('검증된 문구'));
+});
+
+test('generated card size survives persistence and determines preview/download pixels for all four formats',async()=>{
+  const dimensions=[];const ctx={fillRect(){},drawImage(){},createLinearGradient(){return {addColorStop(){}}},measureText(s){return {width:s.length*10}},fillText(){}};
+  const api=studio({createImageBitmap:async()=>({width:1024,height:1536,close(){}}),document:{fonts:{ready:Promise.resolve()},createElement(){return {getContext:()=>ctx,toBlob(cb){dimensions.push([this.width,this.height]);cb(new Blob(['png'],{type:'image/png'}));}}}}});
+  for(const size of api.instagramSizes){
+    const card={id:'card',role:'소개',title:'제품 제목',body:'확인된 설명',imageId:'source',generatedImageId:'generated',size:size.key};
+    assert.equal(api.readCards(JSON.stringify([card]))[0].size,size.key);
+    assert.equal(api.instagramCardSize(card,'feed-portrait').key,size.key);
+    for(const mode of ['preview','export']){await api.renderInstagramCard(card,{id:'generated',blob:new Blob()},'브랜드','#ffffff',size.key,mode);assert.deepEqual(dimensions.at(-1),[size.width,size.height]);}
+  }
+  assert.equal(api.instagramCardSize({generatedImageId:'legacy'},'feed-square').key,'feed-portrait');
+});
+
+test('Instagram server and frontend define identical format keys and final pixel dimensions',()=>{
+  const api=studio(),source=fs.readFileSync(path.join(__dirname,'../../src/main/java/com/localfunding/instagram/InstagramImageSize.java'),'utf8');
+  const server=[...source.matchAll(/\w+\("([\w-]+)",(\d+),(\d+),"[^"]+","[^"]+"\)/g)].map(([,key,width,height])=>({key,width:Number(width),height:Number(height)}));
+  assert.equal(server.length,4);for(const size of api.instagramSizes)assert.deepEqual(server.find(item=>item.key===size.key),{key:size.key,width:size.width,height:size.height});
+});
+
+test('preview fills every supported frame with centered portrait, landscape, square and small photos while export keeps its layout',async()=>{
+  for(const [width,height] of [[400,1200],[1600,600],[800,800],[80,60]]){
+    const draws=[],words=[];let canvas;
+    const ctx={fillRect(){},drawImage(...args){draws.push(args)},save(){},restore(){},beginPath(){},rect(){},clip(){},translate(){},scale(){},createLinearGradient(){return {addColorStop(){}}},measureText(s){return {width:s.length*10}},fillText(...args){words.push(args)}};
+    const api=studio({createImageBitmap:async()=>({width,height,close(){}}),document:{fonts:{ready:Promise.resolve()},createElement(){canvas={getContext:()=>ctx,toBlob(cb){cb(new Blob(['png'],{type:'image/png'}))}};return canvas;}}});
+    const card={id:'card',title:'제품 제목',body:'확인된 설명',imageId:'source'},image={id:'source',blob:new Blob()};
+    for(const size of api.instagramSizes){
+      words.length=0;await api.renderInstagramCard(card,image,'브랜드','#ffffff',size.key,'preview');
+      assert.deepEqual([canvas.width,canvas.height],[size.width,size.height]);
+      const [,x,y,w,h]=draws.at(-1);assert.ok(x<=0&&y<=0);assert.ok(w>=canvas.width&&h>=canvas.height);
+      assert.ok(Math.abs(x+w/2-canvas.width/2)<.00001);assert.ok(Math.abs(y+h/2-canvas.height/2)<.00001);
+      assert.ok(Math.abs(w/h-width/height)<.00001,'source proportions must not stretch');
+      assert.ok(words.every(([,x,y])=>x>=0&&x<canvas.width&&y>=0&&y<canvas.height));
+    }
+    await api.renderInstagramCard(card,image,'브랜드','#ffffff');
+    const [,x,y,w,h]=draws.at(-1);assert.ok(x>=72-.00001&&y>=310-.00001&&w<=936+.00001&&h<=485+.00001,'publication layout must remain unchanged');
+  }
+});
+
+test('Instagram coach forwards edit candidates and exact card number hints to the GPT planner',()=>{
+  const mod={exports:{}};const source=fs.readFileSync(path.join(__dirname,'../src/components/InstagramImageRevision.tsx'),'utf8');
+  vm.runInNewContext(ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,{module:mod,exports:mod.exports,require:()=>({})});
+  const target=mod.exports.instagramImageRequest;
+  assert.deepEqual(Array.from(target('3번째 카드 이미지만 다시 만들어 줘',5)),[2]);
+  assert.deepEqual(Array.from(target('세 번째 카드 이미지만 다시 만들어 줘',5)),[2]);
+  assert.deepEqual(Array.from(target('마지막 카드 배경을 밝게 변경해 줘',5)),[4]);
+  assert.deepEqual(Array.from(target('첫 번째 카드가 너무 심심해. 더 눈에 띄게 해 줘.',5)),[0]);
+  assert.deepEqual(Array.from(target('전체적으로 고급스러운 느낌을 강화해 줘.',3)),[0,1,2]);
+  assert.deepEqual(Array.from(target('전체 카드뉴스의 색감을 통일해 줘',3)),[0,1,2]);
+  assert.deepEqual(Array.from(target('배경을 밝은 아이보리 색으로 변경해 줘',3)),[0,1,2]);
+  assert.deepEqual(Array.from(target('캡션을 더 감성적으로 수정해 줘',3)),[0,1,2]);
+  assert.throws(()=>target('8번째 카드 이미지를 다시 만들어 줘',3),/카드 범위/);
+});
+test('a deliberate original-photo fallback keeps its AI version and uses the original for export',()=>{
+  const api=studio();const card={id:'card',role:'소개',title:'제목',body:'본문',imageId:'source',generatedImageId:'ai',generationJobId:'job',usesOriginal:true};
+  assert.equal(api.readCards(JSON.stringify([card])).length,1);assert.equal(api.instagramExportIssues([card],[{id:'source'}]).length,0);assert.match(api.instagramExportIssues([card],[{id:'ai'}]).join(' '),/이미지/);
+  assert.equal(api.readCards(JSON.stringify([{...card,usesOriginal:'false'}])).length,0);
+});

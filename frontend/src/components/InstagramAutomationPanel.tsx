@@ -51,7 +51,7 @@ export function InstagramAutomationPanel(props:Props){
       if(date&&(!Number.isFinite(new Date(date).getTime())||new Date(date).getTime()<Date.now()+30_000))throw new Error('예약 시각은 현재 30초 이후로 선택해 주세요.');
       const ids:string[]=[];
       for(const [i,card] of props.cards.entries()){
-        const blob=await renderInstagramCard(card,props.images.find(image=>image.id===card.imageId),props.brand,props.color,props.size);
+        const blob=await renderInstagramCard(card,props.images.find(image=>image.id===(card.usesOriginal?card.imageId:card.generatedImageId||card.imageId)),props.brand,props.color,props.size);
         ids.push(await uploadInstagramAsset(project,blob,i));if(!live.current)return;setProgress(i+1);
       }
       prepared.current={accountId:account.id,assetIds:ids,caption:props.caption,
