@@ -72,19 +72,38 @@ createRoot(document.getElementById('root')).render(createElement(StudioFlow,{
     });
     await page.goto(`http://127.0.0.1:${port}/tests/project-results-fixture.qa.html`);
     const archive = page.getByRole('main', { name:'결과물 모음' });
+    const picker = archive.getByLabel('프로젝트', { exact:true });
     await archive.getByText(/저장된 상세페이지.*불러오는 중/).waitFor();
-    await archive.getByLabel('프로젝트', { exact:true }).selectOption('2');
+    await picker.selectOption('2');
     const versions = archive.getByRole('region', {name:'저장된 상품 상세페이지'});
     const old = versions.getByRole('button', {name:/B의 이전 저장본/});
     await old.waitFor();
     finishA();
-    assert.equal(await versions.locator('.ax-detail-results-list button').first().textContent().then(text => text.includes('B의 최신 저장본')), true);
+    assert.match(await versions.locator('.ax-detail-results-list button').first().textContent(), /B의 최신 저장본/);
     const posts = archive.getByRole('region', {name:'인스타그램 게시 기록'});
     await posts.getByRole('alert').waitFor();
     assert.equal(await archive.getByText('A의 저장본').count(), 0);
     await posts.getByRole('button', {name:'다시 시도'}).click();
     await posts.getByRole('link', {name:/게시물 보기/}).waitFor();
     assert.equal(await posts.getByText('인스타그램 릴스').count(), 0);
+
+    const filters = archive.getByRole('group', {name:'결과물 유형'});
+    await filters.getByRole('button', {name:/^인스타그램/}).click();
+    await versions.waitFor({state:'hidden'});
+    assert.equal(await posts.isVisible(), true);
+    const detailFilter = filters.getByRole('button', {name:/^상세페이지/});
+    await detailFilter.focus();
+    await detailFilter.press('Enter');
+    assert.equal(await detailFilter.getAttribute('aria-pressed'), 'true');
+    await posts.waitFor({state:'hidden'});
+    const search = versions.getByRole('searchbox', {name:'저장본 제목 검색'});
+    await search.fill('없는 제목');
+    await versions.getByText('검색 결과 0개').waitFor();
+    await versions.getByRole('button', {name:'검색 지우기'}).click();
+    assert.equal(await search.inputValue(), '');
+    await search.fill('이전');
+    assert.equal(await versions.locator('.ax-detail-results-list button').count(), 1);
+
     photo = await page.evaluate(() => {
       const canvas=document.createElement('canvas'); canvas.width=320; canvas.height=320;
       const ctx=canvas.getContext('2d'); ctx.fillStyle='#447ac0'; ctx.fillRect(0,0,320,320);
@@ -97,18 +116,47 @@ createRoot(document.getElementById('root')).render(createElement(StudioFlow,{
     assert.match(file.suggestedFilename(), /-v21(?:-\d+)?\.png$/);
     const png = fs.readFileSync(await file.path());
     assert.equal(png.subarray(0,8).toString('hex'), '89504e470d0a1a0a');
-    const noWrites = writes.slice();
+    assert.deepEqual(writes, [], 'viewing and downloading do not mutate detail records');
     await page.goBack();
     await old.waitFor();
-    assert.equal(await archive.getByLabel('프로젝트', {exact:true}).inputValue(), '2');
+    assert.equal(await search.inputValue(), '이전');
+    assert.equal(await old.evaluate(el => document.activeElement === el), true, 'return focus to the opened record');
+    assert.equal(await picker.inputValue(), '2');
     assert.equal(await archive.getByText('A의 저장본').count(), 0);
-    assert.deepEqual(noWrites, [], 'viewing and downloading do not mutate detail records');
     assert.deepEqual(writes, [], 'returning to the results list does not mutate detail records');
+
+    const openExample = async () => {
+      const tools = archive.locator('.ax-results-tools');
+      if (await tools.getAttribute('open') === null) await tools.locator('summary').click();
+      await tools.getByRole('button', {name:'판매 준비서 예시 보기'}).click();
+      await page.getByRole('heading', {name:'판매 준비서 미리보기', exact:true}).waitFor();
+    };
+    await openExample();
+    await page.getByText('시연용 예시 · 현재 프로젝트의 저장 문서가 아니에요').waitFor();
+    await page.getByRole('link', {name:'결과물 목록으로', exact:true}).click();
+    await old.waitFor();
+    assert.equal(await picker.inputValue(), '2', 'document preview returns to the same project');
+    await openExample();
+    await page.getByRole('link', {name:'내보내기 안내', exact:true}).click();
+    await page.getByRole('heading', {name:'문서 내보내기 안내', exact:true}).waitFor();
+    await page.getByText(/PDF를 생성하거나 저장하지 않아요/).waitFor();
+    await page.getByRole('link', {name:'판매 준비서 예시 보기', exact:true}).click();
+    await page.getByRole('heading', {name:'판매 준비서 미리보기', exact:true}).waitFor();
+    await page.getByRole('link', {name:'내보내기 안내', exact:true}).click();
+    await page.getByRole('link', {name:'결과물 목록으로', exact:true}).click();
+    await old.waitFor();
+    assert.equal(await picker.inputValue(), '2', 'export guide returns to the same project');
+    await page.setViewportSize({ width: 480, height: 800 });
+    assert.equal(await archive.evaluate(el => el.scrollWidth <= el.clientWidth + 1), true, 'archive controls wrap at narrow widths');
+    await archive.getByRole('group', {name:'결과물 유형'}).getByRole('button', {name:/^영상/}).click();
+    await archive.getByText('가장 최근 작업에 내려받을 수 있는 영상이 없어요.').waitFor();
+    assert.deepEqual(writes, []);
+
     empty = true;
     await page.goto(`http://127.0.0.1:${port}/tests/project-results-fixture.qa.html?empty=1`);
     await archive.getByRole('button', {name:'프로젝트 만들기'}).waitFor();
     assert.deepEqual(errors, []);
-    console.log('Project results Chromium: isolated project switch, partial retry, read-only PNG, browser back, empty workspace PASS');
+    console.log('Project results Chromium: scope, retry, filters and search, read-only PNG, return focus, document links, narrow layout, empty workspace PASS');
   } finally {
     finishA?.();
     await browser?.close();
