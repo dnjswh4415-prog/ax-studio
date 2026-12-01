@@ -1,0 +1,50 @@
+.ax-entry-root .ax-results-archive {
+  box-sizing:border-box; width:100%; min-width:0; max-width:1060px;
+  margin-inline:auto; padding:12px 0 24px; color:#3e3b39; font-size:14px;
+}
+.ax-entry-root .ax-results-archive *, .ax-entry-root .ax-results-archive *::before {box-sizing:border-box;}
+.ax-entry-root .ax-results-archive [hidden] {display:none!important;}
+.ax-entry-root .ax-results-title {display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:14px; margin-bottom:16px;}
+.ax-entry-root .ax-results-title h1 {margin:0; font-size:clamp(20px,3vw,28px); line-height:1.35;}
+.ax-entry-root .ax-results-archive p {margin:8px 0 0; color:#695c54; line-height:1.55;}
+.ax-entry-root .ax-results-picker {display:grid; gap:5px; min-width:0; width:min(100%,280px);}
+.ax-entry-root .ax-results-picker label {font-weight:700;}
+.ax-entry-root .ax-results-archive select, .ax-entry-root .ax-results-archive button {
+  color:#65473b; background:#fff; border:1px solid #d7c8be; border-radius:9px;
+  min-height:44px; font:inherit; padding:8px 12px; max-width:100%;
+}
+.ax-entry-root .ax-results-archive button {cursor:pointer; font-weight:650;}
+.ax-entry-root .ax-results-archive button:disabled {opacity:.6; cursor:default;}
+.ax-entry-root .ax-results-archive button:hover:not(:disabled) {border-color:#a6533b;}
+.ax-entry-root .ax-results-archive :is(button,a,select,summary):focus-visible {outline:2px solid #a6533b; outline-offset:2px;}
+.ax-entry-root .ax-results-archive .ax-results-primary, .ax-entry-root .ax-results-archive .ax-detail-results-heading button {
+  background:#a6533b; border-color:#a6533b; color:#fff;
+}
+.ax-entry-root .ax-results-archive .ax-results-primary {margin-top:12px;}
+.ax-entry-root .ax-results-archive .ax-detail-results-panel, .ax-entry-root .ax-results-section {
+  min-width:0; width:100%; margin:0 0 14px; padding:16px 20px; background:#fff;
+  border:1px solid #e7d9cd; border-radius:14px;
+}
+.ax-entry-root .ax-results-archive h2, .ax-entry-root .ax-results-tools summary {margin:0; color:#382e28; font-size:17px; font-weight:750; overflow-wrap:anywhere;}
+.ax-entry-root .ax-results-archive .ax-detail-results-list button {color:#4d3b32; background:#fefcf9;}
+.ax-entry-root .ax-results-archive .ax-detail-results-list strong {font-size:14px;}
+.ax-entry-root .ax-results-archive .ax-detail-results-list small, .ax-entry-root .ax-results-rows small {font-size:13px; color:#695c54;}
+.ax-entry-root .ax-results-archive .ax-detail-results-list b {font-size:13px; white-space:normal;}
+.ax-entry-root .ax-results-rows {display:grid; gap:8px; padding:0; margin:12px 0 0; list-style:none;}
+.ax-entry-root .ax-results-rows li {display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; padding:10px 12px; background:#fefcf9; border:1px solid #ebe1d9; border-radius:9px;}
+.ax-entry-root .ax-results-rows li span {display:grid; gap:4px; min-width:0; overflow-wrap:anywhere;}
+.ax-entry-root .ax-results-rows a {display:inline-flex; align-items:center; min-height:44px; color:#8a4936; font-weight:700;}
+.ax-entry-root .ax-results-feedback {display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin:10px 0; overflow-wrap:anywhere;}
+.ax-entry-root .ax-results-feedback[role="alert"] {color:#8e3428;}
+.ax-entry-root .ax-results-note {font-size:13px;}
+.ax-entry-root .ax-results-actions {display:flex; flex-wrap:wrap; gap:8px; margin:12px 0;}
+.ax-entry-root .ax-results-tools summary {cursor:pointer; min-height:44px; align-content:center;}
+.ax-entry-root .ax-results-snapshot .ax-detail-preview-toolbar, .ax-entry-root .ax-results-snapshot .ax-detail-preview-toolbar > div {display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;}
+.ax-entry-root .ax-results-snapshot .ax-detail-preview {margin-top:12px;}
+.ax-entry-root .ax-results-snapshot .ax-detail-preview-sheet {margin-inline:auto; width:100%;}
+.ax-entry-root .ax-results-snapshot .ax-detail-preview-part img {display:block; width:100%; height:auto;}
+.ax-entry-root .ax-results-snapshot .ax-detail-preview-panel:has(button:nth-child(3)[aria-pressed="false"]) .ax-detail-preview-sheet {max-width:760px;}
+@media (max-width:650px) {
+  .ax-entry-root .ax-results-archive .ax-detail-results-panel, .ax-entry-root .ax-results-section {padding:14px;}
+  .ax-entry-root .ax-results-archive .ax-detail-results-list button {flex-wrap:wrap;}
+}
