@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "AX Studio Instagram",
-    "version": "1.1.0",
-    "description": "LF Instagram 화면 전용 API. 연결/건너뛰기 → 형식·제목·설명·이미지 저장 → 3/5/7장 생성 작업 → 카드·캡션 검토 → 최종 승인 후 즉시/예약 게시. 계정 없이 PNG 카드와 캡션은 브라우저에서 ZIP으로 내려받습니다. 기존 프로젝트 draft와 branding API를 재사용합니다."
+    "version": "1.3.0",
+    "description": "Instagram 전용 GPT 기획(gpt-6.2-sol) → GPT 이미지 제작(gpt-image-2.5-sunburst) 흐름. 기존 상세페이지와 동일한 Responses API 및 이미지 요청 형식을 Instagram 전용 모듈에서 사용하며 상세페이지·공통 UI는 변경하지 않습니다. SCHOOL_AI_API_KEY, SCHOOL_AI_TEXT_MODEL, SCHOOL_AI_TEXT_RESPONSES_URL, SCHOOL_AI_IMAGE_MODEL, SCHOOL_AI_IMAGE_URL 설정을 사용합니다. 신규 테이블 없이 기존 작업 JSON·에셋 저장소를 재사용합니다."
   },
   "paths": {
     "/api/ax/projects/{project}/instagram/publications": {
@@ -617,7 +617,7 @@
     },
     "/api/ax/projects/{project}/instagram/contents/generate": {
       "post": {
-        "summary": "프로젝트 DB와 현재 작성 내용으로 AI 구성안 생성 작업 접수",
+        "summary": "실제 제품 참조 이미지로 카드별 AI 홍보 이미지·문구·캡션 생성 작업 접수",
         "security": [
           {
             "bearerAuth": []
@@ -645,12 +645,20 @@
         },
         "responses": {
           "202": {
-            "description": "생성 작업 ID와 QUEUED 상태"
+            "description": "생성 작업 ID와 QUEUED 상태",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenerationJob"
+                }
+              }
+            }
           },
           "429": {
             "description": "사용자별 시간당 20회 생성 제한"
           }
-        }
+        },
+        "description": "undefined size는 작업에 고정되어 GPT 기획, GPT Image 요청, 카드별 재생성, 최종 JPEG 저장 및 프론트엔드 PNG 출력에 유지됩니다. 최종 파일은 각각 1080×1080 / 1080×1350 / 1080×566 / 1080×1920입니다. 모델 기본 해상도와 최종 해상도는 구분합니다."
       }
     },
     "/api/ax/projects/{project}/instagram/generation-jobs/{id}": {
@@ -682,9 +690,17 @@
         ],
         "responses": {
           "200": {
-            "description": "QUEUED / PROCESSING / COMPLETED / FAILED; result.cards, caption, coaching, needsConfirmation"
+            "description": "QUEUED / PROCESSING / COMPLETED / FAILED; result.cards, caption, coaching, needsConfirmation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenerationJob"
+                }
+              }
+            }
           }
-        }
+        },
+        "description": "QUEUED → PROCESSING → COMPLETED / FAILED / CANCELLED. result.stage=IMAGES 또는 COMPLETED, result.cards[].imageStatus와 generatedImageId로 확인된 완료 카드만 집계합니다. 부분 결과는 실패해도 보존됩니다. imageModel, sourceImageIds, imageAttempts, width=1080,height=1350을 저장하며 재조회는 이미지 API를 호출하지 않습니다. baseJobId가 있으면 승인 전 수정안입니다."
       }
     },
     "/api/ax/projects/{project}/instagram/assets/{id}": {
@@ -996,6 +1012,247 @@
           }
         }
       }
+    },
+    "/api/ax/projects/{project}/instagram/assets/{id}/generated-file": {
+      "get": {
+        "summary": "소유자 인증 후 생성 JPEG 조회",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "1080x1350 JPEG",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "소유권 또는 파일 없음"
+          }
+        }
+      }
+    },
+    "/api/ax/projects/{project}/instagram/generation-jobs/{id}/retry": {
+      "post": {
+        "summary": "실패한 이미지 작업의 미완성 카드만 다시 생성",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "성공",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenerationJob"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "입력 또는 카드 범위 오류"
+          },
+          "401": {
+            "description": "AX 인증 필요"
+          },
+          "404": {
+            "description": "소유하지 않거나 존재하지 않는 프로젝트·파일·작업"
+          },
+          "409": {
+            "description": "버전 충돌 또는 현재 상태에서 처리 불가"
+          },
+          "429": {
+            "description": "사용량 한도"
+          },
+          "503": {
+            "description": "이미지 AI 키 미설정"
+          }
+        },
+        "description": "작업 재시도 최대 3회, 카드별 이미지 요청 최대 3회. 완료된 generatedImageId는 유지합니다. 이미지 호출은 사용자별 시간당 35회 제한입니다."
+      }
+    },
+    "/api/ax/projects/{project}/instagram/image-revisions": {
+      "post": {
+        "summary": "GPT가 문구·이미지 수정 요청을 해석하고 필요한 카드만 처리",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "수정 작업 ID와 QUEUED 상태. 현재 콘텐츠는 변경하지 않습니다.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenerationJob"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "현재 카드와 원본 버전 불일치"
+          },
+          "429": {
+            "description": "요청 한도"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImageRevision"
+              },
+              "example": {
+                "baseJobId": "00000000-0000-4000-8000-000000000001",
+                "cards": [
+                  2
+                ],
+                "instruction": "3번째 카드 배경을 밝은 아이보리로 변경",
+                "idempotencyKey": "00000000-0000-4000-8000-000000000002",
+                "currentCards": [
+                  {
+                    "id": "현재 화면 카드 ID 1",
+                    "role": "현재 카드 역할",
+                    "title": "현재 카드 제목",
+                    "body": "현재 카드 본문",
+                    "imageId": "원본 사진 ID",
+                    "generatedImageId": "완성된 이미지 ID 1",
+                    "generationJobId": "00000000-0000-4000-8000-000000000001"
+                  },
+                  {
+                    "id": "현재 화면 카드 ID 2",
+                    "role": "현재 카드 역할",
+                    "title": "현재 카드 제목",
+                    "body": "현재 카드 본문",
+                    "imageId": "원본 사진 ID",
+                    "generatedImageId": "완성된 이미지 ID 2",
+                    "generationJobId": "00000000-0000-4000-8000-000000000001"
+                  },
+                  {
+                    "id": "현재 화면 카드 ID 3",
+                    "role": "현재 카드 역할",
+                    "title": "현재 카드 제목",
+                    "body": "현재 카드 본문",
+                    "imageId": "원본 사진 ID",
+                    "generatedImageId": "완성된 이미지 ID 3",
+                    "generationJobId": "00000000-0000-4000-8000-000000000001"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "description": "처리는 비동기입니다. 문구 수정은 기존 이미지를 재사용하고 Gemini를 호출하지 않습니다. 이미지 수정만 원본 제품 사진+현재 이미지+GPT 수정 프롬프트를 Gemini에 전달합니다. 결과 확인 후 apply API로 승인해야 반영됩니다. revisionKind=NONE이면 모호하거나 단순 질문으로 판단한 경우이며 revisionSummary에 확인 안내를 제공합니다."
+      }
+    },
+    "/api/ax/projects/{project}/instagram/generation-jobs/{id}/apply": {
+      "post": {
+        "summary": "사용자가 확인한 이미지 수정안 적용",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "성공"
+          },
+          "400": {
+            "description": "입력 또는 카드 범위 오류"
+          },
+          "401": {
+            "description": "AX 인증 필요"
+          },
+          "404": {
+            "description": "소유하지 않거나 존재하지 않는 프로젝트·파일·작업"
+          },
+          "409": {
+            "description": "버전 충돌 또는 현재 상태에서 처리 불가"
+          },
+          "429": {
+            "description": "사용량 한도"
+          },
+          "503": {
+            "description": "이미지 AI 키 미설정"
+          }
+        },
+        "description": "프로젝트 잠금 후 원본 버전·현재 카드 일치를 검사합니다. 캡션은 유지하고 이미지 ID만 교체합니다. 변경 전 구성은 instagramPreviousComposition에 보존합니다. 응답 필드 instagramCards(JSON 문자열), instagramAppliedGenerationJobId, instagramRevisionJobId를 화면에 반영하세요. 같은 수정안의 중복 승인은 멱등 처리합니다. 문구 수정안은 제목·본문도 반영하고 changeCaption=true일 때만 캡션을 변경합니다. currentCaption과 저장된 캡션이 다르면 409입니다."
+      }
     }
   },
   "components": {
@@ -1122,7 +1379,41 @@
             "type": "string",
             "minLength": 16,
             "maxLength": 80
+          },
+          "sourceImageIds": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 7,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "현재 프로젝트의 원본 이미지 ID를 순서대로 전달합니다. 생략 시 서버 저장 원본 목록을 사용합니다."
+          },
+          "size": {
+            "type": "string",
+            "enum": [
+              "feed-square",
+              "feed-portrait",
+              "feed-landscape",
+              "story"
+            ],
+            "description": "사용자 선택 규격. 신규 프론트엔드는 반드시 전달. 이전 클라이언트에서 누락 시 기존 출력 규격 feed-portrait으로 해석."
           }
+        },
+        "example": {
+          "count": 3,
+          "format": "제품 소개 글",
+          "goal": "저장 유도",
+          "size": "feed-landscape",
+          "sourceImageIds": [
+            "원본 이미지 UUID"
+          ],
+          "writing": {
+            "instagramTitle": "저장된 상품 제목"
+          },
+          "idempotencyKey": "unique-generation-request-2026"
         }
       },
       "CaptionRequest": {
@@ -1159,6 +1450,333 @@
               "card"
             ],
             "default": "caption"
+          }
+        }
+      },
+      "ImageRevision": {
+        "type": "object",
+        "required": [
+          "baseJobId",
+          "instruction",
+          "idempotencyKey",
+          "currentCards"
+        ],
+        "properties": {
+          "baseJobId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cards": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 6
+            },
+            "uniqueItems": true,
+            "description": "선택 카드 힌트(0 기반). 생략 가능. GPT가 최종 수정 대상을 해석하되 명시한 범위를 벗어난 수정은 서버에서 거절합니다."
+          },
+          "instruction": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 80
+          },
+          "currentCards": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 7,
+            "items": {
+              "type": "object"
+            },
+            "description": "현재 화면의 카드 객체 배열. id, role, title, body, imageId, generatedImageId, generationJobId 포함"
+          },
+          "currentCaption": {
+            "type": "string",
+            "maxLength": 2200,
+            "description": "현재 편집 중인 캡션. 캡션 수정안 적용 시 변경 충돌을 검사합니다."
+          }
+        }
+      },
+      "GenerationJob": {
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "configuration"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "QUEUED",
+              "PROCESSING",
+              "COMPLETED",
+              "FAILED",
+              "CANCELLED"
+            ]
+          },
+          "baseJobId": {
+            "type": "string",
+            "description": "이미지 수정안이면 기준 작업 ID"
+          },
+          "errorMessage": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "configuration": {
+            "type": "object",
+            "properties": {
+              "count": {
+                "enum": [
+                  3,
+                  5,
+                  7
+                ]
+              },
+              "format": {
+                "type": "string"
+              },
+              "goal": {
+                "type": "string"
+              },
+              "size": {
+                "type": "string",
+                "enum": [
+                  "feed-square",
+                  "feed-portrait",
+                  "feed-landscape",
+                  "story"
+                ],
+                "description": "사용자 선택 규격. 신규 프론트엔드는 반드시 전달. 이전 클라이언트에서 누락 시 기존 출력 규격 feed-portrait으로 해석."
+              },
+              "width": {
+                "const": 1080
+              },
+              "height": {
+                "type": "integer",
+                "enum": [
+                  1080,
+                  1350,
+                  566,
+                  1920
+                ]
+              },
+              "aspectRatio": {
+                "type": "string",
+                "enum": [
+                  "1:1",
+                  "4:5",
+                  "1080:566",
+                  "9:16"
+                ]
+              }
+            }
+          },
+          "result": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "stage": {
+                "enum": [
+                  "PLANNING",
+                  "IMAGES",
+                  "COMPLETED"
+                ]
+              },
+              "imageModel": {
+                "type": "string"
+              },
+              "width": {
+                "const": 1080
+              },
+              "height": {
+                "type": "integer",
+                "enum": [
+                  1080,
+                  1350,
+                  566,
+                  1920
+                ]
+              },
+              "designDirection": {
+                "type": "string",
+                "maxLength": 700
+              },
+              "caption": {
+                "type": "string"
+              },
+              "coaching": {
+                "type": "string"
+              },
+              "needsConfirmation": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "cards": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "role": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "body": {
+                      "type": "string"
+                    },
+                    "imagePrompt": {
+                      "type": "string"
+                    },
+                    "generatedImageId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "sourceImageIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "imageStatus": {
+                      "enum": [
+                        "QUEUED",
+                        "PROCESSING",
+                        "COMPLETED",
+                        "FAILED"
+                      ]
+                    },
+                    "imageAttempts": {
+                      "type": "integer"
+                    },
+                    "visualDirection": {
+                      "type": "string",
+                      "maxLength": 300
+                    },
+                    "cta": {
+                      "type": "string",
+                      "enum": [
+                        "없음",
+                        "저장 유도",
+                        "댓글 참여",
+                        "상품 보기"
+                      ]
+                    },
+                    "usesOriginal": {
+                      "type": "boolean",
+                      "description": "원본 사진 대체 선택. 생성 버전 ID는 보존하며 원본 사진으로 렌더링·다운로드·게시합니다."
+                    }
+                  }
+                }
+              },
+              "contentTitle": {
+                "type": "string",
+                "maxLength": 100
+              },
+              "concept": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "keyMessage": {
+                "type": "string",
+                "maxLength": 300
+              },
+              "targetAudience": {
+                "type": "string",
+                "maxLength": 300
+              },
+              "revisionSummary": {
+                "type": "string",
+                "maxLength": 600
+              },
+              "hashtags": {
+                "type": "array",
+                "maxItems": 30,
+                "items": {
+                  "type": "string",
+                  "pattern": "^#",
+                  "maxLength": 80
+                }
+              },
+              "revisionKind": {
+                "type": "string",
+                "enum": [
+                  "IMAGE",
+                  "COPY",
+                  "MIXED",
+                  "NONE"
+                ]
+              },
+              "revisionPlanned": {
+                "type": "boolean"
+              },
+              "changeCaption": {
+                "type": "boolean"
+              },
+              "changedCards": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 6
+                }
+              },
+              "size": {
+                "type": "string",
+                "enum": [
+                  "feed-square",
+                  "feed-portrait",
+                  "feed-landscape",
+                  "story"
+                ],
+                "description": "사용자 선택 규격. 신규 프론트엔드는 반드시 전달. 이전 클라이언트에서 누락 시 기존 출력 규격 feed-portrait으로 해석."
+              },
+              "aspectRatio": {
+                "type": "string",
+                "enum": [
+                  "1:1",
+                  "4:5",
+                  "1080:566",
+                  "9:16"
+                ]
+              }
+            }
+          },
+          "inputTokens": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "outputTokens": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "model": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "문구 생성 모델. 이미지 모델은 result.imageModel"
           }
         }
       }
