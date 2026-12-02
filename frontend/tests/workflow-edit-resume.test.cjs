@@ -28,7 +28,10 @@ test('existing brand is not completed until manual name is saved; slogan optiona
   const flow=fs.readFileSync(path.join(src,'StudioFlow.tsx'),'utf8');
   const naming=fs.readFileSync(path.join(src,'pages/BrandNamingPage.tsx'),'utf8');
   assert.match(flow,/hasBrand \? 'naming_manual' : 'brand'/);
-  assert.match(naming,/if \(!projectId \|\| standalone \|\|/);
+  assert.doesNotMatch(naming, /useEffect\(/);
+  assert.match(naming, /onClick=\{\(\) => void regenerate\(\)\}/);
+  const chosen = applyStageConfirmation({...pending, brandingConcept:'B', brandName:'새 이름', slogan:''}, 'brand');
+  assert.equal(workflowStatus(chosen).brand, 'done');
 });
 
 test('editing a brand slogan does not invalidate sales and production',()=>{

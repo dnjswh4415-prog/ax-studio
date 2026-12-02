@@ -352,6 +352,10 @@ export default function StudioFlow({
     target = aliases[target] || target;
     if (target === 'setup' && !activeProjectId()) target = 'home';
     const currentValues = latestValuesRef.current;
+    if (target === 'brand' && workflowStepForScreen(screen) !== 'product' &&
+        (currentValues.brandingExists === 'YES' || currentValues.brandingConcept === 'MANUAL')) {
+      target = 'naming_manual';
+    }
     if (!(target in screenRoutes)) {
       setNotice('연결된 화면을 찾을 수 없어요.');
       return;
@@ -453,7 +457,7 @@ export default function StudioFlow({
       return;
     }
     // 2단계 콘셉트 카드 A/B: 선택 즉시 DB 저장 후 화면 전환.
-    if (screen === 'brand' && (target === 'brand_a' || target === 'brand_b')) {
+    if (['brand', 'brand_a', 'brand_b'].includes(screen) && (target === 'brand_a' || target === 'brand_b')) {
       if (brandingSavePending.current) return;
       const conceptCode: BrandingConcept = target === 'brand_a' ? 'A' : 'B';
       brandingSavePending.current = true;
@@ -481,8 +485,8 @@ export default function StudioFlow({
       // 하드코딩된 예시 슬로건을 사용하지 않습니다. AI 추천 또는 사용자 입력만 확정합니다.
       const slogan = String(set?.slogan ?? currentValues.slogan ?? '').trim();
       const tone = String(set?.tone ?? currentValues.tone ?? '').trim();
-      if (!brandName || (conceptCode !== 'MANUAL' && !slogan)) {
-        setNotice(conceptCode === 'MANUAL' ? '브랜드명을 입력해주세요.' : '브랜드명과 슬로건을 입력해주세요.');
+      if (!brandName) {
+        setNotice('브랜드명을 입력해주세요.');
         return;
       }
       brandingSavePending.current = true;

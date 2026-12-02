@@ -57,8 +57,8 @@ public class AxBrandService {
         if (manual && (!"CONFIRMED".equals(status) || name == null)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "브랜드명을 입력하고 확정해주세요.");
         }
-        if (!manual && "CONFIRMED".equals(status) && (name == null || slogan == null)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "브랜드명과 슬로건을 입력해주세요.");
+        if (!manual && "CONFIRMED".equals(status) && name == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "브랜드명을 입력해주세요.");
         }
         // 확정 저장에도 실제 AI가 생성한 콘셉트명을 사용합니다.
         String conceptName = manual ? "직접 등록한 브랜드" : jdbc.query("""
@@ -90,7 +90,7 @@ public class AxBrandService {
         // Clicking the already selected concept must not erase a confirmed name/slogan.
         // Only a genuinely different concept requires a new naming review.
         if ("CONCEPT_SELECTED".equals(status) && !existingConcept.isEmpty() && !changedConcept) {
-            return get(projectId, userId);
+            jdbc.update("UPDATE ax_brand_profiles SET concept_name = ? WHERE ax_project_id = ? AND concept_name <> ?",\n                    conceptName, projectId, conceptName);\n            return get(projectId, userId);
         }
         // 기존 프로젝트와 연결된 단일 행을 갱신합니다. 다른 프로젝트의 데이터에는 영향을 주지 않습니다.
         jdbc.update("""

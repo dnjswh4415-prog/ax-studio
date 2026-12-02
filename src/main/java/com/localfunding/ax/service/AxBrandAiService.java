@@ -120,9 +120,6 @@ public class AxBrandAiService {
                     SELECT concept_code, concept_name, tone FROM ax_brand_profiles
                     WHERE ax_project_id = ? AND status IN ('CONCEPT_SELECTED', 'CONFIRMED') LIMIT 1
                     """, projectId);
-                if (selected.isEmpty()) {
-                    throw new ResponseStatusException(HttpStatus.CONFLICT, "먼저 브랜드 콘셉트를 선택해주세요.");
-                }
                 String previousNames = "";
                 try {
                     JsonNode previous = cached(projectId, userId, "names");
@@ -134,7 +131,7 @@ public class AxBrandAiService {
                 } catch (ResponseStatusException ex) {
                     if (ex.getStatusCode().value() != 404) throw ex;
                 }
-                extra = "선택된 콘셉트: " + selected.getFirst()
+                extra = (selected.isEmpty() ? "상품과 목표 고객 정보에 맞춰 추천하세요." : "선택된 콘셉트: " + selected.getFirst())
                         + "\n서로 다른 실제 브랜드 이름 3개, 각 의미와 슬로건·톤을 추천하세요."
                         + "\n기존 추천 이름(가능하면 반복하지 않기): " + previousNames;
             } else if ("concepts".equals(kind)) {
