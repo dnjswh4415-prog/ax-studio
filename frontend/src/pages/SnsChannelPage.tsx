@@ -28,13 +28,13 @@ export default function SnsChannelPage() {
               <div className="ax-yt-channel-cards">
                 <button type="button" className={'ax-yt-channel-card' + (instagramSelected ? ' selected' : '')}
                   aria-pressed={instagramSelected} onClick={() => studio?.setValue('snsChannel','인스타그램')}>
-                  <div className="ax-yt-platform-icon"><img src={instagramIcon} alt="" /></div>
+                  <div className="ax-yt-platform-icon ax-yt-platform-icon--instagram"><img src={instagramIcon} alt="" /></div>
                   <div><h2>인스타그램</h2><p>사진과 짧은 영상으로 브랜드의 분위기를 전해요.</p></div>
                   <span className="ax-yt-check">{instagramSelected ? '✓' : '+'}</span>
                 </button>
                 <button type="button" className={'ax-yt-channel-card' + (selected ? ' selected' : '')}
                   aria-pressed={selected} onClick={() => studio?.setValue('snsChannel','유튜브')}>
-                  <span className="ax-yt-platform-icon"><img src={youtubeIcon} alt="" /></span>
+                  <span className="ax-yt-platform-icon ax-yt-platform-icon--youtube"><img src={youtubeIcon} alt="" /></span>
                   <span><strong>유튜브</strong><small>영상으로 상품의 이야기와 사용 장면을 자세히 전해요.</small></span>
                   <span className="ax-yt-check">{selected ? '✓' : '+'}</span>
                 </button>
