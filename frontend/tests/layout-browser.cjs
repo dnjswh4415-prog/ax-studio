@@ -226,6 +226,28 @@ async function viewportOnly(page) {
     await revisitDrawer.getByRole('button',{name:'질문 보내기'}).click();
     await revisitDrawer.getByText('재진입 답변 2',{exact:true}).waitFor();
     assert.equal(firstCoachPosts.at(-1).body.after,2);
+    // The inline quantity warning is an error, not a permanent red hint.
+    const produced=revisit.getByRole('textbox',{name:'제작 수량',exact:true});
+    const expectedSales=revisit.getByRole('textbox',{name:'예상 판매 수량',exact:true});
+    const quantityWarning=revisit.locator('.ax-p4-field').filter({has:expectedSales}).locator('.ax-p4-invalid');
+    const calculateButton=revisit.getByRole('button',{name:/예상 손익 확인하기/});
+    await produced.fill('100');
+    await expectedSales.fill('95');
+    assert.equal(await quantityWarning.count(),0,'valid quantity does not display an error');
+    await expectedSales.fill('100');
+    assert.equal(await quantityWarning.count(),0,'equal quantities do not display an error');
+    await expectedSales.fill('101');
+    await quantityWarning.waitFor();
+    assert.equal(await quantityWarning.getAttribute('role'),'alert');
+    assert.ok(await calculateButton.isDisabled(),'cannot calculate with sales above production');
+    await produced.fill('120');
+    await quantityWarning.waitFor({state:'detached'});
+    assert.equal(await calculateButton.isDisabled(),false,'correcting production clears the error');
+    await expectedSales.fill('121');
+    await quantityWarning.waitFor();
+    await expectedSales.fill('100');
+    await quantityWarning.waitFor({state:'detached'});
+    assert.equal(await calculateButton.isDisabled(),false,'correcting expected sales clears the error');
     // No forced clicks: the real footer and confirmation must be reachable
     // with the default-open coach at laptop resolution.
     await revisit.getByRole('button',{name:/예상 손익 확인하기/}).click();

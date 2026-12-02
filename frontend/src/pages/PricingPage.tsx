@@ -218,11 +218,9 @@ export default function PricingPage() {
           </span>}
           <span className="ax-p4-unit">{qty ? '개' : fee ? '%' : '원'}</span>
         </span>
-        {key === 'expectedSales' && (
-          <span className="ax-p4-invalid" role={exceedsProduction ? 'alert' : 'note'}>
-            {exceedsProduction
-              ? '예상 판매 수량이 제작 수량을 초과했습니다. 값을 수정해주세요.'
-              : '예상 판매 수량은 제작 수량보다 높을 수 없습니다.'}
+        {key === 'expectedSales' && exceedsProduction && (
+          <span className="ax-p4-invalid" role="alert">
+            예상 판매 수량이 제작 수량을 초과했습니다. 값을 수정해주세요.
           </span>
         )}
       </label>
