@@ -419,6 +419,63 @@ async function viewportOnly(page) {
         'header controls do not overlap on '+screen);
       await viewportOnly(page);
     }
+    // Promo Card design: accent-colored logo, tint tile by default, white
+    // tile on selection, single selection and no hover override of selection.
+    await page.goto(origin+'/tests/layout-fixture.qa.html?screen=sns_channel');
+    const snsCards=page.locator('.ax-yt-channel-card');
+    await snsCards.first().waitFor();
+    assert.equal(await snsCards.count(),2,'both SNS channels render');
+    const readSnsCard=card=>card.evaluate(el=>{
+      const cardStyle=getComputedStyle(el);
+      const tile=el.querySelector('.ax-yt-platform-icon');
+      const glyph=tile.querySelector('.ax-yt-platform-glyph');
+      const tileStyle=getComputedStyle(tile),glyphStyle=getComputedStyle(glyph);
+      const canvas=document.createElement('canvas').getContext('2d');
+      const color=value=>{canvas.fillStyle='#000';canvas.fillStyle=value.trim();return canvas.fillStyle;};
+      const token=name=>color(cardStyle.getPropertyValue(name));
+      return {
+        cardColor:color(cardStyle.backgroundColor),borderColor:color(cardStyle.borderTopColor),
+        borderWidth:cardStyle.borderTopWidth,opacity:cardStyle.opacity,
+        tileColor:color(tileStyle.backgroundColor),glyphColor:color(glyphStyle.backgroundColor),
+        mask:glyphStyle.maskImage,accent:token('--ax-accent'),tint:token('--ax-accent-tint'),
+        surface:token('--ax-surface'),border:token('--ax-border'),faint:token('--ax-text-faint')
+      };
+    });
+    const verifySnsCard=async(card,chosen,hovered=false)=>{
+      const style=await readSnsCard(card);
+      assert.equal(style.glyphColor,style.accent,'SNS logo uses design-system accent');
+      assert.notEqual(style.mask,'none','SNS SVG mask is applied');
+      assert.notEqual(style.glyphColor,style.tileColor,'SNS logo contrasts with icon tile');
+      assert.equal(style.tileColor,chosen?style.surface:style.tint,'icon tile follows selection state');
+      assert.equal(style.cardColor,chosen?style.tint:style.surface,'card background follows selection');
+      assert.equal(style.borderWidth,chosen?'2px':'1px','card border follows selection');
+      assert.equal(style.borderColor,chosen?style.accent:hovered?style.faint:style.border,'card border color follows state');
+    };
+    for(let i=0;i<2;i++){
+      // Decode the real mask asset so an invalid or missing SVG fails the test.
+      await snsCards.nth(i).locator('.ax-yt-platform-glyph').evaluate(async el=>{
+        const mask=getComputedStyle(el).maskImage;
+        const url=mask.match(/^url\(["']?(.*?)["']?\)$/)?.[1];
+        if(!url)throw new Error('Missing SNS mask URL: '+mask);
+        const image=new Image();image.src=url;await image.decode();
+      });
+      await snsCards.nth(i).click();
+      await page.waitForFunction(index=>document.querySelectorAll('.ax-yt-channel-card')[index]?.getAttribute('aria-pressed')==='true',i);
+      assert.equal(await snsCards.nth(1-i).getAttribute('aria-pressed'),'false','only one channel is selected');
+      await verifySnsCard(snsCards.nth(i),true,true);
+      await verifySnsCard(snsCards.nth(1-i),false);
+      await snsCards.nth(1-i).hover();
+      await verifySnsCard(snsCards.nth(1-i),false,true);
+      await verifySnsCard(snsCards.nth(i),true);
+    }
+    // Exercise the disabled appearance and native click guard without
+    // disabling either available channel in the production screen.
+    const disabledSnsCard=snsCards.first();
+    await disabledSnsCard.evaluate(el=>{el.disabled=true;});
+    assert.equal((await readSnsCard(disabledSnsCard)).opacity,'0.4','disabled card has 40% opacity');
+    await disabledSnsCard.evaluate(el=>el.click());
+    assert.equal(await disabledSnsCard.getAttribute('aria-pressed'),'false','disabled card cannot select');
+    await disabledSnsCard.evaluate(el=>{el.disabled=false;});
     // All five stages use the same native scale and shared header with the
     // coach docked, not only shipping and pricing variants.
     await page.setViewportSize({width:1700,height:850});

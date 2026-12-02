@@ -11,9 +11,9 @@
 .ax-entry-root .ax-yt-substeps span.done{background:#eff7f3;color:#26896a;border-color:#d6e9de;font-weight:700}
 .ax-entry-root .ax-yt-channel-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}
 .ax-entry-root .ax-yt-channel-card{display:flex;align-items:center;gap:16px;min-height:156px;border:1px solid #e5dfd8;background:var(--ax-surface);border-radius:var(--ax-radius-lg);padding:21px;text-align:left;color:var(--ax-ink);box-shadow:0 2px 6px #302d2a06}
-.ax-entry-root button.ax-yt-channel-card:hover{border-color:var(--ax-accent);box-shadow:0 6px 15px #a6533b12}
+.ax-entry-root button.ax-yt-channel-card:not(.selected):not(:disabled):not(.is-disabled):hover{border-color:var(--ax-text-faint);box-shadow:var(--ax-shadow-sm)}
 .ax-entry-root .ax-yt-channel-card.selected{border:2px solid var(--ax-accent);background:#fff9f6}
-.ax-entry-root .ax-yt-channel-card.is-disabled{opacity:.52;cursor:not-allowed;background:#faf9f8}
+.ax-entry-root .ax-yt-channel-card:is(:disabled,.is-disabled){opacity:.4;cursor:not-allowed}
 .ax-entry-root .ax-yt-channel-card h2,.ax-entry-root .ax-yt-channel-card strong{display:block;font-size:17px;font-weight:800;margin:0 0 6px}
 .ax-entry-root .ax-yt-channel-card p,.ax-entry-root .ax-yt-channel-card small{display:block;color:var(--ax-text-weak);font-size:12px;line-height:1.5}
 .ax-entry-root .ax-yt-platform-icon{flex:none;width:50px;height:50px;display:grid;place-items:center;background:#f7f2ef;border-radius:13px}
@@ -240,10 +240,17 @@
 
 .ax-entry-root .ax-yt-channel-cards { max-width: var(--ax-width-decision); gap: var(--ax-gutter); }
 .ax-entry-root .ax-yt-channel-card { box-sizing: border-box; position: relative; gap: 20px; min-height: 136px; padding: 24px; align-items: flex-start; border: 1px solid var(--ax-border); background: var(--ax-surface); border-radius: var(--ax-radius-lg); box-shadow: none; }
-.ax-entry-root button.ax-yt-channel-card:hover { border-color: var(--ax-text-faint); box-shadow: var(--ax-shadow-sm); }
-.ax-entry-root button.ax-yt-channel-card.selected { border: 2px solid var(--ax-accent); padding: 23px; background: var(--ax-accent-tint); }
+.ax-entry-root button.ax-yt-channel-card.selected { border: 2px solid var(--ax-accent); padding: 23px; background: var(--ax-accent-tint); box-shadow: none; }
 .ax-entry-root .ax-yt-channel-card .ax-yt-platform-icon { width: 48px; height: 48px; background: var(--ax-accent-tint); border-radius: var(--ax-radius-md); }
 .ax-entry-root .ax-yt-channel-card.selected .ax-yt-platform-icon { background: var(--ax-surface); }
+/* Preserve the white SVG silhouettes as masks, but use the design-system
+   accent as their visible color. Only the tile changes when selected. */
+.ax-entry-root .ax-yt-channel-card .ax-yt-platform-glyph {
+  display: block; width: 28px; height: 28px; background-color: var(--ax-accent);
+  mask-position: center; mask-repeat: no-repeat; mask-size: contain;
+}
+.ax-entry-root .ax-yt-channel-card .ax-yt-platform-instagram { mask-image: url('./assets/73f5fc55-788d-447b-bb27-60a62f24d935.svg'); }
+.ax-entry-root .ax-yt-channel-card .ax-yt-platform-youtube { mask-image: url('./assets/d080782b-a811-4ecb-8efa-b0c258193ccd.svg'); }
 .ax-entry-root .ax-yt-channel-card :is(h2,strong) { font-size: 22px; font-weight: 700; line-height: 1.4; letter-spacing: -.01em; color: var(--ax-ink); }
 .ax-entry-root .ax-yt-channel-card :is(p,small) { margin: 0 0 16px; font-size: 14px; font-weight: 500; line-height: 1.6; color: var(--ax-text-weak); }
 .ax-entry-root .ax-yt-channel-card .ax-yt-check { position: absolute; inset: auto 24px 18px auto; width: auto; height: auto; background: transparent; color: var(--ax-accent); }
