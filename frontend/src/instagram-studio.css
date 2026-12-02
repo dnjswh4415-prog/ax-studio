@@ -5,7 +5,7 @@
 .ax-entry-root .ig-step-row{display:flex;justify-content:flex-end;align-items:center;min-height:20px;margin-bottom:-24px;color:#756e68;font-size:11px}
 .ax-entry-root .ig-step-row>ol,.ax-entry-root .ig-step-row>span:not(.ig-channel-badge){display:none}
 .ax-entry-root .ig-channel-badge{display:inline-flex;align-items:center;gap:6px;border:1px solid #e5dfd8;background:#fff;border-radius:6px;padding:3px 8px;white-space:nowrap}
-.ax-entry-root .ig-channel-badge img{width:14px;height:14px;object-fit:contain}
+.ax-entry-root .ig-channel-badge img{width:14px;height:14px;object-fit:contain;background:#c13584;border-radius:4px;padding:3px;box-sizing:content-box}
 .ax-entry-root .ig-heading h1{font-size:28px;font-weight:750;line-height:1.4;letter-spacing:-.7px;margin:0 0 8px}
 .ax-entry-root .ig-heading p{color:#756e68;font-size:13px}
 .ax-entry-root .ig-fields{border:0;margin:0;padding:0;min-width:0;display:flex;flex-direction:column;gap:20px}
