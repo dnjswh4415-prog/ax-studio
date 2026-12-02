@@ -261,6 +261,10 @@ async function viewportOnly(page) {
       await page.setViewportSize(size);
       await page.goto(origin+'/tests/layout-fixture.qa.html?screen=landing');
       await page.locator('.ax-landing-hero').waitFor();
+      const brand=page.locator('.ax-landing-brand');
+      assert.equal(await brand.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)','hero wordmark has no white background');
+      assert.equal(await brand.evaluate(el=>getComputedStyle(el).boxShadow),'none','hero wordmark has no tile shadow');
+      await brand.locator('img').evaluate(el=>el.decode());
       const hero=await rect(page,'.ax-landing-hero');
       assert.ok(hero.left<=1 && hero.right>=size.width-20, 'landing fills viewport: '+JSON.stringify(hero));
       await viewportOnly(page);
@@ -326,18 +330,36 @@ async function viewportOnly(page) {
       await img.decode();
       const style=getComputedStyle(el), imageStyle=getComputedStyle(img);
       return {width:el.clientWidth,height:el.clientHeight,radius:style.borderRadius,
-        background:style.backgroundColor,iconWidth:parseFloat(imageStyle.width),
+        background:style.backgroundImage,source:img.src,iconWidth:parseFloat(imageStyle.width),
         iconHeight:parseFloat(imageStyle.height),loaded:img.naturalWidth>0};
     });
     assert.equal(markStyle.width,44);
     assert.equal(markStyle.height,44);
     assert.equal(markStyle.radius,'50%');
-    assert.equal(markStyle.background,'rgb(166, 83, 59)');
+    const answerMark=page.locator('.ax-coach-drawer .ax-coach-answer-heading .ax-coach-mark-icon').first();
+    await answerMark.waitFor();
+    const answerStyle=await answerMark.evaluate(el=>({background:getComputedStyle(el).backgroundImage,source:el.querySelector('img').src}));
+    assert.match(markStyle.background,/linear-gradient/,'header uses the shared warm gradient');
+    assert.equal(markStyle.background,answerStyle.background,'header and answer icons share the same gradient');
+    assert.equal(markStyle.source,answerStyle.source,'header and answer use the same SVG');
     assert.equal(markStyle.iconWidth,23);
     assert.equal(markStyle.iconHeight,23);
     assert.ok(markStyle.loaded,'original Figma star asset loads');
     const drawer=page.locator('.ax-coach-drawer');
     await drawer.locator('.ax-coach-prompt-chips button').first().waitFor();
+    const promptLayout=await drawer.locator('.ax-coach-prompt-chips').evaluate(el=>({
+      bounds:el.getBoundingClientRect().toJSON(),
+      buttons:[...el.querySelectorAll('button')].map(button=>({
+        ...button.getBoundingClientRect().toJSON(),
+        scrollWidth:button.scrollWidth,clientWidth:button.clientWidth,
+        scrollHeight:button.scrollHeight,clientHeight:button.clientHeight,
+        whiteSpace:getComputedStyle(button).whiteSpace
+      }))
+    }));
+    const [leftPrompt,rightPrompt]=promptLayout.buttons;
+    assert.equal(promptLayout.buttons.length,2);
+    assert.ok(Math.abs(leftPrompt.top-rightPrompt.top)<1 && leftPrompt.right<=rightPrompt.left,'suggested questions sit side by side');
+    assert.ok(promptLayout.buttons.every(b=>b.left>=promptLayout.bounds.left-1&&b.right<=promptLayout.bounds.right+1&&b.scrollWidth<=b.clientWidth+1&&b.scrollHeight<=b.clientHeight+1&&b.whiteSpace==='normal'),'suggested question labels wrap without clipping');
     const geometry=await drawer.evaluate(el=>{
       const box=selector=>el.querySelector(selector).getBoundingClientRect();
       const form=box('.ax-coach-form'), input=box('.ax-coach-form textarea'), send=box('.ax-coach-form button[type=submit]'), history=box('.ax-coach-history'), card=box('.ax-coach-recommendation'), composer=box('.ax-coach-composer');

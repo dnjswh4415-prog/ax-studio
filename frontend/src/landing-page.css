@@ -165,8 +165,9 @@
 }
 @media(prefers-reduced-motion:reduce){.ax-entry-root .ax-landing-marquee-track{animation:none}.ax-entry-root .ax-landing-scroll{scroll-behavior:auto}}
 
-/* Keep the original terracotta wordmark readable over the hero photograph. */
-.ax-entry-root .ax-landing-brand { background: var(--ax-surface); padding: 8px 12px; border-radius: var(--ax-radius-md); }
+/* The supplied wordmark is already transparent; do not add a white tile. */
+.ax-entry-root .ax-landing-brand { background: transparent; padding: 8px 12px; border-radius: var(--ax-radius-md); border: 0; box-shadow: none; }
+.ax-entry-root .ax-landing-brand .ax-studio-wordmark { display: block; background: transparent; }
 .ax-entry-root .ax-landing-signup { min-height: 44px; }
 .ax-entry-root .ax-landing-signup:active { background: var(--ax-border); }
 .ax-entry-root .ax-landing-signup:focus-visible { outline: 2px solid white; outline-offset: 2px; }
