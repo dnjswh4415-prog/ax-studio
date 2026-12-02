@@ -26,7 +26,7 @@ export default function LandingPage() {
           <nav className="ax-landing-nav" aria-label="소개 페이지 메뉴">
             <button type="button" className="ax-landing-brand" onClick={() => scrollTo('ax-landing-top')}
               aria-label="AX Studio 페이지 맨 위로">
-              <span className="ax-landing-brand-mark">AX</span><strong>AX Studio</strong>
+              <img className="ax-studio-wordmark" src="/ax-studio.svg" width={122} height={22} alt="AX Studio"/>
             </button>
             <div className="ax-landing-nav-links">
               <button type="button" onClick={() => scrollTo('ax-landing-features')}>주요 기능</button>

@@ -566,7 +566,7 @@ async function viewportOnly(page) {
         await side.waitFor();
         assert.equal(await side.count(),1,screen+' only has one sidebar');
         const geometry=await side.evaluate(el=>{
-          const selectors=['.ax-home-mark','.ax-home-wordmark','.ax-home-workspace','.ax-home-nav','.ax-home-person','.ax-sidebar-logout'];
+          const selectors=['.ax-studio-wordmark','.ax-home-workspace','.ax-home-nav','.ax-home-person','.ax-sidebar-logout'];
           const rect=e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height];};
           return [rect(el),...selectors.map(q=>rect(el.querySelector(q)))];
         });
@@ -592,8 +592,8 @@ async function viewportOnly(page) {
       }
       for(const screen of ['login','signup','forgot','reset_sent']){
         await page.goto(origin+'/tests/layout-fixture.qa.html?screen='+screen);
-        const mark=await rect(page,'.ax-auth-brand .ax-home-mark');
-        assert.ok(Math.abs(mark.width-34)<1&&Math.abs(mark.height-34)<1,screen+' uses same logo size at '+width);
+        const mark=await rect(page,'.ax-auth-brand .ax-studio-wordmark');
+        assert.ok(Math.abs(mark.width-122)<1&&Math.abs(mark.height-22)<1,screen+' uses same logo size at '+width);
         assert.equal(await page.getByRole('button',{name:/로그아웃/}).count(),0);
       }
     }

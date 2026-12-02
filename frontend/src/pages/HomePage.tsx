@@ -236,7 +236,7 @@ export default function HomePage({ variant: _variant = 'home' }: { variant?: str
             <p id="ax-project-delete-description"><strong>{pendingDeletion.title}</strong> 프로젝트와 저장된 작업 내용이 삭제됩니다. 삭제 후에는 복구할 수 없습니다.</p>
             {deleteError && <p role="alert" className="ax-home-delete-error">{deleteError}</p>}
             <div className="ax-home-delete-actions">
-              <button type="button" disabled={deleting} onClick={() => setPendingDeletion(null)}>취소</button>
+              <button type="button" autoFocus disabled={deleting} onClick={() => setPendingDeletion(null)}>취소</button>
               <button type="button" className="danger" disabled={deleting} onClick={() => void confirmDelete()}>
                 {deleting ? '삭제 중...' : '삭제하기'}
               </button>

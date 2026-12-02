@@ -41,7 +41,7 @@
 .ax-caption-12 { font-size: 0.75rem; font-weight: 400; line-height: 1.60; letter-spacing: 0; }
 
 /* Shared primary action states for authenticated screens. */
-.ax-entry-root :is(.ax-e6ccb19303, .ax-yt-primary, .ax-p4-primary, .ax-ship-primary, .ax-settings-next),
+.ax-entry-root :is(.ax-e6ccb19303, .ax-yt-primary, .ax-p4-primary, .ax-ship-primary, .ax-settings-next, .ax-workflow-next, .ax-home-hero-actions .primary, .ax-detail-primary, .ax-target-primary, .ax-reset-v2-primary, .ig-primary, .ax-results-primary, .ax-primary-work),
 .ax-entry-root.ax-workspace-screen > .ax-workspace-header .ax-draft-save-button {
   box-sizing: border-box;
   min-height: 48px;
@@ -52,7 +52,20 @@
   font: 700 15px/1.4 "Asta Sans", sans-serif;
 }
 .ax-entry-root .ax-e6ccb19303 .ax-6fb8682562 { color: inherit; font: inherit; }
-.ax-entry-root :is(.ax-e6ccb19303,.ax-yt-primary,.ax-p4-primary,.ax-ship-primary,.ax-settings-next,.ax-draft-save-button,.ax-landing-main-btn):not(:disabled):hover { background: var(--ax-primary-hover) !important; }
-.ax-entry-root :is(.ax-e6ccb19303,.ax-yt-primary,.ax-p4-primary,.ax-ship-primary,.ax-settings-next,.ax-draft-save-button,.ax-landing-main-btn):not(:disabled):active { background: var(--ax-primary-pressed) !important; }
-.ax-entry-root :is(.ax-e6ccb19303,.ax-yt-primary,.ax-p4-primary,.ax-ship-primary,.ax-settings-next,.ax-draft-save-button,.ax-landing-main-btn):focus-visible { outline: 2px solid var(--ax-ink); outline-offset: 2px; }
-.ax-entry-root :is(.ax-yt-primary,.ax-p4-primary,.ax-ship-primary,.ax-settings-next,.ax-draft-save-button):disabled { opacity: .4 !important; }
+.ax-entry-root :is(.ax-e6ccb19303,.ax-yt-primary,.ax-p4-primary,.ax-ship-primary,.ax-settings-next,.ax-draft-save-button,.ax-landing-main-btn,.ax-workflow-next,.ax-home-hero-actions .primary, .ax-detail-primary, .ax-target-primary, .ax-reset-v2-primary, .ig-primary, .ax-results-primary, .ax-primary-work):not(:disabled):hover { background: var(--ax-primary-hover) !important; }
+.ax-entry-root :is(.ax-e6ccb19303,.ax-yt-primary,.ax-p4-primary,.ax-ship-primary,.ax-settings-next,.ax-draft-save-button,.ax-landing-main-btn,.ax-workflow-next,.ax-home-hero-actions .primary, .ax-detail-primary, .ax-target-primary, .ax-reset-v2-primary, .ig-primary, .ax-results-primary, .ax-primary-work):not(:disabled):active { background: var(--ax-primary-pressed) !important; }
+.ax-entry-root :is(.ax-e6ccb19303,.ax-yt-primary,.ax-p4-primary,.ax-ship-primary,.ax-settings-next,.ax-draft-save-button,.ax-landing-main-btn,.ax-workflow-next,.ax-home-hero-actions .primary, .ax-detail-primary, .ax-target-primary, .ax-reset-v2-primary, .ig-primary, .ax-results-primary, .ax-primary-work):focus-visible { outline: 2px solid var(--ax-ink); outline-offset: 2px; }
+.ax-entry-root :is(.ax-yt-primary,.ax-p4-primary,.ax-ship-primary,.ax-settings-next,.ax-draft-save-button,.ax-workflow-next,.ax-landing-main-btn,.ax-landing-signup,.ax-landing-outline-btn,.ax-home-hero-actions .primary, .ax-detail-primary, .ax-target-primary, .ax-reset-v2-primary, .ig-primary, .ax-results-primary, .ax-primary-work):disabled { opacity: .4 !important; cursor: default; }
+
+.ax-studio-wordmark { display: block; width: 122px; height: auto; max-width: 100%; }
+.ax-shared-workspace-menu .ax-home-logo { justify-content: center; }
+.ax-draft-save-button[aria-busy="true"]::before {
+  content: ""; width: 16px; height: 16px; border-radius: 50%;
+  border: 2px solid currentColor; border-right-color: transparent;
+  animation: ax-save-spin .8s linear infinite;
+}
+.ax-draft-save-button[aria-busy="true"] svg { display: none; }
+@keyframes ax-save-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .ax-draft-save-button[aria-busy="true"]::before { animation: none; }
+}
