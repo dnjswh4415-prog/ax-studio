@@ -79,7 +79,8 @@
 .ax-entry-root .ax-document-tool {
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: 16px var(--ax-gutter);
+  /* On very narrow task panes, the seven gutters alone must not overflow. */
+  gap: 16px min(var(--ax-gutter), 10%);
   padding-block: 12px 24px;
   overflow-wrap: anywhere;
 }
