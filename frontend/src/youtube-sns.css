@@ -17,6 +17,8 @@
 .ax-entry-root .ax-yt-channel-card h2,.ax-entry-root .ax-yt-channel-card strong{display:block;font-size:17px;font-weight:800;margin:0 0 6px}
 .ax-entry-root .ax-yt-channel-card p,.ax-entry-root .ax-yt-channel-card small{display:block;color:#756e68;font-size:12px;line-height:1.5}
 .ax-entry-root .ax-yt-platform-icon{flex:none;width:50px;height:50px;display:grid;place-items:center;background:#f7f2ef;border-radius:13px}
+.ax-entry-root .ax-yt-platform-icon.ax-yt-platform-icon--instagram{background:linear-gradient(140deg,#833ab4,#c13584 50%,#e65c39)}
+.ax-entry-root .ax-yt-platform-icon.ax-yt-platform-icon--youtube{background:#d90000}
 .ax-entry-root .ax-yt-platform-icon img{width:28px;height:28px;object-fit:contain}
 .ax-entry-root .ax-yt-coming-soon{font-size:11px;color:#999;background:#eee9e6;border-radius:99px;padding:5px 9px;white-space:nowrap;margin-left:auto}
 .ax-entry-root .ax-yt-check{display:grid;place-items:center;margin-left:auto;width:30px;height:30px;border-radius:50%;background:#f6e8e2;color:#a6533b;font-weight:800}
