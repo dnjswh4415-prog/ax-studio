@@ -417,6 +417,21 @@ async function viewportOnly(page) {
         nodes.map(node=>{const r=node.getBoundingClientRect();return {left:r.left,right:r.right};}));
       assert.ok(controls.every((item,i)=>!i || item.left>=controls[i-1].right-1),
         'header controls do not overlap on '+screen);
+      if(screen==='sns_channel'){
+        const cards=page.locator('.ax-yt-channel-card');
+        assert.equal(await cards.count(),2);
+        for(let selected=0;selected<2;selected++){
+          await cards.nth(selected).click();
+          assert.equal(await cards.nth(selected).getAttribute('aria-pressed'),'true');
+          const logos=await cards.locator('.ax-yt-platform-icon').evaluateAll(nodes=>nodes.map(node=>{
+            const img=node.querySelector('img'), style=getComputedStyle(node), rect=node.getBoundingClientRect();
+            return {background:style.backgroundColor,gradient:style.backgroundImage,loaded:!!img?.complete&&img.naturalWidth>0,width:rect.width,height:rect.height};
+          }));
+          assert.ok(logos.every(logo=>logo.loaded&&logo.width>0&&logo.height>0),'both platform logos remain loaded');
+          assert.match(logos[0].gradient,/linear-gradient/,'Instagram white logo has a colored gradient');
+          assert.equal(logos[1].background,'rgb(217, 0, 0)','YouTube white logo has a red background');
+        }
+      }
       await viewportOnly(page);
     }
     // All five stages use the same native scale and shared header with the
