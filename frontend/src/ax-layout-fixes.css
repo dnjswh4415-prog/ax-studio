@@ -16,7 +16,7 @@
 .ax-entry-root .ax-draft-save-button {
   font-size: 12px;
   line-height: 1.5;
-  color: #756e68;
+  color: var(--ax-text-weak);
   display: inline-flex;
   align-items: center;
   border: 0;
@@ -25,7 +25,7 @@
   cursor: pointer;
   white-space: nowrap;
 }
-.ax-entry-root .ax-draft-save-button:hover:not(:disabled) { color: #a6533b; text-decoration: underline; }
+.ax-entry-root .ax-draft-save-button:hover:not(:disabled) { color: var(--ax-accent); text-decoration: underline; }
 .ax-entry-root .ax-draft-save-button:disabled { opacity: .65; cursor: wait; }
 
 /* SNS 화면에 중복 삽입된 1~7단계 진행바는 완전히 숨깁니다. */
@@ -95,7 +95,7 @@
 .ax-screen-sns[data-ax-sns-channel="유튜브"] .ax-d6dc9bb2b5,
 .ax-screen-sns[data-ax-sns-channel="네이버 블로그"] .ax-d11680611e,
 .ax-screen-sns[data-ax-sns-channel="틱톡"] .ax-4d0aaca4e9 {
-  border-color: #a6533b !important;
+  border-color: var(--ax-accent) !important;
   background-color: #f7ece7 !important;
 }
 
@@ -107,7 +107,7 @@
 .ax-entry-root [data-ax-draft-slot="true"] .ax-draft-save-button {
   font-size: 12px !important;
   font-weight: 500;
-  color: #756e68 !important;
+  color: var(--ax-text-weak) !important;
   line-height: 1.4;
   display: inline-block;
   vertical-align: middle;

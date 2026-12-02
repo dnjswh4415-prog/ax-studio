@@ -1,19 +1,19 @@
-.ax-stage-coachmarks { position:fixed; inset:0; z-index:3000; isolation:isolate; color:#fff;
+.ax-stage-coachmarks { position:fixed; inset:0; z-index:3000; isolation:isolate; color:var(--ax-surface);
   font-family:'Asta Sans','Noto Sans KR',system-ui,sans-serif; }
 .ax-stage-coachmarks-dim { position:absolute; inset:0; pointer-events:none; }
 .ax-stage-coachmarks-close { position:absolute; top:24px; right:28px; width:40px; height:40px;
-  border:0; border-radius:8px; background:transparent; color:#fff; font-size:32px; cursor:pointer; }
+  border:0; border-radius:var(--ax-radius-md); background:transparent; color:var(--ax-surface); font-size:32px; cursor:pointer; }
 .ax-stage-coachmarks-tip { position:absolute; width:min(440px,calc(100vw - 48px)); box-sizing:border-box;
   padding:16px 18px; border-radius:12px; background:rgba(15,15,15,.86); }
 .ax-stage-coachmarks-progress { display:flex; align-items:center; gap:8px; margin-bottom:10px; }
 .ax-stage-coachmarks-progress>span { width:8px; height:8px; border-radius:50%; background:#999; }
 .ax-stage-coachmarks-progress>span.active { background:#ed7958; }
 .ax-stage-coachmarks-progress small { margin-left:5px; color:#ddd; font-size:12px; }
-.ax-stage-coachmarks-tip h2 { margin:0 0 8px; color:#fff; font-size:22px; line-height:1.45; word-break:keep-all; }
+.ax-stage-coachmarks-tip h2 { margin:0 0 8px; color:var(--ax-surface); font-size:22px; line-height:1.45; word-break:keep-all; }
 .ax-stage-coachmarks-tip p { margin:0; color:#ebebeb; font-size:14px; line-height:1.65; word-break:keep-all; }
 .ax-stage-coachmarks-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:16px; }
-.ax-stage-coachmarks-actions button { padding:8px 14px; min-height:36px; border:1px solid #aaa; border-radius:8px;
-  background:transparent; color:#fff; font-size:13px; cursor:pointer; }
+.ax-stage-coachmarks-actions button { padding:8px 14px; min-height:36px; border:1px solid #aaa; border-radius:var(--ax-radius-md);
+  background:transparent; color:var(--ax-surface); font-size:13px; cursor:pointer; }
 .ax-stage-coachmarks-actions button:first-child { margin-right:auto; }
 .ax-stage-coachmarks-actions .primary { background:#ad5036; border-color:#d47b5f; font-weight:700; }
 .ax-stage-coachmarks button:focus-visible { outline:3px solid #ffd0bd; outline-offset:3px; }

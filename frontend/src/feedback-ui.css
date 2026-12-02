@@ -1,6 +1,6 @@
-.ax-product-example-guide{box-sizing:border-box;display:flex;flex-direction:column;gap:5px;width:100%;padding:12px 14px;background:#faf5ef;border:1px solid #e6d5c7;border-radius:9px;color:#65564d;font-size:13px;line-height:1.5}
-.ax-product-example-guide label{display:flex;align-items:center;gap:10px;font-weight:650;flex-wrap:wrap}
-.ax-product-example-guide select{padding:6px 10px;border:1px solid #d9c9bc;border-radius:6px;background:#fff;color:inherit;font:inherit}
+.ax-product-example-guide{box-sizing:border-box;display:flex;flex-direction:column;gap:5px;width:100%;padding:12px 14px;background:#faf5ef;border:1px solid #e6d5c7;border-radius:var(--ax-radius-md);color:#65564d;font-size:13px;line-height:1.5}
+.ax-product-example-guide label{display:flex;align-items:center;gap:10px;font-weight:700;flex-wrap:wrap}
+.ax-product-example-guide select{padding:6px 10px;border:1px solid #d9c9bc;border-radius:6px;background:var(--ax-surface);color:inherit;font:inherit}
 .ax-product-example-guide p,.ax-product-example-guide small{margin:0}
 .ax-entry-root .ax-p4-panel.ax-feedback-complete,.ax-entry-root .ax-ship-card.ax-feedback-complete{border-color:#79b697;background:#f0f9f3}
 .ax-feedback-complete h2::after,.ax-feedback-complete h3::after{content:'✓ 완료';color:#28734c;font-size:11px;font-weight:600;margin-left:6px;white-space:nowrap}

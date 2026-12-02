@@ -1,95 +1,95 @@
 /* Figma 5-1..5-4 production/shipping design, placed within the existing 4th workflow step. */
 .ax-entry-root .ax-ship-page,
 .ax-entry-root .ax-ship-page *{box-sizing:border-box}
-.ax-entry-root .ax-ship-page{display:flex;flex-direction:column;gap:17px;width:100%;min-height:640px;min-width:0;font-family:'Noto Sans KR',sans-serif;color:#302d2a}
+.ax-entry-root .ax-ship-page{display:flex;flex-direction:column;gap:17px;width:100%;min-height:640px;min-width:0;font-family:'Noto Sans KR',sans-serif;color:var(--ax-ink)}
 .ax-entry-root .ax-ship-heading{flex:none}
-.ax-entry-root .ax-ship-overline{display:block;color:#a6533b;font-size:12px;font-weight:700;margin-bottom:12px}
+.ax-entry-root .ax-ship-overline{display:block;color:var(--ax-accent);font-size:12px;font-weight:700;margin-bottom:12px}
 .ax-entry-root .ax-ship-heading h1{font-size:25px;font-weight:800;letter-spacing:-.6px;line-height:1.32;margin:0 0 7px}
-.ax-entry-root .ax-ship-heading p{font-size:13px;color:#756e68;line-height:1.5;margin:0}
+.ax-entry-root .ax-ship-heading p{font-size:13px;color:var(--ax-text-weak);line-height:1.5;margin:0}
 .ax-entry-root .ax-ship-columns{display:grid;grid-template-columns:minmax(0,2.06fr) minmax(265px,1fr);gap:14px;flex:none}
 .ax-entry-root .ax-ship-input-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;min-width:0}
 .ax-entry-root .ax-ship-card,
 .ax-entry-root .ax-ship-side,
-.ax-entry-root .ax-ship-review{background:#fff;border:1px solid #e5dfd8;border-radius:13px}
+.ax-entry-root .ax-ship-review{background:var(--ax-surface);border:1px solid #e5dfd8;border-radius:13px}
 .ax-entry-root .ax-ship-card{padding:15px 16px;min-height:215px;display:flex;flex-direction:column;gap:6px}
 .ax-entry-root .ax-ship-card h2,
 .ax-entry-root .ax-ship-side h2,
 .ax-entry-root .ax-ship-review h2{display:flex;align-items:center;gap:6px;font-size:14px;margin:0 0 2px;line-height:1.4;font-weight:700}
 .ax-entry-root .ax-ship-toggle{margin-left:auto;display:flex;background:#f3f1ef;border-radius:6px;padding:2px;gap:2px}
-.ax-entry-root .ax-ship-toggle button{border:0;background:transparent;border-radius:5px;padding:3px 7px;white-space:nowrap;font-size:11px;cursor:pointer;color:#756e68}
-.ax-entry-root .ax-ship-toggle button.selected{background:#fff;box-shadow:0 1px 3px #0001;color:#a6533b;font-weight:700}
-.ax-entry-root .ax-ship-label{font-weight:650;color:#302d2a;font-size:12px;margin-top:2px}
+.ax-entry-root .ax-ship-toggle button{border:0;background:transparent;border-radius:var(--ax-radius-md);padding:3px 7px;white-space:nowrap;font-size:11px;cursor:pointer;color:var(--ax-text-weak)}
+.ax-entry-root .ax-ship-toggle button.selected{background:var(--ax-surface);box-shadow:0 1px 3px #0001;color:var(--ax-accent);font-weight:700}
+.ax-entry-root .ax-ship-label{font-weight:700;color:var(--ax-ink);font-size:12px;margin-top:2px}
 .ax-entry-root .ax-ship-help{font-size:11px;color:#a09a94;margin:0 0 2px;line-height:1.35;min-height:14px}
 .ax-entry-root .ax-ship-good{font-size:11px;font-weight:600;color:#289877;margin:1px 0 0}
 .ax-entry-root .ax-ship-error{font-size:11px;font-weight:600;color:#c65e4e;margin:1px 0 0}
-.ax-entry-root .ax-ship-input-wrap{display:flex;align-items:center;gap:7px;background:#fff;border:1px solid #e5dfd8;border-radius:8px;height:39px;padding:0 10px;min-width:0}
-.ax-entry-root .ax-ship-input-wrap input{flex:1;min-width:1px;width:100%;border:0;background:transparent;outline:none;color:#302d2a;font-size:13px}
-.ax-entry-root .ax-ship-input-wrap:focus-within{border-color:#a6533b}
+.ax-entry-root .ax-ship-input-wrap{display:flex;align-items:center;gap:7px;background:var(--ax-surface);border:1px solid #e5dfd8;border-radius:var(--ax-radius-md);height:39px;padding:0 10px;min-width:0}
+.ax-entry-root .ax-ship-input-wrap input{flex:1;min-width:1px;width:100%;border:0;background:transparent;outline:none;color:var(--ax-ink);font-size:13px}
+.ax-entry-root .ax-ship-input-wrap:focus-within{border-color:var(--ax-accent)}
 .ax-entry-root .ax-ship-stepper{display:flex;gap:3px}
-.ax-entry-root .ax-ship-stepper button{height:23px;width:24px;display:grid;place-items:center;border:1px solid #e5dfd8;border-radius:6px;background:#fff;cursor:pointer;color:#756e68;font-size:14px}
-.ax-entry-root .ax-ship-stepper button:hover{border-color:#a6533b;color:#a6533b}
-.ax-entry-root .ax-ship-unit{font-size:11px;color:#756e68;white-space:nowrap}
-.ax-entry-root .ax-ship-locked{display:flex;align-items:center;justify-content:space-between;gap:5px;min-height:39px;padding:0 10px;background:#f6f4f2;border-radius:8px;color:#302d2a}
+.ax-entry-root .ax-ship-stepper button{height:23px;width:24px;display:grid;place-items:center;border:1px solid #e5dfd8;border-radius:6px;background:var(--ax-surface);cursor:pointer;color:var(--ax-text-weak);font-size:14px}
+.ax-entry-root .ax-ship-stepper button:hover{border-color:var(--ax-accent);color:var(--ax-accent)}
+.ax-entry-root .ax-ship-unit{font-size:11px;color:var(--ax-text-weak);white-space:nowrap}
+.ax-entry-root .ax-ship-locked{display:flex;align-items:center;justify-content:space-between;gap:5px;min-height:39px;padding:0 10px;background:#f6f4f2;border-radius:var(--ax-radius-md);color:var(--ax-ink)}
 .ax-entry-root .ax-ship-locked strong{font-size:13px;font-weight:700}
-.ax-entry-root .ax-ship-locked small{font-size:10px;white-space:nowrap;color:#756e68}
+.ax-entry-root .ax-ship-locked small{font-size:10px;white-space:nowrap;color:var(--ax-text-weak)}
 .ax-entry-root .ax-ship-side{padding:20px 18px;position:relative;min-height:445px;display:flex;flex-direction:column;gap:9px}
-.ax-entry-root .ax-ship-side>span{font-size:12px;color:#756e68;margin-top:8px}
+.ax-entry-root .ax-ship-side>span{font-size:12px;color:var(--ax-text-weak);margin-top:8px}
 .ax-entry-root .ax-ship-date{font-size:30px;color:#2a9874;line-height:1.15;font-weight:800;letter-spacing:-1px}
 .ax-entry-root .ax-ship-side>p{font-size:11px;color:#289877;margin:0}
-.ax-entry-root .ax-ship-bar{width:100%;height:9px;background:#ead2c6;border-radius:999px;overflow:hidden;margin-top:9px}
-.ax-entry-root .ax-ship-bar span{display:block;height:100%;background:#a6533b}
+.ax-entry-root .ax-ship-bar{width:100%;height:9px;background:#ead2c6;border-radius:var(--ax-radius-pill);overflow:hidden;margin-top:9px}
+.ax-entry-root .ax-ship-bar span{display:block;height:100%;background:var(--ax-accent)}
 .ax-entry-root .ax-ship-side-values{display:flex;flex-direction:column;gap:4px}
-.ax-entry-root .ax-ship-stat{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 0;color:#756e68;font-size:12px}
-.ax-entry-root .ax-ship-stat strong{color:#302d2a;font-weight:700;text-align:right}
-.ax-entry-root .ax-ship-tip{background:#f5f3f1;border-radius:8px;padding:10px;color:#756e68;line-height:1.5;font-size:11px}
+.ax-entry-root .ax-ship-stat{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 0;color:var(--ax-text-weak);font-size:12px}
+.ax-entry-root .ax-ship-stat strong{color:var(--ax-ink);font-weight:700;text-align:right}
+.ax-entry-root .ax-ship-tip{background:#f5f3f1;border-radius:var(--ax-radius-md);padding:10px;color:var(--ax-text-weak);line-height:1.5;font-size:11px}
 .ax-entry-root .ax-ship-side .ax-ship-tip{margin-top:auto}
 .ax-entry-root .ax-ship-warning,
 .ax-entry-root .ax-ship-message{font-size:12px;margin:-8px 0 0;padding:5px 0;color:#b94e3d}
-.ax-entry-root .ax-ship-message{color:#756e68}
+.ax-entry-root .ax-ship-message{color:var(--ax-text-weak)}
 .ax-entry-root .ax-ship-actions{margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0 0;border-top:1px solid #e5dfd8;min-height:58px}
 .ax-entry-root .ax-ship-actions>div{display:flex;align-items:center;gap:14px}
-.ax-entry-root .ax-ship-plain{border:1px solid #e5dfd8;border-radius:8px;color:#756e68;background:#fff;padding:11px 15px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
-.ax-entry-root .ax-ship-plain:hover{border-color:#a6533b;color:#a6533b}
-.ax-entry-root .ax-ship-primary{border:1px solid #a6533b;border-radius:8px;color:#fff;background:#a6533b;padding:11px 17px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.ax-entry-root .ax-ship-plain{border:1px solid #e5dfd8;border-radius:var(--ax-radius-md);color:var(--ax-text-weak);background:var(--ax-surface);padding:11px 15px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+.ax-entry-root .ax-ship-plain:hover{border-color:var(--ax-accent);color:var(--ax-accent)}
+.ax-entry-root .ax-ship-primary{border:1px solid var(--ax-accent);border-radius:var(--ax-radius-md);color:var(--ax-surface);background:var(--ax-accent);padding:11px 17px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
 .ax-entry-root .ax-ship-primary:hover:not(:disabled){background:#91422e}
 .ax-entry-root .ax-ship-primary:disabled{opacity:.45;cursor:not-allowed}
 .ax-entry-root .ax-ship-review{padding:23px;display:flex;flex-direction:column;gap:17px;min-height:405px}
 .ax-entry-root .ax-ship-review-date{display:flex;align-items:baseline;gap:16px;margin-top:8px}
 .ax-entry-root .ax-ship-review-date strong{color:#279877;font-size:37px;font-weight:800;letter-spacing:-1px}
-.ax-entry-root .ax-ship-review-date span{color:#756e68;font-size:13px}
-.ax-entry-root .ax-ship-timeline-legend{display:flex;gap:16px;font-size:12px;color:#756e68}
+.ax-entry-root .ax-ship-review-date span{color:var(--ax-text-weak);font-size:13px}
+.ax-entry-root .ax-ship-timeline-legend{display:flex;gap:16px;font-size:12px;color:var(--ax-text-weak)}
 .ax-entry-root .ax-ship-timeline-legend span{padding:5px 9px;border-radius:6px;background:#f6f2ef}
-.ax-entry-root .ax-ship-timeline{display:flex;height:18px;border-radius:5px;overflow:hidden;gap:2px}
-.ax-entry-root .ax-ship-timeline span:nth-child(1){background:#a6533b}
+.ax-entry-root .ax-ship-timeline{display:flex;height:18px;border-radius:var(--ax-radius-md);overflow:hidden;gap:2px}
+.ax-entry-root .ax-ship-timeline span:nth-child(1){background:var(--ax-accent)}
 .ax-entry-root .ax-ship-timeline span:nth-child(2){background:#c78d7b}
 .ax-entry-root .ax-ship-timeline span:nth-child(3){background:#dfbaa9}
-.ax-entry-root .ax-ship-date-row{display:flex;justify-content:space-between;gap:10px;color:#302d2a;font-size:13px;font-weight:700}
+.ax-entry-root .ax-ship-date-row{display:flex;justify-content:space-between;gap:10px;color:var(--ax-ink);font-size:13px;font-weight:700}
 .ax-entry-root .ax-ship-date-row span{display:flex;flex-direction:column;gap:4px}
 .ax-entry-root .ax-ship-date-row span:nth-child(2){text-align:center}
 .ax-entry-root .ax-ship-date-row span:nth-child(3){text-align:right}
-.ax-entry-root .ax-ship-date-row small{font-size:11px;color:#756e68;font-weight:400}
+.ax-entry-root .ax-ship-date-row small{font-size:11px;color:var(--ax-text-weak);font-weight:400}
 .ax-entry-root .ax-ship-review-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.ax-entry-root .ax-ship-review-grid section{border:1px solid #e5dfd8;border-radius:10px;padding:14px}
+.ax-entry-root .ax-ship-review-grid section{border:1px solid #e5dfd8;border-radius:var(--ax-radius-md);padding:14px}
 .ax-entry-root .ax-ship-review-grid h3{font-size:13px;margin:0 0 10px}
 .ax-entry-root .ax-ship-review>.ax-ship-tip{margin-top:0}
 .ax-entry-root .ax-ship-done{min-height:400px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:15px;text-align:center}
 .ax-entry-root .ax-ship-done-check{display:grid;place-items:center;color:#289877;font-size:26px;border-radius:50%;background:#e5f4ed;width:64px;height:64px;font-weight:800}
 .ax-entry-root .ax-ship-done h2{font-size:22px;margin:0;font-weight:800}
-.ax-entry-root .ax-ship-done p{margin:0;color:#756e68;font-size:13px}
-.ax-entry-root .ax-ship-done-stats{margin-top:10px;display:flex;gap:0;padding:16px;border-radius:9px;background:#f5faf7}
+.ax-entry-root .ax-ship-done p{margin:0;color:var(--ax-text-weak);font-size:13px}
+.ax-entry-root .ax-ship-done-stats{margin-top:10px;display:flex;gap:0;padding:16px;border-radius:var(--ax-radius-md);background:#f5faf7}
 .ax-entry-root .ax-ship-done-stats>div{display:flex;flex-direction:column;gap:8px;min-width:135px;padding:0 18px;border-right:1px solid #dfebe3}
 .ax-entry-root .ax-ship-done-stats>div:last-child{border:0}
 .ax-entry-root .ax-ship-done-stats span{font-size:12px;color:#718077}
 .ax-entry-root .ax-ship-done-stats strong{font-size:18px;color:#289877}
-.ax-entry-root .ax-ship-revise{align-self:center;border:0;background:none;color:#756e68;text-decoration:underline;font-size:11px;cursor:pointer}
+.ax-entry-root .ax-ship-revise{align-self:center;border:0;background:none;color:var(--ax-text-weak);text-decoration:underline;font-size:11px;cursor:pointer}
 .ax-ship-modal-bg{position:fixed;inset:0;z-index:1700;display:flex;align-items:center;justify-content:center;background:#28211fcc;padding:14px;font-family:'Noto Sans KR',sans-serif}
-.ax-ship-modal{background:#fff;color:#302d2a;border-radius:16px;box-shadow:0 20px 50px #0003;width:460px;max-width:100%;padding:25px 24px}
+.ax-ship-modal{background:var(--ax-surface);color:var(--ax-ink);border-radius:16px;box-shadow:0 20px 50px #0003;width:460px;max-width:100%;padding:25px 24px}
 .ax-ship-modal h2{font-size:19px;margin:0 0 12px}
-.ax-ship-modal p{font-size:13px;color:#756e68;line-height:1.7;margin:0 0 18px}
-.ax-ship-modal-stats{background:#f8f7f5;padding:10px 15px;border-radius:9px}
+.ax-ship-modal p{font-size:13px;color:var(--ax-text-weak);line-height:1.7;margin:0 0 18px}
+.ax-ship-modal-stats{background:#f8f7f5;padding:10px 15px;border-radius:var(--ax-radius-md)}
 .ax-ship-modal-stats .ax-ship-stat{padding:7px 0}
 .ax-ship-modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
-.ax-ship-modal-actions button{cursor:pointer;border-radius:8px;padding:10px 17px;font-size:12px;font-weight:700}
-.ax-ship-modal-actions .ax-ship-primary{background:#a6533b;color:white;border:1px solid #a6533b}
-.ax-ship-modal-actions .ax-ship-plain{background:#fff;color:#756e68;border:1px solid #e5dfd8}
+.ax-ship-modal-actions button{cursor:pointer;border-radius:var(--ax-radius-md);padding:10px 17px;font-size:12px;font-weight:700}
+.ax-ship-modal-actions .ax-ship-primary{background:var(--ax-accent);color:white;border:1px solid var(--ax-accent)}
+.ax-ship-modal-actions .ax-ship-plain{background:var(--ax-surface);color:var(--ax-text-weak);border:1px solid #e5dfd8}
 @media(max-width:1100px){.ax-entry-root .ax-ship-columns{grid-template-columns:minmax(0,1fr)}.ax-entry-root .ax-ship-side{min-height:245px}.ax-entry-root .ax-ship-input-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

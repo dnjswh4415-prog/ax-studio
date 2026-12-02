@@ -11,13 +11,13 @@
 
 .ax-entry-root.ax-screen-sns [data-sns-selected="true"] {
   background-color: #f5eae4 !important;
-  border: 2px solid #a6533b !important;
+  border: 2px solid var(--ax-accent) !important;
 }
 .ax-entry-root.ax-screen-sns [data-name="인스타그램 선택"][data-sns-selected="true"] .ax-5bd753b613 { display: block !important; }
 .ax-entry-root.ax-screen-sns [data-name="인스타그램 선택"][data-sns-selected="true"] .ax-sns-neutral-indicator { display: none !important; }
 .ax-entry-root.ax-screen-sns [data-sns-selected="true"] .ax-1175922fbd:not(.ax-sns-neutral-indicator) {
-  background-color: #a6533b !important;
-  border-color: #a6533b !important;
+  background-color: var(--ax-accent) !important;
+  border-color: var(--ax-accent) !important;
   display: grid !important;
   place-items: center;
 }

@@ -24,7 +24,7 @@
   outline: none;
 }
 .ax-entry-root [data-ax-selected='true'] {
-  border-color: #a6533b;
+  border-color: var(--ax-accent);
   background-color: #fbf5f1;
 }
 .ax-entry-root [data-ax-selected='false'] {
@@ -62,13 +62,13 @@
 .ax-chart-row > div {
   height: 18px;
   background: #f8f5f2;
-  border-radius: 9px;
+  border-radius: var(--ax-radius-md);
   overflow: hidden;
 }
 .ax-chart-row i {
   display: block;
   height: 100%;
-  border-radius: 9px;
+  border-radius: var(--ax-radius-md);
 }
 .ax-chart-row b {
   text-align: right;

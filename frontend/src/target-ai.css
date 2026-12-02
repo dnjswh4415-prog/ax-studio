@@ -1,36 +1,36 @@
 /* 타깃 AI 추천: 기존 사이드바, 상단 헤더, AX 코치 배치를 유지합니다. */
-.ax-entry-root .ax-target-ai { box-sizing:border-box; width:min(100%,1000px); padding:6px 0 24px; color:#302d2a; font-family:'Noto Sans KR',sans-serif; }
+.ax-entry-root .ax-target-ai { box-sizing:border-box; width:min(100%,1000px); padding:6px 0 24px; color:var(--ax-ink); font-family:'Noto Sans KR',sans-serif; }
 .ax-entry-root .ax-target-ai * { box-sizing:border-box; }
 .ax-entry-root .ax-target-intro { padding:4px 0 10px; }
 .ax-entry-root .ax-target-intro h3 { margin:0 0 8px; font-size:22px; font-weight:700; }
-.ax-entry-root .ax-target-intro p, .ax-entry-root .ax-target-edit > p { color:#756e68; font-size:13px; line-height:1.8; margin:0 0 12px; }
-.ax-entry-root .ax-target-btn { cursor:pointer; font-family:inherit; font-size:13px; font-weight:650; padding:11px 16px; border-radius:9px; border:1px solid #e8e1db; background:#fff; color:#302d2a; }
+.ax-entry-root .ax-target-intro p, .ax-entry-root .ax-target-edit > p { color:var(--ax-text-weak); font-size:13px; line-height:1.8; margin:0 0 12px; }
+.ax-entry-root .ax-target-btn { cursor:pointer; font-family:inherit; font-size:13px; font-weight:700; padding:11px 16px; border-radius:var(--ax-radius-md); border:1px solid #e8e1db; background:var(--ax-surface); color:var(--ax-ink); }
 .ax-entry-root .ax-target-btn:hover:not(:disabled) { background:#f8f5f2; }
-.ax-entry-root .ax-target-btn.ax-target-primary { background:#a6533b; border-color:#a6533b; color:#fff; }
+.ax-entry-root .ax-target-btn.ax-target-primary { background:var(--ax-accent); border-color:var(--ax-accent); color:var(--ax-surface); }
 .ax-entry-root .ax-target-btn.ax-target-primary:hover:not(:disabled) { background:#924631; }
 .ax-entry-root .ax-target-btn:disabled { opacity:.45; cursor:not-allowed; }
 .ax-entry-root .ax-target-actions { display:flex; flex-wrap:wrap; justify-content:flex-start; gap:10px; margin:12px 0; }
 .ax-entry-root .ax-target-analysis { background:#f8f5f2; padding:15px 18px; border-radius:12px; margin:8px 0 16px; font-size:13px; line-height:1.7; }
-.ax-entry-root .ax-target-analysis strong { color:#a6533b; }
+.ax-entry-root .ax-target-analysis strong { color:var(--ax-accent); }
 .ax-entry-root .ax-target-analysis p { margin:6px 0 0; }
-.ax-entry-root .ax-target-card { border:1px solid #e8e1db; border-radius:14px; padding:18px 20px; margin:0 0 13px; background:white; display:flex; flex-direction:column; gap:10px; }
+.ax-entry-root .ax-target-card { border:1px solid #e8e1db; border-radius:var(--ax-radius-lg); padding:18px 20px; margin:0 0 13px; background:white; display:flex; flex-direction:column; gap:10px; }
 .ax-entry-root .ax-target-card-head { display:flex; justify-content:space-between; align-items:center; gap:12px; }
-.ax-entry-root .ax-target-card-head span { color:#a6533b; font-size:12px; font-weight:700; }
+.ax-entry-root .ax-target-card-head span { color:var(--ax-accent); font-size:12px; font-weight:700; }
 .ax-entry-root .ax-target-card-row { display:grid; grid-template-columns:105px minmax(0,1fr); gap:14px; line-height:1.6; font-size:13px; align-items:start; }
-.ax-entry-root .ax-target-card-row b { font-weight:650; color:#756e68; }
-.ax-entry-root .ax-target-card-row span { overflow-wrap:anywhere; color:#302d2a; }
-.ax-entry-root .ax-target-reason { padding:10px 12px; background:#f8f5f2; border-radius:8px; font-size:12px; color:#756e68; line-height:1.6; }
-.ax-entry-root .ax-target-reason strong { color:#a6533b; margin-right:6px; }
-.ax-entry-root .ax-target-note { font-size:12px; color:#756e68; line-height:1.7; }
-.ax-entry-root .ax-target-error { background:#fff0ec; padding:12px 15px; border:1px solid #edcfc2; color:#9a3b29; border-radius:9px; font-size:13px; }
+.ax-entry-root .ax-target-card-row b { font-weight:700; color:var(--ax-text-weak); }
+.ax-entry-root .ax-target-card-row span { overflow-wrap:anywhere; color:var(--ax-ink); }
+.ax-entry-root .ax-target-reason { padding:10px 12px; background:#f8f5f2; border-radius:var(--ax-radius-md); font-size:12px; color:var(--ax-text-weak); line-height:1.6; }
+.ax-entry-root .ax-target-reason strong { color:var(--ax-accent); margin-right:6px; }
+.ax-entry-root .ax-target-note { font-size:12px; color:var(--ax-text-weak); line-height:1.7; }
+.ax-entry-root .ax-target-error { background:#fff0ec; padding:12px 15px; border:1px solid #edcfc2; color:#9a3b29; border-radius:var(--ax-radius-md); font-size:13px; }
 .ax-entry-root .ax-target-edit { display:flex; flex-direction:column; gap:10px; }
 .ax-entry-root .ax-target-edit .ax-target-actions { margin-top:16px; }
 
 /* 상품 차별점은 개수 제한이 아닌 500자 자유 서술형 */
 .ax-entry-root .ax-target-difference{display:flex;flex-direction:column;gap:8px;font-family:'Noto Sans KR',sans-serif}
 .ax-entry-root .ax-target-difference-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.ax-entry-root .ax-target-difference-head strong{font-size:13px;font-weight:650;color:#302d2a}
-.ax-entry-root .ax-target-difference-head small{font-size:11px;color:#756e68}
-.ax-entry-root .ax-target-difference textarea{box-sizing:border-box;resize:vertical;min-height:110px;width:100%;padding:12px 14px;border:1px solid #e8e1db;border-radius:9px;font:13px/1.7 'Noto Sans KR',sans-serif;color:#302d2a;background:#fff}
-.ax-entry-root .ax-target-difference textarea:focus-visible{outline:2px solid #a6533b;outline-offset:1px}
-.ax-entry-root .ax-target-difference-help{font-size:11px;line-height:1.5;color:#756e68}
+.ax-entry-root .ax-target-difference-head strong{font-size:13px;font-weight:700;color:var(--ax-ink)}
+.ax-entry-root .ax-target-difference-head small{font-size:11px;color:var(--ax-text-weak)}
+.ax-entry-root .ax-target-difference textarea{box-sizing:border-box;resize:vertical;min-height:110px;width:100%;padding:12px 14px;border:1px solid #e8e1db;border-radius:var(--ax-radius-md);font:13px/1.7 'Noto Sans KR',sans-serif;color:var(--ax-ink);background:var(--ax-surface)}
+.ax-entry-root .ax-target-difference textarea:focus-visible{outline:2px solid var(--ax-accent);outline-offset:1px}
+.ax-entry-root .ax-target-difference-help{font-size:11px;line-height:1.5;color:var(--ax-text-weak)}

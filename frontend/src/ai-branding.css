@@ -5,7 +5,7 @@
   padding: 4px 1px 22px;
   box-sizing: border-box;
   font-family: 'Noto Sans KR', sans-serif;
-  color: #302d2a;
+  color: var(--ax-ink);
 }
 .ax-entry-root .ax-ai-brand *,
 .ax-entry-root .ax-ai-brand *::before,
@@ -22,27 +22,27 @@
   font-size: 23px;
   font-weight: 700;
   line-height: 1.45;
-  color: #302d2a;
+  color: var(--ax-ink);
 }
 .ax-entry-root .ax-ai-brand-head p {
   margin: 0;
   font-size: 13px;
   line-height: 1.7;
-  color: #756e68;
+  color: var(--ax-text-weak);
 }
 .ax-entry-root .ax-ai-brand-head .ax-ai-eyebrow {
-  color: #a6533b;
-  font-weight: 650;
+  color: var(--ax-accent);
+  font-weight: 700;
   font-size: 12px;
 }
 .ax-entry-root .ax-ai-btn {
   appearance: none;
   border: 1px solid #e6dcd6;
-  border-radius: 9px;
-  background: #fff;
-  color: #302d2a;
+  border-radius: var(--ax-radius-md);
+  background: var(--ax-surface);
+  color: var(--ax-ink);
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 700;
   padding: 12px 17px;
   white-space: nowrap;
   cursor: pointer;
@@ -51,16 +51,16 @@
 }
 .ax-entry-root .ax-ai-btn-light:hover:not(:disabled) { background: #f8f5f2; }
 .ax-entry-root .ax-ai-btn-primary {
-  color: #fff;
-  background: #a6533b;
-  border-color: #a6533b;
+  color: var(--ax-surface);
+  background: var(--ax-accent);
+  border-color: var(--ax-accent);
 }
 .ax-entry-root .ax-ai-btn-primary:hover:not(:disabled) { background: #924631; }
 .ax-entry-root .ax-ai-btn:disabled { opacity: .5; cursor: not-allowed; }
 .ax-entry-root .ax-ai-brand-analysis {
   display: flex;
   gap: 12px;
-  border-radius: 10px;
+  border-radius: var(--ax-radius-md);
   background: #f8f5f2;
   padding: 14px 17px;
   align-items: flex-start;
@@ -70,7 +70,7 @@
 }
 .ax-entry-root .ax-ai-brand-analysis strong {
   flex-shrink: 0;
-  color: #a6533b;
+  color: var(--ax-accent);
 }
 .ax-entry-root .ax-ai-brand-analysis span { color: #55504b; }
 .ax-entry-root .ax-ai-brand-cards {
@@ -88,8 +88,8 @@
   min-width: 0;
   min-height: 215px;
   border: 1px solid #e8e1db;
-  background: #fff;
-  border-radius: 15px;
+  background: var(--ax-surface);
+  border-radius: var(--ax-radius-lg);
   padding: 20px 18px;
   font-family: inherit;
   text-align: left;
@@ -103,25 +103,25 @@
 .ax-entry-root .ax-ai-brand-name-cards .ax-ai-brand-card { min-height: 186px; padding: 16px; }
 .ax-entry-root .ax-ai-brand-card:hover:not(:disabled),
 .ax-entry-root .ax-ai-brand-card.is-selected {
-  border-color: #a6533b;
+  border-color: var(--ax-accent);
   background: #f7ece7;
 }
 .ax-entry-root .ax-ai-brand-card:disabled { cursor: default; }
 .ax-entry-root .ax-ai-brand-card .ax-ai-card-number {
-  color: #a6533b; font-size: 11px; font-weight: 650;
+  color: var(--ax-accent); font-size: 11px; font-weight: 700;
 }
 .ax-entry-root .ax-ai-brand-card .ax-ai-card-title {
-  font-size: 18px; color: #302d2a; font-weight: 700;
+  font-size: 18px; color: var(--ax-ink); font-weight: 700;
   overflow-wrap: anywhere;
 }
 .ax-entry-root .ax-ai-brand-card .ax-ai-card-keywords {
-  font-size: 13px; color: #756e68; overflow-wrap: anywhere;
+  font-size: 13px; color: var(--ax-text-weak); overflow-wrap: anywhere;
 }
 .ax-entry-root .ax-ai-brand-card .ax-ai-card-message {
   font-size: 13px; color: #3f3833; line-height: 1.65; overflow-wrap: anywhere;
 }
 .ax-entry-root .ax-ai-brand-card .ax-ai-card-reason {
-  margin-top: auto; font-size: 12px; line-height: 1.6; color: #756e68;
+  margin-top: auto; font-size: 12px; line-height: 1.6; color: var(--ax-text-weak);
   overflow-wrap: anywhere;
 }
 .ax-entry-root .ax-ai-brand-actions {
@@ -133,19 +133,19 @@
 }
 .ax-entry-root .ax-ai-brand-help,
 .ax-entry-root .ax-ai-brand-footnote {
-  color: #756e68; font-size: 12px; line-height: 1.7; margin: 14px 0 0;
+  color: var(--ax-text-weak); font-size: 12px; line-height: 1.7; margin: 14px 0 0;
 }
 .ax-entry-root .ax-ai-brand-footnote { font-size: 11px; }
 .ax-entry-root .ax-ai-loading {
   padding: 18px;
   background: #f8f5f2;
   border: 1px solid #e8e1db;
-  border-radius: 10px;
+  border-radius: var(--ax-radius-md);
   font-size: 13px;
 }
 .ax-entry-root .ax-ai-error {
   background: #fff0ec; border: 1px solid #ead4cc;
-  border-radius: 10px; padding: 12px 14px;
+  border-radius: var(--ax-radius-md); padding: 12px 14px;
   color: #99442e; font-size: 13px;
 }
 .ax-entry-root .ax-ai-error button {
@@ -159,12 +159,12 @@
   border-radius: 12px;
 }
 .ax-entry-root .ax-ai-manual label {
-  font-size: 13px; font-weight: 650;
+  font-size: 13px; font-weight: 700;
   display: flex; flex-direction: column; gap: 8px;
 }
 .ax-entry-root .ax-ai-manual label:first-child { grid-column: 1 / -1; }
 .ax-entry-root .ax-ai-manual input {
-  appearance: none; border-radius: 8px; background: #fff;
+  appearance: none; border-radius: var(--ax-radius-md); background: var(--ax-surface);
   border: 1px solid #e8e1db; padding: 12px; font: inherit;
   font-weight: 400; width: 100%; min-width: 0;
 }
@@ -173,8 +173,8 @@
   border: 1px solid #e8e1db; border-radius: 12px;
   display: flex; flex-direction: column; gap: 5px;
 }
-.ax-entry-root .ax-ai-selected-preview > span { font-size: 11px; color: #a6533b; font-weight: 600; }
+.ax-entry-root .ax-ai-selected-preview > span { font-size: 11px; color: var(--ax-accent); font-weight: 600; }
 .ax-entry-root .ax-ai-selected-preview > strong { font-size: 20px; }
 .ax-entry-root .ax-ai-selected-preview p { margin: 0; font-size: 13px; }
-.ax-entry-root .ax-ai-selected-preview small { font-size: 11px; color: #756e68; }
+.ax-entry-root .ax-ai-selected-preview small { font-size: 11px; color: var(--ax-text-weak); }
 .ax-entry-root .ax-ai-brand-actions-bottom { padding-bottom: 2px; }

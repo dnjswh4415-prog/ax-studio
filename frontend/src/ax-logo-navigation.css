@@ -1,8 +1,8 @@
 .ax-entry-root [data-ax-logo-home="true"] { cursor: pointer !important; }
 .ax-entry-root [data-ax-logo-home="true"]:focus-visible {
-  outline: 2px solid #a6533b !important;
+  outline: 2px solid var(--ax-accent) !important;
   outline-offset: 3px;
   border-radius: 6px;
 }
 
-.ax-logout-button:focus-visible{outline:2px solid #a6533b;outline-offset:3px}
+.ax-logout-button:focus-visible{outline:2px solid var(--ax-accent);outline-offset:3px}
