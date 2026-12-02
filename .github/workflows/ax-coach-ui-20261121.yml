@@ -31,6 +31,8 @@ jobs:
         if: ${{ !cancelled() && steps.browser_install.outcome == 'success' }}
       - run: node tests/project-results-browser.cjs
         if: ${{ !cancelled() && steps.browser_install.outcome == 'success' }}
+      - run: node tests/project-results-ui-browser.cjs
+        if: ${{ !cancelled() && steps.browser_install.outcome == 'success' }}
   backend:
     runs-on: ubuntu-24.04
     steps:

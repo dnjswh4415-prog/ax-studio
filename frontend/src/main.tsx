@@ -8,6 +8,7 @@ import { workflowStepForScreen } from './workflow';
 import { handleStudioAction } from './authApi';
 import { checkSession, installSessionGuard } from './sessionGuard';
 import { activeProjectId } from './workspaceApi';
+import './ax-tokens.css';
 import './password-reset.css';
 import './ax-logo-navigation.css';
 

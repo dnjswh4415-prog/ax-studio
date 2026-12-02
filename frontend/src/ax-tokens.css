@@ -1,0 +1,41 @@
+/* AX Studio UI guide: shared color, shape, elevation, grid and type roles. */
+:root {
+  --ax-accent: #A6533B;
+  --ax-accent-tint: #F8ECE5;
+  --ax-ink: #302722;
+  --ax-text: #564C43;
+  --ax-text-weak: #756E68;
+  --ax-text-faint: #97877D;
+  --ax-bg: #FBF8F3;
+  --ax-surface: #FFFFFF;
+  --ax-border: #E9DFD7;
+  --ax-success: #279479;
+  --ax-success-tint: #E7F4EF;
+  --ax-error: #C94F33;
+
+  --ax-radius-pill: 999px;
+  --ax-radius-xl: 20px;
+  --ax-radius-lg: 15px;
+  --ax-radius-md: 10px;
+  --ax-shadow-sm: 0 10px 30px rgb(48 39 34 / 0.06);
+  --ax-shadow-md: 0 14px 28px rgb(48 39 34 / 0.11);
+  --ax-shadow-lg: 0 18px 48px rgb(48 39 34 / 0.20);
+
+  /* Widths are for the content, not its outside margins. */
+  --ax-width-decision: 960px;
+  --ax-width-browsing: 1320px;
+  --ax-margin: 40px;
+  --ax-gutter: 24px;
+
+  /* Component state colors are separate from the 12 base colors. */
+  --ax-primary-hover: #94472F;
+  --ax-primary-pressed: #833C27;
+}
+
+.ax-display-44 { font-size: 2.75rem; font-weight: 700; line-height: 1.30; letter-spacing: -0.03em; }
+.ax-headline-32 { font-size: 2rem; font-weight: 700; line-height: 1.35; letter-spacing: -0.02em; }
+.ax-title-22 { font-size: 1.375rem; font-weight: 700; line-height: 1.40; letter-spacing: -0.01em; }
+.ax-body-16 { font-size: 1rem; font-weight: 400; line-height: 1.65; letter-spacing: 0; }
+.ax-body-14 { font-size: 0.875rem; font-weight: 500; line-height: 1.60; letter-spacing: 0; }
+.ax-label-13 { font-size: 0.8125rem; font-weight: 700; line-height: 1.40; letter-spacing: 0.03em; }
+.ax-caption-12 { font-size: 0.75rem; font-weight: 400; line-height: 1.60; letter-spacing: 0; }

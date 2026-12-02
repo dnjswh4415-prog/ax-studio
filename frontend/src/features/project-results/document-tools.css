@@ -1,13 +1,123 @@
-.ax-entry-root .ax-document-tool-title { margin:0; }
+.ax-entry-root .ax-document-workspace[data-name="Task content"] {
+  background: var(--ax-bg);
+}
+
+/* This is still the shared workspace scrollport. Only these three routes apply guide margins. */
+.ax-entry-root.ax-workspace-screen .ax-document-workspace[data-name="Task content"] {
+  padding-inline: min(var(--ax-margin), 5%) !important;
+}
+
+.ax-entry-root .ax-document-frame {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  margin-inline: auto;
+  color: var(--ax-text);
+}
+.ax-entry-root .ax-document-frame--browsing { max-width: var(--ax-width-browsing); }
+.ax-entry-root .ax-document-frame--decision { max-width: var(--ax-width-decision); }
+
+.ax-entry-root .ax-document-workspace :is(button, a, select, input, summary):focus-visible {
+  outline: 2px solid var(--ax-ink);
+  outline-offset: 2px;
+}
+.ax-entry-root .ax-document-workspace button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 .ax-entry-root .ax-document-toolbar {
-  display:flex; align-items:center; flex-wrap:wrap; gap:8px 12px;
-  box-sizing:border-box; width:100%; min-width:0; height:auto; min-height:52px; overflow:visible;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  overflow: visible;
 }
-.ax-entry-root .ax-document-toolbar > a {
-  box-sizing:border-box; width:auto; max-width:100%; min-height:44px; padding-inline:14px;
+.ax-entry-root .ax-document-action {
+  box-sizing: border-box;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 8px 16px;
+  border: 1px solid var(--ax-border);
+  border-radius: var(--ax-radius-pill);
+  background: var(--ax-surface);
+  color: var(--ax-ink);
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
 }
-.ax-entry-root .ax-document-toolbar > a:focus-visible { outline:2px solid #a6533b; outline-offset:2px; }
-.ax-entry-root .ax-document-example-note {
-  margin:0; padding:6px 10px; border-radius:8px; background:#f6ede5; color:#65473b;
-  font-size:13px; line-height:1.55; white-space:normal;
+.ax-entry-root .ax-document-action:hover { border-color: var(--ax-accent); }
+
+/* Primary Work: the guide specifies a 15px label independently of the text scale. */
+.ax-entry-root .ax-document-workspace :is(.ax-primary-work, .ax-results-primary, .ax-detail-results-heading > button) {
+  min-height: 48px;
+  padding: 12px 24px;
+  border: 1px solid transparent;
+  border-radius: var(--ax-radius-md);
+  background: var(--ax-accent);
+  color: var(--ax-surface);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0;
 }
+.ax-entry-root .ax-document-workspace :is(.ax-primary-work, .ax-results-primary, .ax-detail-results-heading > button):hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--ax-primary-hover);
+}
+.ax-entry-root .ax-document-workspace :is(.ax-primary-work, .ax-results-primary, .ax-detail-results-heading > button):active:not(:disabled) {
+  border-color: transparent;
+  background: var(--ax-primary-pressed);
+}
+
+.ax-entry-root .ax-document-tool {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 16px var(--ax-gutter);
+  padding-block: 12px 24px;
+  overflow-wrap: anywhere;
+}
+.ax-entry-root .ax-document-tool > * { grid-column: 1 / -1; min-width: 0; }
+.ax-entry-root .ax-document-tool :is(h1, h2, h3, p) { margin: 0; }
+.ax-entry-root .ax-document-tool :is(h1, h2, h3) { color: var(--ax-ink); }
+.ax-entry-root .ax-document-tool-header { display: grid; gap: 12px; }
+.ax-entry-root .ax-document-tool .ax-document-example-note {
+  padding: 10px 12px;
+  border-radius: var(--ax-radius-md);
+  background: var(--ax-accent-tint);
+  color: var(--ax-text);
+}
+.ax-entry-root .ax-document-card {
+  box-sizing: border-box;
+  display: grid;
+  gap: 16px;
+  padding: clamp(16px, 3vw, 32px);
+  border: 1px solid var(--ax-border);
+  border-radius: var(--ax-radius-xl);
+  background: var(--ax-surface);
+  box-shadow: var(--ax-shadow-sm);
+}
+.ax-entry-root .ax-document-paper { width: min(100%, 794px); justify-self: center; gap: var(--ax-gutter); }
+.ax-entry-root .ax-document-paper :is(header, section), .ax-entry-root .ax-document-guidance > div { display: grid; gap: 8px; }
+.ax-entry-root .ax-document-paper section { padding-top: 16px; border-top: 1px solid var(--ax-border); }
+.ax-entry-root .ax-document-kicker { color: var(--ax-accent); }
+.ax-entry-root .ax-document-meta { color: var(--ax-text-weak); }
+.ax-entry-root .ax-document-fields { display: grid; gap: 4px; margin: 0; }
+.ax-entry-root .ax-document-fields > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--ax-border);
+}
+.ax-entry-root .ax-document-fields > div:last-child { border-bottom: 0; }
+.ax-entry-root .ax-document-fields dt { color: var(--ax-text-weak); font-weight: 700; }
+.ax-entry-root .ax-document-fields dd { min-width: 0; margin: 0; font-variant-numeric: tabular-nums; }
