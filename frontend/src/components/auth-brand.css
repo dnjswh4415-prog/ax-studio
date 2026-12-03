@@ -10,3 +10,5 @@
 .ax-entry-root .ax-auth-brand-tagline{font-size:calc(14 * var(--ax-auth-unit,1px));line-height:1.5;color:var(--ax-text-weak);white-space:nowrap}
 .ax-entry-root .ax-auth-brand:focus-visible{outline:2px solid var(--ax-accent);outline-offset:4px;border-radius:6px}
 @media(max-width:480px){.ax-entry-root .ax-auth-brand-tagline{display:none}}
+
+.ax-entry-root .ax-auth-brand .ax-studio-icon { width:calc(32 * var(--ax-auth-unit,1px)); height:auto; flex:none; }

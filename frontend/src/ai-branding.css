@@ -184,21 +184,16 @@
   margin-inline: auto;
   font-family: "Asta Sans", sans-serif;
 }
-.ax-brand-progress, .ax-brand-name-row, .ax-brand-track {
+.ax-brand-name-row {
   display: flex;
   align-items: center;
   gap: 12px;
 }
-.ax-brand-progress, .ax-brand-name-box, .ax-brand-guidance {
+.ax-brand-name-box, .ax-brand-guidance {
   background: var(--ax-surface);
   border: 1px solid var(--ax-border);
   border-radius: var(--ax-radius-md);
 }
-.ax-brand-progress { padding: 12px 16px; min-height: 46px; margin-bottom: 32px; }
-.ax-brand-progress > span:last-child { margin-left: auto; color: var(--ax-text-weak); }
-.ax-brand-track { gap: 5px; }
-.ax-brand-track i { width: clamp(20px, 4vw, 50px); height: 6px; border-radius: 6px; background: var(--ax-border); }
-.ax-brand-track .filled { background: var(--ax-accent); }
 .ax-entry-root .ax-ai-brand-head h1 { margin: 0 0 8px; color: var(--ax-ink); }
 .ax-entry-root .ax-ai-brand-head { margin-bottom: 24px; flex-wrap: wrap; }
 .ax-entry-root .ax-ai-brand-cards { gap: var(--ax-gutter); }

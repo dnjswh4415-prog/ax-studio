@@ -12,7 +12,7 @@ import type { WorkflowStep } from '../workflow';
 
 const rows: Array<{ step: WorkflowStep; number: string; name: string; description: string; route: string }> = [
   { step: 'product', number: '01', name: '상품기획', description: '상품 정보·타깃·사용 장면 정리', route: 'product' },
-  { step: 'brand', number: '02', name: '브랜딩', description: '브랜드 방향·이름·슬로건 정하기', route: 'brand' },
+  { step: 'brand', number: '02', name: '브랜딩', description: '브랜드 방향 선택과 이름 정하기', route: 'brand' },
   { step: 'pricing', number: '03', name: '판매 계획', description: '원가·제작비·예상 수익 계산', route: 'pricing' },
   { step: 'shipping', number: '04', name: '제작·배송', description: '제작 가능 수량·출고 일정 정리', route: 'shipping' },
   { step: 'sns_channel', number: '05', name: '홍보 및 SNS', description: '확정된 판매가·배송 일정에 맞춘 SNS 홍보 준비', route: 'sns_channel' },

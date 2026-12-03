@@ -62,6 +62,7 @@ export function AuthHeader({ variant = 'default' }: AuthHeaderProps) {
     <DesignNode className={props.className+' ax-unified-auth-header'} data-name="Global header">
       <a className="ax-auth-brand" href={home} aria-label="AX Studio 홈으로 이동"
         onClick={e=>{if(studio){e.preventDefault();studio.navigate(home==='/'?'landing':'home');}}}>
+        <img className="ax-studio-icon" src="/favicon.svg?v=32" width={32} height={32} alt=""/>
         <img className="ax-studio-wordmark" src="/ax-studio.svg" width={122} height={22} alt="AX Studio"/>
       </a>
       <span className="ax-auth-brand-tagline">{props.content}</span>

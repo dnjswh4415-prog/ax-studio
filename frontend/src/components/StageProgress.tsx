@@ -67,7 +67,7 @@ export function GlobalStageBar() {
         );
       })}
       </DesignNode>
-      {micro && <div className="ax-global-substep" aria-label={`${micro.stage} 세부 진행 단계`}>
+      {micro && <div className="ax-global-substep" data-stage={micro.stage} aria-label={`${micro.stage} 세부 진행 단계`}>
         <div className="ax-global-substep-bars" aria-hidden="true">
           {micro.labels.map((label, index) =>
             <span key={label} className={index <= micro.index ? 'is-active' : ''}/>)}

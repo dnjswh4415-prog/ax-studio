@@ -4,7 +4,7 @@ import { WorkspaceSidebar } from '../components/WorkspaceSidebar';
 import { ProjectHeader } from '../components/ProjectHeader';
 import { AXCoachPanel } from '../components/AXCoachPanel';
 import { StageProgress } from '../components/StageProgress';
-import { BrandProgress, BrandGuidance } from '../components/BrandStep';
+import { BrandGuidance } from '../components/BrandStep';
 import {
   getOrGenerateNames, regenerateNames,
   type BrandNameSuggestion, type BrandSuggestionResult,
@@ -44,7 +44,6 @@ export default function BrandNamingPage({ variant = 'naming' }: { variant?: stri
           <StageProgress variant="brand"/>
           <DesignNode className="ax-b8d0d3aabf" data-name="Task content">
             <section className="ax-ai-brand ax-ai-naming">
-              <BrandProgress name="브랜드 이름" step={standalone ? 1 : 2} total={standalone ? 1 : 2}/>
               <div className="ax-ai-brand-head">
                 <div>
                   <h1 className="ax-headline-32">{standalone ? '사용 중인 브랜드 이름을 입력해주세요' : '브랜드 이름을 정해주세요'}</h1>

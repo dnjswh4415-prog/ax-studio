@@ -33,6 +33,13 @@
   padding:5px 12px!important;background:var(--ax-surface)!important;
   box-shadow:0 1px 2px #302d2a08;
 }
+.ax-entry-root.ax-workspace-screen > .ax-global-substep[data-stage="brand"] {
+  height:46px!important; padding:10px 16px!important;
+}
+.ax-entry-root.ax-workspace-screen:has(> .ax-global-substep[data-stage="brand"]) { --ax-rails-end:199px; }
+.ax-entry-root .ax-global-substep[data-stage="brand"] .ax-global-substep-bars { width:auto; }
+.ax-entry-root .ax-global-substep[data-stage="brand"] .ax-global-substep-bars span { flex:none; width:clamp(20px,4vw,50px); }
+.ax-entry-root .ax-global-substep[data-stage="brand"] strong { font-size:14px; }
 /* The task area has an explicit top and bottom. Neither the rail nor footer
    is allowed to cover its contents. */
 .ax-entry-root.ax-workspace-screen [data-name="Workspace"]{

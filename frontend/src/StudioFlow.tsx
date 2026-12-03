@@ -162,7 +162,7 @@ export default function StudioFlow({
   const coachDocked = coachVisible && viewport.width >= 1200;
   const availableWidth = Math.max(1, viewport.width - (coachDocked ? 382 : 0));
   const designWidth = workspaceScreen ? 1709 : meta.width;
-  const fluidWorkspace = workspaceScreen && availableWidth >= (coachDocked ? 810 : 1050);
+  const fluidWorkspace = workspaceScreen;
   const homeScreen=screen==='home';
   const publicScreen=['landing','login','login_error','login_visible','signup','signup_agreed','signup_error','forgot','reset_sent'].includes(screen);
   const legacySidebar=!publicScreen&&!homeScreen&&!detailScreen&&meta.width>=1700;
@@ -472,7 +472,10 @@ export default function StudioFlow({
           latestValuesRef.current = selected;
           setValues(selected);
           setDraftStatus('saved');
-          completeNavigation(target as StudioScreen, set);
+          // Selecting a card changes the draft, not the number of pages in browser history.
+          setInternal(target as StudioScreen);
+          onScreenChange?.(target as StudioScreen);
+          window.history.replaceState({}, '', '/' + target);
         })
         .catch((e: unknown) => setNotice(e instanceof Error ? e.message : '브랜딩 선택 저장에 실패했습니다.'))
         .finally(() => { brandingSavePending.current = false; setBusy(false); });
@@ -895,7 +898,7 @@ export default function StudioFlow({
       <div
         className={'ax-studio-host' + (viewportScreen ? ' ax-viewport-host' : '') + (coachDocked ? ' ax-coach-docked' : '')}
         style={{
-          width: coachDocked ? 'calc(100% - 382px)' : '100%',
+          width: availableWidth,
           height: viewport.height,
           overflow: viewportScreen ? 'hidden' : 'auto',
         }}

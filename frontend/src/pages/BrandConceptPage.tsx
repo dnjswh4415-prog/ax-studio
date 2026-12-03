@@ -6,7 +6,7 @@ import { WorkspaceSidebar } from '../components/WorkspaceSidebar';
 import { ProjectHeader } from '../components/ProjectHeader';
 import { AXCoachPanel } from '../components/AXCoachPanel';
 import { StageProgress } from '../components/StageProgress';
-import { BrandProgress, BrandGuidance } from '../components/BrandStep';
+import { BrandGuidance } from '../components/BrandStep';
 import { activeProjectId } from '../workspaceApi';
 import {
   getOrGenerateConcepts, regenerateConcepts,
@@ -63,7 +63,6 @@ export default function BrandConceptPage({ variant = 'brand' }: { variant?: stri
           <StageProgress variant="brand"/>
           <DesignNode className="ax-b8d0d3aabf" data-name="Task content">
             <section className="ax-ai-brand">
-              <BrandProgress name="브랜드 방향" step={1} total={2}/>
               <div className="ax-ai-brand-head">
                 <div>
                   <h1 className="ax-headline-32">브랜드의 방향을 선택해주세요</h1>

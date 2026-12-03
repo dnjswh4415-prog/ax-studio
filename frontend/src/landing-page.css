@@ -41,6 +41,7 @@
 .ax-entry-root .ax-landing-hero-mocks{position:absolute;inset:0;pointer-events:none}
 .ax-entry-root .ax-landing-profit-float,.ax-entry-root .ax-landing-coach-float{position:absolute;background:#ffffffef;color:var(--ax-ink);border-radius:var(--ax-radius-xl);box-shadow:0 18px 48px #1f120d47;display:flex;flex-direction:column;gap:10px;padding:18px}
 .ax-entry-root .ax-landing-profit-float{width:300px;top:120px;right:20px}
+.ax-entry-root .ax-landing-product-photo{position:absolute;right:16px;top:16px;width:64px;height:64px;object-fit:cover;border-radius:10px}
 .ax-entry-root .ax-landing-profit-float small{font-size:12px;color:var(--ax-text-weak)}
 .ax-entry-root .ax-landing-profit-float strong{font-size:30px;color:var(--ax-success);line-height:1.3}
 .ax-entry-root .ax-landing-profit-track{height:8px;border-radius:var(--ax-radius-md);background:#ece8e5;overflow:hidden}
@@ -56,12 +57,7 @@
 .ax-entry-root .ax-landing-marquee{overflow:hidden}
 .ax-entry-root .ax-landing-marquee-track{display:flex;gap:18px;width:max-content;animation:ax-landing-slide 38s linear infinite}
 .ax-entry-root .ax-landing-marquee:hover .ax-landing-marquee-track{animation-play-state:paused}
-.ax-entry-root .ax-landing-mini-project{min-width:225px;height:260px;border:1px solid var(--ax-border);border-radius:var(--ax-radius-lg);background:var(--ax-surface);overflow:hidden;display:flex;flex-direction:column;padding-bottom:13px}
-.ax-entry-root .ax-landing-mini-art{display:grid;place-items:center;height:169px;margin-bottom:12px;background:linear-gradient(135deg,#dcbbaa,#b68672);color:#ffffffb8;font-size:12px}
-.ax-entry-root .ax-landing-mini-art.tone-1{background:linear-gradient(135deg,#e1d2cd,#b77b67)}
-.ax-entry-root .ax-landing-mini-art.tone-2{background:linear-gradient(135deg,#a69a87,#544f47)}
-.ax-entry-root .ax-landing-mini-art.tone-3{background:linear-gradient(135deg,#c9a7a0,#94766d)}
-.ax-entry-root .ax-landing-mini-art.tone-4{background:linear-gradient(135deg,#d5bc93,#9b7749)}
+.ax-entry-root .ax-landing-mini-project{min-width:225px;min-height:96px;justify-content:center;gap:6px;border:1px solid var(--ax-border);border-radius:var(--ax-radius-lg);background:var(--ax-surface);overflow:hidden;display:flex;flex-direction:column;padding-block:16px}
 .ax-entry-root .ax-landing-mini-project strong{font-size:14px;margin:0 17px}
 .ax-entry-root .ax-landing-mini-project small{font-size:12px;color:#967d6f;margin:0 17px}
 @keyframes ax-landing-slide{to{transform:translateX(-50%)}}
