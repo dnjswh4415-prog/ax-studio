@@ -23,6 +23,7 @@ import { reviewReferences, combineReviews } from '../features/detail-page/detail
 import { repairCampaignAssets, qualityReady } from '../features/detail-page/detailAutoQuality';
 import {useDetailPreview} from '../features/detail-page/useDetailPreview';
 import {useDetailAutosave} from '../features/detail-page/useDetailAutosave';
+import {runCampaignBatches} from '../features/detail-page/campaignBatch';
 
 type Step = 1 | 2 | 3 | 4 | 5;
 const steps = ['프로젝트 선택', '상품 정보 확인', '상품 사진 등록', '구성·스타일 선택', '결과 확인'];
@@ -60,6 +61,10 @@ export default function DetailPageWizard() {
   const [autoQuality,setAutoQuality]=useState<{draft:DetailDraft;summary:string;issues:string[]}|null>(null);
   const approved = draft.planApproved === true && Boolean(draft.approvalId && draft.result?.aiGenerated);
   const actionPending = useRef(false);
+  const actionScope=useRef({projectId,mounted:true});
+  actionScope.current.projectId=projectId;
+  useEffect(()=>{actionScope.current.mounted=true;return()=>{actionScope.current.mounted=false;};},[]);
+  const actionIsCurrent=(id:number)=>actionScope.current.mounted&&actionScope.current.projectId===id&&activeProjectId()===id;
   const [versions, setVersions] = useState<DetailVersion[]>([]);
   const {previewRendering,inlineMedia,setInlineMedia,pngParts,setPngParts,reviewPart,setReviewPart,widePreview,setWidePreview,overview,setOverview,overviewRatio,png,review,setReview}=useDetailPreview(draft,step,projectId,txt(studio?.values?.productName)||projects.find(p=>p.id===projectId)?.title||'내 상품',setError);
   const lastSavedRef=useDetailAutosave(projectId,draft,dirty,loadingDraft,setDirty,setError);
@@ -202,6 +207,7 @@ export default function DetailPageWizard() {
     actionPending.current=true;
     setBusy(true); setError(''); setNotice('');
     setAiProgress({title:'상세페이지 기획안을 만드는 중입니다',detail:'상품 정보와 원본 사진을 분석하고 있어요.'});
+    const started=performance.now();
     try {
       const result = await generateDetailCopy(projectId, {
         style: draft.style, length: draft.length||'extended', extraFacts: draft.extraFacts||'', focus: draft.focus, notes: draft.notes,
@@ -209,13 +215,15 @@ export default function DetailPageWizard() {
         photos: productPhotos.map(photo=>photo.data),
         photoRoles:productPhotos.map(photoRole),
       });
+      if(!actionIsCurrent(projectId))return;
       const updated = { ...draft, result, planApproved:false, approvalId:undefined, approvedRoles:undefined };
       await saveDetailDraft(projectId, updated);
+      if(!actionIsCurrent(projectId))return;
       lastSavedRef.current = JSON.stringify(updated);
       setDraft(updated);
       setDirty(false);
       setSelectedRoles(plannedRoles(result));
-      setNotice('기획안이 준비됐어요. 지면 순서와 광고 이미지 수를 확인한 후 제작해 주세요.');
+      setNotice('기획안이 준비됐어요. 생성 및 저장 '+((performance.now()-started)/1000).toFixed(1)+'초 · 지면 순서와 광고 이미지 수를 확인한 후 제작해 주세요.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'AI 구성에 실패했어요.');
     } finally { actionPending.current=false;setBusy(false);setAiProgress(null); }
@@ -246,30 +254,41 @@ export default function DetailPageWizard() {
     try {
       const remaining=chosen.filter(role=>!working.result?.campaignImages?.some(a=>a.role===role));
       const failed: string[]=[];
-      for(const [index,role] of remaining.entries()){
-        setNotice('광고 이미지 '+(index+1)+'/'+remaining.length+' · '+campaignLabels[role]+' 제작 중');
-        setAiProgress({title:'이미지를 생성 중입니다',detail:'새 이미지 '+index+' / '+remaining.length+'장 완료 · '+campaignLabels[role]+' 생성 중'});
-        try{
-          const asset=await generateCampaignImage(projectId,role,campaignPrompt(result,role),campaignReferences(result,productPhotos),draft.approvalId!);
-          const next={...working,result:{...result,campaignImages:[...(working.result?.campaignImages||[]),asset]}};
-          await saveDetailDraft(projectId,next);
-          working=next;lastSavedRef.current=JSON.stringify(next);setDraft(next);setDirty(false);
-        }catch(err){
-          if(result.design?.qualityTrack!=='V17'){
-            setError('일부 광고 이미지 제작 실패: '+(err instanceof Error?err.message:'학교 AI 오류')+' · 결과에서 해당 이미지부터 다시 생성해 주세요.');
-            break;
+      const references=campaignReferences(result,productPhotos);
+      const isV17=result.design?.qualityTrack==='V17';
+      let saved=false;
+      let succeeded=0;
+      const isCurrent=()=>actionIsCurrent(projectId);
+      const started=performance.now();
+      await runCampaignBatches(remaining,
+        role=>generateCampaignImage(projectId,role,campaignPrompt(result,role),references,draft.approvalId!),
+        async outcomes=>{
+          const assets=outcomes.flatMap(outcome=>outcome.ok?[outcome.asset]:[]);
+          if(assets.length){
+            const next={...working,result:{...result,campaignImages:[...(working.result?.campaignImages||[]),...assets]}};
+            // A single writer checkpoints all successful roles in approved order.
+            await saveDetailDraft(projectId,next);
+            working=next;saved=true;
+            if(!isCurrent())return false;
+            lastSavedRef.current=JSON.stringify(next);setDraft(next);setDirty(false);
           }
-          failed.push(campaignLabels[role]);
-          // A failed role must not prevent later independent shots from being attempted.
-        }
-      }
+          return isV17||outcomes.every(outcome=>outcome.ok);
+        },
+        (outcome,completed,total)=>{
+          if(outcome.ok)succeeded++;
+          else failed.push(campaignLabels[outcome.role]+' ('+(outcome.error instanceof Error?outcome.error.message:'학교 AI 오류')+')');
+          setAiProgress({title:'이미지를 생성 중입니다',detail:'새 이미지 '+succeeded+' / '+total+'장 생성 · '+completed+'장 처리 완료 · 실패 '+failed.length+'장'});
+        },isCurrent,isV17?2:1);
+      if(!isCurrent())return;
       setAiProgress({title:'상세페이지를 제작 중입니다',detail:'완료된 이미지를 배치하고 결과를 저장하고 있어요.'});
-      await saveDetailDraft(projectId,working);
+      if(!saved)await saveDetailDraft(projectId,working);
+      if(!isCurrent())return;
       lastSavedRef.current=JSON.stringify(working);setDraft(working);setDirty(false);
       setStep(5);
-      setNotice(failed.length?'일부 사진 제작이 완료되지 않았어요. '+failed.join(', ')+' · 결과에서 필요한 사진만 다시 생성할 수 있어요.':'상세페이지를 준비했어요. 생성된 사진과 실제 상품 정보가 일치하는지 확인해 주세요.');
-    }catch(err){setError(err instanceof Error?err.message:'상세페이지 저장 실패');}
-    finally{actionPending.current=false;setBusy(false);setAiProgress(null);}
+      const elapsed=((performance.now()-started)/1000).toFixed(1);
+      setNotice(failed.length?'일부 사진 제작이 완료되지 않았어요. '+failed.join(', ')+' · 필요한 사진만 다시 생성할 수 있어요. ('+elapsed+'초)':'상세페이지를 준비했어요. 생성 및 저장 '+elapsed+'초 · 생성된 사진과 실제 상품 정보가 일치하는지 확인해 주세요.');
+    }catch(err){if(actionIsCurrent(projectId))setError(err instanceof Error?err.message:'상세페이지 저장 실패');}
+    finally{actionPending.current=false;if(actionScope.current.mounted){setBusy(false);setAiProgress(null);}}
   }
 
   async function regenerateCampaign(role: CampaignRole) {
