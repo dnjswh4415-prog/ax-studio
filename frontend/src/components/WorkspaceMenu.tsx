@@ -24,8 +24,7 @@ export default function WorkspaceMenu({name,active,count,fixed=false,onNavigate}
   };
   return <aside className={"ax-home-sidebar ax-shared-workspace-menu"+(fixed?" ax-fixed-workspace-sidebar":"")} aria-label="주 메뉴">
     <button type="button" className="ax-home-logo" onClick={()=>studio?.navigate('landing')} aria-label="AX Studio 서비스 소개로 이동">
-      <img className="ax-studio-icon" src="/favicon.svg?v=32" width={32} height={32} alt=""/>
-        <img className="ax-studio-wordmark" src="/ax-studio.svg" width={122} height={22} alt="AX Studio"/>
+      <img className="ax-studio-wordmark" src="/ax-studio.svg" width={122} height={22} alt="AX Studio"/>
     </button>
     <div className="ax-home-workspace"><span>WORKSPACE</span><strong>{name}님의 작업 공간</strong><small>1인 창작자의 첫 판매 준비</small></div>
     <nav className="ax-home-nav" data-name="Navigation - 워크스페이스">
