@@ -108,7 +108,11 @@ export default function PricingPage() {
     if (!projectId || !studio || loaded) return;
     let cancelled = false;
     void loadSalesPlan().then(record => {
-      if (cancelled || !record) return;
+      if (cancelled) return;
+      if (!record || record.status !== 'CONFIRMED') {
+        studio.setValue('p4', '');
+      }
+      if (!record) return;
       // Load persisted inputs without marking them as user edits or invalidating completed stages.
       studio.hydratePageValues(salesPlanToStudioValues(record.inputs));
       setOfficial(record.calculation);
@@ -156,7 +160,8 @@ export default function PricingPage() {
     setWorking(true); setError('');
     try {
       const result = await previewSalesPlan(input);
-      await saveSalesPlanDraft(input);
+      const saved = await saveSalesPlanDraft(input);
+      if (saved.status !== 'CONFIRMED') studio.setValue('p4', '');
       setOfficial(result);
       setSection('analysis');
     } catch (e) {
