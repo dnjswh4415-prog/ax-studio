@@ -207,7 +207,6 @@ export default function DetailPageWizard() {
     actionPending.current=true;
     setBusy(true); setError(''); setNotice('');
     setAiProgress({title:'상세페이지 기획안을 만드는 중입니다',detail:'상품 정보와 원본 사진을 분석하고 있어요.'});
-    const started=performance.now();
     try {
       const result = await generateDetailCopy(projectId, {
         style: draft.style, length: draft.length||'extended', extraFacts: draft.extraFacts||'', focus: draft.focus, notes: draft.notes,
@@ -223,7 +222,7 @@ export default function DetailPageWizard() {
       setDraft(updated);
       setDirty(false);
       setSelectedRoles(plannedRoles(result));
-      setNotice('기획안이 준비됐어요. 생성 및 저장 '+((performance.now()-started)/1000).toFixed(1)+'초 · 지면 순서와 광고 이미지 수를 확인한 후 제작해 주세요.');
+      setNotice('기획안이 준비됐어요. 지면 순서와 광고 이미지 수를 확인한 후 제작해 주세요.');
     } catch (err) {
       if(actionIsCurrent(projectId))setError(err instanceof Error ? err.message : 'AI 구성에 실패했어요.');
     } finally { actionPending.current=false;if(actionScope.current.mounted){setBusy(false);setAiProgress(null);} }
@@ -259,7 +258,6 @@ export default function DetailPageWizard() {
       let saved=false;
       let succeeded=0;
       const isCurrent=()=>actionIsCurrent(projectId);
-      const started=performance.now();
       await runCampaignBatches(remaining,
         role=>generateCampaignImage(projectId,role,campaignPrompt(result,role),references,draft.approvalId!),
         async outcomes=>{
@@ -290,8 +288,7 @@ export default function DetailPageWizard() {
       if(!isCurrent())return;
       lastSavedRef.current=JSON.stringify(working);setDraft(working);setDirty(false);
       setStep(5);
-      const elapsed=((performance.now()-started)/1000).toFixed(1);
-      setNotice(failed.length?'일부 사진 제작이 완료되지 않았어요. '+failed.join(', ')+' · 필요한 사진만 다시 생성할 수 있어요. ('+elapsed+'초)':'상세페이지를 준비했어요. 생성 및 저장 '+elapsed+'초 · 생성된 사진과 실제 상품 정보가 일치하는지 확인해 주세요.');
+      setNotice(failed.length?'일부 사진 제작이 완료되지 않았어요. '+failed.join(', ')+' · 필요한 사진만 다시 생성할 수 있어요.':'상세페이지를 준비했어요. 생성된 사진과 실제 상품 정보가 일치하는지 확인해 주세요.');
     }catch(err){if(actionIsCurrent(projectId))setError(err instanceof Error?err.message:'상세페이지 저장 실패');}
     finally{actionPending.current=false;if(actionScope.current.mounted){setBusy(false);setAiProgress(null);}}
   }
