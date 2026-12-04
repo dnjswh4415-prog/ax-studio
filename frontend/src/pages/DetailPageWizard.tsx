@@ -225,8 +225,8 @@ export default function DetailPageWizard() {
       setSelectedRoles(plannedRoles(result));
       setNotice('기획안이 준비됐어요. 생성 및 저장 '+((performance.now()-started)/1000).toFixed(1)+'초 · 지면 순서와 광고 이미지 수를 확인한 후 제작해 주세요.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'AI 구성에 실패했어요.');
-    } finally { actionPending.current=false;setBusy(false);setAiProgress(null); }
+      if(actionIsCurrent(projectId))setError(err instanceof Error ? err.message : 'AI 구성에 실패했어요.');
+    } finally { actionPending.current=false;if(actionScope.current.mounted){setBusy(false);setAiProgress(null);} }
   }
 
   async function approvePlan(){
@@ -267,7 +267,12 @@ export default function DetailPageWizard() {
           if(assets.length){
             const next={...working,result:{...result,campaignImages:[...(working.result?.campaignImages||[]),...assets]}};
             // A single writer checkpoints all successful roles in approved order.
-            await saveDetailDraft(projectId,next);
+            try{await saveDetailDraft(projectId,next);}
+            catch(err){
+              // Keep completed shots in memory so saving can be retried without paid generation.
+              if(isCurrent()){setDraft(next);setDirty(true);}
+              throw new Error('이미지는 생성됐지만 저장에 실패했어요. 임시저장을 다시 확인해 주세요. '+(err instanceof Error?err.message:''));
+            }
             working=next;saved=true;
             if(!isCurrent())return false;
             lastSavedRef.current=JSON.stringify(next);setDraft(next);setDirty(false);
