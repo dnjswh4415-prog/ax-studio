@@ -13,6 +13,10 @@ class AxDetailPageSkillTest {
     @Test void selectsCategoryRulesAndBundledTokens() {
         var fragrance=AxDetailPageSkill.planningRules(Map.of("product_name","시그니처 향수"));
         assertTrue(fragrance.contains("# 향수 지침"));
+        assertTrue(fragrance.contains("missingInformation"));
+        assertTrue(fragrance.contains("투명 유리의 투과"));
+        assertFalse(fragrance.contains("scripts/audit_retail_plan.py를 사용할 수 있다"));
+        assertFalse(fragrance.contains("학교 API가 파일 경로를 자동 읽는다고 가정하지 마라"));
         assertTrue(fragrance.contains("# 디자인과 사진 규칙"));
         assertTrue(fragrance.contains("baseViewportPx"));
         assertEquals("4.0",AxDetailPageSkill.VERSION);
