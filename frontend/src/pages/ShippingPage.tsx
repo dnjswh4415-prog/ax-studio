@@ -233,7 +233,6 @@ export default function ShippingPage() {
           <DesignNode className="ax-b8d0d3aabf" data-name="Task content">
             <div className="ax-ship-page">
               <header className="ax-ship-heading">
-                <span className="ax-ship-overline">4단계 · 제작·배송 / {phase === 'edit' ? '정보 입력' : phase === 'review' ? '일정 확인' : '확정 완료'}</span>
                 <h1>{phase === 'edit' ? '제작과 배송 조건을 입력해요' :
                   phase === 'review' ? '출고 일정을 확인해요' : '제작·배송 계획을 확정했어요'}</h1>
                 <p>{phase === 'edit' ? '판매 계획에서 가져온 값은 잠겨 있어요. 나머지를 입력하면 출고일이 계산돼요.'
@@ -355,8 +354,6 @@ export default function ShippingPage() {
               {phase === 'done' && <>
                 <div className="ax-ship-done">
                   <span className="ax-ship-done-check">✓</span>
-                  <h2>제작·배송 계획을 확정했어요</h2>
-                  <p>판매 계획과 제작·배송 계획을 모두 정했어요. 언제든 다시 열어 수정할 수 있어요.</p>
                   <div className="ax-ship-done-stats">
                     <div><span>출고 예정</span><strong>{showDate(authoritativeShipDate || String(values.shippingEstimatedDate ?? ''))}</strong></div>
                     <div><span>판매 가능</span><strong>{countText(available)}개</strong></div>

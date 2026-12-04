@@ -245,14 +245,7 @@ export default function PricingPage() {
         <DesignNode className="ax-ae02c86c7b" data-name="Main workspace">
           <DesignNode className="ax-b8d0d3aabf" data-name="Task content">
             <section className="ax-p4-page" aria-label="판매 계획 3단계">
-              <div className="ax-p4-substep">
-                <span className={'ax-p4-dash '+(section==='input'?'active':'')}/>
-                <span className={'ax-p4-dash '+(section==='analysis'?'active':'')}/>
-                <span className={'ax-p4-dash '+(['confirm','done'].includes(section)?'active':'')}/>
-                <b>{section==='done'?'판매 계획 완료':section==='input'?'판매 정보 입력':section==='analysis'?'예상 손익 계산':'판매 계획 확정'}</b>
-              </div>
               <div className="ax-p4-title">
-                <small>판매 계획</small>
                 <h2>{titles[section]}</h2>
                 <p>{descriptions[section]}</p>
               </div>
@@ -430,8 +423,6 @@ export default function PricingPage() {
               {section==='done' && calc && (
                 <div className="ax-p4-success">
                   <span className="ax-p4-checkmark">✓</span>
-                  <h2>판매 계획을 확정했어요</h2>
-                  <p>다음은 제작·배송 준비예요. 확정한 수량과 비용을 바탕으로 그대로 이어져요.</p>
                   <div className="ax-p4-success-metrics">
                     {summaryMini('제작 수량',count(input.productionQuantity))}
                     {summaryMini('예상 판매',count(input.expectedSales))}

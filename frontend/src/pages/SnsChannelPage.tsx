@@ -19,7 +19,6 @@ export default function SnsChannelPage() {
           <DesignNode className="ax-b8d0d3aabf" data-name="Task content">
             <section className="ax-yt-screen ax-yt-channel">
               <header className="ax-yt-heading">
-                <span>홍보 및 SNS · 채널 선택</span>
                 <h1>어디에서 브랜드를 알릴까요?</h1>
                 <p>홍보할 채널을 선택하고 프로젝트에 사용할 계정을 연결해 주세요.</p>
               </header>

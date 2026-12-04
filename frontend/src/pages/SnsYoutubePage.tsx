@@ -16,11 +16,6 @@ import '../youtube-sns.css';
 
 type View = 'connect'|'choose'|'video'|'story'|'scenes'|'coach'|'making'|'complete'|'publish'|'success';
 const viewList: View[] = ['connect','choose','video','story','scenes','coach','making','complete','publish','success'];
-const label: Record<View,string> = {
-  connect:'채널 연결',choose:'영상 보유 여부',video:'영상·썸네일 준비',
-  story:'구성안 만들기',scenes:'구성안 결과',coach:'AI 영상 제작',making:'제작 중',complete:'영상 완성',
-  publish:'결과 확인·게시',success:'게시 완료',
-};
 const stepIndex: Record<View,number> = {
   connect:0,choose:1,video:2,story:2,scenes:2,coach:2,making:2,complete:2,publish:3,success:4,
 };
@@ -158,7 +153,6 @@ export default function SnsYoutubePage() {
     </footer>;
   const header = (titleText:string,intro:string) =>
     <header className="ax-yt-heading">
-      <span>홍보 및 SNS · {label[view]}</span>
       <h1>{titleText}</h1><p>{intro}</p>
     </header>;
 
