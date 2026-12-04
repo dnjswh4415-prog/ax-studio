@@ -58,6 +58,7 @@ async function viewportOnly(page) {
     const pricingInputs={unitCost:10000,productionQuantity:120,expectedSales:100,unitPrice:15000,shippingCost:3000,shippingCharged:0,fixedCost:0,salesFeePercent:0};
     const pricingCalculation={revenue:1500000,expenses:1500000,profit:0,breakeven:100,production:1200000,delivery:300000,commission:0,fixed:0,quantity:120,sold:100,salesRatio:.83,breakRatio:.83,contributionPerUnit:12000,breaksEvenWithinProduction:true,profitableAtExpectedSales:true};
     let pricingRecord=null;
+    let layoutSalesStatus='CONFIRMED';
     let revisitMessages=[];
     let firstHistoryFailure=true;
     page.on('pageerror',error=>browserErrors.push(error.message));
@@ -98,6 +99,7 @@ async function viewportOnly(page) {
         savedDrafts.push(JSON.parse(route.request().postData() || '{}'));
         return route.fulfill({status:204,body:''});
       }
+      if(url.pathname.endsWith('/sales-plan')&&token==='Bearer layout-test-only') return route.fulfill({json:{projectId:1,status:layoutSalesStatus,inputs:pricingInputs,calculation:pricingCalculation}});
       if(url.pathname.endsWith('/sales-plan')) return route.fulfill({status:204,body:''});
       if(url.pathname.endsWith('/shipping-plan')) return route.fulfill({status:404,contentType:'application/json',body:'{}'});
       if(/\/coach(?:\/|$)/.test(url.pathname)) {
@@ -302,6 +304,19 @@ async function viewportOnly(page) {
       console.error('Shipping view failed',{url:page.url(),body:(await page.locator('body').innerText()).slice(0,1200),errors:browserErrors});
       throw error;
     }
+    await page.getByRole('button',{name:'일정 확인하기 →'}).waitFor();
+    await page.waitForFunction(()=>!document.querySelector('.ax-ship-primary')?.disabled);
+    layoutSalesStatus='DRAFT';
+    await page.reload();
+    await page.locator('.ax-ship-blockers').waitFor();
+    assert.match(await page.locator('.ax-ship-blockers').innerText(),/임시저장 상태/);
+    assert.match(await page.locator('.ax-ship-actions').innerText(),/8 \/ 8칸 입력 · 진행 조건 확인 필요/);
+    assert.equal(await page.getByRole('button',{name:'일정 확인하기 →'}).isDisabled(),true);
+    assert.equal(await page.getByRole('button',{name:'판매 계획 확정하러 가기 →'}).count(),1);
+    layoutSalesStatus='CONFIRMED';
+    await page.reload();
+    await page.waitForFunction(()=>!document.querySelector('.ax-ship-primary')?.disabled);
+    assert.equal(await page.locator('.ax-ship-blockers').count(),0);
     const rail=await rect(page,'.ax-global-substep');
     const header=await rect(page,'.ax-workspace-header');
     const stageBar=await rect(page,'.ax-global-stage-bar');
