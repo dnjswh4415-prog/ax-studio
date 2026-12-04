@@ -93,3 +93,10 @@
 .ax-ship-modal-actions .ax-ship-primary{background:var(--ax-accent);color:white;border:1px solid var(--ax-accent)}
 .ax-ship-modal-actions .ax-ship-plain{background:var(--ax-surface);color:var(--ax-text-weak);border:1px solid #e5dfd8}
 @media(max-width:1100px){.ax-entry-root .ax-ship-columns{grid-template-columns:minmax(0,1fr)}.ax-entry-root .ax-ship-side{min-height:245px}.ax-entry-root .ax-ship-input-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Actionable validation, distinct from the input completion counter. */
+.ax-entry-root .ax-ship-blockers{display:flex;flex-direction:column;gap:8px;background:#fff8f0;border:1px solid #e8cfb5;border-radius:12px;padding:14px 16px;color:#714d32;font-size:13px;line-height:1.55}
+.ax-entry-root .ax-ship-blockers strong{font-size:14px;font-weight:700}
+.ax-entry-root .ax-ship-blockers p,.ax-entry-root .ax-ship-blockers ul{margin:0}
+.ax-entry-root .ax-ship-blockers ul{padding-left:20px}
+.ax-entry-root .ax-ship-blockers button{align-self:flex-start;margin-top:2px}
