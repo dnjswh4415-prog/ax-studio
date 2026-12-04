@@ -166,8 +166,11 @@ public class AxDetailPageAiWriter {
                     .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(payload),
                             StandardCharsets.UTF_8))
                     .build();
+            long started=System.nanoTime();
             HttpResponse<String> response = http.send(request,
                     HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            log.info("Detail-page text timing: schema={}, photos={}, instructionChars={}, upstreamMs={}, status={}",
+                    schemaName, photos.size(), instructions.length(), (System.nanoTime()-started)/1_000_000, response.statusCode());
             if (response.statusCode() != 200) {
                 throw gatewayFailure(response.statusCode(), response.body());
             }
