@@ -10,7 +10,7 @@ export async function runCampaignBatches<R,A>(
   checkpoint:(outcomes:CampaignOutcome<R,A>[])=>Promise<boolean|void>,
   onSettled:(outcome:CampaignOutcome<R,A>,completed:number,total:number)=>void,
   isCurrent:()=>boolean,
-  concurrency:1|2=2,
+  concurrency:1|2|3=2,
 ):Promise<void>{
   const queue=[...new Set(roles)];
   let completed=0;
