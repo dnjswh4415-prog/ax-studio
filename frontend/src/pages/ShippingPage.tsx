@@ -1,3 +1,4 @@
+import { PlanCompletion } from '../components/PlanCompletion';
 import { useContext, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { DesignNode, StudioContext, type StudioValues } from '../interaction';
@@ -255,13 +256,11 @@ export default function ShippingPage() {
         <DesignNode className="ax-ae02c86c7b" data-name="Main workspace">
           <DesignNode className="ax-b8d0d3aabf" data-name="Task content">
             <div className="ax-ship-page">
-              <header className="ax-ship-heading">
-                <h1>{phase === 'edit' ? '제작과 배송 조건을 입력해요' :
-                  phase === 'review' ? '출고 일정을 확인해요' : '제작·배송 계획을 확정했어요'}</h1>
+              {phase !== 'done' && <header className="ax-ship-heading">
+                <h1>{phase === 'edit' ? '제작과 배송 조건을 입력해요' : '출고 일정을 확인해요'}</h1>
                 <p>{phase === 'edit' ? '판매 계획에서 가져온 값은 잠겨 있어요. 나머지를 입력하면 출고일이 계산돼요.'
-                  : phase === 'review' ? '입력한 조건으로 계산한 예상 일정이에요. 맞으면 확정해 주세요.'
-                    : '판매 계획과 제작·배송 계획을 모두 정했어요. 언제든 다시 열어 수정할 수 있어요.'}</p>
-              </header>
+                  : '입력한 조건으로 계산한 예상 일정이에요. 맞으면 확정해 주세요.'}</p>
+              </header>}
 
               {phase === 'edit' && <>
                 <div className="ax-ship-columns">
@@ -378,22 +377,21 @@ export default function ShippingPage() {
                 </footer>
               </>}
 
-              {phase === 'done' && <>
-                <div className="ax-ship-done">
-                  <span className="ax-ship-done-check">✓</span>
-                  <div className="ax-ship-done-stats">
-                    <div><span>출고 예정</span><strong>{showDate(authoritativeShipDate || String(values.shippingEstimatedDate ?? ''))}</strong></div>
-                    <div><span>판매 가능</span><strong>{countText(available)}개</strong></div>
-                    <div><span>건당 배송비</span><strong>{countText(shippingCost)}원</strong></div>
-                  </div>
-                </div>
-                <footer className="ax-ship-actions">
-                  <button type="button" className="ax-ship-plain" onClick={() => setPhase('review')}>확정 내용 다시 보기</button>
-                  <button type="button" className="ax-ship-primary"
-                    onClick={() => studio?.navigate('sns_channel', { p5: '완료' })}>다음 단계: 홍보 및 SNS →</button>
-                </footer>
-                <button type="button" className="ax-ship-revise" onClick={() => setPhase('edit')}>제작·배송 정보 수정하기</button>
-              </>}
+              {phase === 'done' && (
+                <PlanCompletion
+                  title="제작·배송 계획을 확정했어요"
+                  description="판매 계획과 제작·배송 계획을 모두 정했어요. 언제든 다시 열어 수정할 수 있어요."
+                  metrics={[
+                    { label: '출고 예정', value: showDate(authoritativeShipDate || String(values.shippingEstimatedDate ?? '')) },
+                    { label: '판매 가능', value: countText(available) + '개' },
+                    { label: '건당 배송비', value: countText(shippingCost) + '원' },
+                  ]}
+                  onReview={() => setPhase('review')}
+                  onEdit={() => setPhase('edit')}
+                  next={<button type="button" className="ax-ship-primary"
+                    onClick={() => studio?.navigate('sns_channel', { p5: '완료' })}>다음 단계: 홍보 및 SNS →</button>}
+                />
+              )}
               {error && <p className="ax-ship-warning" role="alert">{error}</p>}
             </div>
           </DesignNode>

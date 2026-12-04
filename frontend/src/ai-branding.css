@@ -25,10 +25,10 @@
   color: var(--ax-ink);
 }
 .ax-entry-root .ax-ai-brand-head p {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.7;
+  font: 500 16px/1.6 "Asta Sans", "Noto Sans KR", sans-serif;
+  letter-spacing: -0.005em;
   color: var(--ax-text-weak);
+  margin: 0;
 }
 .ax-entry-root .ax-ai-brand-head .ax-ai-eyebrow {
   color: var(--ax-accent);

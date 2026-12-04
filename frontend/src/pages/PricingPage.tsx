@@ -1,3 +1,4 @@
+import { PlanCompletion } from '../components/PlanCompletion';
 import { useContext, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { DesignNode, StudioContext } from '../interaction';
@@ -250,10 +251,10 @@ export default function PricingPage() {
         <DesignNode className="ax-ae02c86c7b" data-name="Main workspace">
           <DesignNode className="ax-b8d0d3aabf" data-name="Task content">
             <section className="ax-p4-page" aria-label="판매 계획 3단계">
-              <div className="ax-p4-title">
+              {(section !== 'done' || !calc) && <div className="ax-p4-title">
                 <h2>{titles[section]}</h2>
                 <p>{descriptions[section]}</p>
-              </div>
+              </div>}
 
               {section==='input' && (
                 <>
@@ -426,18 +427,20 @@ export default function PricingPage() {
               )}
 
               {section==='done' && calc && (
-                <div className="ax-p4-success">
-                  <span className="ax-p4-checkmark">✓</span>
-                  <div className="ax-p4-success-metrics">
-                    {summaryMini('제작 수량',count(input.productionQuantity))}
-                    {summaryMini('예상 판매',count(input.expectedSales))}
-                    {summaryMini('예상 손익',(calc.profit>=0?'+':'−')+money(Math.abs(calc.profit)),'green')}
-                  </div>
-                  <footer className="ax-p4-footer">
-                    <button type="button" className="ax-p4-light" onClick={()=>setSection('confirm')}>확정 내용 다시 보기</button>
-                    <button type="button" className="ax-p4-primary" disabled={working} onClick={()=>void goShipping()}>{working?'이동 준비 중…':'제작·배송 시작하기 →'}</button>
-                  </footer>
-                </div>
+                <PlanCompletion
+                  title={titles.done}
+                  description={descriptions.done}
+                  metrics={[
+                    { label: '제작 수량', value: count(input.productionQuantity) },
+                    { label: '예상 판매', value: count(input.expectedSales) },
+                    { label: '예상 손익', value: (calc.profit >= 0 ? '+' : '−') + money(Math.abs(calc.profit)),
+                      tone: calc.profit >= 0 ? 'positive' : 'negative' },
+                  ]}
+                  onReview={() => setSection('confirm')}
+                  next={<button type="button" className="ax-p4-primary" disabled={working} onClick={() => void goShipping()}>
+                    {working ? '이동 준비 중…' : '제작·배송 시작하기 →'}
+                  </button>}
+                />
               )}
 
               {error && <p className="ax-p4-error" role="alert">{error}</p>}

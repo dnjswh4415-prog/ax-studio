@@ -7,7 +7,12 @@
 .ax-entry-root .ax-p4-dash.active{background:#af5539}
 .ax-entry-root .ax-p4-title small{font-size:12px;color:#776e67}
 .ax-entry-root .ax-p4-title h2{font-size:24px;font-weight:800;line-height:1.4;margin:5px 0}
-.ax-entry-root .ax-p4-title p{font-size:12px;color:var(--ax-text-weak);margin:0 0 15px}
+.ax-entry-root .ax-p4-title p{
+  font: 500 16px/1.6 "Asta Sans", "Noto Sans KR", sans-serif;
+  letter-spacing: -0.005em;
+  color: var(--ax-text-weak);
+  margin: 0 0 15px;
+}
 .ax-entry-root .ax-p4-main-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:13px}
 .ax-entry-root .ax-p4-field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .ax-entry-root .ax-p4-panel,.ax-entry-root .ax-p4-live{min-width:0;background:var(--ax-surface);border:1px solid #e8e1db;border-radius:13px;padding:16px 17px}
@@ -80,13 +85,6 @@
 .ax-entry-root .ax-p4-final-metric>strong{font-size:25px;font-weight:800}
 .ax-entry-root .ax-p4-final-metric>small{font-size:11px;color:#726f69}
 .ax-entry-root .ax-p4-notice{padding:11px 14px;background:#f6f5f3;border-radius:var(--ax-radius-md);color:var(--ax-text-weak);font-size:11px;margin-top:13px}
-.ax-entry-root .ax-p4-success{display:flex;flex-direction:column;align-items:center;text-align:center;min-height:420px;padding-top:60px}
-.ax-entry-root .ax-p4-checkmark{border-radius:50%;width:68px;height:68px;background:#e5f5ef;color:#1d9d7a;font-size:26px;line-height:68px}
-.ax-entry-root .ax-p4-success h2{font-size:23px;margin:16px 0 7px}
-.ax-entry-root .ax-p4-success>p{color:var(--ax-text-weak);margin:0 0 23px}
-.ax-entry-root .ax-p4-success-metrics{display:flex;justify-content:center;gap:9px}
-.ax-entry-root .ax-p4-success-metrics .ax-p4-metric{width:140px}
-.ax-entry-root .ax-p4-success .ax-p4-footer{margin-top:auto;align-self:stretch}
 .ax-entry-root .ax-p4-error{border:1px solid #edd3cc;border-radius:var(--ax-radius-md);padding:12px;margin-top:11px;background:#fff4f1;color:#b24232;font-size:12px}
 :is(.ax-entry-root,.ax-pricing-confirm-layer) .ax-p4-modal-cover{position:fixed;inset:0;background:rgba(0,0,0,.47);z-index:120;display:flex;align-items:center;justify-content:center}
 :is(.ax-entry-root,.ax-pricing-confirm-layer) .ax-p4-modal{width:430px;border-radius:var(--ax-radius-lg);background:var(--ax-surface);padding:24px;box-shadow:0 8px 44px #0002}

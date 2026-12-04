@@ -5,7 +5,12 @@
 .ax-entry-root .ax-ship-heading{flex:none}
 .ax-entry-root .ax-ship-overline{display:block;color:var(--ax-accent);font-size:12px;font-weight:700;margin-bottom:12px}
 .ax-entry-root .ax-ship-heading h1{font-size:25px;font-weight:800;letter-spacing:-.6px;line-height:1.32;margin:0 0 7px}
-.ax-entry-root .ax-ship-heading p{font-size:13px;color:var(--ax-text-weak);line-height:1.5;margin:0}
+.ax-entry-root .ax-ship-heading p{
+  font: 500 16px/1.6 "Asta Sans", "Noto Sans KR", sans-serif;
+  letter-spacing: -0.005em;
+  color: var(--ax-text-weak);
+  margin: 0;
+}
 .ax-entry-root .ax-ship-columns{display:grid;grid-template-columns:minmax(0,2.06fr) minmax(265px,1fr);gap:14px;flex:none}
 .ax-entry-root .ax-ship-input-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;min-width:0}
 .ax-entry-root .ax-ship-card,
@@ -72,16 +77,6 @@
 .ax-entry-root .ax-ship-review-grid section{border:1px solid #e5dfd8;border-radius:var(--ax-radius-md);padding:14px}
 .ax-entry-root .ax-ship-review-grid h3{font-size:13px;margin:0 0 10px}
 .ax-entry-root .ax-ship-review>.ax-ship-tip{margin-top:0}
-.ax-entry-root .ax-ship-done{min-height:400px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:15px;text-align:center}
-.ax-entry-root .ax-ship-done-check{display:grid;place-items:center;color:#289877;font-size:26px;border-radius:50%;background:#e5f4ed;width:64px;height:64px;font-weight:800}
-.ax-entry-root .ax-ship-done h2{font-size:22px;margin:0;font-weight:800}
-.ax-entry-root .ax-ship-done p{margin:0;color:var(--ax-text-weak);font-size:13px}
-.ax-entry-root .ax-ship-done-stats{margin-top:10px;display:flex;gap:0;padding:16px;border-radius:var(--ax-radius-md);background:#f5faf7}
-.ax-entry-root .ax-ship-done-stats>div{display:flex;flex-direction:column;gap:8px;min-width:135px;padding:0 18px;border-right:1px solid #dfebe3}
-.ax-entry-root .ax-ship-done-stats>div:last-child{border:0}
-.ax-entry-root .ax-ship-done-stats span{font-size:12px;color:#718077}
-.ax-entry-root .ax-ship-done-stats strong{font-size:18px;color:#289877}
-.ax-entry-root .ax-ship-revise{align-self:center;border:0;background:none;color:var(--ax-text-weak);text-decoration:underline;font-size:11px;cursor:pointer}
 .ax-ship-modal-bg{position:fixed;inset:0;z-index:1700;display:flex;align-items:center;justify-content:center;background:#28211fcc;padding:14px;font-family:'Noto Sans KR',sans-serif}
 .ax-ship-modal{background:var(--ax-surface);color:var(--ax-ink);border-radius:16px;box-shadow:0 20px 50px #0003;width:460px;max-width:100%;padding:25px 24px}
 .ax-ship-modal h2{font-size:19px;margin:0 0 12px}
