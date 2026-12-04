@@ -281,7 +281,7 @@ export default function DetailPageWizard() {
           if(outcome.ok)succeeded++;
           else failed.push(campaignLabels[outcome.role]+' ('+(outcome.error instanceof Error?outcome.error.message:'학교 AI 오류')+')');
           setAiProgress({title:'이미지를 생성 중입니다',detail:'새 이미지 '+succeeded+' / '+total+'장 생성 · '+completed+'장 처리 완료 · 실패 '+failed.length+'장'});
-        },isCurrent,isV17?2:1);
+        },isCurrent,isV17?3:1);
       if(!isCurrent())return;
       setAiProgress({title:'상세페이지를 제작 중입니다',detail:'완료된 이미지를 배치하고 결과를 저장하고 있어요.'});
       if(!saved)await saveDetailDraft(projectId,working);
