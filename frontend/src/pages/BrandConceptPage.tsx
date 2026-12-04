@@ -65,7 +65,7 @@ export default function BrandConceptPage({ variant = 'brand' }: { variant?: stri
             <section className="ax-ai-brand">
               <div className="ax-ai-brand-head">
                 <div>
-                  <h1 className="ax-headline-32">브랜드의 방향을 선택해주세요</h1>
+                  <h1 className="ax-headline-32">브랜드가 전할 느낌을 선택해요</h1>
                   <p>상품과 고객에게 어울리는 두 가지 방향을 비교해보세요.</p>
                 </div>
                 <button type="button" className="ax-ai-btn ax-ai-btn-light" disabled={loading} onClick={() => void regenerate()}>
@@ -81,8 +81,8 @@ export default function BrandConceptPage({ variant = 'brand' }: { variant?: stri
                   <button type="button" className={`ax-ai-brand-card ${selectedCode === item.code ? 'is-selected' : ''}`}
                     key={item.code} aria-pressed={selectedCode === item.code} disabled={loading}
                     onClick={() => selectedCode !== item.code && studio?.navigate(item.code === 'A' ? 'brand_a' : 'brand_b')}>
-                    <span className="ax-ai-card-number">CONCEPT 0{item.code === 'A' ? 1 : 2}</span>
-                    <span className="ax-ai-card-title">{selectedCode === item.code ? '● ' : '○ '}{item.code} · {item.title}</span>
+                    <span className="ax-ai-card-number">{selectedCode === item.code ? '✓ 선택됨' : '브랜드 방향 ' + item.code}</span>
+                    <span className="ax-ai-card-title">{item.code} · {item.title}</span>
                     <span className="ax-ai-card-keywords">{item.keywords}</span>
                     <span className="ax-ai-card-message">{item.message}</span>
                     <span className="ax-ai-card-reason">추천 근거: {item.reason}</span>

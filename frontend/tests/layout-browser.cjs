@@ -455,8 +455,9 @@ async function viewportOnly(page) {
       await page.locator('.ax-workspace-header').waitFor();
       const shared=await rect(page,'.ax-workspace-header');
       const steps=await rect(page,'.ax-global-stage-bar');
-      assert.ok(Math.abs(shared.right-20*(shared.width/(await page.locator('.ax-workspace-header').evaluate(el=>el.offsetWidth)))-steps.right)<2,
-        'shared header matches stage bar on '+screen);
+      const workspace=await rect(page,'[data-name="Workspace"]');
+      assert.ok(Math.abs(workspace.right-20-steps.right)<2 && steps.right<=shared.right,
+        'stage bar aligns with centered task on '+screen);
       const controls=await page.locator('.ax-workspace-header-actions > *').evaluateAll(nodes=>
         nodes.map(node=>{const r=node.getBoundingClientRect();return {left:r.left,right:r.right};}));
       assert.ok(controls.every((item,i)=>!i || item.left>=controls[i-1].right-1),
@@ -527,6 +528,7 @@ async function viewportOnly(page) {
       await page.goto(origin+'/tests/layout-fixture.qa.html?screen='+screen);
       try { await page.locator('.ax-workspace-header').waitFor({timeout:10000}); }
       catch(error){console.error('Workspace header missing',{screen,url:page.url(),body:(await page.locator('body').innerText()).slice(0,1200),errors:browserErrors});throw error;}
+      const bodyBefore=await rect(page,'[data-name="Workspace"]');
       const headerBefore=await rect(page,'.ax-workspace-header');
       const saveBefore=await rect(page,'.ax-workspace-header .ax-draft-save-button');
       await page.locator('.ax-header-coach-toggle').first().click();
@@ -539,7 +541,9 @@ async function viewportOnly(page) {
       assert.ok(Math.abs(headerBefore.height-headerAfter.height)<1,screen+' keeps header height');
       assert.ok(Math.abs(saveBefore.height-saveAfter.height)<1,screen+' keeps save size');
       const stageBar=await rect(page,'.ax-global-stage-bar');
-      assert.ok(Math.abs(headerAfter.right-20-stageBar.right)<2,screen+' aligns header and stage bar');
+      const bodyAfter=await rect(page,'[data-name="Workspace"]');
+      assert.ok(Math.abs(bodyAfter.width-bodyBefore.width)<1,screen+' keeps task width');
+      assert.ok(Math.abs(bodyAfter.right-20-stageBar.right)<2,screen+' aligns task and stage bar');
       await viewportOnly(page);
       await page.locator('.ax-coach-drawer button').filter({hasText:'닫기'}).first().click();
       await page.locator('.ax-coach-drawer').waitFor({state:'detached'});

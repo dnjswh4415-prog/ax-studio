@@ -82,6 +82,14 @@ const aliases: Record<string, string> = {
 const screenMeta = Object.fromEntries(manifest.map((m) => [m.key, m]));
 // Figma example text is display-only. It must never initialize form values.
 const coachSamples = normalizeValues(Object.assign({}, ...Object.values(defaults)));
+function brandEntry(values: StudioValues, returning: StudioScreen | null = null): StudioScreen {
+  if (values.brandingExists === 'YES' || (values.brandingExists !== 'NO' && values.brandingConcept === 'MANUAL')) return 'naming_manual';
+  const concept = values.brandingConcept;
+  if (concept !== 'A' && concept !== 'B') return 'brand';
+  if (returning?.startsWith('naming') && returning !== 'naming_manual') return returning;
+  return concept === 'B' ? 'brand_b' : 'brand_a';
+}
+
 export default function StudioFlow({
   initialScreen = 'landing',
   screen: controlled,
@@ -161,6 +169,8 @@ export default function StudioFlow({
   // Dock only when the remaining task area is comfortably usable.
   const coachDocked = coachVisible && viewport.width >= 1200;
   const availableWidth = Math.max(1, viewport.width - (coachDocked ? 382 : 0));
+  const centeredTask = screen === 'plan' || Boolean(workflowStepForScreen(screen));
+  const taskWidth = Math.min(1230, viewport.width - 200 - (viewport.width >= 1200 ? 382 : 0));
   const designWidth = workspaceScreen ? 1709 : meta.width;
   const fluidWorkspace = workspaceScreen;
   const homeScreen=screen==='home';
@@ -285,7 +295,8 @@ export default function StudioFlow({
       }
       const requested = decodeURIComponent(window.location.pathname.replace(/^\/+|\/+$/g, '')) || 'landing';
       const mapped = aliases[requested] || requested;
-      const key = mapped === 'setup' && !activeProjectId() ? 'home' : mapped;
+      const resolved = mapped === 'brand' ? brandEntry(latestValuesRef.current) : mapped;
+      const key = resolved === 'setup' && !activeProjectId() ? 'home' : resolved;
       if (key !== requested) window.history.replaceState({}, '', `/${key}`);
       if (key in screenRoutes) {
         const step = workflowStepForScreen(key);
@@ -353,10 +364,6 @@ export default function StudioFlow({
     target = aliases[target] || target;
     if (target === 'setup' && !activeProjectId()) target = 'home';
     const currentValues = latestValuesRef.current;
-    if (target === 'brand' && workflowStepForScreen(screen) !== 'product' &&
-        (currentValues.brandingExists === 'YES' || currentValues.brandingConcept === 'MANUAL')) {
-      target = 'naming_manual';
-    }
     if (!(target in screenRoutes)) {
       setNotice('연결된 화면을 찾을 수 없어요.');
       return;
@@ -522,14 +529,10 @@ export default function StudioFlow({
         ['target', 'target_applied', 'target_proposal', 'target_edit', 'target_revised'].includes(screen)) {
       // First-time creators choose whether an existing brand can be reused.
       // Returning editors keep their former selection and are not asked again.
-      if (returnToScreen && ['YES','NO'].includes(String(latestValuesRef.current.brandingExists))) {
+      if (['YES','NO'].includes(String(latestValuesRef.current.brandingExists))) {
         const previous = latestValuesRef.current;
         const confirmed = applyStageConfirmation(previous, 'product');
-        const existing = previous.brandingExists === 'YES';
-        const selected = String(previous.brandingConcept ?? '') === 'B' ? 'naming_b' : 'naming';
-        const nextEditor: StudioScreen = existing || previous.brandingConcept === 'MANUAL'
-          ? previous.brandingDirty === 'YES' || !String(previous.brandName ?? '').trim() ? 'naming_manual' : 'pricing'
-          : previous.brandingConcept ? selected : 'brand';
+        const nextEditor = brandEntry(previous, returnToScreen);
         void saveAxDraft(nextEditor, projectValues(confirmed)).then(() => {
           savedRevision.current = draftRevision.current;
           setDraftStatus('saved');
@@ -543,6 +546,9 @@ export default function StudioFlow({
       }
       setShowBrandingDecision(true);
       return;
+    }
+    if (next === 'brand' && workflowStepForScreen(screen) !== 'brand') {
+      next = brandEntry(latestValuesRef.current, returnToScreen);
     }
     if (set) setValues((v) => ({ ...v, ...normalizeValues(set) }));
     if (screenMeta[next].overlay) {
@@ -644,6 +650,7 @@ export default function StudioFlow({
       const normalizedScreen = aliases[current] || current;
       let safeScreen: StudioScreen = normalizedScreen in screenRoutes && !screenMeta[normalizedScreen]?.overlay
         ? normalizedScreen as StudioScreen : 'plan';
+      if (safeScreen === 'brand') safeScreen = brandEntry(recovered);
       const requestedStep = workflowStepForScreen(safeScreen);
       if (requestedStep) {
         const status = workflowStatus(recovered);
@@ -905,9 +912,11 @@ export default function StudioFlow({
       >
         <main
           className={`ax-entry-root ${screen.startsWith('sns_') ? 'ax-screen-sns' : ''}${screen === 'sns_instagram' ? ' ax-instagram-screen' : ''}${workspaceScreen ? ' ax-workspace-screen' : ''}${screen === 'setup' ? ' ax-setup-screen' : ''}${landing ? ' ax-landing-screen' : ''}${screen === 'home' ? ' ax-home-screen' : ''}${detailScreen ? ' ax-detail-screen' : ''}`}
+          data-centered-task={centeredTask || undefined}
           data-ax-sns-channel={String(values.snsChannel ?? '')}
           aria-busy={busy}
           style={{
+            '--ax-task-width': Math.max(0, taskWidth) + 'px',
             width: canvasWidth,
             height: canvasHeight,
             position: 'relative',

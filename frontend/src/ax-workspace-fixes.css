@@ -282,3 +282,17 @@
   .ax-coach-docked .ax-workspace-header .ax-workspace-header-button{padding-inline:6px!important}
   .ax-coach-docked .ax-workspace-header .ax-workspace-project-icon{width:32px;height:32px;flex-basis:32px}
 }
+
+/* Center the same reading column within the space beside the sidebar and coach. */
+.ax-entry-root.ax-workspace-screen[data-centered-task] {
+  --ax-task-left: calc(200px + (100% - 200px - var(--ax-task-width)) / 2);
+}
+.ax-entry-root.ax-workspace-screen[data-centered-task] [data-name="Workspace"] {
+  left: var(--ax-task-left) !important;
+  right: auto !important;
+  width: var(--ax-task-width) !important;
+}
+.ax-entry-root.ax-workspace-screen[data-centered-task] > :is(.ax-global-stage-bar, .ax-global-substep, .ax-workflow-bottom-nav) {
+  left: calc(var(--ax-task-left) + 22px) !important;
+  width: calc(var(--ax-task-width) - 42px) !important;
+}
