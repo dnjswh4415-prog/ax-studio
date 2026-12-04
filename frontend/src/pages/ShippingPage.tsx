@@ -59,11 +59,14 @@ export default function ShippingPage() {
   const [salesError, setSalesError] = useState('');
   const [error, setError] = useState('');
   const [savedNotice, setSavedNotice] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
+  const [salesMissing, setSalesMissing] = useState(false);
   const [serverCalc, setServerCalc] = useState<ShippingPlanCalculation | null>(null);
 
   useEffect(() => {
     if (!projectId) { setSalesLoading(false); return; }
     let active = true;
+    setSalesLoading(true); setSalesError(''); setSavedNotice(''); setSalesMissing(false); setSales(null); setSalesConfirmed(false);
     void Promise.allSettled([loadSalesPlan(), loadShippingPlan()]).then(([salesResult, planResult]) => {
       if (!active) return;
       if (salesResult.status === 'fulfilled') {
@@ -71,6 +74,11 @@ export default function ShippingPage() {
         const record = salesResult.value;
         setSales(record?.inputs ?? null);
         setSalesConfirmed(record?.status === 'CONFIRMED');
+        setSalesMissing(!record);
+        if (record?.status !== 'CONFIRMED') {
+          studio?.setValue('p4', '');
+          studio?.setValue('p5', '');
+        }
       } else {
         setSalesError(salesResult.reason instanceof Error ? salesResult.reason.message : '판매 계획 조회 실패');
       }
@@ -83,7 +91,8 @@ export default function ShippingPage() {
         if (saved.salesPlanChanged || !saved.salesPlanConfirmed) {
           setPhase('edit');
           studio?.setValue('p5', '');
-          setSavedNotice('판매 계획이 변경됐거나 확정되지 않았어요. 제작·배송 일정을 다시 확인해주세요.');
+          if (saved.salesPlanConfirmed && saved.salesPlanChanged)
+            setSavedNotice('판매 계획이 변경되었어요. 현재 제작 수량·예상 판매 수량·배송비 기준으로 일정을 다시 확인하면 됩니다.');
         } else if (saved.status === 'CONFIRMED') {
           setPhase('edit'); // editable revisit, even when this row is confirmed
           // Respect the snapshot's invalidation state; don't revive an old completion.
@@ -99,12 +108,12 @@ export default function ShippingPage() {
       }
     }).finally(() => { if (active) setSalesLoading(false); });
     return () => { active = false; };
-  }, [projectId]);
+  }, [projectId, reloadKey]);
 
   const quantity = sales?.productionQuantity ?? amount(values.productionQuantity);
   const expected = sales?.expectedSales ?? amount(values.expectedSales);
   const shippingCost = sales?.shippingCost ?? amount(values.shippingCost);
-  const hasSales = Boolean(sales || (Number(values.productionQuantity) > 0 && values.shippingCost !== undefined));
+  const hasSales = Boolean(sales);
   const capacity = amount(values.shippingDailyCapacity);
   const bufferDays = amount(values.shippingBufferDays);
   const packingDays = amount(values.shippingPackingDays);
@@ -126,19 +135,33 @@ export default function ShippingPage() {
   const filledNumbers = inputKeys.filter(key => String(values[key] ?? '').trim() !== '').length;
   const completedCount = Number(hasSales && quantity > 0) + filledNumbers + Number(validDate(startDate))
     + Number(hasSales);
-  const allIntegers = [quantity, capacity, bufferDays, packingDays, samples, defects].every(Number.isInteger);
-  const valid = quantity > 0 && capacity > 0 && validDate(startDate) && allIntegers &&
-    filledNumbers === inputKeys.length && available >= expected && samples + defects <= quantity && hasSales;
-  const canReview = valid && salesConfirmed;
-  const filled = (key:QtyKey) => String(values[key] ?? '').trim() !== '' && /^\d+$/.test(String(values[key]).replaceAll(',',''));
+  const numberLabels: Record<QtyKey,string> = {shippingDailyCapacity:'하루 제작 가능 수량',shippingBufferDays:'여유 기간',shippingPackingDays:'발송 준비 기간',shippingSampleCount:'샘플·촬영용 수량',shippingDefectCount:'불량 대비 여유 수량'};
+  const invalidNumbers = inputKeys.filter(key => {
+    const raw=String(values[key]??'').replaceAll(',','').trim();
+    const number=Number(raw);
+    const min=key==='shippingDailyCapacity'?1:0;
+    const max=key==='shippingBufferDays'||key==='shippingPackingDays'?3650:1000000;
+    return !/^\d+$/.test(raw)||!Number.isInteger(number)||number<min||number>max;
+  });
+  const valid = quantity > 0 && validDate(startDate) && invalidNumbers.length === 0 &&
+    available >= expected && samples + defects <= quantity && hasSales;
+  const canReview = valid && salesConfirmed && !salesLoading && !salesError;
+  const filled = (key:QtyKey) => !invalidNumbers.includes(key);
   const cardClass = (complete:boolean) => 'ax-ship-card'+(complete?' ax-feedback-complete':'');
 
-  const reason = quantity <= 0 || !hasSales ? '판매 계획에서 제작 수량과 배송비를 먼저 확정해 주세요.'
-    : capacity <= 0 ? '하루 제작 수량은 1개 이상이어야 해요.'
-    : !validDate(startDate) ? '제작 시작일을 선택해 주세요.'
-    : !allIntegers ? '수량과 일수는 정수로 입력해 주세요.'
-    : samples + defects > quantity ? '샘플과 불량 대비 수량이 제작 수량을 초과해요.'
-    : available < expected ? '판매 가능 수량이 예상 판매 수량보다 적어요.' : '';
+  const inputIssues = [
+    ...(!validDate(startDate)?['제작 시작일을 선택해 주세요.']:[]),
+    ...invalidNumbers.map(key => numberLabels[key]+' : '+(key==='shippingDailyCapacity'?'1~1,000,000개':key==='shippingBufferDays'||key==='shippingPackingDays'?'0~3,650일':'0~1,000,000개')+' 사이의 정수를 입력해 주세요.'),
+    ...(hasSales&&quantity<=0?['판매 계획의 제작 수량을 1개 이상으로 수정해 주세요.']:[]),
+    ...(hasSales&&samples+defects>quantity?['샘플·불량 대비 합계 '+countText(samples+defects)+'개가 제작 수량 '+countText(quantity)+'개를 초과해요.']:[]),
+    ...(hasSales&&available<expected&&samples+defects<=quantity?['판매 가능 '+countText(available)+'개가 예상 판매 '+countText(expected)+'개보다 '+countText(expected-available)+'개 부족해요. 샘플·불량 대비 수량 또는 판매 계획을 조정해 주세요.']:[]),
+  ];
+  const salesBlocker = salesLoading ? '' : !projectId ? '먼저 프로젝트를 선택해 주세요.' : salesError
+    ? '판매 계획을 조회하지 못했어요. 다시 조회해 주세요.' : salesMissing
+    ? '3단계 판매 계획이 서버에 저장되어 있지 않아요. 판매 계획을 저장하고 확정해 주세요.'
+    : !salesConfirmed ? '3단계 판매 계획이 임시저장 상태예요. 판매 계획 화면에서 최종 확정한 뒤 돌아와 주세요.' : '';
+  const blocked = Boolean(salesBlocker || inputIssues.length);
+
 
   const set = (key: string, value: string) => {
     studio?.setValue(key, value);
@@ -188,7 +211,7 @@ export default function ShippingPage() {
   };
 
   const commit = async () => {
-    if (!valid || !studio || working) return;
+    if (!canReview || !studio || working) return;
     setWorking(true);
     setError('');
     try {
@@ -307,14 +330,18 @@ export default function ShippingPage() {
                     <div className="ax-ship-tip">ⓘ 출고일은 입력한 조건으로 계산한 예상 일정이에요.</div>
                   </aside>
                 </div>
-                {salesLoading && <p className="ax-ship-message">판매 계획을 불러오는 중...</p>}
-                {salesError && !hasSales && <p className="ax-ship-message">{salesError}</p>}
-                {savedNotice && <p className="ax-ship-warning" role="status">{savedNotice}</p>}
-                {hasSales && !salesConfirmed && !salesLoading && <p className="ax-ship-warning">판매 계획을 먼저 확정해주세요.</p>}
-                {reason && <p className="ax-ship-warning">{reason}</p>}
+                {salesLoading && <p className="ax-ship-message" role="status">판매 계획을 불러오는 중...</p>}
+                {!salesLoading && blocked && <section className="ax-ship-blockers" role="status">
+                  <strong>{valid ? '입력 완료 · 다음 단계 진행 조건 확인 필요' : '일정 확인 전에 수정할 항목'}</strong>
+                  {salesBlocker && <p>{salesBlocker}</p>}
+                  {salesError && <><p className="ax-ship-message">{salesError}</p><button type="button" className="ax-ship-plain" onClick={()=>setReloadKey(key=>key+1)}>판매 계획 다시 조회</button></>}
+                  {inputIssues.length>0 && <ul>{inputIssues.map(issue=><li key={issue}>{issue}</li>)}</ul>}
+                  {!salesError && salesBlocker && projectId && <button type="button" className="ax-ship-plain" onClick={()=>studio?.navigate('pricing')}>판매 계획 확정하러 가기 →</button>}
+                </section>}
+                {savedNotice && <p className="ax-ship-message" role="status">{savedNotice}</p>}
                 <footer className="ax-ship-actions">
                   <button type="button" className="ax-ship-plain" onClick={() => studio?.navigate('pricing')}>판매 계획 보기</button>
-                  <div><span className={valid ? 'ax-ship-good' : 'ax-ship-message'}>{valid ? '8 / 8칸 입력 완료' : String(completedCount) + ' / 8칸 입력 · 확인 필요'}</span>
+                  <div><span className={canReview ? 'ax-ship-good' : 'ax-ship-message'}>{canReview ? '8 / 8칸 입력 완료 · 진행 가능' : String(completedCount) + ' / 8칸 입력 · '+(salesLoading?'판매 계획 확인 중':'진행 조건 확인 필요')}</span>
                     <button type="button" className="ax-ship-primary" disabled={!canReview || salesLoading || working}
                       onClick={() => { void review(); }}>{working ? '저장 중...' : '일정 확인하기 →'}</button></div>
                 </footer>
@@ -345,7 +372,7 @@ export default function ShippingPage() {
                 </div>
                 <footer className="ax-ship-actions">
                   <button type="button" className="ax-ship-plain" onClick={() => setPhase('edit')}>제작 정보 수정</button>
-                  <button type="button" className="ax-ship-primary" disabled={!valid} onClick={() => setConfirmOpen(true)}>
+                  <button type="button" className="ax-ship-primary" disabled={!canReview} onClick={() => setConfirmOpen(true)}>
                     제작·배송 계획 확정하기 →
                   </button>
                 </footer>
