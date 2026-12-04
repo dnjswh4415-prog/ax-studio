@@ -294,8 +294,8 @@ createRoot(document.getElementById('root')).render(createElement(StudioFlow,{ini
     assert.equal(aiCalls,1);
     assert.equal(imageCalls,6,'six individual image requests');
     assert.deepEqual([...seenRoles].sort(),['hero','story','detail','mood','benefit','scale'].sort());
-    assert.equal(maxInFlightImages,2,'V17 sends two simultaneous image requests, never more');
-    assert.deepEqual(imageCheckpoints,[2,4,6],'one complete checkpoint per pair, no duplicate final write');
+    assert.equal(maxInFlightImages,3,'V17 sends three simultaneous image requests, never more');
+    assert.deepEqual(imageCheckpoints,[3,6],'one complete checkpoint per batch of three, no duplicate final write');
     assert.deepEqual(draft.result.campaignImages.map(a=>a.role),['hero','story','detail','mood','benefit','scale'],'results retain approved order');
     const firstImage=await page.locator('.ax-detail-preview img').first().getAttribute('src');
     await page.getByRole('button',{name:'갤러리',exact:true}).click();
