@@ -33,6 +33,8 @@ createRoot(document.getElementById('root')).render(createElement(StudioFlow,{ini
     const versions = [];
     let aiCalls = 0, imageCalls = 0;
     const seenRoles=[];
+    let inFlightImages=0,maxInFlightImages=0;
+    const imageCheckpoints=[];
     const coachRequests=[];
     const coachMessages=[];
     await page.route('**/api/**',async route=>{
@@ -59,6 +61,7 @@ createRoot(document.getElementById('root')).render(createElement(StudioFlow,{ini
       if(p.endsWith('/detail-page/draft')) {
         if(method==='PUT') {
           draft = JSON.parse(route.request().postData()||'{}');
+          if(draft.result?.campaignImages?.length)imageCheckpoints.push(draft.result.campaignImages.length);
           return route.fulfill({json:{saved:true}});
         }
         return route.fulfill({json:draft?{exists:true,content:draft}:{exists:false}});
@@ -80,7 +83,7 @@ createRoot(document.getElementById('root')).render(createElement(StudioFlow,{ini
           {title:'실제 상품 크기',body:'제품을 확인해 주세요.',imageRole:'scale',module:'zoom',evidence:[{key:'material',label:'소재',value:'도자기'}]},
           {title:'관리 안내',body:'세척 방법을 확인하세요.',imageRole:'none',module:'steps',evidence:[{key:'usage_instructions',label:'사용 방법',value:'부드러운 스펀지로 세척'}]},
           {title:'궁금한 점',body:'제품의 실제 소재를 확인하세요.',imageRole:'none',module:'faq',evidence:[{key:'material',label:'소재',value:'도자기'}]},
-        ],facts:[{label:'소재',value:'도자기'},{label:'판매 가격',value:'22,000원'}],brandName:'머그 스튜디오',layout:'photo',design:{heroSlot:2,heroMode:'wide',accent:'#795747',paper:'#FAF7F2',ink:'#27231F',rationale:'상품 색상을 강조',cover:{composition:'overlay',tone:'ink',anchor:'bottom',align:'left'},productPhotoSlots:[0,1,2,3],galleryPhotoSlots:[0,2],typography:'editorial',motif:'line',closing:''},aiGenerated:true,engineVersion:5,imageRoles:['hero','story','detail','mood','benefit','scale']
+        ],facts:[{label:'소재',value:'도자기'},{label:'판매 가격',value:'22,000원'}],brandName:'머그 스튜디오',layout:'photo',design:{qualityTrack:'V17',heroSlot:2,heroMode:'wide',accent:'#795747',paper:'#FAF7F2',ink:'#27231F',rationale:'상품 색상을 강조',cover:{composition:'overlay',tone:'ink',anchor:'bottom',align:'left'},productPhotoSlots:[0,1,2,3],galleryPhotoSlots:[0,2],typography:'editorial',motif:'line',closing:''},aiGenerated:true,engineVersion:5,imageRoles:['hero','story','detail','mood','benefit','scale']
       }});
       }
       if(p.endsWith('/detail-page/approve') && method==='POST') {
@@ -97,6 +100,8 @@ createRoot(document.getElementById('root')).render(createElement(StudioFlow,{ini
         assert.equal(payload.approvalId,'mock-approved-plan');
         assert.ok(draft.approvedRoles.includes(payload.role));
         seenRoles.push(payload.role);
+        inFlightImages++;maxInFlightImages=Math.max(maxInFlightImages,inFlightImages);
+        await new Promise(resolve=>setTimeout(resolve,150));
         const image=await page.evaluate(role=>{
           const dimensions={hero:[600,400],story:[400,600],detail:[400,400],mood:[640,360],benefit:[400,400],scale:[400,400]};
           const canvas=document.createElement('canvas');
@@ -104,6 +109,7 @@ createRoot(document.getElementById('root')).render(createElement(StudioFlow,{ini
           const ctx=canvas.getContext('2d');ctx.fillStyle='#ef0080';ctx.fillRect(0,0,canvas.width,canvas.height);
           return canvas.toDataURL('image/jpeg',.9);
         },payload.role);
+        inFlightImages--;
         return route.fulfill({json:{role:payload.role,data:image}});
       }
       if(p.endsWith('/detail-page/versions')) {
@@ -287,7 +293,10 @@ createRoot(document.getElementById('root')).render(createElement(StudioFlow,{ini
     await page.getByRole('heading',{name:'상세페이지를 확인해 주세요'}).waitFor();
     assert.equal(aiCalls,1);
     assert.equal(imageCalls,6,'six individual image requests');
-    assert.deepEqual(seenRoles,['hero','story','detail','mood','benefit','scale']);
+    assert.deepEqual([...seenRoles].sort(),['hero','story','detail','mood','benefit','scale'].sort());
+    assert.equal(maxInFlightImages,2,'V17 sends two simultaneous image requests, never more');
+    assert.deepEqual(imageCheckpoints,[2,4,6],'one complete checkpoint per pair, no duplicate final write');
+    assert.deepEqual(draft.result.campaignImages.map(a=>a.role),['hero','story','detail','mood','benefit','scale'],'results retain approved order');
     const firstImage=await page.locator('.ax-detail-preview img').first().getAttribute('src');
     await page.getByRole('button',{name:'갤러리',exact:true}).click();
     await page.locator('.ax-detail-preview img').first().waitFor({timeout:30000});
