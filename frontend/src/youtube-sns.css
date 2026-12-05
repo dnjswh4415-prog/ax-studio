@@ -254,6 +254,9 @@
 .ax-entry-root .ax-yt-channel-card :is(h2,strong) { font-size: 22px; font-weight: 700; line-height: 1.4; letter-spacing: -.01em; color: var(--ax-ink); }
 .ax-entry-root .ax-yt-channel-card :is(p,small) {
   margin: 0 0 16px;
+}
+.ax-entry-root .ax-yt-channel .ax-yt-heading > p,
+.ax-entry-root .ax-yt-channel-card :is(p,small) {
   font: 500 16px/1.6 "Asta Sans", "Noto Sans KR", sans-serif;
   letter-spacing: -0.005em;
   color: var(--ax-text-weak);
