@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -75,8 +76,8 @@ public class AxYoutubeController {
     public Map<String, Object> storyboardSuggestion(@PathVariable long projectId,
             @AuthenticationPrincipal Long userId,
             @RequestPart("brief") String brief,
-            @RequestPart(value = "referencePhoto", required = false) MultipartFile referencePhoto) {
-        return metadata.suggestStoryboard(projectId, userId, brief, referencePhoto);
+            @RequestPart(value = "referencePhoto", required = false) List<MultipartFile> referencePhotos) {
+        return metadata.suggestStoryboard(projectId, userId, brief, referencePhotos);
     }
 
     @PostMapping(value = "/api/ax/projects/{projectId}/youtube/upload",
