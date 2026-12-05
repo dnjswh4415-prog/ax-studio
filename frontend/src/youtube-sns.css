@@ -224,6 +224,10 @@
 .ax-entry-root .ax-yt-storyboard-photo-picker input {
   width:100%;min-width:0;font-size:12px;cursor:pointer;
 }
+.ax-entry-root .ax-yt-storyboard-photo-list {display:flex;flex-direction:column;gap:6px;min-width:0;}
+.ax-entry-root .ax-yt-storyboard-photo-row {display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 10px;border:1px solid var(--ax-border);border-radius:var(--ax-radius-md);font-size:12px;}
+.ax-entry-root .ax-yt-storyboard-photo-row span {min-width:0;overflow-wrap:anywhere;}
+.ax-entry-root .ax-yt-storyboard-photo-row button {flex-shrink:0;}
 .ax-entry-root .ax-yt-scenes .ax-yt-scene header { gap:10px; }
 .ax-entry-root .ax-yt-scenes .ax-yt-scene header input {
   min-width:0;flex:1;border:1px solid #e8ded8;border-radius:7px;
