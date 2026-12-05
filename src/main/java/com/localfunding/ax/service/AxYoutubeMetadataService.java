@@ -152,11 +152,11 @@ public class AxYoutubeMetadataService {
     }
     /**
      * Recommend editable scenes from the creator's own project and optionally
-     * an uploaded reference photo. No generated scene is persisted or published
+     * up to three uploaded reference photos. No generated scene is persisted or published
      * until the creator explicitly accepts and saves it.
      */
     public Map<String, Object> suggestStoryboard(long projectId, Long userId,
-                                                   String briefJson, MultipartFile referencePhoto) {
+                                                   String briefJson, List<MultipartFile> referencePhotos) {
         if (userId == null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다.");
         if (apiKey == null || apiKey.isBlank())
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "AI 구성안 추천이 설정되지 않았어요.");
@@ -204,9 +204,10 @@ public class AxYoutubeMetadataService {
         context.put("requested_scene_order", requested);
         final List<Map<String, Object>> inputParts = new ArrayList<>();
         inputParts.add(Map.of("type", "input_text", "text", json.writeValueAsString(context)));
-        boolean hasPhoto = referencePhoto != null && !referencePhoto.isEmpty();
-        if (hasPhoto) {
-            inputParts.add(Map.of("type", "input_image", "image_url", encodeStoryboardImage(referencePhoto)));
+        List<String> encodedPhotos = encodeStoryboardImages(referencePhotos);
+        boolean hasPhoto = !encodedPhotos.isEmpty();
+        for (String imageUrl : encodedPhotos) {
+            inputParts.add(Map.of("type", "input_image", "image_url", imageUrl));
         }
 
         Map<String, Object> itemSchema = Map.of("type", "object",
@@ -223,7 +224,7 @@ public class AxYoutubeMetadataService {
                 requested_scene_order가 비어 있지 않으면 반드시 같은 개수, 같은 순서의 장면을 반환하세요.
                 비어 있으면 목적에 맞는 3~5장면을 추천하세요. '오프닝' 또는 '브랜드 이야기'는 필수 항목이 아닙니다.
                 promotion에 실제 행사 기간/조건이 없다면 할인 기간이나 종료 일자를 추측하지 마세요.
-                제공된 사진이 있으면 사진에서 보이는 모습만 참고하고, 없으면 사진 분석을 주장하지 마세요.
+                제공된 사진이 있으면 모든 사진에서 실제로 보이는 모습을 참고하고, 사진 간 다른 각도나 특징을 활용하세요. 사진이 없으면 사진 분석을 주장하지 마세요.
                 direction은 촬영 장면·전환·표현하고 싶은 메시지를 한두 문장으로 제안하세요.
                 장면 제목 60자 이내, 연출 설명 400자 이내, 2~6개 장면으로 작성하세요.
                 """;
@@ -285,10 +286,19 @@ public class AxYoutubeMetadataService {
         }
     }
 
+    static List<String> encodeStoryboardImages(List<MultipartFile> photos) {
+        if (photos == null || photos.isEmpty()) return List.of();
+        if (photos.size() > 3)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "참고 사진은 최대 3장까지 가능해요.");
+        for (MultipartFile photo : photos) {
+            if (photo == null || photo.isEmpty() || photo.getSize() > 8_000_000
+                    || !("image/jpeg".equals(photo.getContentType()) || "image/png".equals(photo.getContentType())))
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "이미지는 장당 8MB 이하 JPG/PNG만 가능해요.");
+        }
+        return photos.stream().map(AxYoutubeMetadataService::encodeStoryboardImage).toList();
+    }
+
     private static String encodeStoryboardImage(MultipartFile photo) {
-        if (photo.getSize() > 4_000_000 ||
-                !List.of("image/jpeg", "image/png").contains(photo.getContentType()))
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "이미지는 4MB 이하 JPG/PNG만 가능해요.");
         try {
             BufferedImage image = ImageIO.read(photo.getInputStream());
             if (image == null || image.getWidth() <= 0 || image.getHeight() <= 0)
