@@ -30,6 +30,11 @@ class InstagramImageSizeTest {
             assertEquals("DB 정보",facts.path("savedProject").path("title").asText());
         }
     }
+    @Test void transparentReplacementUsesWhiteInsteadOfBlackBackground() throws Exception {
+        var input=new BufferedImage(100,100,BufferedImage.TYPE_INT_ARGB);var drawing=input.createGraphics();drawing.setColor(java.awt.Color.RED);drawing.fillOval(30,30,40,40);drawing.dispose();var bytes=new ByteArrayOutputStream();ImageIO.write(input,"png",bytes);
+        var assets=new InstagramAssets(mock(JdbcTemplate.class),mock(InstagramAccess.class),new MockEnvironment().withProperty("instagram.storage-dir",temp.toString()),mock(com.localfunding.ax.service.AxDraftService.class));
+        String id=String.valueOf(assets.saveGenerated(1,2L,bytes.toByteArray(),InstagramImageSize.SQUARE).get("id"));var output=ImageIO.read(temp.resolve(id+".jpg").toFile());int corner=output.getRGB(0,0);assertTrue((corner>>16&255)>245&&(corner>>8&255)>245&&(corner&255)>245);assertEquals(1080,output.getWidth());assertEquals(1080,output.getHeight());
+    }
     @Test void passesEveryFormatThroughHttpAndStoresExactPixelsWithoutStretching() throws Exception {
         var fixture=new BufferedImage(1024,768,BufferedImage.TYPE_INT_RGB);var drawing=fixture.createGraphics();drawing.setColor(java.awt.Color.WHITE);drawing.fillRect(0,0,1024,768);drawing.setColor(java.awt.Color.RED);drawing.fillOval(432,304,160,160);drawing.dispose();var out=new ByteArrayOutputStream();ImageIO.write(fixture,"jpeg",out);
         String inline="data:image/jpeg;base64,"+Base64.getEncoder().encodeToString(out.toByteArray());var requests=new ArrayList<JsonNode>();

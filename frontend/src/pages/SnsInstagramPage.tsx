@@ -7,7 +7,8 @@ import { InstagramConnection } from '../components/InstagramConnection';
 import { InstagramAutomationPanel, type InstagramPublishMode } from '../components/InstagramAutomationPanel';
 import {InstagramPreview,InstagramCardThumbnail} from '../components/InstagramPreview';
 import {InstagramCaptionRewrite} from '../components/InstagramCaptionRewrite';
-import {InstagramPeopleDrawer} from '../components/InstagramPeopleDrawer';
+import {InstagramLayoutEditor} from '../components/InstagramLayoutEditor';
+import {InstagramCardImagePicker} from '../components/InstagramCardImagePicker';
 import { currentCoachWriting } from '../coachWriting';
 import { instagramAutomationRequest, loadInstagramSourceBlob, type InstagramGenerationJob } from '../instagramAutomationApi';
 import { activeProjectId } from '../workspaceApi';
@@ -15,7 +16,7 @@ import { loadBranding, type BrandingRecord } from '../brandingApi';
 import { saveAxDraft } from '../draftApi';
 import { projectValues } from '../fields';
 import { disconnectInstagram, getInstagramStatus, type InstagramStatus } from '../instagramApi';
-import { instagramFormats, instagramSizes, instagramSize, instagramAutoPublishSupported, instagramImageLimit, instagramGoals, instagramViews, loadInstagramImages,
+import { instagramResetImageLayout, instagramCardImageId, instagramFormats, instagramSizes, instagramSize, instagramAutoPublishSupported, instagramImageLimit, instagramGoals, instagramViews, loadInstagramImages,
   saveInstagramImages, validateInstagramImage, readCards, renderInstagramCard, instagramZip, instagramExportIssues,
   type InstagramView, type InstagramImage, type InstagramCard } from '../instagramStudio';
 import instagramIcon from '../assets/73f5fc55-788d-447b-bb27-60a62f24d935.svg';
@@ -30,7 +31,7 @@ const intro: Record<InstagramView, [string, string]> = {
   settings:['장수와 메시지를 정해 볼까요?', '전하고 싶은 이야기의 깊이와 마지막 장에서 이끌 행동을 선택하세요.'],
   review:['이대로 내려받을까요?', '카드별 문구와 캡션을 확인하고, 이미지를 내려받아 Instagram에 직접 올려 주세요.'],
 };
-type Dialog = 'guide' | 'ai' | 'tags' | 'collaborators' | 'downloaded' | 'caption' | null;
+type Dialog = 'guide' | 'ai' | 'downloaded' | 'caption' | null;
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : '작업을 완료하지 못했습니다.';
 
 export default function SnsInstagramPage() {
@@ -49,8 +50,9 @@ export default function SnsInstagramPage() {
   const [images, setImages] = useState<InstagramImage[]>([]);
   const [generated,setGenerated]=useState<{project:number|null;images:InstagramImage[]}>({project:null,images:[]});
   const generatedImages=generated.project===project?generated.images:[];
-  const [imageRevision,setImageRevision]=useState<{instruction:string;indices:number[]}|null>(null);
+  const [imageRevision,setImageRevision]=useState<{instruction:string;indices:number[];mode?:'AUTO'|'IMAGE'}|null>(null);
   const renderImages=[...images,...generatedImages];
+  const [cardImagePicker,setCardImagePicker]=useState<{kind:'restore'|'replace';cardId:string}|null>(null);
   const [urls, setUrls] = useState<Record<string, string>>({});
   const [imagesReady, setImagesReady] = useState(false);
   const [branding, setBranding] = useState<BrandingRecord | null>(null);
@@ -68,9 +70,10 @@ export default function SnsInstagramPage() {
   const [rendered, setRendered] = useState(0);
   const [scope, setScope] = useState('');
   const [editingCards,setEditingCards]=useState<InstagramCard[]|null>(null);
+  const [layoutEditing,setLayoutEditing]=useState(false);
+  const layoutBefore=useRef<InstagramCard['layout']>(undefined);
+  useEffect(()=>setLayoutEditing(false),[view,project]);
   const appliedJob=useRef('');
-  const people=(key:string)=>text(key).split(',').map(value=>value.replace(/^@/,'').trim()).filter(Boolean);
-  const userTags=people('instagramUserTags'),collaborators=people('instagramCollaborators');
   const picker = useRef<HTMLInputElement>(null);
   const replaceIndex = useRef<number | null>(null);
   const mounted = useRef(true);
@@ -83,7 +86,7 @@ export default function SnsInstagramPage() {
   const selectedAccount = connected.find(item => String(item.id) === text('instagramAccountId')) || connected[0];
   const caption = text('instagramCaption');
   const generationId=text('instagramGenerationJobId');
-  const generatedIds=cards.map(card=>card.generatedImageId).filter((id):id is string=>!!id).join(',');
+  const generatedIds=cards.flatMap(card=>[card.generatedImageId,card.replacementImageId]).filter((id):id is string=>!!id).join(',');
   useEffect(()=>{if(!project)return;let active=true;
     const ids=[...new Set(generatedIds.split(',').filter(Boolean))];
     void Promise.all(ids.map(async id=>{
@@ -154,8 +157,8 @@ export default function SnsInstagramPage() {
 
   useEffect(() => { setSlide(0); }, [view, cards.length, count]);
   useEffect(() => {
-    if (dialog && !['caption','tags','collaborators'].includes(dialog) && (dialog!=='ai'||generationJob?.status==='FAILED'||Boolean(error)) && !dialogRef.current?.open) dialogRef.current?.showModal();
-    else if (!dialog||['caption','tags','collaborators'].includes(dialog)||(dialog==='ai'&&generationJob?.status!=='FAILED'&&!error)) dialogRef.current?.close();
+    if (dialog && !['caption'].includes(dialog) && (dialog!=='ai'||generationJob?.status==='FAILED'||Boolean(error)) && !dialogRef.current?.open) dialogRef.current?.showModal();
+    else if (!dialog||['caption'].includes(dialog)||(dialog==='ai'&&generationJob?.status!=='FAILED'&&!error)) dialogRef.current?.close();
   }, [dialog,generationJob?.status,error]);
 
   const set = (key: string, value: string | number | boolean) => studio?.setValue(key, value);
@@ -256,7 +259,7 @@ export default function SnsInstagramPage() {
     if(generationJob.configuration.count!==count||generationJob.configuration.format!==format||generationJob.configuration.goal!==goal||(generationJob.configuration.size||'feed-portrait')!==size.key)
       throw new Error('생성 이후 장수·형식·목표·규격이 바뀌었습니다. 현재 설정으로 구성안을 다시 요청해 주세요.');
     if(generationJob.status!=='COMPLETED'||generationJob.result.cards.some(card=>!card.generatedImageId))throw new Error('모든 카드의 AI 이미지가 완성되어야 결과를 확인할 수 있습니다.');
-    const next=generationJob.result.cards.map((card,index)=>({id:crypto.randomUUID(),role:card.role,title:card.title,body:card.body,imageId:images.length?images[index%images.length].id:'',generatedImageId:card.generatedImageId,generationJobId:generationJob.id,size:generationJob.configuration.size||'feed-portrait'}));
+    const next=generationJob.result.cards.map((card,index)=>({id:card.cardId||crypto.randomUUID(),role:card.role,title:card.title,body:card.body,imageId:images.length?images[index%images.length].id:'',generatedImageId:card.generatedImageId,generationJobId:generationJob.id,size:generationJob.configuration.size||'feed-portrait',initialGeneratedImageId:card.initialGeneratedImageId||card.generatedImageId,initialGenerationJobId:card.initialGenerationJobId||generationJob.id,initialCardIndex:card.initialCardIndex??index}));
     await persist({instagramPreviousComposition:JSON.stringify({cards,caption,source:text('instagramSource')}),
       instagramCards:JSON.stringify(next),instagramCaption:generationJob.result.caption,instagramAppliedGenerationJobId:generationJob.id,instagramView:'review',instagramComposition:'ai-images',instagramSize:generationJob.configuration.size||'feed-portrait',
       instagramSource:JSON.stringify([title,description,format,count,goal,size.key])});
@@ -266,11 +269,24 @@ export default function SnsInstagramPage() {
     if (!activeCard) return;
     if(editingCards)setEditingCards(editingCards.map(card=>card.id===activeCard.id?{...card,...changes}:card));
   };
+  const startCardImageRevision=()=>void task(async()=>{
+    if(!activeCard)return;
+    if(text('instagramRevisionJobId'))throw new Error('기존 이미지 수정 작업을 먼저 확인하거나 사용하지 않기로 닫아 주세요.');
+    if(editingCards)await persist({instagramCards:JSON.stringify(editingCards)});
+    setEditingCards(null);setImageRevision({instruction:'',indices:[slide],mode:'IMAGE'});
+  });
+  const applyCardImage=(changes:Record<string,string>,cardId:string)=>{
+    const changed=readCards(changes.instagramCards).find(card=>card.id===cardId);
+    Object.entries(changes).forEach(([key,value])=>set(key,value));
+    if(changed)setEditingCards(current=>current?.map(card=>card.id===cardId?{...instagramResetImageLayout({...changed,layout:card.layout||changed.layout}),title:card.title,body:card.body,role:card.role}:card)||null);
+    setCardImagePicker(null);setNotice('선택한 카드에 이미지를 적용했습니다. 다른 카드와 캡션은 유지됩니다.');
+  };
   useEffect(()=>{if(dialog==='ai'&&generationJob?.status==='COMPLETED'&&generationJob.result&&!busy&&text('instagramAppliedGenerationJobId')!==generationJob.id&&appliedJob.current!==generationJob.id){appliedJob.current=generationJob.id;applyPlan();}},[generationJob,busy,dialog]);
   const cancelGeneration=()=>void task(async()=>{appliedJob.current=generationId;if(project&&generationId&&generating)await instagramAutomationRequest(project,`generation-jobs/${generationId}/cancel`,'POST');await persist({instagramGenerationJobId:''});setGenerationJob(null);setDialog(null);});
   const retryGeneration=()=>void task(async()=>{if(!project||!generationId)return;setGenerationJob(await instagramAutomationRequest<InstagramGenerationJob>(project,`generation-jobs/${generationId}/retry`,'POST'));setDialog('ai');});
-  const saveCard=()=>void task(async()=>{if(editingCards){await persist({instagramCards:JSON.stringify(editingCards)});setEditingCards(null);}});
+  const saveCard=()=>void task(async()=>{if(editingCards){await persist({instagramCards:JSON.stringify(editingCards)});setLayoutEditing(false);setEditingCards(null);}});
   const moveCard = (from: number, to: number) => {
+    setLayoutEditing(false);
     if (to < 0 || to >= displayedCards.length) return;
     const next = [...displayedCards]; next.splice(to, 0, next.splice(from, 1)[0]);
     if(editingCards)setEditingCards(next);else change('instagramCards', JSON.stringify(next)); setSlide(to);
@@ -285,7 +301,7 @@ export default function SnsInstagramPage() {
     const files: { name: string; blob: Blob }[] = [];
     for (const [index, card] of cards.entries()) {
       if (!mounted.current) return;
-      files.push({ name:`card-${String(index + 1).padStart(2, '0')}.png`, blob:await renderInstagramCard(card, renderImages.find(image => image.id === (card.usesOriginal?card.imageId:card.generatedImageId||card.imageId)), brand, color, size.key) });
+      files.push({ name:`card-${String(index + 1).padStart(2, '0')}.png`, blob:await renderInstagramCard(card, renderImages.find(image => image.id === instagramCardImageId(card)), brand, color, size.key) });
       if (mounted.current) setRendered(index + 1);
     }
     files.push({ name:'caption.txt', blob:new Blob([caption], { type:'text/plain;charset=utf-8' }) });
@@ -297,7 +313,7 @@ export default function SnsInstagramPage() {
   });
   const stale = cards.length > 0 && text('instagramSource') !== JSON.stringify([title,description,format,count,goal,size.key]) && !(cards.every(card=>!card.size)&&size.key==='feed-portrait'&&text('instagramSource')===JSON.stringify([title,description,format,count,goal]));
   const previewCard=activeCard||{id:'preview',role:'표지',title:title||'제목을 입력해 주세요',body:description||'한 줄 설명을 입력해 주세요',imageId:images.length?images[slide%images.length].id:''};
-  const preview=<InstagramPreview card={previewCard} image={renderImages.find(image=>image.id===(previewCard.usesOriginal?previewCard.imageId:previewCard.generatedImageId||previewCard.imageId))} brand={brand} color={color} size={size.key} index={Math.min(slide,previewCount-1)} total={previewCount} onMove={setSlide} post={view==='review'&&!editingCards} username={selectedAccount?.username} caption={view==='review'?caption:description}/>;
+  const preview=<InstagramPreview card={previewCard} image={renderImages.find(image=>image.id===instagramCardImageId(previewCard))} brand={brand} color={color} size={size.key} index={Math.min(slide,previewCount-1)} total={previewCount} onMove={setSlide} post={view==='review'&&!editingCards} username={selectedAccount?.username} caption={view==='review'?caption:description}/>;
 
   return <DesignNode className="ax-c617493620 ig-studio" data-name="5단계 · 홍보 및 SNS / Instagram">
     <DesignNode className="ax-6540ca6d95" data-name="Workspace">
@@ -348,17 +364,17 @@ export default function SnsInstagramPage() {
               {!editingCards&&<div className="ig-label-row"><strong>카드 게시물 · {cards.length}장 · {size.width}×{size.height}px</strong><small>카드를 클릭하면 제목·본문·사진을 직접 수정할 수 있어요. 끌어서 순서도 바꿀 수 있어요.</small></div>}
               <div className={`ig-two-columns ig-review${editingCards?' ig-card-edit-layout':''}`}><div className="ig-review-editor" style={{minHeight:displayedCards.length*58-8}}>
                 <section className={`ig-panel${!editingCards?' ig-card-list-only':''}`}>
-                  <div className="ig-card-strip">{displayedCards.map((card,index) => <button type="button" key={card.id} className={slide === index ? 'selected' : ''} aria-label={`${index + 1}번 카드 편집`} draggable={!editingCards} onDragStart={()=>setDragging(index)} onDragOver={event=>event.preventDefault()} onDrop={event=>{event.preventDefault();if(dragging!==null)moveCard(dragging,index);setDragging(null);}} onKeyDown={event=>{if((event.key==='ArrowLeft'||event.key==='ArrowUp'))moveCard(index,index-1);if((event.key==='ArrowRight'||event.key==='ArrowDown'))moveCard(index,index+1);}} onClick={() => {if(!editingCards)setEditingCards([...cards]);setSlide(index);}}><InstagramCardThumbnail card={card} image={renderImages.find(image=>image.id===(card.usesOriginal?card.imageId:card.generatedImageId||card.imageId))} brand={brand} color={color} size={size.key}/><span className="ig-card-number">{index + 1}</span></button>)}</div>
+                  <div className="ig-card-strip">{displayedCards.map((card,index) => <button type="button" key={card.id} className={slide === index ? 'selected' : ''} aria-label={`${index + 1}번 카드 편집`} draggable={!editingCards} onDragStart={()=>setDragging(index)} onDragOver={event=>event.preventDefault()} onDrop={event=>{event.preventDefault();if(dragging!==null)moveCard(dragging,index);setDragging(null);}} onKeyDown={event=>{if((event.key==='ArrowLeft'||event.key==='ArrowUp'))moveCard(index,index-1);if((event.key==='ArrowRight'||event.key==='ArrowDown'))moveCard(index,index+1);}} onClick={() => {setLayoutEditing(false);if(!editingCards)setEditingCards([...cards]);setSlide(index);}}><InstagramCardThumbnail card={card} image={renderImages.find(image=>image.id===instagramCardImageId(card))} brand={brand} color={color} size={size.key}/><span className="ig-card-number">{index + 1}</span></button>)}</div>
                   {editingCards&&<>                  <div className="ig-label-row"><strong>{slide + 1}번 카드 · {activeCard?.role}</strong><div><button type="button" className="ig-small-button" disabled={slide === 0} onClick={() => moveCard(slide,slide - 1)}>앞으로</button><button type="button" className="ig-small-button" disabled={slide === cards.length - 1} onClick={() => moveCard(slide,slide + 1)}>뒤로</button></div></div>
                   <label htmlFor="ig-card-title">카드 제목</label><input id="ig-card-title" maxLength={20} value={activeCard?.title || ''} onChange={event => editCard({ title:event.target.value })} />
                   <small className="ig-counter">{activeCard?.title.length||0} / 20</small><label htmlFor="ig-card-body">본문</label><textarea id="ig-card-body" rows={3} maxLength={60} value={activeCard?.body || ''} onChange={event => editCard({ body:event.target.value })} placeholder="확인된 상품 정보와 전달할 내용을 적어 주세요" />
-                  <div className="ig-label-row"><button type="button" className="ig-text-button" onClick={()=>setDialog('caption')}>✦ AI로 다시 쓰기</button><small>{activeCard?.body.length||0} / 60</small></div><label>배경 이미지</label>{activeCard?.usesOriginal&&activeCard.generatedImageId&&<button type="button" className="ig-text-button" onClick={()=>editCard({usesOriginal:false})}>기존 AI 이미지로 돌아가기</button>}<div className="ig-card-image-choices">{images.map((image,index)=><button type="button" key={image.id} aria-label={`${index+1}번 배경 이미지 선택`} className={activeCard?.imageId===image.id?'selected':''} onClick={()=>editCard({imageId:image.id,usesOriginal:true})}><img src={urls[image.id]} alt={image.name}/>{activeCard?.imageId===image.id&&<span>사용 중</span>}</button>)}<button type="button" className="ig-add-image" disabled={!imagesReady||images.length>=imageLimit} onClick={()=>chooseImage(null)} aria-label="배경 이미지 추가">＋</button></div>
+                  <div className="ig-label-row"><button type="button" className="ig-text-button" onClick={()=>setDialog('caption')}>✦ 글 다시쓰기</button><small>{activeCard?.body.length||0} / 60</small></div><label>카드 이미지</label><div className="ig-card-image-actions"><button type="button" className="ig-secondary" disabled={busy||!activeCard||!renderImages.some(image=>image.id===instagramCardImageId(activeCard))} onClick={()=>{layoutBefore.current=activeCard?.layout;setLayoutEditing(true);}}>레이아웃 직접 편집</button><button type="button" className="ig-secondary" disabled={busy} onClick={()=>activeCard&&setCardImagePicker({kind:'replace',cardId:activeCard.id})}>이미지 교체</button><button type="button" className="ig-secondary" disabled={busy||generating||!activeCard?.generatedImageId} onClick={startCardImageRevision}>이미지 다시 만들기</button><button type="button" className="ig-secondary" disabled={busy||!activeCard?.generatedImageId} onClick={()=>activeCard&&setCardImagePicker({kind:'restore',cardId:activeCard.id})}>생성 이미지 가져오기</button></div>
 </>}
                 </section>
                 {!editingCards&&<section className="ig-panel ig-caption-editor"><label htmlFor="ig-caption">캡션</label><textarea id="ig-caption" rows={5} maxLength={2200} value={caption} onChange={event => change('instagramCaption',event.target.value)} placeholder="게시물 설명과 해시태그를 입력해 주세요" />
-                  <div className="ig-label-row"><button type="button" className="ig-text-button" disabled={busy || Boolean(studio?.chat?.pending)} onClick={() => setDialog('caption')}>✦ AI로 다시 쓰기</button><small>{caption.length} / 2200</small></div></section>}
-                {!editingCards&&text('instagramRevisionJobId')&&<button type="button" className="ig-text-button" onClick={()=>setImageRevision({instruction:'',indices:[]})}>이미지 수정 작업 확인</button>}{!editingCards&&<div className="ig-extra-actions"><button type="button" disabled={!selectedAccount} onClick={() => setDialog('tags')}>인물 태그 <span>›</span></button><button type="button" disabled={!selectedAccount} onClick={() => setDialog('collaborators')}>공동 작업자 초대 <span>›</span></button></div>}
-              </div><div className="ig-review-preview"><InstagramPreview card={previewCard} image={renderImages.find(image=>image.id===(previewCard.usesOriginal?previewCard.imageId:previewCard.generatedImageId||previewCard.imageId))} brand={brand} username={selectedAccount?.username} color={color} size={size.key} index={Math.min(slide,previewCount-1)} total={previewCount} onMove={setSlide} post caption={caption} accountControl={!editingCards?<details className="ig-account-menu"><summary>계정 변경⌄</summary><div>{connected.map(item=><button type="button" key={item.id} onClick={event=>{change('instagramAccountId',String(item.id));const menu=event.currentTarget.closest('details');if(menu)menu.open=false;}}>@{item.username} {item.id===selectedAccount?.id?'✓':''}</button>)}<button type="button" onClick={()=>go('connect')}>＋ 다른 계정 연결하기</button>{selectedAccount&&<button type="button" onClick={()=>void task(async()=>{if(project){await disconnectInstagram(project,selectedAccount.id);setAccount(await getInstagramStatus(project));}})}>연결 해제</button>}</div></details>:undefined}/>
+                  <div className="ig-label-row"><button type="button" className="ig-text-button" disabled={busy || Boolean(studio?.chat?.pending)} onClick={() => setDialog('caption')}>✦ 글 다시쓰기</button><small>{caption.length} / 2200</small></div></section>}
+                {!editingCards&&text('instagramRevisionJobId')&&<button type="button" className="ig-text-button" onClick={()=>setImageRevision({instruction:'',indices:[]})}>이미지 수정 작업 확인</button>}
+              </div><div className="ig-review-preview">{layoutEditing&&editingCards&&activeCard&&renderImages.find(image=>image.id===instagramCardImageId(activeCard))?<InstagramLayoutEditor key={activeCard.id} card={activeCard} image={renderImages.find(image=>image.id===instagramCardImageId(activeCard))!} brand={brand} color={color} size={size.key} onChange={layout=>editCard({layout})} done={()=>setLayoutEditing(false)} cancel={()=>{editCard({layout:layoutBefore.current});setLayoutEditing(false);}}/>:<InstagramPreview card={previewCard} image={renderImages.find(image=>image.id===instagramCardImageId(previewCard))} brand={brand} username={selectedAccount?.username} color={color} size={size.key} index={Math.min(slide,previewCount-1)} total={previewCount} onMove={setSlide} post caption={caption} accountControl={!editingCards?<details className="ig-account-menu"><summary>계정 변경⌄</summary><div>{connected.map(item=><button type="button" key={item.id} onClick={event=>{change('instagramAccountId',String(item.id));const menu=event.currentTarget.closest('details');if(menu)menu.open=false;}}>@{item.username} {item.id===selectedAccount?.id?'✓':''}</button>)}<button type="button" onClick={()=>go('connect')}>＋ 다른 계정 연결하기</button>{selectedAccount&&<button type="button" onClick={()=>void task(async()=>{if(project){await disconnectInstagram(project,selectedAccount.id);setAccount(await getInstagramStatus(project));}})}>연결 해제</button>}</div></details>:undefined}/>}
                 {connected.length > 1 && <label>대상 계정<select value={selectedAccount?.id || ''} onChange={event => change('instagramAccountId',event.target.value)}>{connected.map(item => <option key={item.id} value={item.id}>@{item.username}</option>)}</select></label>}
               </div></div>
               {exportIssues.length > 0 && <aside className="ig-tip" aria-label="내려받기 준비 상태"><strong>내려받기 전 확인</strong>{exportIssues.map(issue => <p key={issue}>{issue}</p>)}</aside>}
@@ -368,8 +384,8 @@ export default function SnsInstagramPage() {
           </>}
           </fieldset>
           {view==='review'&&project&&autoPublish&&<InstagramAutomationPanel key={`${project}:${selectedAccount?.id||0}`} project={project} account={selectedAccount}
-            mode={publishMode} close={()=>setPublishMode(null)} connect={()=>go('connect')} schedule={()=>setPublishMode('schedule')} download={exportCards} prepareNext={()=>go('format')} editTags={()=>setDialog('tags')} editCollaborators={()=>setDialog('collaborators')} cards={cards} images={renderImages} caption={caption} brand={brand} color={color} size={size.key} userTags={userTags} collaborators={collaborators}/>}
-          <footer className="ig-footer"><button type="button" className="ig-secondary" disabled={busy} onClick={editingCards?()=>setEditingCards(null):previous}>{editingCards?'취소':'이전 단계'}</button><div>
+            mode={publishMode} close={()=>setPublishMode(null)} connect={()=>go('connect')} schedule={()=>setPublishMode('schedule')} download={exportCards} prepareNext={()=>go('format')} cards={cards} images={renderImages} caption={caption} brand={brand} color={color} size={size.key}/>}
+          <footer className="ig-footer"><button type="button" className="ig-secondary" disabled={busy} onClick={editingCards?()=>{setLayoutEditing(false);setEditingCards(null);}:previous}>{editingCards?'취소':'이전 단계'}</button><div>
             {view === 'connect' && <><button type="button" className="ig-text-button" disabled={busy} onClick={() => go('format')}>연결 없이 직접 올릴게요</button><button type="button" className="ig-primary" disabled={busy||connectionWaiting||!selectedAccount} onClick={() => go('format')}>다음 →</button></>}
             {view === 'format' && <button type="button" className="ig-primary" disabled={!format || busy} onClick={() => go('settings')}>{format || '형식 선택 후'}로 계속하기 →</button>}
             {view === 'content' && <>{cards.length>0&&stale&&<button type="button" className="ig-secondary" disabled={busy||generating} onClick={()=>go('review')}>기존 결과 보기</button>}<button type="button" className="ig-primary" disabled={!title.trim()||!images.length||busy||!imagesReady||generating||images.length>imageLimit} onClick={cards.length&&!stale?()=>go('review'):generatePlan}>{cards.length&&!stale?'결과 확인하기 →':'AI 홍보 이미지 만들기 →'}</button>{cards.length>0&&!stale&&<button type="button" className="ig-secondary" disabled={!title.trim()||!images.length||busy||!imagesReady||generating||images.length>imageLimit} onClick={generatePlan}>다시 만들기</button>}</>}
@@ -382,16 +398,16 @@ export default function SnsInstagramPage() {
       <DesignNode className="ax-d4f1713e3e" data-name="AI panel outer spacing"><InstagramImageCoach total={cards.every(card=>card.generatedImageId)?cards.length:0} request={(instruction,indices)=>{if(!generating)setImageRevision({instruction,indices});}}/></DesignNode>
     </DesignNode><WorkspaceSidebar /><ProjectHeader variant="sns_channel" />
     <input ref={picker} type="file" accept="image/jpeg,image/png" multiple={replaceIndex.current === null} hidden onChange={event => { const files = Array.from(event.target.files || []); event.target.value = ''; addImages(files); }} />
+    {project&&cardImagePicker&&displayedCards.find(card=>card.id===cardImagePicker.cardId)&&<InstagramCardImagePicker project={project} baseJobId={text('instagramAppliedGenerationJobId')} card={displayedCards.find(card=>card.id===cardImagePicker.cardId)!} index={displayedCards.findIndex(card=>card.id===cardImagePicker.cardId)} cards={cards} kind={cardImagePicker.kind} brand={brand} color={color} apply={applyCardImage} close={()=>setCardImagePicker(null)}/>}
     {dialog==='caption'&&project&&<InstagramCaptionRewrite project={project} target={editingCards?'card':'caption'} caption={editingCards?activeCard?.body||'':caption} close={()=>setDialog(null)} apply={value=>{if(editingCards)editCard({body:value});else change('instagramCaption',value);setDialog(null);}}/>}
-    {(dialog==='tags'||dialog==='collaborators')&&<InstagramPeopleDrawer kind={dialog} names={dialog==='tags'?userTags:collaborators} close={()=>setDialog(null)} save={async names=>{await persist({[dialog==='tags'?'instagramUserTags':'instagramCollaborators']:names.join(',')});}}/>}
-    {project&&imageRevision&&<InstagramImageRevision project={project} jobId={text('instagramRevisionJobId')} instruction={imageRevision.instruction} indices={imageRevision.indices} cards={cards} baseJobId={text('instagramAppliedGenerationJobId')} brand={brand} color={color} caption={caption}
+    {project&&imageRevision&&<InstagramImageRevision project={project} jobId={text('instagramRevisionJobId')} instruction={imageRevision.instruction} indices={imageRevision.indices} cards={cards} baseJobId={text('instagramAppliedGenerationJobId')} brand={brand} color={color} caption={caption} mode={imageRevision.mode}
       onJob={async id=>{await persist({instagramRevisionJobId:id});}}
       apply={async id=>{await persist();const changes=await instagramAutomationRequest<Record<string,string>>(project,`generation-jobs/${id}/apply`,'POST');Object.entries(changes).forEach(([key,value])=>set(key,value));setImageRevision(null);setNotice('확인한 이미지 수정안을 적용했습니다.');}}
       close={()=>setImageRevision(null)}/>}
     <dialog ref={dialogRef} className={`ig-dialog${dialog==='guide'?' ig-guide-dialog':dialog==='ai'?' ig-generation-error':''}`} aria-labelledby="ig-dialog-title" onCancel={() => setDialog(null)} onClose={() => setDialog(null)}>
       <button type="button" className="ig-dialog-close" aria-label="안내 닫기" onClick={() => setDialog(null)}>×</button>
       <span className="ig-dialog-icon">{dialog === 'downloaded' ? '✓' : '◎'}</span>
-      <h2 id="ig-dialog-title">{dialog === 'guide' ? '프로페셔널 계정 연결 안내' : dialog === 'ai' ? '앗, 결과물을 만들지 못했어요' : dialog === 'downloaded' ? '카드 파일을 준비했어요' : dialog === 'tags' ? '인물 태그' : dialog === 'collaborators' ? '공동 작업자 초대' : 'Instagram 게시 안내'}</h2>
+      <h2 id="ig-dialog-title">{dialog === 'guide' ? '프로페셔널 계정 연결 안내' : dialog === 'ai' ? '앗, 결과물을 만들지 못했어요' : dialog === 'downloaded' ? '카드 파일을 준비했어요' : 'Instagram 게시 안내'}</h2>
       {error && <p role="alert">{error}</p>}
       {dialog === 'guide' && <><p>인스타그램 앱에서 바꿀 수 있어요. 바꾼 뒤 이 화면으로 돌아와 다시 연결해 주세요.</p><ol className="ig-account-guide"><li><strong>프로페셔널 설정 메뉴 열기</strong><p>프로필 오른쪽 위 메뉴에서 설정을 눌러요.</p></li><li><strong>계정 유형 바꾸기</strong><p>계정 유형 및 도구에서 프로페셔널 계정으로 전환을 눌러요.</p></li><li><strong>비즈니스 또는 크리에이터 고르기</strong><p>브랜드를 운영한다면 비즈니스를 추천해요.</p></li></ol></>}
       {dialog === 'ai' && <>

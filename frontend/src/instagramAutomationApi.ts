@@ -9,11 +9,11 @@ export interface InstagramCapabilities {
   accountId:number;username:string;permissions:string[];serverEnabled:boolean;publish:boolean;
   userTags:boolean;collaborators:boolean;
 }
-export interface PublicationRequest {accountId:number;assetIds:string[];caption:string;snapshot:unknown;idempotencyKey:string;approved:true;scheduledAt:string|null;mediaType:'IMAGE';userTags?:string[];collaborators?:string[]}
+export interface PublicationRequest {accountId:number;assetIds:string[];caption:string;snapshot:unknown;idempotencyKey:string;approved:true;scheduledAt:string|null;mediaType:'IMAGE'}
 export interface InstagramGenerationJob {id:string;status:'QUEUED'|'PROCESSING'|'COMPLETED'|'FAILED'|'CANCELLED';errorMessage:string|null;
  baseJobId?:string;
  configuration:{count:number;format:string;goal:string;size?:string;width?:number;height?:number;aspectRatio?:string};
- result:{cards:{role:string;title:string;body:string;imagePrompt:string;visualDirection?:string;cta?:string;usesOriginal?:boolean;generatedImageId?:string;sourceImageIds?:string[];imageStatus?:string;clientCardId?:string}[];caption:string;coaching:string;needsConfirmation:string[];contentTitle?:string;concept?:string;keyMessage?:string;targetAudience?:string;hashtags?:string[];stage?:string;imageModel?:string;designDirection?:string;revisionPlanned?:boolean;revisionKind?:'IMAGE'|'COPY'|'MIXED'|'NONE';revisionSummary?:string;changeCaption?:boolean;changedCards?:number[]}|null;inputTokens:number|null;outputTokens:number|null;model:string|null}
+ result:{cards:{role:string;title:string;body:string;imagePrompt:string;visualDirection?:string;cta?:string;usesOriginal?:boolean;generatedImageId?:string;sourceImageIds?:string[];imageStatus?:string;clientCardId?:string;cardId?:string;replacementImageId?:string;initialGeneratedImageId?:string;initialGenerationJobId?:string;initialCardIndex?:number}[];caption:string;coaching:string;needsConfirmation:string[];contentTitle?:string;concept?:string;keyMessage?:string;targetAudience?:string;hashtags?:string[];stage?:string;imageModel?:string;designDirection?:string;revisionPlanned?:boolean;revisionKind?:'IMAGE'|'COPY'|'MIXED'|'NONE';revisionSummary?:string;changeCaption?:boolean;changedCards?:number[]}|null;inputTokens:number|null;outputTokens:number|null;model:string|null}
 export class InstagramApiError extends Error { constructor(message:string,public code:string,public status:number){super(message);} }
 export async function instagramAutomationRequest<T>(project:number,path:string,method='GET',body?:unknown):Promise<T> {
   const token=sessionStorage.getItem('ax_access_token');

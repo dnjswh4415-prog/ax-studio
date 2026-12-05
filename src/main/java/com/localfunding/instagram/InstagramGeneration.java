@@ -19,14 +19,15 @@ public class InstagramGeneration {
     private final InstagramPlanner planner;private final JsonMapper json;
     private final InstagramImageProduction images;private final InstagramAssets assets;
     private final com.localfunding.ax.service.AxDraftService drafts;
+    private final InstagramCardImages cardImages;
     private final AtomicBoolean running=new AtomicBoolean();
     private final ExecutorService worker=Executors.newSingleThreadExecutor(Thread.ofPlatform().daemon().name("instagram-generation").factory());
     public record Request(int count,String format,String goal,JsonNode writing,String idempotencyKey,List<String> sourceImageIds,String size) {
         public Request(int count,String format,String goal,JsonNode writing,String idempotencyKey){this(count,format,goal,writing,idempotencyKey,null,null);}
         public Request(int count,String format,String goal,JsonNode writing,String idempotencyKey,List<String> sourceImageIds){this(count,format,goal,writing,idempotencyKey,sourceImageIds,null);}
     }
-    public InstagramGeneration(JdbcTemplate db,InstagramAccess access,AxCoachContext context,InstagramPlanner planner,JsonMapper json,InstagramImageProduction images,InstagramAssets assets,com.localfunding.ax.service.AxDraftService drafts) {
-        this.db=db;this.access=access;this.context=context;this.planner=planner;this.json=json;this.images=images;this.assets=assets;this.drafts=drafts;
+    public InstagramGeneration(JdbcTemplate db,InstagramAccess access,AxCoachContext context,InstagramPlanner planner,JsonMapper json,InstagramImageProduction images,InstagramAssets assets,com.localfunding.ax.service.AxDraftService drafts,InstagramCardImages cardImages) {
+        this.db=db;this.access=access;this.context=context;this.planner=planner;this.json=json;this.images=images;this.assets=assets;this.drafts=drafts;this.cardImages=cardImages;
     }
     public Map<String,Object> create(long project,Long user,Request request) {
         access.owner(project,user);
@@ -93,6 +94,7 @@ public class InstagramGeneration {
             }
             if(result==null)throw InstagramPublications.fail(HttpStatus.BAD_GATEWAY,"AI 구성안의 형식 또는 카드 장수를 검증하지 못했습니다.");
             var production=(tools.jackson.databind.node.ObjectNode)result.deepCopy();
+            for(var item:production.path("cards"))if(item.path("cardId").asText().isBlank())((tools.jackson.databind.node.ObjectNode)item).put("cardId",UUID.randomUUID().toString());
             if(!"REVISION".equals(request.path("type").asText())){
                 String caption=production.path("caption").asText();
                 for(var tag:production.path("hashtags"))if(!caption.contains(tag.asText()))caption+=" "+tag.asText();
@@ -123,6 +125,7 @@ public class InstagramGeneration {
                 String asset=images.generate(project,user,refs,visualFacts(request.path("context").asText()),production.path("designDirection").asText(),card.path("role").asText(),cardBrief,"",previous,index,imageSize);
                 assets.requireGeneratedSize(project,user,asset,imageSize);
                 card.put("generatedImageId",asset).put("imageStatus","COMPLETED");card.set("sourceImageIds",request.path("sourceImageIds").deepCopy());
+                if(!"REVISION".equals(request.path("type").asText()))card.put("initialGeneratedImageId",asset).put("initialGenerationJobId",id).put("initialCardIndex",index);
                 if(!checkpoint(id,production))return;
             }
             production.put("stage","COMPLETED");
@@ -137,6 +140,7 @@ public class InstagramGeneration {
     }
     static JsonNode revisionPlan(tools.jackson.databind.node.ObjectNode result,JsonNode request,JsonNode plan){
         if(!plan.isObject()||!plan.path("changes").isArray()||plan.path("changes").size()>result.path("cards").size()||!plan.path("summary").isString()||plan.path("summary").asText().length()>600||!plan.path("changeCaption").isBoolean()||!plan.path("caption").isString()||plan.path("caption").asText().length()>2200)throw new IllegalArgumentException("Invalid revision plan");
+        boolean imageOnly="IMAGE".equals(request.path("mode").asText());
         var targets=new HashSet<Integer>();var hints=new HashSet<Integer>();request.path("targetHints").forEach(item->hints.add(item.asInt()));
         var changed=JsonMapper.builder().build().createArrayNode();boolean imageChanged=false,copyChanged=false;
         for(var change:plan.path("changes")){
@@ -144,20 +148,23 @@ public class InstagramGeneration {
             if(!change.path("cardIndex").isIntegralNumber()||index<0||index>=result.path("cards").size()||!targets.add(index)||!hints.isEmpty()&&!hints.contains(index)||!change.path("regenerateImage").isBoolean())throw new IllegalArgumentException("Invalid revision target");
             for(var field:Map.of("title",20,"body",60,"imagePrompt",700,"visualDirection",300).entrySet())if(!change.path(field.getKey()).isString()||change.path(field.getKey()).asText().length()>field.getValue()||change.path(field.getKey()).asText().isBlank()&&(field.getKey().equals("title")||field.getKey().equals("body")||change.path("regenerateImage").asBoolean()))throw new IllegalArgumentException("Invalid revision copy");
             var card=(tools.jackson.databind.node.ObjectNode)result.path("cards").path(index);
-            if(!card.path("title").asText().equals(change.path("title").asText())||!card.path("body").asText().equals(change.path("body").asText()))copyChanged=true;
-            card.put("title",change.path("title").asText()).put("body",change.path("body").asText());
-            if(change.path("regenerateImage").asBoolean()){
+            if(!imageOnly){
+                if(!card.path("title").asText().equals(change.path("title").asText())||!card.path("body").asText().equals(change.path("body").asText()))copyChanged=true;
+                card.put("title",change.path("title").asText()).put("body",change.path("body").asText());
+            }
+            if(imageOnly||change.path("regenerateImage").asBoolean()){
+                String previous=card.path("replacementImageId").asText();if(previous.isBlank())previous=card.path("generatedImageId").asText();
                 card.put("usesOriginal",false);
-                imageChanged=true;card.put("previousImageId",card.path("generatedImageId").asText());card.remove("generatedImageId");
+                imageChanged=true;card.put("previousImageId",previous);card.remove("generatedImageId");card.remove("replacementImageId");
                 card.put("imageAttempts",0).put("imageStatus","QUEUED").put("imagePrompt",change.path("imagePrompt").asText()).put("visualDirection",change.path("visualDirection").asText());
             }
             changed.add(index);
         }
-        if(plan.path("changeCaption").asBoolean()){
+        if(!imageOnly&&plan.path("changeCaption").asBoolean()){
             if(plan.path("caption").asText().isBlank())throw new IllegalArgumentException("Empty revised caption");
             copyChanged=true;result.put("caption",plan.path("caption").asText());
         }
-        result.set("changedCards",changed);result.put("changeCaption",plan.path("changeCaption").asBoolean());
+        result.set("changedCards",changed);result.put("changeCaption",!imageOnly&&plan.path("changeCaption").asBoolean());
         result.put("revisionSummary",plan.path("summary").asText()).put("revisionKind",imageChanged?(copyChanged?"MIXED":"IMAGE"):copyChanged?"COPY":"NONE").put("revisionPlanned",true);
         return result;
     }
@@ -188,12 +195,14 @@ public class InstagramGeneration {
             throw InstagramPublications.fail(HttpStatus.CONFLICT,"실패한 이미지 제작 작업만 다시 시도할 수 있습니다.");
         return get(project,user,id);
     }
-    public record Revision(String baseJobId,List<Integer> cards,String instruction,String idempotencyKey,JsonNode currentCards,String currentCaption){
-        public Revision(String baseJobId,List<Integer> cards,String instruction,String idempotencyKey,JsonNode currentCards){this(baseJobId,cards,instruction,idempotencyKey,currentCards,null);}
+    public record Revision(String baseJobId,List<Integer> cards,String instruction,String idempotencyKey,JsonNode currentCards,String currentCaption,String mode){
+        public Revision(String baseJobId,List<Integer> cards,String instruction,String idempotencyKey,JsonNode currentCards){this(baseJobId,cards,instruction,idempotencyKey,currentCards,null,null);}
+        public Revision(String baseJobId,List<Integer> cards,String instruction,String idempotencyKey,JsonNode currentCards,String currentCaption){this(baseJobId,cards,instruction,idempotencyKey,currentCards,currentCaption,null);}
     }
     public Map<String,Object> revise(long project,Long user,Revision request) {
         if(request==null||request.instruction()==null||request.instruction().isBlank()||request.instruction().length()>1000||request.idempotencyKey()==null||!request.idempotencyKey().matches("[A-Za-z0-9_-]{16,80}")||request.currentCaption()!=null&&request.currentCaption().length()>2200)throw InstagramPublications.fail(HttpStatus.BAD_REQUEST,"수정할 이미지와 요청을 확인해 주세요.");
         var base=get(project,user,request.baseJobId());
+        if(request.mode()!=null&&!Set.of("AUTO","IMAGE").contains(request.mode())||"IMAGE".equals(request.mode())&&(request.cards()==null||request.cards().size()!=1))throw InstagramPublications.fail(HttpStatus.BAD_REQUEST,"이미지를 수정할 카드 한 장을 선택해 주세요.");
         if(!"COMPLETED".equals(base.get("status")))throw InstagramPublications.fail(HttpStatus.CONFLICT,"완성된 이미지에서 수정 요청을 시작해 주세요.");
         planner.requireConfigured();
         var prior=db.queryForList("SELECT id,request_json FROM ax_instagram_generation_jobs WHERE ax_project_id=? AND user_id=? AND idempotency_key=?",project,user,request.idempotencyKey());
@@ -206,19 +215,26 @@ public class InstagramGeneration {
         var config=(Map<?,?>)base.get("configuration");var result=(tools.jackson.databind.node.ObjectNode)((JsonNode)base.get("result")).deepCopy();
         var indices=request.cards();
         if(indices!=null&&(new HashSet<>(indices).size()!=indices.size()||indices.stream().anyMatch(i->i==null||i<0||i>=result.path("cards").size())))throw InstagramPublications.fail(HttpStatus.BAD_REQUEST,"수정할 카드 번호를 확인해 주세요.");
-        if(request.currentCards()==null||!request.currentCards().isArray()||request.currentCards().size()!=result.path("cards").size()||request.currentCards().toString().length()>10000)throw InstagramPublications.fail(HttpStatus.CONFLICT,"현재 카드 구성을 확인해 주세요.");
+        if(request.currentCards()==null||!request.currentCards().isArray()||request.currentCards().size()!=result.path("cards").size()||request.currentCards().toString().length()>20000)throw InstagramPublications.fail(HttpStatus.CONFLICT,"현재 카드 구성을 확인해 주세요.");
         // Preserve the user's current order and copy. Every reference must belong to the completed base version.
         var ordered=json.createArrayNode();
+        var lineage=cardImages.lineage(project,user,request.baseJobId());
         var seen=new HashSet<String>();
         for(var current:request.currentCards()){
             String asset=current.path("generatedImageId").asText();JsonNode original=null;
-            for(var item:result.path("cards"))if(asset.equals(item.path("generatedImageId").asText()))original=item;
-            if(original==null||!seen.add(asset)||!current.path("title").isString()||current.path("title").asText().length()>20||!current.path("body").isString()||current.path("body").asText().length()>60)throw InstagramPublications.fail(HttpStatus.CONFLICT,"현재 카드와 원본 버전이 다릅니다. 저장 후 다시 요청해 주세요.");
+            for(var item:result.path("cards"))if(current.path("id").asText().equals(item.path("cardId").asText())||current.path("id").asText().equals(item.path("clientCardId").asText()))original=item;
+            if(original==null)original=cardImages.findAsset(lineage,asset);
+            if(original==null||cardImages.findAsset(lineage,asset)==null||current.path("id").asText().isBlank()||!seen.add(current.path("id").asText())||!current.path("title").isString()||current.path("title").asText().length()>20||!current.path("body").isString()||current.path("body").asText().length()>60)throw InstagramPublications.fail(HttpStatus.CONFLICT,"현재 카드와 원본 버전이 다릅니다. 저장 후 다시 요청해 주세요.");
             var card=(tools.jackson.databind.node.ObjectNode)original.deepCopy();card.put("title",current.path("title").asText());card.put("body",current.path("body").asText());card.put("clientCardId",current.path("id").asText());card.put("usesOriginal",current.path("usesOriginal").asBoolean());card.put("sourceImageId",current.path("imageId").asText());card.put("imageAttempts",0);ordered.add(card);
+            card.put("cardId",current.path("id").asText()).put("generatedImageId",asset);card.remove("replacementImageId");
+            if(current.hasNonNull("replacementImageId")){try{assets.requireGeneratedSize(project,user,current.path("replacementImageId").asText(),InstagramImageSize.stored(lineage.getFirst().request()));}catch(java.io.IOException ex){throw InstagramPublications.fail(HttpStatus.CONFLICT,"현재 카드 이미지를 읽지 못했습니다.");}card.put("replacementImageId",current.path("replacementImageId").asText());}
+            for(String field:List.of("initialGeneratedImageId","initialGenerationJobId","initialCardIndex"))if(current.has(field))card.set(field,current.path(field).deepCopy());
         }
         result.set("cards",ordered);
         var stored=(tools.jackson.databind.node.ObjectNode)json.readTree(db.queryForObject("SELECT request_json FROM ax_instagram_generation_jobs WHERE id=?",String.class,request.baseJobId()));
         stored.put("type","REVISION").put("baseJobId",request.baseJobId()).put("revision",request.instruction()).put("requestHash",hash);
+        stored.put("mode",request.mode()==null?"AUTO":request.mode());
+        if("IMAGE".equals(request.mode()))stored.put("revision",request.instruction()+"\n이미지만 수정합니다. 선택한 카드의 제목·본문·캡션은 그대로 유지하세요.");
         stored.set("currentCards",request.currentCards().deepCopy());
         stored.set("targetHints",json.valueToTree(indices==null?List.of():indices));
         stored.remove("retryCount");
@@ -238,7 +254,7 @@ public class InstagramGeneration {
         var values=(tools.jackson.databind.node.ObjectNode)drafts.load(project,user).path("values").deepCopy();
         var imageSize=InstagramImageSize.stored(request);
         if(!values.path("instagramSize").asText().isBlank()&&!imageSize.key.equals(values.path("instagramSize").asText()))throw InstagramPublications.fail(HttpStatus.CONFLICT,"수정안을 만든 뒤 이미지 규격이 변경되었습니다. 현재 규격으로 다시 생성해 주세요.");
-        if(id.equals(values.path("instagramAppliedGenerationJobId").asText()))return Map.of("instagramCards",values.path("instagramCards").asText(),"instagramAppliedGenerationJobId",id,"instagramRevisionJobId","");
+        if(id.equals(values.path("instagramAppliedGenerationJobId").asText()))return Map.of("instagramCards",values.path("instagramCards").asText(),"instagramAppliedGenerationJobId",id,"instagramGenerationJobId",id,"instagramRevisionJobId","");
         if(!request.path("baseJobId").asText().equals(values.path("instagramAppliedGenerationJobId").asText())||!request.path("currentCards").equals(json.readTree(values.path("instagramCards").asText("[]"))))throw InstagramPublications.fail(HttpStatus.CONFLICT,"수정안을 만든 뒤 카드가 변경되었습니다. 현재 구성으로 다시 요청해 주세요.");
         var next=(tools.jackson.databind.node.ArrayNode)request.path("currentCards").deepCopy();
         var result=(JsonNode)job.get("result");
@@ -250,8 +266,10 @@ public class InstagramGeneration {
             ((tools.jackson.databind.node.ObjectNode)next.path(index)).put("size",imageSize.key);
             ((tools.jackson.databind.node.ObjectNode)next.path(index)).put("title",result.path("cards").path(index).path("title").asText()).put("body",result.path("cards").path(index).path("body").asText());
             ((tools.jackson.databind.node.ObjectNode)next.path(index)).put("usesOriginal",result.path("cards").path(index).path("usesOriginal").asBoolean());
+            var target=(tools.jackson.databind.node.ObjectNode)next.path(index);target.remove("replacementImageId");if(result.path("cards").path(index).hasNonNull("replacementImageId"))target.put("replacementImageId",result.path("cards").path(index).path("replacementImageId").asText());
+            if(!asset.equals(request.path("currentCards").path(index).path("generatedImageId").asText())&&target.path("layout").isObject())((tools.jackson.databind.node.ObjectNode)target.path("layout")).remove("image");
         }
-        var changes=new LinkedHashMap<String,String>();changes.put("instagramCards",json.writeValueAsString(next));changes.put("instagramAppliedGenerationJobId",id);changes.put("instagramRevisionJobId","");
+        var changes=new LinkedHashMap<String,String>();changes.put("instagramCards",json.writeValueAsString(next));changes.put("instagramAppliedGenerationJobId",id);changes.put("instagramGenerationJobId",id);changes.put("instagramRevisionJobId","");
         if(result.path("changeCaption").asBoolean())changes.put("instagramCaption",result.path("caption").asText());
         values.put("instagramPreviousComposition",json.writeValueAsString(Map.of("cards",request.path("currentCards"),"caption",values.path("instagramCaption").asText())));
         changes.forEach(values::put);drafts.save(project,user,"sns_instagram",values);return changes;

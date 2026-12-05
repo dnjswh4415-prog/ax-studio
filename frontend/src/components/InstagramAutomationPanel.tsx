@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import type { InstagramAccount } from '../instagramApi';
 import { instagramAutomationRequest as api, listInstagramPublications, createInstagramPublication, uploadInstagramAsset,
   type InstagramPublication, type InstagramCapabilities, type PublicationRequest } from '../instagramAutomationApi';
-import { instagramExportIssues, instagramAutoPublishSupported, renderInstagramCard, type InstagramCard, type InstagramImage } from '../instagramStudio';
+import { instagramExportIssues, instagramAutoPublishSupported, renderInstagramCard, instagramCardImageId, type InstagramCard, type InstagramImage } from '../instagramStudio';
 import {instagramQuickTime,instagramScheduleInstant} from '../instagramScheduling';
 
 export type InstagramPublishMode = 'publish'|'schedule'|null;
-type Props={project:number;account:InstagramAccount|undefined;mode:InstagramPublishMode;close:()=>void;connect:()=>void;schedule:()=>void;download:()=>void;prepareNext:()=>void;editTags:()=>void;editCollaborators:()=>void;
-  cards:InstagramCard[];images:InstagramImage[];caption:string;brand:string;color:string;size?:string;userTags?:string[];collaborators?:string[]};
+type Props={project:number;account:InstagramAccount|undefined;mode:InstagramPublishMode;close:()=>void;connect:()=>void;schedule:()=>void;download:()=>void;prepareNext:()=>void;
+  cards:InstagramCard[];images:InstagramImage[];caption:string;brand:string;color:string;size?:string};
 const statusLabel:Record<string,string>={QUEUED:'게시 대기',UPLOADING:'카드 업로드 중',PROCESSING:'Instagram 미디어 처리 중',PUBLISHING:'Instagram에 게시 중',PUBLISHED:'게시 완료',FAILED:'게시 실패',CANCELLED:'예약 취소',UNKNOWN:'결과 확인 필요'};
 const message=(error:unknown)=>error instanceof Error?error.message:'요청을 처리하지 못했습니다.';
 export function InstagramAutomationPanel(props:Props){
@@ -33,7 +33,7 @@ export function InstagramAutomationPanel(props:Props){
       .then(caps=>{if(!disposed){setCapabilities(caps);setError('');}}).catch(e=>{if(!disposed)setError(message(e));});};
     check();window.addEventListener('focus',check);
     return()=>{disposed=true;window.removeEventListener('focus',check);};},[project,account?.id,mode,permissionCheck]);
-  useEffect(()=>{setError('');setProgress(0);prepared.current=null;if(mode)setVisibleJob(null);},[mode,account?.id,props.caption,props.size,JSON.stringify(props.cards),JSON.stringify(props.userTags),JSON.stringify(props.collaborators)]);
+  useEffect(()=>{setError('');setProgress(0);prepared.current=null;if(mode)setVisibleJob(null);},[mode,account?.id,props.caption,props.size,JSON.stringify(props.cards)]);
   useEffect(()=>{if((mode||visibleJob)&&!dialog.current?.open)dialog.current?.showModal();else if(!mode&&!visibleJob)dialog.current?.close();},[mode,visibleJob]);
   const visiblePublication=jobs.find(job=>job.id===visibleJob);
   const terminal=visiblePublication&&['PUBLISHED','FAILED','UNKNOWN'].includes(visiblePublication.status);
@@ -51,11 +51,11 @@ export function InstagramAutomationPanel(props:Props){
       if(date&&(!Number.isFinite(new Date(date).getTime())||new Date(date).getTime()<Date.now()+30_000))throw new Error('예약 시각은 현재 30초 이후로 선택해 주세요.');
       const ids:string[]=[];
       for(const [i,card] of props.cards.entries()){
-        const blob=await renderInstagramCard(card,props.images.find(image=>image.id===(card.usesOriginal?card.imageId:card.generatedImageId||card.imageId)),props.brand,props.color,props.size);
+        const blob=await renderInstagramCard(card,props.images.find(image=>image.id===instagramCardImageId(card)),props.brand,props.color,props.size);
         ids.push(await uploadInstagramAsset(project,blob,i));if(!live.current)return;setProgress(i+1);
       }
       prepared.current={accountId:account.id,assetIds:ids,caption:props.caption,
-        snapshot:{cards:props.cards,caption:props.caption,brand:props.brand,color:props.color,size:props.size||'feed-square'},idempotencyKey:crypto.randomUUID(),approved:true,scheduledAt,mediaType,userTags:props.userTags,collaborators:props.collaborators};
+        snapshot:{cards:props.cards,caption:props.caption,brand:props.brand,color:props.color,size:props.size||'feed-square'},idempotencyKey:crypto.randomUUID(),approved:true,scheduledAt,mediaType};
     }
     const result=await createInstagramPublication(project,prepared.current);
     if(!live.current||scope.current!==project)return;
@@ -76,7 +76,6 @@ export function InstagramAutomationPanel(props:Props){
         {visiblePublication.errorMessage&&<p role="alert">{visiblePublication.errorMessage}</p>}
         {visiblePublication.status==='FAILED'&&!visiblePublication.errorCode?.match(/TOKEN_EXPIRED|RATE_LIMIT|INVALID_/)&&<p>작성한 내용은 그대로 남아 있어요.<br/>잠시 후 다시 시도해 주세요.</p>}
         {visiblePublication.errorCode==='RATE_LIMIT'&&<><button type="button" className="ig-secondary" onClick={()=>{closeDialog();props.download();}}>내려받기</button><button type="button" className="ig-primary" onClick={()=>{closeDialog();setSchedule(instagramQuickTime('tomorrow'));props.schedule();}}>내일로 예약하기</button></>}
-        {visiblePublication.errorCode==='INVALID_USER_TAG'&&<button type="button" className="ig-primary" onClick={()=>{closeDialog();props.editTags();}}>인물 태그 수정</button>}{visiblePublication.errorCode==='INVALID_COLLABORATOR'&&<button type="button" className="ig-primary" onClick={()=>{closeDialog();props.editCollaborators();}}>공동 작업자 수정</button>}
         {['TOKEN_EXPIRED','INVALID_ACCOUNT'].includes(visiblePublication.errorCode||'')&&<button type="button" className="ig-primary" onClick={()=>{closeDialog();props.connect();}}>다시 연결하기</button>}
         {visiblePublication.permalink&&/^https:\/\/www\.instagram\.com\//.test(visiblePublication.permalink)&&<a className="ig-primary" onClick={closeDialog} href={visiblePublication.permalink} target="_blank" rel="noreferrer">게시물 보러 가기</a>}
         {visiblePublication.status==='FAILED'&&!['TOKEN_EXPIRED','RATE_LIMIT','INVALID_USER_TAG','INVALID_COLLABORATOR','INVALID_ACCOUNT'].includes(visiblePublication.errorCode||'')&&<button type="button" className="ig-primary" disabled={busy} onClick={()=>jobAction(visiblePublication,'retry')}>다시 시도</button>}
