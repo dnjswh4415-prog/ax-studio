@@ -1,10 +1,10 @@
 /* AX Studio AI 브랜딩: Figma 외부 레이아웃(사이드바, 헤더, 코치)은 수정하지 않습니다. */
 .ax-entry-root .ax-ai-brand {
   margin: 12px 0 0;
-  width: min(100%, 1000px);
-  padding: 4px 1px 22px;
+  width: 100%;
+  padding: 4px 0 22px;
   box-sizing: border-box;
-  font-family: 'Noto Sans KR', sans-serif;
+  font-family: "Asta Sans", "Noto Sans KR", sans-serif;
   color: var(--ax-ink);
 }
 .ax-entry-root .ax-ai-brand *,
@@ -179,11 +179,6 @@
 .ax-entry-root .ax-ai-selected-preview small { font-size: 11px; color: var(--ax-text-weak); }
 .ax-entry-root .ax-ai-brand-actions-bottom { padding-bottom: 2px; }
 
-.ax-entry-root .ax-ai-brand {
-  width: min(100%, var(--ax-width-decision));
-  margin-inline: auto;
-  font-family: "Asta Sans", sans-serif;
-}
 .ax-brand-name-row {
   display: flex;
   align-items: center;
