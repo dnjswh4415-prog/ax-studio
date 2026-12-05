@@ -14,21 +14,28 @@ export type SuggestedStoryboard = {
   usedReferencePhoto: boolean;
 };
 
+export const MAX_STORYBOARD_PHOTOS = 3;
+export const MAX_STORYBOARD_PHOTO_BYTES = 8_000_000;
+
+export function validateStoryboardPhotos(photos: readonly File[]): void {
+  if (photos.length > MAX_STORYBOARD_PHOTOS) throw new Error('참고 사진은 최대 3장까지 선택할 수 있어요.');
+  if (photos.some(photo => !['image/jpeg', 'image/png'].includes(photo.type) ||
+      photo.size === 0 || photo.size > MAX_STORYBOARD_PHOTO_BYTES)) {
+    throw new Error('참고 사진은 장당 8MB 이하 JPG/PNG만 사용할 수 있어요.');
+  }
+}
+
 /** Separate from the paid video Gateway request; this only recommends text scenes. */
 export async function suggestYouTubeStoryboard(
-  brief: StoryboardBrief, referencePhoto?: File | null,
+  brief: StoryboardBrief, referencePhotos: readonly File[] = [],
 ): Promise<SuggestedStoryboard> {
   const token = sessionStorage.getItem('ax_access_token');
   const projectId = activeProjectId();
   if (!token || !projectId) throw new Error('로그인하고 프로젝트를 선택해주세요.');
   const form = new FormData();
   form.append('brief', JSON.stringify(brief));
-  if (referencePhoto) {
-    if (!['image/jpeg', 'image/png'].includes(referencePhoto.type) || referencePhoto.size > 4_000_000) {
-      throw new Error('참고 사진은 4MB 이하 JPG/PNG만 사용할 수 있어요.');
-    }
-    form.append('referencePhoto', referencePhoto);
-  }
+  validateStoryboardPhotos(referencePhotos);
+  for (const photo of referencePhotos) form.append('referencePhoto', photo);
   const response = await checkedAxFetch(`/api/ax/projects/${projectId}/youtube/storyboard/suggest`, {
     method: 'POST',body: form,
   },'AI 구성안 추천 실패',token);
