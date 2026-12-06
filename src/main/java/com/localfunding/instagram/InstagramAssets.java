@@ -64,10 +64,17 @@ public class InstagramAssets {
     }
     @org.springframework.transaction.annotation.Transactional
     public Map<String,Object> upload(long project,Long user,MultipartFile file,boolean sourceImage,String replace) throws IOException {
+        return upload(project,user,file,sourceImage,replace,false);
+    }
+    @org.springframework.transaction.annotation.Transactional
+    public Map<String,Object> uploadCardImage(long project,Long user,MultipartFile file) throws IOException {
+        return upload(project,user,file,true,null,true);
+    }
+    private Map<String,Object> upload(long project,Long user,MultipartFile file,boolean sourceImage,String replace,boolean cardImage) throws IOException {
         access.owner(project,user);
         if(sourceImage){db.queryForList("SELECT id FROM ax_projects WHERE id=? FOR UPDATE",project);if(replace!=null)sourcePath(project,user,replace);}
         int limit=sourceImage?sourceLimit(project,user):7;
-        if(sourceImage&&replace==null&&db.queryForObject("SELECT COUNT(*) FROM ax_instagram_assets WHERE ax_project_id=? AND user_id=? AND storage_name LIKE 'source-%'",Integer.class,project,user)>=limit)
+        if(sourceImage&&!cardImage&&replace==null&&db.queryForObject("SELECT COUNT(*) FROM ax_instagram_assets WHERE ax_project_id=? AND user_id=? AND storage_name LIKE 'source-%'",Integer.class,project,user)>=limit)
             throw InstagramPublications.fail(HttpStatus.BAD_REQUEST,"선택한 카드 장수에 따라 이미지는 최대 "+limit+"장까지 저장할 수 있습니다.");
         if(db.queryForObject("SELECT COUNT(*) FROM ax_instagram_assets WHERE ax_project_id=? AND created_at>CURRENT_TIMESTAMP(6)-INTERVAL 1 DAY",Integer.class,project)>=100)
             throw InstagramPublications.fail(HttpStatus.TOO_MANY_REQUESTS,"프로젝트별 하루 이미지 저장 한도(100개)에 도달했습니다.");
@@ -95,7 +102,7 @@ public class InstagramAssets {
         var rgb=new BufferedImage(source.getWidth(),source.getHeight(),BufferedImage.TYPE_INT_RGB);
         var graphics=rgb.createGraphics(); graphics.setColor(Color.WHITE);graphics.fillRect(0,0,rgb.getWidth(),rgb.getHeight());
         graphics.drawImage(source,0,0,null);graphics.dispose();source.flush();
-        String id=UUID.randomUUID().toString(),name=(sourceImage?"source-":"")+id+(sourceImage&&png?".png":".jpg"); Path target=root().resolve(name);
+        String id=UUID.randomUUID().toString(),name=(cardImage?"card-source-":sourceImage?"source-":"")+id+(sourceImage&&png?".png":".jpg"); Path target=root().resolve(name);
         try {
             if(sourceImage)Files.write(target,bytes);else if(!ImageIO.write(rgb,"jpg",target.toFile()) || Files.size(target)>8*1024*1024) throw new IOException("JPEG too large");
             db.update("INSERT INTO ax_instagram_assets(id,ax_project_id,user_id,storage_name,width,height) VALUES(?,?,?,?,?,?)",
@@ -125,7 +132,7 @@ public class InstagramAssets {
         if(input==null)throw new IOException("Invalid generated image");
         // Center crop the provider's supported output without stretching. Prompts reserve a 65% product safe area.
         var output=new BufferedImage(size.width,size.height,BufferedImage.TYPE_INT_RGB);var g=output.createGraphics();
-        g.setColor(new Color(input.getRGB(0,0)));g.fillRect(0,0,size.width,size.height);
+        g.setColor(input.getColorModel().hasAlpha()?Color.WHITE:new Color(input.getRGB(0,0)));g.fillRect(0,0,size.width,size.height);
         double scale=Math.max((double)size.width/input.getWidth(),(double)size.height/input.getHeight());
         int width=(int)Math.round(input.getWidth()*scale),height=(int)Math.round(input.getHeight()*scale);
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_BICUBIC);
@@ -157,7 +164,7 @@ public class InstagramAssets {
     public Path sourcePath(long project,Long user,String id) throws IOException {
         access.owner(project,user);requireOwned(project,user,id);
         String stored=db.queryForObject("SELECT storage_name FROM ax_instagram_assets WHERE id=?",String.class,id);
-        if(!Set.of("source-"+id+".jpg","source-"+id+".png").contains(stored))throw InstagramPublications.fail(HttpStatus.NOT_FOUND,"원본 이미지를 찾을 수 없습니다.");
+        if(!Set.of("source-"+id+".jpg","source-"+id+".png","card-source-"+id+".jpg","card-source-"+id+".png").contains(stored))throw InstagramPublications.fail(HttpStatus.NOT_FOUND,"원본 이미지를 찾을 수 없습니다.");
         return root().resolve(stored);
     }
     public void removeSource(long project,Long user,String id) throws IOException {

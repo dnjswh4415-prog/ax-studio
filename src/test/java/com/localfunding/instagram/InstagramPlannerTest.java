@@ -66,6 +66,17 @@ class InstagramPlannerTest {
         for(int i=0;i<3;i++)assertEquals("asset-"+i,result.path("cards").path(i).path("generatedImageId").asText());
         ((tools.jackson.databind.node.ObjectNode)plan.path("changes").path(0)).put("cardIndex",0);assertThrows(Exception.class,()->InstagramGeneration.revisionPlan(source.deepCopy(),request,plan));
     }
+    @Test void imageOnlyRevisionCannotChangeCaptionOrCardCopy(){
+        var source=current();source.put("caption","사용자 캡션");((tools.jackson.databind.node.ObjectNode)source.path("cards").path(2)).put("replacementImageId","current-upload");
+        var request=json.createObjectNode().put("mode","IMAGE");request.putArray("targetHints").add(2);
+        var plan=json.createObjectNode().put("summary","선택한 카드 배경 수정").put("changeCaption",true).put("caption","허용하지 않은 캡션 변경");
+        plan.putArray("changes").addObject().put("cardIndex",2).put("title","허용하지 않은 제목").put("body","허용하지 않은 본문").put("imagePrompt","밝은 아이보리 배경").put("visualDirection","자연광").put("regenerateImage",false);
+        var result=InstagramGeneration.revisionPlan(source,request,plan);
+        assertEquals("IMAGE",result.path("revisionKind").asText());assertFalse(result.path("changeCaption").asBoolean());assertEquals("사용자 캡션",result.path("caption").asText());
+        assertEquals("현재 제목",result.path("cards").path(2).path("title").asText());assertEquals("현재 본문",result.path("cards").path(2).path("body").asText());
+        assertEquals("current-upload",result.path("cards").path(2).path("previousImageId").asText());assertFalse(result.path("cards").path(2).has("replacementImageId"));
+        assertEquals("asset-0",result.path("cards").path(0).path("generatedImageId").asText());assertEquals("asset-1",result.path("cards").path(1).path("generatedImageId").asText());
+    }
     @Test @EnabledIfEnvironmentVariable(named="AX_INSTAGRAM_PLANNER_LIVE_TEST",matches="true")
     void liveGptPlansOnceFromNonPrivateReference() throws Exception {
         String key=System.getenv("SCHOOL_AI_API_KEY"),model=System.getenv("SCHOOL_AI_TEXT_MODEL"),url=System.getenv("SCHOOL_AI_TEXT_RESPONSES_URL");

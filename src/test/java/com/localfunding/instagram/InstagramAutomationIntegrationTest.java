@@ -42,6 +42,7 @@ class InstagramAutomationIntegrationTest {
  @MockitoBean InstagramPlanner planner;
  @MockitoBean InstagramImageGateway imageProvider;
  @Autowired InstagramGeneration generation;
+ @Autowired InstagramCardImages cardImages;
  @org.springframework.boot.test.web.server.LocalServerPort int port;
  long user,project,account;String asset;
  final AtomicLong external=new AtomicLong(700000);
@@ -320,6 +321,53 @@ class InstagramAutomationIntegrationTest {
    String first="";for(int i=0;i<5;i++){String id=String.valueOf(assets.upload(project,user,file,true,null).get("id"));if(i==0)first=id;}
    assertThrows(ResponseStatusException.class,()->assets.upload(project,user,file,true,null));
    assets.upload(project,user,file,true,first);assertEquals(5,assets.sources(project,user).size());
+ }
+ tools.jackson.databind.node.ArrayNode editingCards(String jobId,InstagramImageSize size){
+   var result=(tools.jackson.databind.JsonNode)generation.get(project,user,jobId).get("result");var cards=json.createArrayNode();String source=String.valueOf(assets.sources(project,user).getFirst().get("id"));int index=0;
+   for(var card:result.path("cards"))cards.addObject().put("id",card.path("cardId").asText()).put("role",card.path("role").asText()).put("title",card.path("title").asText()).put("body",card.path("body").asText()).put("imageId",source).put("generatedImageId",card.path("generatedImageId").asText()).put("generationJobId",jobId).put("initialGeneratedImageId",card.path("initialGeneratedImageId").asText()).put("initialGenerationJobId",jobId).put("initialCardIndex",index++).put("size",size.key);
+   return cards;
+ }
+ tools.jackson.databind.JsonNode fixtureLayout(){return json.readTree("""
+ {"version":1,"image":{"x":0.1,"y":0.15,"width":0.8,"height":0.8},"title":{"x":0.2,"y":0.1,"width":0.6,"height":0.2,"fontSize":42},"body":{"x":0.1,"y":0.7,"width":0.8,"height":0.2,"fontSize":30}}
+ """);}
+ void saveEditingCards(String base,tools.jackson.databind.JsonNode cards,InstagramImageSize size){draftService.save(project,user,"sns_instagram",json.createObjectNode().put("instagramCards",json.writeValueAsString(cards)).put("instagramAppliedGenerationJobId",base).put("instagramGenerationJobId",base).put("instagramCaption","사용자 캡션 유지").put("instagramSize",size.key).put("snsCount",cards.size()));}
+ @org.junit.jupiter.params.ParameterizedTest @org.junit.jupiter.params.provider.MethodSource("sizesAndCounts")
+ void replacementAndOriginalRestoreKeepOtherCardsAndNeverCallAi(InstagramImageSize size,int count) throws Exception {
+   String base=campaign(count,size);generation.tick();var original=editingCards(base,size);for(var c:original)((tools.jackson.databind.node.ObjectNode)c).set("layout",fixtureLayout());saveEditingCards(base,original,size);String target=original.path(2).path("id").asText(),initial=original.path(2).path("generatedImageId").asText();
+   clearInvocations(planner,imageProvider);var history=cardImages.originals(project,user,base,target);assertEquals(count,((List<?>)history.get("images")).size());assertEquals(initial,history.get("recommendedAssetId"));
+   var buffer=new ByteArrayOutputStream();ImageIO.write(new BufferedImage(1400,500,BufferedImage.TYPE_INT_RGB),"png",buffer);var uploaded=assets.uploadCardImage(project,user,new MockMultipartFile("file","replacement.png","image/png",buffer.toByteArray()));String source=String.valueOf(uploaded.get("id"));
+   assertThrows(ResponseStatusException.class,()->cardImages.apply(project,user,new InstagramCardImages.Apply(base,target,"UPLOAD",source,original,false)));
+   var replaced=cardImages.apply(project,user,new InstagramCardImages.Apply(base,target,"UPLOAD",source,original,true));var current=json.readTree(replaced.get("instagramCards"));assertFalse(current.path(2).path("layout").has("image"));assertEquals(original.path(2).path("layout").path("title"),current.path(2).path("layout").path("title"));
+   for(int i=0;i<count;i++)if(i!=2)assertEquals(original.path(i),current.path(i));assertEquals(source,current.path(2).path("imageId").asText());assertEquals(initial,current.path(2).path("initialGeneratedImageId").asText());assets.requireGeneratedSize(project,user,current.path(2).path("replacementImageId").asText(),size);
+   assertEquals(initial,cardImages.originals(project,user,base,target).get("recommendedAssetId"));var restored=cardImages.apply(project,user,new InstagramCardImages.Apply(base,target,"AI",initial,current,true));var result=json.readTree(restored.get("instagramCards"));
+   assertEquals(initial,result.path(2).path("generatedImageId").asText());assertFalse(result.path(2).path("usesOriginal").asBoolean());assertFalse(result.path(2).has("replacementImageId"));
+   for(int i=0;i<count;i++)if(i!=2)assertEquals(original.path(i),result.path(i));var saved=draftService.load(project,user).path("values");assertEquals(result,json.readTree(saved.path("instagramCards").asText()));assertEquals("사용자 캡션 유지",saved.path("instagramCaption").asText());
+   assertTrue(java.nio.file.Files.isRegularFile(assets.sourcePath(project,user,source)));assertTrue(java.nio.file.Files.isRegularFile(assets.generatedPath(project,user,initial)));verifyNoInteractions(planner,imageProvider);
+ }
+ @org.junit.jupiter.params.ParameterizedTest @org.junit.jupiter.params.provider.ValueSource(ints={0,1,2,3,4})
+ void everyCardCanRegenerateIndependentlyWithoutChangingCopy(int index) throws Exception {
+   String base=campaign(5);generation.tick();var cards=editingCards(base,InstagramImageSize.PORTRAIT);for(var c:cards)((tools.jackson.databind.node.ObjectNode)c).set("layout",fixtureLayout());saveEditingCards(base,cards,InstagramImageSize.PORTRAIT);
+   doAnswer(call->{var plan=(tools.jackson.databind.node.ObjectNode)revisionFixture(call.getArgument(1),index,true);plan.put("changeCaption",true).put("caption","AI가 임의로 바꾸려는 캡션");((tools.jackson.databind.node.ObjectNode)plan.path("changes").path(0)).put("title","바꾸면 안 되는 제목").put("body","바꾸면 안 되는 본문");return new com.localfunding.ax.service.AxCoachOpenAi.Reply(json.writeValueAsString(plan),"gpt-6.2-sol",10,20);}).when(planner).revision(anyString(),any(),anyString(),anyList());
+   clearInvocations(imageProvider);String id=String.valueOf(generation.revise(project,user,new InstagramGeneration.Revision(base,List.of(index),"선택 카드 배경을 밝게",UUID.randomUUID().toString(),cards,"사용자 캡션 유지","IMAGE")).get("id"));generation.tick();assertEquals("COMPLETED",generation.get(project,user,id).get("status"));
+   assertEquals(base,draftService.load(project,user).path("values").path("instagramAppliedGenerationJobId").asText());var applied=generation.approveRevision(project,user,id);var updated=json.readTree(applied.get("instagramCards"));for(int n=0;n<5;n++){assertEquals(cards.path(n).path("layout").path("title"),updated.path(n).path("layout").path("title"));assertEquals(cards.path(n).path("layout").path("body"),updated.path(n).path("layout").path("body"));if(n==index)assertFalse(updated.path(n).path("layout").has("image"));else assertEquals(cards.path(n).path("layout"),updated.path(n).path("layout"));}
+   for(int i=0;i<5;i++){assertEquals(cards.path(i).path("title"),updated.path(i).path("title"));assertEquals(cards.path(i).path("body"),updated.path(i).path("body"));if(i!=index)assertEquals(cards.path(i).path("generatedImageId"),updated.path(i).path("generatedImageId"));else assertNotEquals(cards.path(i).path("generatedImageId"),updated.path(i).path("generatedImageId"));assertEquals(cards.path(i).path("initialGeneratedImageId"),updated.path(i).path("initialGeneratedImageId"));}
+   assertEquals("사용자 캡션 유지",draftService.load(project,user).path("values").path("instagramCaption").asText());verify(imageProvider,times(1)).render(anyString(),argThat(refs->refs.size()>=2),anyString());
+ }
+ @Test void restoreSurvivesReorderingAndAiRevisionAndRejectsStaleOrForeignChoices() throws Exception {
+   String base=campaign(5);generation.tick();var cards=editingCards(base,InstagramImageSize.PORTRAIT);var moved=cards.remove(2);cards.insert(0,moved);saveEditingCards(base,cards,InstagramImageSize.PORTRAIT);
+   doAnswer(call->new com.localfunding.ax.service.AxCoachOpenAi.Reply(json.writeValueAsString(revisionFixture(call.getArgument(1),0,true)),"gpt-6.2-sol",10,20)).when(planner).revision(anyString(),any(),anyString(),anyList());
+   String revision=String.valueOf(generation.revise(project,user,new InstagramGeneration.Revision(base,List.of(0),"배경 변경",UUID.randomUUID().toString(),cards,"사용자 캡션 유지","IMAGE")).get("id"));generation.tick();var current=json.readTree(generation.approveRevision(project,user,revision).get("instagramCards"));String target=current.path(0).path("id").asText(),initial=cards.path(0).path("initialGeneratedImageId").asText();
+   assertEquals(initial,cardImages.originals(project,user,revision,target).get("recommendedAssetId"));clearInvocations(planner,imageProvider);
+   assertThrows(ResponseStatusException.class,()->cardImages.originals(project,user+999,revision,target));assertThrows(ResponseStatusException.class,()->cardImages.apply(project,user,new InstagramCardImages.Apply(revision,target,"AI",UUID.randomUUID().toString(),current,true)));
+   var restored=json.readTree(cardImages.apply(project,user,new InstagramCardImages.Apply(revision,target,"AI",initial,current,true)).get("instagramCards"));assertEquals(initial,restored.path(0).path("generatedImageId").asText());for(int i=1;i<5;i++)assertEquals(current.path(i),restored.path(i));
+   assertThrows(ResponseStatusException.class,()->cardImages.apply(project,user,new InstagramCardImages.Apply(revision,target,"AI",initial,current,true)));verifyNoInteractions(planner,imageProvider);
+   String next=String.valueOf(generation.revise(project,user,new InstagramGeneration.Revision(revision,List.of(0),"복원 이미지 다시 수정",UUID.randomUUID().toString(),restored,"사용자 캡션 유지","IMAGE")).get("id"));generation.tick();assertEquals("COMPLETED",generation.get(project,user,next).get("status"));
+   String shared=restored.path(1).path("generatedImageId").asText();var duplicate=json.readTree(cardImages.apply(project,user,new InstagramCardImages.Apply(revision,target,"AI",shared,restored,true)).get("instagramCards"));assertEquals(duplicate.path(0).path("generatedImageId"),duplicate.path(1).path("generatedImageId"));
+   String duplicatedRevision=String.valueOf(generation.revise(project,user,new InstagramGeneration.Revision(revision,List.of(0),"선택 카드만 재생성",UUID.randomUUID().toString(),duplicate,"사용자 캡션 유지","IMAGE")).get("id"));generation.tick();var selectedResult=(tools.jackson.databind.JsonNode)generation.get(project,user,duplicatedRevision).get("result");assertEquals("COMPLETED",generation.get(project,user,duplicatedRevision).get("status"));assertEquals(shared,selectedResult.path("cards").path(1).path("generatedImageId").asText());assertNotEquals(shared,selectedResult.path("cards").path(0).path("generatedImageId").asText());
+ }
+ @Test void cardUploadBypassesOriginalPhotoCountLimitWithoutDeletingReferences() throws Exception {
+   var data=new ByteArrayOutputStream();ImageIO.write(new BufferedImage(400,500,BufferedImage.TYPE_INT_RGB),"png",data);var file=new MockMultipartFile("file","product.png","image/png",data.toByteArray());
+   for(int i=0;i<5;i++)assets.upload(project,user,file,true);assertEquals(5,assets.sources(project,user).size());var stored=assets.uploadCardImage(project,user,file);assertEquals(5,assets.sources(project,user).size());assertTrue(java.nio.file.Files.exists(assets.sourcePath(project,user,String.valueOf(stored.get("id")))));
  }
  @Test void invalidCardRevisionNeverChangesTheOriginalDraft() throws Exception {
    when(planner.caption(anyString(),anyString(),anyString(),anyInt())).thenReturn(new com.localfunding.ax.service.AxCoachOpenAi.Reply("{\"captions\":[\""+"긴".repeat(61)+"\",\"정상 문구\"]}","mock-caption",12,24));

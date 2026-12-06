@@ -15,10 +15,17 @@ public class InstagramAutomationController {
             Thread.ofPlatform().daemon().name("instagram-progress-",0).factory());
     private final InstagramAssets assets;private final InstagramAccess access;private final InstagramPublications publications;
     private final InstagramGeneration generation;
-    public InstagramAutomationController(InstagramAssets assets,InstagramAccess access,InstagramPublications publications,InstagramGeneration generation) {
+    private final InstagramCardImages cardImages;
+    public InstagramAutomationController(InstagramAssets assets,InstagramAccess access,InstagramPublications publications,InstagramGeneration generation,InstagramCardImages cardImages) {
         this.assets=assets;this.access=access;this.publications=publications;
-        this.generation=generation;
+        this.generation=generation;this.cardImages=cardImages;
     }
+    @PostMapping(value="/api/ax/projects/{project}/instagram/card-images",consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<?> uploadCardImage(@PathVariable long project,@AuthenticationPrincipal Long user,@RequestPart("file") MultipartFile file) throws IOException {return ResponseEntity.status(HttpStatus.CREATED).body(assets.uploadCardImage(project,user,file));}
+    @GetMapping("/api/ax/projects/{project}/instagram/generation-jobs/{id}/original-images")
+    public Map<String,Object> originals(@PathVariable long project,@AuthenticationPrincipal Long user,@PathVariable String id,@RequestParam(required=false) String cardId) throws IOException {return cardImages.originals(project,user,id,cardId);}
+    @PostMapping("/api/ax/projects/{project}/instagram/card-images/apply")
+    public Map<String,String> applyCardImage(@PathVariable long project,@AuthenticationPrincipal Long user,@RequestBody InstagramCardImages.Apply request) throws IOException {return cardImages.apply(project,user,request);}
     @PostMapping(value="/api/ax/projects/{project}/instagram/assets",consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<?> upload(@PathVariable long project,@AuthenticationPrincipal Long user,@RequestPart("file") MultipartFile file,@RequestParam(defaultValue="false") boolean source,@RequestParam(required=false) String replace) throws IOException {
         return ResponseEntity.status(HttpStatus.CREATED).body(assets.upload(project,user,file,source,replace));

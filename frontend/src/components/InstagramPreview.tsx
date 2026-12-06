@@ -11,7 +11,7 @@ export function InstagramPreview({card,image,brand,color,size,index,total,onMove
   useEffect(()=>{let disposed=false,created='';setError('');setUrl('');
     void renderInstagramCard(card,image,brand,color,size,'preview').then(blob=>{if(!disposed){created=URL.createObjectURL(blob);setUrl(created);}}).catch(()=>{if(!disposed)setError('미리보기를 만들지 못했어요. 이미지와 문구를 확인해 주세요.');});
     return()=>{disposed=true;if(created)URL.revokeObjectURL(created);};
-  },[card.title,card.body,card.imageId,card.generatedImageId,card.usesOriginal,card.size,image,brand,color,size]);
+  },[card.title,card.body,card.imageId,card.generatedImageId,card.usesOriginal,card.size,card.replacementImageId,card.layout,image,brand,color,size]);
   const dimensions=instagramCardSize(card,size);
   const identity=username||brand||'현재 프로젝트';
   return <div className={`ig-preview${post?' ig-post-art':''}`} aria-label="카드 미리보기">
@@ -32,7 +32,7 @@ export function InstagramCardThumbnail({card,image,brand,color,size}:{card:Insta
   useEffect(()=>{let disposed=false,created='';setUrl('');
     void renderInstagramCard(card,image,brand,color,size,'preview').then(blob=>{if(!disposed){created=URL.createObjectURL(blob);setUrl(created);}}).catch(()=>{if(!disposed)setUrl('');});
     return()=>{disposed=true;if(created)URL.revokeObjectURL(created);};
-  },[card.title,card.body,card.imageId,card.generatedImageId,card.usesOriginal,card.size,image,brand,color,size]);
+  },[card.title,card.body,card.imageId,card.generatedImageId,card.usesOriginal,card.size,card.replacementImageId,card.layout,image,brand,color,size]);
   const dimensions=instagramCardSize(card,size);
   return url?<img className="ig-card-thumbnail" src={url} alt=""/>:<span className="ig-card-thumbnail-pending" style={{aspectRatio:`${dimensions.width}/${dimensions.height}`}}/>;
 }

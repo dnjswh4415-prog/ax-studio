@@ -6,6 +6,41 @@ const vm = require('node:vm');
 const ts = require('typescript');
 const { webcrypto } = require('node:crypto');
 
+test('layout moves and resizes stay visible, preserve photo aspect, and roundtrip independently',()=>{
+  const api=studio();
+  for(const size of api.instagramSizes){
+    const first={id:'one',role:'표지',title:'제목',body:'CTA 문구',imageId:'image',size:size.key,generatedImageId:'image'};
+    const other={...first,id:'two'};
+    let layout=api.instagramLayout(first,{width:1200,height:800},size.key);
+    const resized=api.instagramResizeBox(layout.image,-.3,0,true);
+    const taller=api.instagramResizeBox(layout.image,0,.1,true);assert.ok(taller.width>layout.image.width);assert.ok(Math.abs(taller.width/taller.height-layout.image.width/layout.image.height)<1e-8);
+    assert.ok(Math.abs(resized.width*size.width/(resized.height*size.height)-1.5)<1e-8);
+    layout={...layout,image:api.instagramMoveBox(resized,100,-100,true),title:{...api.instagramMoveBox(layout.title,100,100),fontSize:72}};
+    assert.ok(layout.image.x<1&&layout.image.x+layout.image.width>0);
+    assert.ok(layout.image.y<1&&layout.image.y+layout.image.height>0);
+    assert.ok(layout.title.x>=0&&layout.title.x+layout.title.width<=1);
+    const cards=api.readCards(JSON.stringify([{...first,layout},other]));
+    assert.equal(cards[0].layout.title.fontSize,72);assert.equal(cards[1].layout,undefined);
+    const reset=api.instagramResetImageLayout(cards[0]);assert.equal(reset.layout.image,undefined);assert.equal(JSON.stringify(reset.layout.title),JSON.stringify(layout.title));
+    assert.equal(cards[0].layout.image.x,layout.image.x);
+    const bad=api.instagramLayout({...first,layout:{version:1,image:{x:Infinity,width:-8},title:{x:90,y:-3,width:50,height:-3,fontSize:999}}},{width:1200,height:800},size.key);
+    assert.ok(Number.isFinite(bad.image.x));assert.ok(bad.title.x>=0&&bad.title.x+bad.title.width<=1);assert.equal(bad.title.fontSize,160);
+  }
+});
+
+test('edited layouts drive the exact same final canvas coordinates in preview and publication at all four sizes',async()=>{
+  const draws=[],words=[],outputs=[];let canvas;
+  const ctx={fillRect(){},drawImage(...args){draws.push(args)},save(){},restore(){},beginPath(){},rect(){},clip(){},createLinearGradient(){return {addColorStop(){}}},measureText(s){return {width:s.length*20}},fillText(...args){words.push(args)}};
+  const api=studio({createImageBitmap:async()=>({width:900,height:1200,close(){}}),document:{fonts:{ready:Promise.resolve()},createElement(){canvas={getContext:()=>ctx,toBlob(cb){outputs.push([this.width,this.height]);cb(new Blob(['png']))}};return canvas;}}});
+  for(const size of api.instagramSizes){
+    const image={id:'image',width:900,height:1200,blob:new Blob()},card={id:'one',role:'마무리',title:'제목',body:'CTA',imageId:'image',generatedImageId:'image',size:size.key};
+    card.layout=api.instagramLayout(card,image,size.key);card.layout.image={...card.layout.image,x:.13,y:.15,width:.6};card.layout.title={...card.layout.title,x:.1,y:.2,fontSize:68};card.layout.body={...card.layout.body,x:.2,y:.7};
+    for(const mode of ['preview','export']){await api.renderInstagramCard(card,image,'브랜드','#ffffff',size.key,mode);assert.deepEqual(outputs.at(-1),[size.width,size.height]);assert.equal(draws.at(-1)[1],.13*size.width);assert.equal(draws.at(-1)[2],.15*size.height);assert.equal(draws.at(-1)[3],.6*size.width);assert.ok(words.some(args=>args[0]==='제목'&&args[1]===.1*size.width&&args[2]===.2*size.height));}
+    assert.ok(Math.abs(draws.at(-1)[3]/draws.at(-1)[4]-.75)<1e-8);
+    await assert.rejects(api.renderInstagramCard(card,undefined,'브랜드','#ffffff',size.key),/다시 불러와/);
+  }
+});
+
 function studio(extra = {}) {
   const mod = { exports: {} };
   const source = fs.readFileSync(path.join(__dirname, '../src/instagramStudio.ts'), 'utf8');
@@ -108,6 +143,17 @@ test('AI cards require the generated asset and render editable Korean copy on a 
   await api.renderInstagramCard(card,{id:'generated',blob:new Blob()},'브랜드','#ffffff','feed-square');
   assert.deepEqual(dimensions.at(-1),[1080,1350]);assert.equal(draws.length,1);assert.equal(draws[0][3],1080);assert.equal(draws[0][4],1350);
   assert.ok(words.includes('제품 제목'));assert.ok(words.includes('검증된 문구'));
+});
+test('card editing keeps original AI provenance and renders the approved replacement at every selected size',async()=>{
+  const draws=[],dimensions=[];const ctx={fillRect(){},drawImage(...args){draws.push(args)},createLinearGradient(){return {addColorStop(){}}},measureText(s){return {width:s.length*10}},fillText(){}};
+  const api=studio({createImageBitmap:async()=>({width:1600,height:600,close(){}}),document:{fonts:{ready:Promise.resolve()},createElement(){return {getContext:()=>ctx,toBlob(cb){dimensions.push([this.width,this.height]);cb(new Blob(['png'],{type:'image/png'}));}}}}});
+  for(const size of api.instagramSizes){
+    const card={id:'card-3',role:'소개',title:'현재 제목',body:'현재 본문',imageId:'uploaded-source',generatedImageId:'current-ai',generationJobId:'current-job',replacementImageId:'approved-replacement',initialGeneratedImageId:'initial-ai',initialGenerationJobId:'initial-job',initialCardIndex:2,usesOriginal:true,size:size.key};
+    const snapshot=JSON.stringify(card),saved=api.readCards(JSON.stringify([card]));assert.equal(saved[0].initialGeneratedImageId,'initial-ai');assert.equal(api.instagramCardImageId(saved[0]),'approved-replacement');
+    assert.ok(api.instagramExportIssues(saved,[{id:'current-ai'},{id:'uploaded-source'}]).length);assert.equal(api.instagramExportIssues(saved,[{id:'approved-replacement'}]).length,0);
+    await api.renderInstagramCard(card,{id:'approved-replacement',blob:new Blob()},'브랜드','#ffffff',size.key);assert.deepEqual(dimensions.at(-1),[size.width,size.height]);assert.equal(JSON.stringify(card),snapshot);
+    assert.ok(draws.at(-1)[3]>0&&draws.at(-1)[4]>0);
+  }
 });
 
 test('generated card size survives persistence and determines preview/download pixels for all four formats',async()=>{

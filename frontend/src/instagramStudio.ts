@@ -9,21 +9,51 @@ export const instagramSizes = [
   {key:'story',label:'스토리 · 직접 게시',width:1080,height:1920},
 ] as const;
 export function instagramSize(value:unknown){return instagramSizes.find(item=>item.key===value) || instagramSizes[0];}
-export function instagramCardSize(card:InstagramCard,size?:unknown){return instagramSize(card.generatedImageId?(card.size||'feed-portrait'):size);}
+export function instagramCardSize(card:InstagramCard,size?:unknown){return instagramSize(card.generatedImageId||card.replacementImageId?(card.size||'feed-portrait'):size);}
+export function instagramCardImageId(card:InstagramCard){return card.replacementImageId||(card.usesOriginal?card.imageId:card.generatedImageId||card.imageId);}
 export function instagramAutoPublishSupported(value:unknown){return instagramSize(value).key!=='story';}
 export const instagramGoals = ['저장 유도', '댓글 참여', '상품 보기'] as const;
 export interface InstagramCard {
   id: string; role: string; title: string; body: string; imageId: string;
   generatedImageId?:string; generationJobId?:string;
+  replacementImageId?:string;initialGeneratedImageId?:string;initialGenerationJobId?:string;initialCardIndex?:number;
   usesOriginal?:boolean;
   size?:string;
+  layout?:InstagramCardLayout;
+}
+export interface InstagramBox {x:number;y:number;width:number;height:number}
+export interface InstagramTextBox extends InstagramBox {fontSize:number}
+/** Coordinates are fractions of the output canvas; font sizes are output pixels. */
+export interface InstagramCardLayout {version:1;image?:InstagramBox;title:InstagramTextBox;body:InstagramTextBox}
+const bounded=(n:unknown,fallback:number,min:number,max:number)=>Math.min(max,Math.max(min,typeof n==='number'&&Number.isFinite(n)?n:fallback));
+export function instagramLayout(card:InstagramCard,image:Pick<InstagramImage,'width'|'height'>|undefined,size?:unknown):InstagramCardLayout {
+  const d=instagramCardSize(card,size),raw=card.layout?.version===1?card.layout:undefined;
+  const ratio=image&&image.width>0&&image.height>0?image.width/image.height:d.width/d.height;
+  const h=Math.max(1,d.width/ratio/d.height),w=h*d.height*ratio/d.width;
+  const photo=raw?.image;
+  const width=bounded(photo?.width,w,.1,4),height=width*d.width/ratio/d.height;
+  const text=(box:InstagramTextBox|undefined,y:number,height:number,fontSize:number):InstagramTextBox=>{
+    const font=bounded(box?.fontSize,fontSize,16,160),width=bounded(box?.width,952/d.width,.08,1),hh=bounded(box?.height,Math.min(height/d.height,1),font*1.28/d.height,1);
+    return {x:bounded(box?.x,64/d.width,0,1-width),y:bounded(box?.y,y/d.height,0,1-hh),width,height:hh,fontSize:font};
+  };
+  return {version:1,image:{x:bounded(photo?.x,(1-w)/2,-width+.05,.95),y:bounded(photo?.y,(1-h)/2,-height+.05,.95),width,height},title:text(raw?.title,112,160,58),body:text(raw?.body,d.height-238,200,34)};
+}
+export function instagramMoveBox(box:InstagramBox,dx:number,dy:number,image=false):InstagramBox {
+  return {...box,x:Math.max(image?-box.width+.05:0,Math.min(image ? .95 : 1-box.width,box.x+dx)),y:Math.max(image?-box.height+.05:0,Math.min(image ? .95 : 1-box.height,box.y+dy))};
+}
+export function instagramResizeBox(box:InstagramBox,dw:number,dh:number,image=false):InstagramBox {
+  if(image){const delta=Math.abs(dw/box.width)>=Math.abs(dh/box.height)?dw:dh*box.width/box.height;const width=Math.max(.1,Math.min(4,box.width+delta)),height=box.height*width/box.width;return instagramMoveBox({...box,width,height},0,0,true);}
+  return {...box,width:Math.max(.08,Math.min(1-box.x,box.width+dw)),height:Math.max(.025,Math.min(1-box.y,box.height+dh))};
+}
+export function instagramResetImageLayout(card:InstagramCard):InstagramCard {
+  if(!card.layout)return card;const layout={...card.layout};delete layout.image;return {...card,layout};
 }
 export interface InstagramImage { id: string; name: string; blob: Blob; width: number; height: number; serverStored?: boolean }
 export function instagramExportIssues(cards: InstagramCard[], images: InstagramImage[]): string[] {
   if (!cards.length) return ['카드를 먼저 구성해 주세요.'];
   const issues: string[] = [];
   const missingText = cards.flatMap((card, index) => !card.title.trim() || !card.body.trim() ? [index + 1] : []);
-  const missingImages = cards.flatMap((card, index) => !images.some(image => image.id === (card.usesOriginal?card.imageId:card.generatedImageId||card.imageId)) ? [index + 1] : []);
+  const missingImages = cards.flatMap((card, index) => !images.some(image => image.id === instagramCardImageId(card)) ? [index + 1] : []);
   if (missingText.length) issues.push(`${missingText.join(', ')}번 카드의 제목과 본문을 채워 주세요.`);
   if (missingImages.length) issues.push(`${missingImages.join(', ')}번 카드의 이미지를 다시 선택해 주세요.`);
   return issues;
@@ -34,7 +64,8 @@ export function readCards(value: unknown): InstagramCard[] {
     if (!Array.isArray(items) || items.length<1 || items.length>7) return [];
     return items.every(c => c && typeof c === 'object' &&
       ['id', 'role', 'title', 'body', 'imageId'].every(key => typeof c[key] === 'string')&&
-      ['generatedImageId','generationJobId'].every(key=>c[key]===undefined||typeof c[key]==='string')&&
+      ['generatedImageId','generationJobId','replacementImageId','initialGeneratedImageId','initialGenerationJobId'].every(key=>c[key]===undefined||typeof c[key]==='string')&&
+      (c.initialCardIndex===undefined||Number.isInteger(c.initialCardIndex)&&c.initialCardIndex>=0&&c.initialCardIndex<7)&&
       (c.usesOriginal===undefined||typeof c.usesOriginal==='boolean')&&
       (c.size===undefined||instagramSizes.some(size=>size.key===c.size))) ? items : [];
   } catch { return []; }
@@ -124,8 +155,22 @@ export async function renderInstagramCard(card: InstagramCard, image: InstagramI
   const canvas = document.createElement('canvas'); canvas.width=dimensions.width;canvas.height=dimensions.height;
   const ctx = canvas.getContext('2d'); if (!ctx) throw new Error('이미지 내보내기를 지원하지 않는 브라우저입니다.');
   ctx.fillStyle = /^#[0-9a-f]{6}$/i.test(color) ? color : '#f3e7df'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-  if(card.generatedImageId&&!card.usesOriginal||presentation==='preview'&&image){
-    if(!image||card.generatedImageId&&!card.usesOriginal&&image.id!==card.generatedImageId)throw new Error('AI 홍보 이미지가 아직 준비되지 않았습니다. 다시 불러오거나 해당 카드를 재생성해 주세요.');
+  if(card.layout){
+    if(!image||image.id!==instagramCardImageId(card))throw new Error('편집할 카드 이미지를 다시 불러와 주세요.');
+    const layout=instagramLayout(card,image,size),photo=layout.image!,bitmap=await createImageBitmap(image.blob);
+    ctx.drawImage(bitmap,photo.x*canvas.width,photo.y*canvas.height,photo.width*canvas.width,photo.height*canvas.height);bitmap.close();
+    const shade=ctx.createLinearGradient(0,0,0,canvas.height);shade.addColorStop(0,'rgba(0,0,0,.68)');shade.addColorStop(.31,'rgba(0,0,0,0)');shade.addColorStop(.68,'rgba(0,0,0,0)');shade.addColorStop(1,'rgba(0,0,0,.75)');ctx.fillStyle=shade;ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.fillStyle='#fff';ctx.font='500 28px "Noto Sans KR", sans-serif';ctx.fillText(brand,64,75,952);
+    const drawText=(value:string,box:InstagramTextBox,bold:boolean)=>{
+      const x=box.x*canvas.width,y=box.y*canvas.height,width=box.width*canvas.width,height=box.height*canvas.height,lineHeight=box.fontSize*1.28;
+      ctx.save();ctx.beginPath();ctx.rect(x,y,width,height);ctx.clip();ctx.textBaseline='top';ctx.font=`${bold?'700':'400'} ${box.fontSize}px "Noto Sans KR", sans-serif`;
+      let line='',row=0;for(const char of value){if(char==='\n'||line&&ctx.measureText(line+char).width>width){ctx.fillText(line,x,y+row*lineHeight);row++;line=char==='\n'?'':char;}else line+=char;}ctx.fillText(line,x,y+row*lineHeight);ctx.restore();
+    };
+    drawText(card.title,layout.title,true);drawText(card.body,layout.body,false);
+    return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('편집 카드를 저장하지 못했습니다.')),'image/png'));
+  }
+  if(card.replacementImageId||card.generatedImageId&&!card.usesOriginal||presentation==='preview'&&image){
+    if(!image||(card.replacementImageId||card.generatedImageId&&!card.usesOriginal)&&image.id!==instagramCardImageId(card))throw new Error('AI 홍보 이미지 또는 교체 이미지가 아직 준비되지 않았습니다. 다시 불러오거나 해당 카드를 재생성해 주세요.');
     const bitmap=await createImageBitmap(image.blob);
     // Preview fills the chosen frame with a centered crop. Export/publication keeps its existing layout.
     const ratio=presentation==='preview'?Math.max(canvas.width/bitmap.width,canvas.height/bitmap.height):Math.min(canvas.width/bitmap.width,canvas.height/bitmap.height);
