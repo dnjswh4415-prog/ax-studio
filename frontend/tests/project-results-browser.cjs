@@ -147,7 +147,17 @@ createRoot(document.getElementById('root')).render(createElement(StudioFlow,{
     await old.waitFor();
     assert.equal(await picker.inputValue(), '2', 'export guide returns to the same project');
     await page.setViewportSize({ width: 480, height: 800 });
-    assert.equal(await archive.evaluate(el => el.scrollWidth <= el.clientWidth + 1), true, 'archive controls wrap at narrow widths');
+    // Wait for React's viewport resize state to reach the native workspace.
+    await page.waitForFunction(() => {
+      const host=document.querySelector('.ax-studio-host');
+      return host && Math.abs(host.getBoundingClientRect().width-window.innerWidth)<2;
+    });
+    const overflow = await archive.evaluate(el => ({
+      width:el.clientWidth, scrollWidth:el.scrollWidth,
+      overflowing:[...el.querySelectorAll('*')].filter(n=>n.getBoundingClientRect().right>el.getBoundingClientRect().right+1)
+        .slice(0,12).map(n=>({tag:n.tagName,cls:n.className,width:n.getBoundingClientRect().width}))
+    }));
+    assert.ok(overflow.scrollWidth <= overflow.width + 1, 'archive controls wrap at narrow widths: '+JSON.stringify(overflow));
     await archive.getByRole('group', {name:'결과물 유형'}).getByRole('button', {name:/^영상/}).click();
     await archive.getByText('가장 최근 작업에 내려받을 수 있는 영상이 없어요.').waitFor();
     assert.deepEqual(writes, []);
