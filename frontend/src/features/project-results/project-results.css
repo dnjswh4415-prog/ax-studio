@@ -150,3 +150,30 @@
 @container ax-archive (max-width: 560px) {
   .ax-entry-root .ax-results-archive :is(.ax-detail-results-panel, .ax-results-section) { padding: 16px; }
 }
+
+/* Narrow work panes must shrink their tracks, not their scrollport.
+   Preserve all actions and text; do not hide horizontal overflow. */
+.ax-entry-root :is(.ax-results-title, .ax-results-picker, .ax-results-search, .ax-results-rows, .ax-detail-results-list) {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.ax-entry-root .ax-results-archive :is(.ax-results-title > div, .ax-results-section > *, .ax-detail-results-panel > *, .ax-detail-results-list li, .ax-detail-results-heading > div, .ax-results-row-action, .ax-results-feedback > span, .ax-results-rows li > *) {
+  min-width: 0;
+  max-width: 100%;
+}
+.ax-entry-root .ax-results-archive :is(.ax-results-filters, .ax-results-actions, .ax-results-feedback, .ax-results-search > div, .ax-detail-results-heading, .ax-detail-results-list button) > * {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.ax-entry-root .ax-results-archive .ax-results-picker select { width: 100%; }
+.ax-entry-root .ax-results-archive .ax-results-search input { flex-basis: min(180px, 100%); }
+@container ax-archive (min-width: 720px) {
+  .ax-entry-root .ax-results-title { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+}
+@container ax-archive (max-width: 320px) {
+  .ax-entry-root .ax-results-archive :is(.ax-results-primary, .ax-detail-results-heading > button) {
+    padding-inline: 12px !important;
+  }
+  .ax-entry-root .ax-results-archive .ax-results-filters button { flex-wrap: wrap; }
+}
