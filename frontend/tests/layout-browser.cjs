@@ -322,10 +322,15 @@ async function viewportOnly(page) {
     const stageBar=await rect(page,'.ax-global-stage-bar');
     const canvasScale=await page.locator('.ax-entry-root').evaluate(el=>
       el.getBoundingClientRect().width/el.offsetWidth);
-    assert.ok(Math.abs(header.left+22*canvasScale-stageBar.left)<2,
-      'header and progress rail share the left inset');
-    assert.ok(Math.abs(header.right-20*canvasScale-stageBar.right)<2,
-      'header and progress rail share the right inset');
+    const taskWorkspace=await rect(page,'[data-name="Workspace"]');
+    assert.ok(Math.abs(taskWorkspace.left+22*canvasScale-stageBar.left)<2,
+      'centered task and progress rail share the left inset');
+    assert.ok(Math.abs(taskWorkspace.right-20*canvasScale-stageBar.right)<2,
+      'centered task and progress rail share the right inset');
+    assert.ok(stageBar.left>=header.left && stageBar.right<=header.right,
+      'centered rail stays within the shared header width');
+    assert.ok(Math.abs(rail.left-stageBar.left)<2 && Math.abs(rail.right-stageBar.right)<2,
+      'both progress rails align with the centered task');
     assert.ok(header.bottom<stageBar.top, 'stage rail does not cover header buttons');
     const headerControls=await page.locator('.ax-workspace-header-actions > *').evaluateAll(nodes=>
       nodes.map(node=>{const r=node.getBoundingClientRect();return {left:r.left,right:r.right};}));
