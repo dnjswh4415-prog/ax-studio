@@ -22,14 +22,47 @@ const snsInputs = new Set(['youtubeTitle','youtubeDescription','youtubeTags','yo
  * cannot alter production quantity or freight cost.
  */
 export function impactedStagesForEdit(field: string): WorkflowStep[] {
-  if (productPhysical.has(field)) return ['product','brand','pricing','shipping','sns_channel'];
-  if (productContent.has(field)) return ['product','brand','sns_channel'];
+  if (productPhysical.has(field) || productContent.has(field)) return ['product'];
   if (brandingInputs.has(field)) return ['brand','sns_channel'];
   if (pricingQuantity.has(field)) return ['pricing','shipping','sns_channel'];
   if (pricingFinance.has(field)) return ['pricing','sns_channel'];
   if (shippingInputs.has(field)) return ['shipping','sns_channel'];
   if (snsInputs.has(field) || (field.startsWith('instagram') && !['instagramView','instagramPublishMemo'].includes(field))) return ['sns_channel'];
   return [];
+}
+// Product descriptions are not numeric sales/production inputs. Existing downstream
+// work remains approved; surface a non-blocking reminder to check dependent content.
+function advisoryStages(field: string): WorkflowStep[] {
+  if (productPhysical.has(field)) return ['brand','pricing','shipping','sns_channel'];
+  if (productContent.has(field)) return ['brand','sns_channel'];
+  return [];
+}
+export function advisoryReviewSteps(values: Readonly<StudioValues>): WorkflowStep[] {
+  return workflowOrder.filter(step => String(values.advisorySteps ?? '').split('|').includes(step));
+}
+type Origins = Partial<Record<WorkflowStep, Record<string, string>>>;
+function readOrigins(values: Readonly<StudioValues>): Origins {
+  try {
+    const raw = JSON.parse(String(values.reviewOrigins ?? '{}'));
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+    const result: Origins = {};
+    for (const step of workflowOrder) {
+      const entries = raw[step];
+      if (entries && typeof entries === 'object' && !Array.isArray(entries)) {
+        result[step] = Object.fromEntries(Object.entries(entries)
+          .filter(([key, value]) => typeof value === 'string' &&
+            (impactedStagesForEdit(key).includes(step) || advisoryStages(key).includes(step)))) as Record<string,string>;
+      }
+    }
+    return result;
+  } catch { return {}; }
+}
+function normalized(field: string, value: unknown): string {
+  const text = String(value ?? '').trim();
+  const numeric = pricingQuantity.has(field) || pricingFinance.has(field) ||
+    (shippingInputs.has(field) && !['shippingStartDate','productionMethod'].includes(field));
+  if (numeric && text && /^\d+(?:\.\d*)?$/.test(text.replaceAll(',', ''))) return String(Number(text.replaceAll(',', '')));
+  return text;
 }
 export function reviewRequiredSteps(values: Readonly<StudioValues>): WorkflowStep[] {
   const raw = String(values.reviewSteps ?? '');
@@ -41,7 +74,11 @@ export function removeReviewStep(values: Readonly<StudioValues>, step: WorkflowS
 /** Used by page confirmations and before handing the user back to an advanced step. */
 export function applyStageConfirmation(values: Readonly<StudioValues>, step: WorkflowStep): StudioValues {
   const restored = removeReviewStep(values, step);
-  return { ...restored, [flags[step]]:'완료', ...(step === 'brand' ? { brandingDirty:'NO' } : {}) };
+  const origins = readOrigins(values);
+  delete origins[step];
+  return { ...restored, [flags[step]]:'완료', reviewOrigins:JSON.stringify(origins),
+    advisorySteps:advisoryReviewSteps(values).filter(item=>item!==step).join('|'),
+    ...(step === 'brand' ? { brandingDirty:'NO' } : {}) };
 }
 export function invalidatedStagesForEdit(field: string): StudioValues {
   const affected = impactedStagesForEdit(field);
@@ -59,25 +96,58 @@ export function applyWorkflowEdit(
   field: string,
   value: string | number | boolean,
 ): StudioValues {
-  if (previous[field] === value) return previous as StudioValues;
-  const completedStep = (Object.keys(flags) as WorkflowStep[])
-    .find(step => flags[step] === field && value === '완료');
-  if (completedStep) return { ...applyStageConfirmation(previous, completedStep), [field]: value };
-  const affected = impactedStagesForEdit(field).filter(step =>
-    !(step === 'brand' && previous.brandingExists === 'YES' && !brandingInputs.has(field)));
+  const explicitStep = (Object.keys(flags) as WorkflowStep[]).find(step => flags[step] === field);
+  if (explicitStep && value === '완료') return applyStageConfirmation(previous, explicitStep);
+  const origins = readOrigins(previous);
   const needsReview = new Set(reviewRequiredSteps(previous));
-  for (const step of affected) {
-    if (previous[flags[step]] === '완료') needsReview.add(step);
+  const advisory = new Set(advisoryReviewSteps(previous));
+  if (explicitStep && value === '') {
+    // A server record is missing or no longer confirmed. Never restore this
+    // approval from a local undo baseline; explicit confirmation is required.
+    if (previous[field] === '완료') needsReview.add(explicitStep);
+    delete origins[explicitStep];
+    if (previous[field] === '' && !previous.reviewOrigins) return previous as StudioValues;
+    return { ...previous, [field]: '', reviewOrigins:JSON.stringify(origins),
+      reviewSteps:workflowOrder.filter(step=>needsReview.has(step)).join('|'),
+      ...(explicitStep==='brand'?{brandingDirty:'YES'}:{}) };
   }
-  return {
-    ...previous,
-    ...Object.fromEntries(affected.map(step => [flags[step], ''])),
-    ...(affected.includes('brand') ? {brandingDirty:'YES'} : {}),
-    [field]: value,
-    reviewSteps: workflowOrder.filter(step => needsReview.has(step)).join('|'),
-    ...(field === 'projectName' ? { projectNameEdited: true } : {}),
-    ...(field === 'snsCount' ? { snsSlide: 1 } : {}),
-  };
+  if (previous[field] === value) return previous as StudioValues;
+  const next: StudioValues = { ...previous, [field]:value,
+    ...(field==='projectName'?{projectNameEdited:true}:{}),
+    ...(field==='snsCount'?{snsSlide:1}:{}) };
+  if (normalized(field, previous[field]) === normalized(field, value)) return next;
+  const hard = impactedStagesForEdit(field);
+  const soft = advisoryStages(field).filter(step=>!(step==='brand' && previous.brandingExists==='YES'));
+  for (const step of [...new Set([...hard,...soft])]) {
+    const confirmed = previous[flags[step]] === '완료';
+    const tracked = origins[step];
+    // Legacy review flags have no trustworthy baseline; leave them pending.
+    if (!confirmed && !tracked) continue;
+    if (needsReview.has(step) && !tracked) continue;
+    if (advisory.has(step) && !tracked && !hard.includes(step)) continue;
+    const changes = tracked ?? {};
+    if (!Object.hasOwn(changes, field)) changes[field] = normalized(field, previous[field]);
+    if (changes[field] === normalized(field,value)) delete changes[field];
+    if (hard.includes(step)) {
+      if (confirmed) needsReview.add(step);
+      if (needsReview.has(step)) {
+        next[flags[step]] = '';
+        if (step==='brand') next.brandingDirty='YES';
+      }
+    } else if (confirmed) advisory.add(step);
+    if (Object.keys(changes).length) origins[step]=changes;
+    else {
+      delete origins[step];
+      advisory.delete(step);
+      if (needsReview.delete(step)) {
+        next[flags[step]]='완료';
+        if (step==='brand') next.brandingDirty='NO';
+      }
+    }
+  }
+  return { ...next, reviewOrigins:JSON.stringify(origins),
+    reviewSteps:workflowOrder.filter(step=>needsReview.has(step)).join('|'),
+    advisorySteps:workflowOrder.filter(step=>advisory.has(step)).join('|') };
 }
 
 // The server clears name metadata when a genuinely different direction is
@@ -102,7 +172,10 @@ export function applyBrandConceptSelection(
     next = { ...next, ...invalidatedStagesForEdit('brandingConcept'),
       reviewSteps: workflowOrder.filter(step => review.has(step)).join('|') };
   }
-  return { ...next, brandingConceptName: record.conceptName,
+  const origins = readOrigins(next);
+  delete origins.brand;
+  delete origins.sns_channel;
+  return { ...next, reviewOrigins:JSON.stringify(origins), brandingConceptName: record.conceptName,
     brandName: record.brandName ?? '', slogan: record.slogan ?? '',
     tone: record.tone ?? '', brandTone: record.tone ?? '' };
 }

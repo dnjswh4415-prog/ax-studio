@@ -90,7 +90,7 @@ test('completed stages return to editable screens, not forced result pages', () 
   assert.ok(price.includes("setSection('input'); // editable revisit"));
   assert.match(shipping, /useState<Phase>\('edit'\)/);
   assert.ok(flow.includes("applyStageConfirmation({"));
-  assert.match(flow, /await saveAxDraft\('pricing', projectValues\(confirmedValues\)\)/);
+  assert.match(flow, /await saveAxDraft\(destination, projectValues\(confirmedValues\)\)/);
   assert.match(flow, /const confirmingEditedBrand =/);
 });
 
@@ -103,7 +103,7 @@ test('changing earlier stage inputs uses the shared pure invalidation policy', (
     productName: '시그니처 향수', brandingExists: 'NO', brandName: '향기',
     slogan:'나의 향기', brandingConcept:'A' };
   const inputCases = [
-    ['productName','새로운 상품명', ['p1','p2','p3']],
+    ['productName','새로운 상품명', ['p1']],
     ['brandName','새 브랜드', ['p2','p3']],
     ['unitPrice','26000', ['p4','p3']],
     ['shippingCost','3500', ['p4','p5','p3']],

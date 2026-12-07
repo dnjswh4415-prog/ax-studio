@@ -358,15 +358,16 @@ const appearances: Record<string, InternalViewProps> = {
 
 export interface TaskHeadingProps {
   variant?: string;
+  description?: string;
 }
 
-export function TaskHeading({ variant = 'default' }: TaskHeadingProps) {
+export function TaskHeading({ variant = 'default', description }: TaskHeadingProps) {
   const props = appearances[variant] || appearances.default;
   return (
     <DesignNode className={props.className} data-name="Task heading">
       <DesignNode className={props.className2} data-name="Title">
         <DesignText className={props.className3}>{props.content}</DesignText>
-        <DesignText className={props.className4}>{props.content2}</DesignText>
+        <DesignText className={props.className4}>{description ?? props.content2}</DesignText>
       </DesignNode>
       {props.showcontent ? (
         <DesignNode className="ax-aac518f179" data-name="Editing actions">

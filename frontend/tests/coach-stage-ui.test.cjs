@@ -153,7 +153,7 @@ test('shared back and forward navigation respects original stage validations', (
   const nav=read('src/components/WorkflowFooterNav.tsx');
   const flow=read('src/StudioFlow.tsx');
   assert.match(nav, /studio\.navigate\(route\.next\)/);
-  assert.match(nav, /disabled=\{!route\.next\}/);
+  assert.match(nav, /disabled=\{!route\.next \|\| studio\.draftStatus === 'saving'\}/);
   assert.match(flow, /validateProductData\(currentValues\)/);
   assert.match(flow, /saveProductTarget\(/);
 });

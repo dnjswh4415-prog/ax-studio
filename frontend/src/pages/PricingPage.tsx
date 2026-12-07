@@ -138,7 +138,6 @@ export default function PricingPage() {
       ? (cleaned.match(/^\d{0,3}(?:\.\d{0,2})?/)?.[0] ?? '')
       : cleaned.slice(0, 12);
     studio.setValue(key, normalized);
-    if (values.p4 === '완료') studio.setValue('p4', '');
     setOfficial(null);
     setError('');
   };

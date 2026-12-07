@@ -53,7 +53,9 @@ test('edits invalidate only data-dependent confirmations, not saved values',()=>
   const old={material:'유리',p1:'완료',p2:'완료',p4:'완료',p5:'완료',p3:'완료',unitCost:'9000',shippingBufferDays:'4'};
   const physical=applyWorkflowEdit(old,'material','종이');
   assert.equal(physical.unitCost,'9000'); assert.equal(physical.shippingBufferDays,'4');
-  assert.equal(physical.reviewSteps,'product|brand|pricing|shipping|sns_channel');
+  assert.equal(physical.reviewSteps,'product');
+  assert.equal(physical.advisorySteps,'brand|pricing|shipping|sns_channel');
+  assert.equal(physical.p2,'완료');assert.equal(physical.p4,'완료');assert.equal(physical.p5,'완료');assert.equal(physical.p3,'완료');
   const price=applyWorkflowEdit(old,'unitPrice','15000');
   assert.equal(price.p5,'완료');assert.equal(price.p2,'완료');
   assert.equal(price.p4,'');assert.equal(price.p3,'');
@@ -68,8 +70,8 @@ test('external branding is not needlessly reset by editing an earlier product de
   assert.equal(next.brandingDirty,'NO');
   assert.equal(next.p2,'보유 · 생략');
   assert.equal(next.p4,'완료');assert.equal(next.p5,'완료');
-  assert.equal(next.p1,'');assert.equal(next.p3,'');
-  assert.equal(next.reviewSteps,'product|sns_channel');
+  assert.equal(next.p1,'');assert.equal(next.p3,'완료');
+  assert.equal(next.reviewSteps,'product');assert.equal(next.advisorySteps,'sns_channel');
 });
 test('old confirmation flags and cleared values do not turn into completion by editing',()=>{
   const old={slogan:'old',p2:'',p4:'완료',p5:'완료',p3:'완료',reviewSteps:'brand|sns_channel'};
@@ -194,4 +196,33 @@ test('switching A/B clears the old name and draft, then explicit confirmation un
   const regenerated=applyBrandConceptSelection(old,{conceptCode:'B',conceptName:'새로운 B',
     status:'CONCEPT_SELECTED'});
   assert.equal(regenerated.brandName,'');assert.equal(workflowStatus(regenerated).brand,'pending');
+});
+
+test('undo survives draft reload and restores only locally invalidated stages',()=>{
+  const old={p1:'완료',p2:'완료',p4:'완료',p5:'완료',p3:'완료',material:'유리',dimensions:'15ml',unitPrice:'15000'};
+  let next=applyWorkflowEdit(old,'material','종이');
+  next=applyWorkflowEdit(next,'dimensions','30ml');
+  next=JSON.parse(JSON.stringify(next));
+  next=applyWorkflowEdit(next,'material','유리');
+  assert.equal(next.p1,'');assert.equal(next.advisorySteps,'brand|pricing|shipping|sns_channel');
+  next=applyWorkflowEdit(next,'dimensions','15ml');
+  assert.equal(next.p1,'완료');assert.equal(next.reviewSteps,'');assert.equal(next.advisorySteps,'');
+  let price=applyWorkflowEdit(old,'unitPrice','20000');
+  price=applyWorkflowEdit(price,'p4',''); // dedicated server reports DRAFT
+  price=applyWorkflowEdit(price,'unitPrice','15000');
+  assert.equal(price.p4,'');assert.equal(price.p5,'완료');
+  assert.equal(applyWorkflowEdit(old,'unitPrice','15,000').p4,'완료');
+});
+test('existing rows may be opened while never-started rows remain sequential',()=>{
+  const {stageEntryBlocker}=load('workflowStatus');
+  const previous={p1:'완료',p2:'완료',p4:'완료',p5:'완료',material:'유리'};
+  const edited=applyWorkflowEdit(previous,'material','종이');
+  assert.equal(stageEntryBlocker('brand',edited),undefined);
+  assert.equal(stageEntryBlocker('shipping',edited),undefined);
+  assert.equal(stageEntryBlocker('sns_channel',edited),'product');
+  assert.equal(stageEntryBlocker('shipping',edited,false),'product');
+  const newProject={};
+  assert.equal(stageEntryBlocker('pricing',newProject),'product');
+  const changed=applyWorkflowEdit(previous,'productionQuantity','200');
+  assert.equal(changed.p5,'');assert.equal(stageEntryBlocker('shipping',changed),undefined);
 });

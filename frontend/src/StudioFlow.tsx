@@ -20,7 +20,7 @@ import { StageCoachmarks } from './components/StageCoachmarks';
 import { WorkflowFooterNav } from './components/WorkflowFooterNav';
 import './ax-unified-coach-ui.css';
 import { workflowSteps, workflowStepForScreen, workflowOrder, isProjectWorkspaceScreen, brandNamingScreen, type WorkflowStep } from './workflow';
-import { workflowStatus, firstIncompletePrerequisite } from './workflowStatus';
+import { workflowStatus, firstIncompletePrerequisite, stageEntryBlocker } from './workflowStatus';
 import { applyWorkflowEdit, applyStageConfirmation, impactedStagesForEdit, applyBrandConceptSelection } from './workflowEdits';
 import { restoreWorkspaceValues } from './workspaceRestore';
 import { applyCoachPatch } from './coachApply';
@@ -289,29 +289,34 @@ export default function StudioFlow({
   useEffect(() => {
     const back = () => {
       // Browser History API: /goal, /plan 등 일반 경로에서 화면을 복원합니다.
-      if (goalSelectionPending.current || brandingSavePending.current) {
+      if (goalSelectionPending.current || brandingSavePending.current || productSavePending.current || targetSavePending.current) {
         window.history.replaceState({}, '', screen === 'landing' ? '/' : `/${screen}`);
         return;
       }
       const requested = decodeURIComponent(window.location.pathname.replace(/^\/+|\/+$/g, '')) || 'landing';
       const mapped = aliases[requested] || requested;
-      const resolved = mapped === 'brand' ? brandEntry(latestValuesRef.current) : mapped;
+      const resolved = mapped === 'brand' ? brandEntry(latestValuesRef.current) :
+        mapped === 'naming' || mapped === 'naming_b' ? brandNamingScreen(latestValuesRef.current) : mapped;
       const key = resolved === 'setup' && !activeProjectId() ? 'home' : resolved;
       if (key !== requested) window.history.replaceState({}, '', `/${key}`);
       if (key in screenRoutes) {
         const step = workflowStepForScreen(key);
-        const state = workflowStatus(values);
-        const blocked = step && firstIncompletePrerequisite(step, state) !== undefined;
+        const blocked = step && stageEntryBlocker(step, latestValuesRef.current, !key.startsWith('sns_') || key==='sns_channel') !== undefined;
         if (blocked) {
           setNotice('앞 단계를 먼저 완료해주세요. 이전 단계의 정보를 바탕으로 AI가 작업해요.');
           window.history.replaceState({}, '', '/plan');
-          setInternal('plan');
+          if (projectId) void persistDraftNow(false, 'plan').then(ok=>{
+            if(ok) { setInternal('plan'); onScreenChange?.('plan'); }
+            else window.history.replaceState({}, '', '/'+screen);
+          });
+          else setInternal('plan');
           return;
         }
         const enter = () => {
           const fromStep = workflowStepForScreen(screen);
           const toStep = workflowStepForScreen(key);
           if (returnToScreen === key) updateReturnTarget(null);
+          else if (!returnToScreen && screen==='plan' && toStep && (workflowStatus(latestValuesRef.current)[toStep]!=='pending' || String(latestValuesRef.current.reviewSteps??'').split('|').includes(toStep))) updateReturnTarget('plan');
           else if (!returnToScreen && fromStep && toStep &&
             workflowOrder.indexOf(toStep) < workflowOrder.indexOf(fromStep)) updateReturnTarget(screen);
           setInternal(key as StudioScreen);
@@ -330,13 +335,13 @@ export default function StudioFlow({
     };
     window.addEventListener('popstate', back);
     return () => window.removeEventListener('popstate', back);
-  }, [values, screen, projectId]);
+  }, [values, screen, projectId, returnToScreen]);
   const setValue = (key: string, value: string | number | boolean) => {
     const canonical = fieldKey(key);
     if (brandingSavePending.current) return;
     const previous = latestValuesRef.current;
-    if (previous[canonical] === value) return;
     const next = applyWorkflowEdit(previous, canonical, value);
+    if (next === previous || (previous[canonical]===value && previous.reviewOrigins===next.reviewOrigins && previous.reviewSteps===next.reviewSteps && previous.advisorySteps===next.advisorySteps)) return;
     latestValuesRef.current = next;
     setValues(next);
     // Completion flags are written only after the dedicated stage API succeeds.
@@ -345,7 +350,7 @@ export default function StudioFlow({
       setDraftStatus('saved');
       return;
     }
-    const transient = /^(p[1-5]|coachQuestion|pricingSubstep|shippingSubstep|snsSlide|showPassword|termsAgreed|rememberMe|check:)/.test(canonical);
+    const transient = /^(coachQuestion|pricingSubstep|shippingSubstep|snsSlide|showPassword|termsAgreed|rememberMe|check:)/.test(canonical);
     if (activeProjectId() && (screen === 'setup' || workflowStepForScreen(screen)) &&
       !transient && !isSensitiveField(canonical) && !['email','name','phone','passwordConfirmation'].includes(canonical)) {
       const affected = impactedStagesForEdit(canonical);
@@ -361,7 +366,7 @@ export default function StudioFlow({
   };
 
   const navigate = (target: string, set?: StudioValues) => {
-    if (goalSelectionPending.current || brandingSavePending.current) return;
+    if (goalSelectionPending.current || brandingSavePending.current || productSavePending.current || targetSavePending.current || restoring) return;
     target = aliases[target] || target;
     if (target === 'naming' || target === 'naming_b') {
       target = brandNamingScreen(latestValuesRef.current);
@@ -376,8 +381,8 @@ export default function StudioFlow({
     // Do not let a stage jump use placeholder data from an unfinished predecessor.
     const desiredStep = workflowStepForScreen(target);
     if (desiredStep) {
-      const status = workflowStatus({ ...currentValues, ...normalizeValues(set ?? {}) });
-      const previousIncomplete = firstIncompletePrerequisite(desiredStep, status);
+      const previousIncomplete = stageEntryBlocker(desiredStep, { ...currentValues, ...normalizeValues(set ?? {}) },
+        !target.startsWith('sns_') || target==='sns_channel');
       const fromProductTargetToBrand = desiredStep === 'brand' &&
         ['target', 'target_applied', 'target_proposal', 'target_edit', 'target_revised'].includes(screen);
       const confirmingEditedBrand = previousIncomplete === 'brand' && desiredStep === 'pricing' &&
@@ -398,6 +403,14 @@ export default function StudioFlow({
       return;
     }
     if (pendingNavigation.current) return;
+    if (target==='plan' && screen!=='plan' && projectId) {
+      pendingNavigation.current=true;
+      void persistDraftNow(false,'plan').then(ok=>{
+        pendingNavigation.current=false;
+        if(ok) completeNavigation('plan');
+      });
+      return;
+    }
     // The two product actions share strict validation and must persist real DB values.
     // Save -> target (2/3). AI review -> target_applied with current DB-based suggestions.
     if (screen === 'product' && (target === 'target' || target === 'target_applied')) {
@@ -462,8 +475,12 @@ export default function StudioFlow({
       }
       targetSavePending.current = true;
       setBusy(true);
+      const revision = draftRevision.current;
       void saveProductTarget({ targetCustomer, useCase, differentiation })
-        .then(() => completeNavigation(target as StudioScreen, set))
+        .then(() => {
+          if (draftRevision.current!==revision) { setNotice('저장 중 수정된 내용이 있어 다시 확정해주세요.'); return; }
+          completeNavigation(target as StudioScreen, set);
+        })
         .catch((e: unknown) => setNotice(e instanceof Error ? e.message : '타깃 저장에 실패했어요.'))
         .finally(() => { targetSavePending.current = false; setBusy(false); });
       return;
@@ -525,11 +542,13 @@ export default function StudioFlow({
             brandingConcept: record.conceptCode, brandingConceptName: record.conceptName,
           }, 'brand');
           // Persist the re-confirmation so a subsequent reload cannot revive a stale dirty flag.
-          await saveAxDraft('pricing', projectValues(confirmedValues));
+          const destination = returnToScreen === 'plan' ? 'plan' :
+            returnToScreen && !stageEntryBlocker(workflowStepForScreen(returnToScreen) || 'sns_channel', confirmedValues, !returnToScreen.startsWith('sns_')) ? returnToScreen : 'pricing';
+          await saveAxDraft(destination, projectValues(confirmedValues));
           latestValuesRef.current = confirmedValues;
           savedRevision.current = draftRevision.current;
           setDraftStatus('saved');
-          completeNavigation('pricing', confirmedValues);
+          completeNavigation(destination, confirmedValues);
         })
         .catch((e: unknown) => {
           setDraftStatus('error');
@@ -552,7 +571,10 @@ export default function StudioFlow({
       if (['YES','NO'].includes(String(latestValuesRef.current.brandingExists))) {
         const previous = latestValuesRef.current;
         const confirmed = applyStageConfirmation(previous, 'product');
-        const nextEditor = brandEntry(previous, returnToScreen);
+        const brandDone = workflowStatus(confirmed).brand !== 'pending';
+        const nextEditor: StudioScreen = returnToScreen === 'plan' ? 'plan' :
+          brandDone && returnToScreen && !stageEntryBlocker(workflowStepForScreen(returnToScreen) || 'sns_channel',confirmed,!returnToScreen.startsWith('sns_')) ? returnToScreen :
+          brandDone ? 'plan' : brandEntry(previous, returnToScreen);
         void saveAxDraft(nextEditor, projectValues(confirmed)).then(() => {
           savedRevision.current = draftRevision.current;
           setDraftStatus('saved');
@@ -578,6 +600,7 @@ export default function StudioFlow({
     const fromStep = workflowStepForScreen(screen);
     const toStep = workflowStepForScreen(next);
     if (returnToScreen === next) updateReturnTarget(null);
+    else if (!returnToScreen && screen==='plan' && toStep && (workflowStatus(latestValuesRef.current)[toStep]!=='pending' || String(latestValuesRef.current.reviewSteps??'').split('|').includes(toStep))) updateReturnTarget('plan');
     else if (!returnToScreen && fromStep && toStep &&
       workflowOrder.indexOf(toStep) < workflowOrder.indexOf(fromStep)) {
       updateReturnTarget(screen);
@@ -655,10 +678,7 @@ export default function StudioFlow({
       } : {};
       // 임시저장은 최신 미확정 변경사항이므로 정식 데이터보다 나중에 덮어씌운다.
       const recovered = restoreWorkspaceValues(persisted, brandValues, snapshot?.values);
-      // Legacy drafts may contain exported Figma sample copy. Ignore exact demo values.
-      for (const [sampleKey, sampleValue] of Object.entries(coachSamples)) {
-        if (recovered[sampleKey] === sampleValue) delete recovered[sampleKey];
-      }
+      // DB and draft are actual stored inputs, including values that happen to match a design example.
       // Completed projects open at the editable stage list, not a locked result screen.
       const savedStatus = workflowStatus(recovered);
       const finished = project.fullyCompleted === true ||
@@ -672,8 +692,7 @@ export default function StudioFlow({
       if (safeScreen === 'naming' || safeScreen === 'naming_b') safeScreen = brandNamingScreen(recovered);
       const requestedStep = workflowStepForScreen(safeScreen);
       if (requestedStep) {
-        const status = workflowStatus(recovered);
-        const missing = firstIncompletePrerequisite(requestedStep, status);
+        const missing = stageEntryBlocker(requestedStep,recovered,!safeScreen.startsWith('sns_') || safeScreen==='sns_channel');
         if (missing) safeScreen = workflowSteps[missing].screen;
       }
       selectActiveProject(project.id);
@@ -748,7 +767,14 @@ export default function StudioFlow({
           const numbers = Object.fromEntries(keys.map(key =>
             [key, Number(String(draft[key]).replaceAll(',', ''))])) as unknown as SalesPlanInputs;
           if (keys.every(key => Number.isFinite(numbers[key]) && numbers[key] >= 0) &&
-            numbers.expectedSales <= numbers.productionQuantity) await saveSalesPlanDraft(numbers);
+            numbers.expectedSales <= numbers.productionQuantity) {
+              const record=await saveSalesPlanDraft(numbers);
+              if(record.status!=='CONFIRMED') {
+                const next=applyWorkflowEdit(latestValuesRef.current,'p4','');
+                latestValuesRef.current=next;setValues(next);
+                return persistDraftNow(true,screen,next,draftRevision.current);
+              }
+            }
         }
       }
       return persistDraftNow(true, screen, draft, revision);
@@ -761,14 +787,13 @@ export default function StudioFlow({
     if (!returnToScreen) return;
     const destination = returnToScreen;
     const status = workflowStatus(latestValuesRef.current);
-    const missing = firstIncompletePrerequisite(workflowStepForScreen(destination) || 'sns_channel', status);
+    const missing = destination === 'plan' ? undefined : firstIncompletePrerequisite(workflowStepForScreen(destination) || 'sns_channel', status);
     if (missing) {
       setNotice(`${workflowSteps[missing].label}의 수정 내용을 먼저 확정해주세요. 기존 작성값은 그대로 유지돼요.`);
       return;
     }
     void persistDraftNow(false, destination).then(ok => {
       if (ok) {
-        updateReturnTarget(null);
         navigate(destination);
       }
     });

@@ -122,6 +122,13 @@ public class AxShippingPlanService {
         checkOwner(projectId, userId, true);
         SalesInfo currentSales = sales(projectId, true);
         AxShippingPlanCalculation calculated = compute(request, currentSales);
+        try {
+            SavedPlan existing = readSaved(projectId, true);
+            if ("CONFIRMED".equals(existing.status()) && existing.inputs().equals(request)
+                    && !isStale(existing, currentSales)) return findSaved(projectId, currentSales);
+        } catch (ResponseStatusException ex) {
+            if (!HttpStatus.NOT_FOUND.equals(ex.getStatusCode())) throw ex;
+        }
         jdbc.update("""
                 INSERT INTO ax_shipping_plans (
                   ax_project_id, production_method, production_start_date,
@@ -171,7 +178,7 @@ public class AxShippingPlanService {
                 UPDATE ax_shipping_plans
                 SET status = 'CONFIRMED', confirmed_at = COALESCE(confirmed_at, CURRENT_TIMESTAMP(6)),
                     updated_at = CURRENT_TIMESTAMP(6)
-                WHERE ax_project_id = ?
+                WHERE ax_project_id = ? AND status <> 'CONFIRMED'
                 """, projectId);
         return findSaved(projectId, current);
     }
@@ -185,8 +192,7 @@ public class AxShippingPlanService {
     private boolean isStale(SavedPlan plan, SalesInfo current) {
         return plan.salesQuantity() != current.quantity()
                 || plan.salesExpected() != current.expectedSales()
-                || plan.salesShippingCost() != current.shippingCost()
-                || !plan.salesUpdatedAt().equals(current.updatedAt());
+                || plan.salesShippingCost() != current.shippingCost();
     }
 
     private AxShippingPlanResponse findSaved(long projectId, SalesInfo current) {

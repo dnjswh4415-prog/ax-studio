@@ -78,7 +78,7 @@ export default function ShippingPage() {
         setSalesMissing(!record);
         if (record?.status !== 'CONFIRMED') {
           studio?.setValue('p4', '');
-          studio?.setValue('p5', '');
+          // An unconfirmed price alone does not invalidate an unchanged shipping plan.
         }
       } else {
         setSalesError(salesResult.reason instanceof Error ? salesResult.reason.message : '판매 계획 조회 실패');
@@ -89,7 +89,7 @@ export default function ShippingPage() {
         // Restore only missing values; DB hydration must never look like a fresh user edit.
         studio?.hydratePageValues(restored);
         setServerCalc(saved.calculation);
-        if (saved.salesPlanChanged || !saved.salesPlanConfirmed) {
+        if (saved.salesPlanChanged || saved.status !== 'CONFIRMED') {
           setPhase('edit');
           studio?.setValue('p5', '');
           if (saved.salesPlanConfirmed && saved.salesPlanChanged)
@@ -166,7 +166,6 @@ export default function ShippingPage() {
 
   const set = (key: string, value: string) => {
     studio?.setValue(key, value);
-    if (values.p5 === '완료') studio?.setValue('p5', '');
     setError('');
     setSavedNotice('');
     setServerCalc(null);
@@ -205,7 +204,7 @@ export default function ShippingPage() {
       const saved = await saveShippingPlanDraft(payload());
       setServerCalc(saved.calculation);
       setPhase('review');
-      studio?.setValue('p5', '');
+      if (saved.status !== 'CONFIRMED') studio?.setValue('p5', '');
     } catch (e) {
       setError(e instanceof Error ? e.message : '제작·배송 정보를 저장하지 못했습니다.');
     } finally { setWorking(false); }
@@ -231,11 +230,7 @@ export default function ShippingPage() {
         shippingEstimatedDate: confirmed.calculation.estimatedShippingDate, p5: '완료',
       };
       // 전용 제작·배송 테이블 확정을 기준으로 삼고 공통 스냅샷은 화면 복원용으로 갱신합니다.
-      try {
-        await saveAxDraft('shipping', projectValues(applyStageConfirmation(newValues, 'shipping')));
-      } catch {
-        setSavedNotice('제작·배송 전용 DB 확정은 완료됐지만 작업 화면 임시저장에 실패했습니다.');
-      }
+      await saveAxDraft('shipping', projectValues(applyStageConfirmation(newValues, 'shipping')));
       for (const key of ['productionCapacity', 'productionSchedule', 'fulfillmentSchedule',
         'initialInventory', 'shippingPolicy', 'shippingEstimatedDate']) {
         studio.setValue(key, String(newValues[key as keyof typeof newValues]));

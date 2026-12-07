@@ -100,7 +100,17 @@ class AxShippingPlanIntegrationTest {
         assertEquals(original.updatedAt(), repeated.updatedAt());
         assertEquals(original.updatedAt(), salesPlans.confirm(f.project(), userId).updatedAt());
         assertFalse(json.readTree(call(f, "GET", "", null, f.token()).body()).path("salesPlanChanged").asBoolean());
+        var sameShipping = json.readTree(call(f, "PUT", "", inputs(10), f.token()).body());
+        assertEquals("CONFIRMED", sameShipping.path("status").asText());
         var input = original.inputs();
+        var priceOnly = new com.localfunding.ax.dto.AxSalesPlanRequest(input.unitCost(), input.productionQuantity(),
+                input.expectedSales(), input.unitPrice()+100, input.shippingCost(), input.shippingCharged(),
+                input.fixedCost(), input.salesFeePercent());
+        salesPlans.saveDraft(f.project(), userId, priceOnly);
+        salesPlans.confirm(f.project(), userId);
+        var unchangedShipping=json.readTree(call(f, "GET", "", null, f.token()).body());
+        assertFalse(unchangedShipping.path("salesPlanChanged").asBoolean());
+        assertEquals("CONFIRMED", unchangedShipping.path("status").asText());
         var changed = new com.localfunding.ax.dto.AxSalesPlanRequest(input.unitCost(), input.productionQuantity()+1,
                 input.expectedSales(), input.unitPrice(), input.shippingCost(), input.shippingCharged(),
                 input.fixedCost(), input.salesFeePercent());
