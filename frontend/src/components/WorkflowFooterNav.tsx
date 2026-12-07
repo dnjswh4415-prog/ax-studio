@@ -30,7 +30,7 @@ export function WorkflowFooterNav() {
   return (
     <nav className="ax-workflow-bottom-nav" aria-label="이전·다음 작업 이동">
       <button type="button" onClick={() => studio.navigate(route.previous)}>← 이전 단계</button>
-      <button type="button" className="ax-workflow-next" disabled={!route.next}
+      <button type="button" className="ax-workflow-next" disabled={!route.next || studio.draftStatus === 'saving'}
         onClick={() => route.next && studio.navigate(route.next)}>
         {route.nextLabel}
       </button>

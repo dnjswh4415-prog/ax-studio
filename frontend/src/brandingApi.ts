@@ -41,8 +41,13 @@ export async function saveBranding(data: BrandingPayload): Promise<BrandingRecor
     throw new Error('Spring Boot 서버에 연결하지 못했습니다.');
   }
   if (!response.ok) {
-    const detail = await response.text().catch(() => '');
-    throw new Error(`브랜딩 저장 실패 (HTTP ${response.status}) ${detail.slice(0, 100)}`);
+    const body = await response.text().catch(() => '');
+    let detail = '';
+    try {
+      const error = JSON.parse(body) as { detail?: string; message?: string };
+      detail = error.detail || error.message || '';
+    } catch { detail = body.slice(0, 120); }
+    throw new Error(`브랜딩 저장 실패 (HTTP ${response.status})${detail ? ': ' + detail : ''}. 입력값은 유지돼요. 다시 시도해주세요.`);
   }
   return await response.json() as BrandingRecord;
 }

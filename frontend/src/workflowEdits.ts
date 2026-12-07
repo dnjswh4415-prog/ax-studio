@@ -79,3 +79,30 @@ export function applyWorkflowEdit(
     ...(field === 'snsCount' ? { snsSlide: 1 } : {}),
   };
 }
+
+// The server clears name metadata when a genuinely different direction is
+// selected. Mirror that in the draft; otherwise a reload resurrects the old name.
+export function applyBrandConceptSelection(
+  previous: Readonly<StudioValues>,
+  record: Readonly<{conceptCode: string; conceptName: string; status: string;
+    brandName?: string | null; slogan?: string | null; tone?: string | null}>,
+): StudioValues {
+  const changed = previous.brandingConcept !== record.conceptCode ||
+    (Boolean(previous.brandingConceptName) && previous.brandingConceptName !== record.conceptName);
+  // Merely reopening or selecting the same direction must not revoke completion
+  // or overwrite an intentionally edited name in the draft.
+  if (!changed) return { ...previous, brandingConceptName: record.conceptName };
+  let next = applyWorkflowEdit(previous, 'brandingConcept', record.conceptCode);
+  if (previous.brandingConcept === record.conceptCode) {
+    // An AI regeneration can replace the contents of A/B without changing its letter.
+    const review = new Set(reviewRequiredSteps(previous));
+    for (const step of ['brand','sns_channel'] as const) {
+      if (previous[flags[step]] === '완료') review.add(step);
+    }
+    next = { ...next, ...invalidatedStagesForEdit('brandingConcept'),
+      reviewSteps: workflowOrder.filter(step => review.has(step)).join('|') };
+  }
+  return { ...next, brandingConceptName: record.conceptName,
+    brandName: record.brandName ?? '', slogan: record.slogan ?? '',
+    tone: record.tone ?? '', brandTone: record.tone ?? '' };
+}

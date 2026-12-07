@@ -16,7 +16,7 @@ function load(file) {
   });
   return module.exports;
 }
-const {applyWorkflowEdit,applyStageConfirmation,impactedStagesForEdit,reviewRequiredSteps} = load('workflowEdits');
+const {applyWorkflowEdit,applyStageConfirmation,impactedStagesForEdit,reviewRequiredSteps,applyBrandConceptSelection} = load('workflowEdits');
 const {restoreWorkspaceValues} = load('workspaceRestore');
 const {workflowStatus}=load('workflowStatus');
 test('existing brand is not completed until manual name is saved; slogan optional',()=>{
@@ -159,4 +159,39 @@ test('flow preserves draft before route switch, and return navigation checks pre
   assert.match(header,/ax-header-return-to-work/);
   const figmaActions=fs.readFileSync(path.join(src,'components/AXPageFixes.tsx'),'utf8');
   assert.ok(figmaActions.includes("nextScreen = 'pricing'"), 'Figma naming confirmation must not skip to SNS');
+});
+
+test('reopening or reselecting an unchanged confirmed B keeps the name and later steps',()=>{
+  const old={p1:'완료',p2:'완료',p4:'완료',p5:'완료',brandingDirty:'NO',
+    brandingConcept:'B',brandingConceptName:'15ml 무드 포켓',brandName:'두번향',slogan:'오늘의 향',tone:'차분함'};
+  const same=applyBrandConceptSelection(old,{conceptCode:'B',conceptName:'15ml 무드 포켓',
+    status:'CONFIRMED',brandName:'두번향',slogan:'오늘의 향',tone:'차분함'});
+  assert.equal(same.brandName,'두번향');
+  assert.equal(workflowStatus(same).brand,'done');
+  assert.equal(same.p4,'완료');assert.equal(same.p5,'완료');
+  assert.equal(load('workflow').brandNamingScreen(same),'naming_b');
+  assert.equal(load('workflow').brandNamingScreen({...same,brandingConcept:'A'}),'naming');
+});
+test('switching A/B clears the old name and draft, then explicit confirmation unlocks sales without clearing it',()=>{
+  const old={p1:'완료',p2:'완료',p4:'완료',p5:'완료',p3:'완료',brandingDirty:'NO',
+    brandingConcept:'B',brandingConceptName:'15ml 무드 포켓',brandName:'두번향',
+    slogan:'옛 문구',tone:'옛 말투',brandTone:'옛 말투',unitPrice:'15000',shippingDailyCapacity:'15'};
+  const switched=applyBrandConceptSelection(old,{conceptCode:'A',conceptName:'두 번의 전환',
+    status:'CONCEPT_SELECTED',brandName:null,slogan:null,tone:null});
+  assert.equal(switched.brandName,'');assert.equal(switched.slogan,'');
+  assert.equal(switched.tone,'');assert.equal(switched.brandTone,'');
+  assert.equal(workflowStatus(switched).brand,'pending');
+  assert.equal(switched.p4,'완료');assert.equal(switched.p5,'완료');
+  assert.equal(switched.reviewSteps,'brand|sns_channel');
+  const restored=restoreWorkspaceValues({}, {brandName:'두번향'}, switched);
+  assert.equal(restored.brandName,'');
+  const confirmed=applyStageConfirmation({...restored,brandName:'새 이름'},'brand');
+  assert.equal(workflowStatus(confirmed).brand,'done');
+  assert.equal(load('workflowStatus').firstIncompletePrerequisite('pricing',workflowStatus(confirmed)),undefined);
+  assert.equal(confirmed.unitPrice,'15000');assert.equal(confirmed.shippingDailyCapacity,'15');
+  assert.equal(confirmed.p4,'완료');assert.equal(confirmed.p5,'완료');
+  assert.equal(confirmed.reviewSteps,'sns_channel');
+  const regenerated=applyBrandConceptSelection(old,{conceptCode:'B',conceptName:'새로운 B',
+    status:'CONCEPT_SELECTED'});
+  assert.equal(regenerated.brandName,'');assert.equal(workflowStatus(regenerated).brand,'pending');
 });

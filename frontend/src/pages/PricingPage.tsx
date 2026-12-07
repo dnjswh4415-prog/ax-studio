@@ -338,7 +338,7 @@ export default function PricingPage() {
                   </div>
                   {!valid&&<p className="ax-p4-validation-note" role="status">{exceedsProduction?'예상 판매 수량은 제작 수량 이하여야 해요.':`입력 또는 범위를 확인해 주세요: ${invalidFields.map(field=>labels[field]).join(', ')}`}</p>}
                   <footer className="ax-p4-footer">
-                    <button type="button" className="ax-p4-light" onClick={()=>studio?.navigate(studio?.values.brandingExists === 'YES' ? 'plan' : 'naming')}>이전 단계</button>
+                    <button type="button" className="ax-p4-light" onClick={()=>studio?.navigate('brand')}>이전 단계</button>
                     <div>
                       <span className={valid?'complete':exceedsProduction?'invalid':''}>
                         {countFilled} / 8칸 입력 {exceedsProduction?' · 수량 확인 필요':valid?'완료':''}

@@ -27,3 +27,12 @@ export function isProjectWorkspaceScreen(screen: string): boolean {
   return !!workflowStepForScreen(screen) ||
     /^(setup|plan|story(?:_.*)?|preview(?:_.*)?|document(?:_.*)?|check(?:_.*)?|share|external(?:_.*)?|marketing_schedule|faq|analytics)$/.test(screen);
 }
+
+// A/B are persisted choices, not independent page-local state.
+export function brandNamingScreen(values: Readonly<Record<string, unknown>>):
+  'brand' | 'naming' | 'naming_b' | 'naming_manual' {
+  if (values.brandingExists === 'YES' || values.brandingConcept === 'MANUAL') return 'naming_manual';
+  if (values.brandingConcept === 'B') return 'naming_b';
+  if (values.brandingConcept === 'A') return 'naming';
+  return 'brand';
+}

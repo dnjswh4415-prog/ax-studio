@@ -19,9 +19,9 @@ import { AXCoachPanel } from './components/AXCoachPanel';
 import { StageCoachmarks } from './components/StageCoachmarks';
 import { WorkflowFooterNav } from './components/WorkflowFooterNav';
 import './ax-unified-coach-ui.css';
-import { workflowSteps, workflowStepForScreen, workflowOrder, isProjectWorkspaceScreen, type WorkflowStep } from './workflow';
+import { workflowSteps, workflowStepForScreen, workflowOrder, isProjectWorkspaceScreen, brandNamingScreen, type WorkflowStep } from './workflow';
 import { workflowStatus, firstIncompletePrerequisite } from './workflowStatus';
-import { applyWorkflowEdit, applyStageConfirmation, impactedStagesForEdit } from './workflowEdits';
+import { applyWorkflowEdit, applyStageConfirmation, impactedStagesForEdit, applyBrandConceptSelection } from './workflowEdits';
 import { restoreWorkspaceValues } from './workspaceRestore';
 import { applyCoachPatch } from './coachApply';
 import { useState, useRef, useEffect, useCallback, Suspense, type CSSProperties } from 'react';
@@ -86,7 +86,7 @@ function brandEntry(values: StudioValues, returning: StudioScreen | null = null)
   if (values.brandingExists === 'YES' || (values.brandingExists !== 'NO' && values.brandingConcept === 'MANUAL')) return 'naming_manual';
   const concept = values.brandingConcept;
   if (concept !== 'A' && concept !== 'B') return 'brand';
-  if (returning?.startsWith('naming') && returning !== 'naming_manual') return returning;
+  if (returning?.startsWith('naming') && returning !== 'naming_manual') return brandNamingScreen(values);
   return concept === 'B' ? 'brand_b' : 'brand_a';
 }
 
@@ -289,7 +289,7 @@ export default function StudioFlow({
   useEffect(() => {
     const back = () => {
       // Browser History API: /goal, /plan 등 일반 경로에서 화면을 복원합니다.
-      if (goalSelectionPending.current) {
+      if (goalSelectionPending.current || brandingSavePending.current) {
         window.history.replaceState({}, '', screen === 'landing' ? '/' : `/${screen}`);
         return;
       }
@@ -333,6 +333,7 @@ export default function StudioFlow({
   }, [values, screen, projectId]);
   const setValue = (key: string, value: string | number | boolean) => {
     const canonical = fieldKey(key);
+    if (brandingSavePending.current) return;
     const previous = latestValuesRef.current;
     if (previous[canonical] === value) return;
     const next = applyWorkflowEdit(previous, canonical, value);
@@ -360,8 +361,11 @@ export default function StudioFlow({
   };
 
   const navigate = (target: string, set?: StudioValues) => {
-    if (goalSelectionPending.current) return;
+    if (goalSelectionPending.current || brandingSavePending.current) return;
     target = aliases[target] || target;
+    if (target === 'naming' || target === 'naming_b') {
+      target = brandNamingScreen(latestValuesRef.current);
+    }
     if (target === 'setup' && !activeProjectId()) target = 'home';
     const currentValues = latestValuesRef.current;
     if (!(target in screenRoutes)) {
@@ -376,7 +380,7 @@ export default function StudioFlow({
       const previousIncomplete = firstIncompletePrerequisite(desiredStep, status);
       const fromProductTargetToBrand = desiredStep === 'brand' &&
         ['target', 'target_applied', 'target_proposal', 'target_edit', 'target_revised'].includes(screen);
-      const confirmingEditedBrand = desiredStep === 'pricing' &&
+      const confirmingEditedBrand = previousIncomplete === 'brand' && desiredStep === 'pricing' &&
         screen.startsWith('naming') && target === 'pricing';
       if (previousIncomplete && !fromProductTargetToBrand && !confirmingEditedBrand) {
         setNotice(`${workflowSteps[previousIncomplete].label} 단계를 먼저 완료해주세요. 이후 단계는 확정된 정보를 활용합니다.`);
@@ -470,10 +474,11 @@ export default function StudioFlow({
       const conceptCode: BrandingConcept = target === 'brand_a' ? 'A' : 'B';
       brandingSavePending.current = true;
       setBusy(true);
+      setDraftStatus('saving');
       void saveBranding({ conceptCode, status: 'CONCEPT_SELECTED' })
-        .then(async () => {
-          // Reopening a project loads the draft last; persist the new selection there too.
-          const selected = applyWorkflowEdit(latestValuesRef.current, 'brandingConcept', conceptCode);
+        .then(async record => {
+          // Apply the server's actual selection before writing the draft.
+          const selected = applyBrandConceptSelection(latestValuesRef.current, record);
           await saveAxDraft(target, projectValues(selected));
           savedRevision.current = draftRevision.current;
           latestValuesRef.current = selected;
@@ -484,7 +489,10 @@ export default function StudioFlow({
           onScreenChange?.(target as StudioScreen);
           window.history.replaceState({}, '', '/' + target);
         })
-        .catch((e: unknown) => setNotice(e instanceof Error ? e.message : '브랜딩 선택 저장에 실패했습니다.'))
+        .catch((e: unknown) => {
+          setDraftStatus('error');
+          setNotice(e instanceof Error ? e.message : '브랜딩 선택 저장에 실패했습니다.');
+        })
         .finally(() => { brandingSavePending.current = false; setBusy(false); });
       return;
     }
@@ -492,7 +500,14 @@ export default function StudioFlow({
     if (screen.startsWith('naming') && target === 'pricing') {
       if (brandingSavePending.current) return;
       const brandName = String(set?.brandName ?? currentValues.brandName ?? '').trim();
-      const conceptCode: BrandingConcept = screen === 'naming_manual' ? 'MANUAL' : currentValues.brandingConcept === 'B' || screen === 'naming_b' ? 'B' : 'A';
+      const selectedConcept = currentValues.brandingConcept;
+      const conceptCode: BrandingConcept | undefined = screen === 'naming_manual' ? 'MANUAL' :
+        selectedConcept === 'A' || selectedConcept === 'B' ? selectedConcept : undefined;
+      if (!conceptCode) {
+        setNotice('브랜드 방향을 먼저 선택해주세요.');
+        completeNavigation('brand');
+        return;
+      }
       // 하드코딩된 예시 슬로건을 사용하지 않습니다. AI 추천 또는 사용자 입력만 확정합니다.
       const slogan = String(set?.slogan ?? currentValues.slogan ?? '').trim();
       const tone = String(set?.tone ?? currentValues.tone ?? '').trim();
@@ -502,19 +517,24 @@ export default function StudioFlow({
       }
       brandingSavePending.current = true;
       setBusy(true);
+      setDraftStatus('saving');
       void saveBranding({ conceptCode, brandName, slogan, tone, status: 'CONFIRMED' })
-        .then(async () => {
+        .then(async record => {
           const confirmedValues = applyStageConfirmation({
             ...latestValuesRef.current, ...set, brandName, slogan, tone,
-            brandingConcept: conceptCode,
+            brandingConcept: record.conceptCode, brandingConceptName: record.conceptName,
           }, 'brand');
           // Persist the re-confirmation so a subsequent reload cannot revive a stale dirty flag.
           await saveAxDraft('pricing', projectValues(confirmedValues));
           latestValuesRef.current = confirmedValues;
           savedRevision.current = draftRevision.current;
+          setDraftStatus('saved');
           completeNavigation('pricing', confirmedValues);
         })
-        .catch((e: unknown) => setNotice(e instanceof Error ? e.message : '브랜딩 확정 저장에 실패했습니다.'))
+        .catch((e: unknown) => {
+          setDraftStatus('error');
+          setNotice(e instanceof Error ? e.message : '브랜딩 확정 저장에 실패했습니다.');
+        })
         .finally(() => { brandingSavePending.current = false; setBusy(false); });
       return;
     }
@@ -590,7 +610,7 @@ export default function StudioFlow({
   };
 
   const beginNewProject = () => {
-    if (goalSelectionPending.current || restoring) return;
+    if (goalSelectionPending.current || restoring || brandingSavePending.current) return;
     goalSelectionPending.current = true;
     setBusy(true);
     // Sales-channel selection is no longer a user-facing step.
@@ -630,10 +650,8 @@ export default function StudioFlow({
         loadSavedWorkspace(project.id), loadBranding(project.id), loadAxDraft(project.id),
       ]);
       const brandValues: StudioValues = brand ? {
-        brandingConcept: brand.conceptCode,
-        ...(brand.brandName ? { brandName: brand.brandName } : {}),
-        ...(brand.slogan ? { slogan: brand.slogan } : {}),
-        ...(brand.tone ? { tone: brand.tone } : {}),
+        brandingConcept: brand.conceptCode, brandingConceptName: brand.conceptName,
+        brandName: brand.brandName ?? '', slogan: brand.slogan ?? '', tone: brand.tone ?? '',
       } : {};
       // 임시저장은 최신 미확정 변경사항이므로 정식 데이터보다 나중에 덮어씌운다.
       const recovered = restoreWorkspaceValues(persisted, brandValues, snapshot?.values);
@@ -651,6 +669,7 @@ export default function StudioFlow({
       let safeScreen: StudioScreen = normalizedScreen in screenRoutes && !screenMeta[normalizedScreen]?.overlay
         ? normalizedScreen as StudioScreen : 'plan';
       if (safeScreen === 'brand') safeScreen = brandEntry(recovered);
+      if (safeScreen === 'naming' || safeScreen === 'naming_b') safeScreen = brandNamingScreen(recovered);
       const requestedStep = workflowStepForScreen(safeScreen);
       if (requestedStep) {
         const status = workflowStatus(recovered);
@@ -713,7 +732,7 @@ export default function StudioFlow({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   },[]);
   const save = () => {
-    if (!projectId || draftStatus === 'saving' || productSavePending.current) return;
+    if (!projectId || draftStatus === 'saving' || productSavePending.current || brandingSavePending.current) return;
     const draft = projectValues(latestValuesRef.current);
     const revision = draftRevision.current;
     void (async () => {
