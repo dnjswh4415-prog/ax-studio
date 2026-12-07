@@ -37,10 +37,10 @@ export interface ShippingPlanRecord {
 export class ShippingPlanNotFoundError extends Error {}
 
 async function request<T>(
-  method: 'GET' | 'PUT' | 'POST', endpoint = '', inputs?: ShippingPlanInputs,
+  method: 'GET' | 'PUT' | 'POST', endpoint = '', inputs?: ShippingPlanInputs, requestedProjectId?:number,
 ): Promise<T> {
   const token = sessionStorage.getItem('ax_access_token');
-  const projectId = activeProjectId();
+  const projectId = requestedProjectId ?? activeProjectId();
   if (!token) throw new Error('로그인이 필요합니다.');
   if (!projectId) throw new Error('프로젝트를 먼저 선택해주세요.');
   let response: Response;
@@ -73,7 +73,7 @@ async function request<T>(
   return response.json() as Promise<T>;
 }
 
-export const loadShippingPlan = () => request<ShippingPlanRecord>('GET');
+export const loadShippingPlan = (projectId?:number) => request<ShippingPlanRecord>('GET','',undefined,projectId);
 export const saveShippingPlanDraft = (inputs: ShippingPlanInputs) =>
   request<ShippingPlanRecord>('PUT', '', inputs);
 export const previewShippingPlan = (inputs: ShippingPlanInputs) =>

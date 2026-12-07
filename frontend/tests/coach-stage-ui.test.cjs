@@ -50,15 +50,16 @@ test('micro progress covers all five AX stages, with exact labels and positions'
   assert.equal(stageMicroProgress('landing', {}), null);
 });
 
-test('coach apply only changes allowlisted current step and invalidates descendants', () => {
+test('coach apply only changes allowlisted current step and advises dependent content review', () => {
   const { applyCoachPatch } = load('coachApply');
   const current = { productName: '옛 이름', material: '유리', p1:'완료', p2:'완료', p4:'완료', p5:'완료', p3:'완료' };
   const result = applyCoachPatch('product', current,
     { productName:'새로운 향수', password:'bad', p1:'완료', unitPrice:'1000' });
   assert.equal(result.next.productName,'새로운 향수');
   assert.equal(result.next.p1,'');
-  assert.equal(result.next.p2,'');
-  assert.equal(result.next.p3,'');
+  assert.equal(result.next.p2,'완료');
+  assert.equal(result.next.p3,'완료');
+  assert.equal(result.next.advisorySteps,'brand|sns_channel');
   assert.equal(result.next.password,undefined);
   assert.equal(result.next.unitPrice,undefined);
   assert.equal(result.applied.join(','),'productName');

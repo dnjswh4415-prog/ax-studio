@@ -266,6 +266,34 @@ async function viewportOnly(page) {
     await revisit.context().close();
     console.log('Chromium index reentry, coach continuity and full pricing transition: PASS');
 
+    // Real UI regression: edit stage 1 from the work list; existing independent
+    // stages remain open, and undo restores only the original confirmation.
+    const workList=await openCoachPage(1);
+    await workList.goto(origin+'/tests/layout-fixture.qa.html?screen=plan');
+    const productRow=workList.locator('[data-ax-step="product"]');
+    await productRow.getByText('수정하기',{exact:true}).click();
+    await workList.waitForURL('**/product');
+    const productInput=workList.locator('input[name="상품명 · 필수"]');
+    await productInput.fill('수정된 도자기');
+    await workList.getByRole('button',{name:/작업으로 복귀/}).click();
+    await workList.waitForURL('**/plan');
+    assert.equal(await productRow.getAttribute('data-ax-status'),'review');
+    assert.equal(await workList.locator('[data-ax-step="brand"]').getAttribute('data-ax-status'),'done');
+    const saleRow=workList.locator('[data-ax-step="pricing"]');
+    assert.equal(await saleRow.getAttribute('data-ax-status'),'done');
+    await saleRow.getByText('수정하기',{exact:true}).click();
+    await workList.waitForURL('**/pricing');
+    await workList.getByRole('button',{name:/작업으로 복귀/}).click();
+    await workList.waitForURL('**/plan');
+    await productRow.getByText('재확인하기',{exact:true}).click();
+    await workList.waitForURL('**/product');
+    await workList.locator('input[name="상품명 · 필수"]').fill('도자기');
+    await workList.getByRole('button',{name:/작업으로 복귀/}).click();
+    await workList.waitForURL('**/plan');
+    assert.equal(await productRow.getAttribute('data-ax-status'),'done');
+    await workList.context().close();
+    console.log('Chromium work list independent approvals and undo: PASS');
+
     const defaultCoach=await openCoachPage(1);
     await defaultCoach.goto(origin+'/tests/layout-fixture.qa.html?screen=product&coachOpen=1');
     await defaultCoach.locator('.ax-coach-drawer').waitFor();

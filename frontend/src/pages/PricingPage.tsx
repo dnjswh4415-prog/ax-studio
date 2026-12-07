@@ -196,8 +196,9 @@ export default function PricingPage() {
     if (!studio || working || values.p4!=='완료') return;
     setWorking(true);setError('');
     try{
-      await saveAxDraft('shipping',projectValues({...studio.values,pricingSubstep:'done'}));
-      studio.navigate('shipping');
+      const destination=studio.returnToScreen==='plan'?'plan':'shipping';
+      await saveAxDraft(destination,projectValues({...studio.values,pricingSubstep:'done'}));
+      studio.navigate(destination);
     }catch(e){setError(e instanceof Error?e.message:'다음 단계로 이동하지 못했어요. 다시 시도해주세요.');}
     finally{setWorking(false);}
   };
@@ -437,7 +438,7 @@ export default function PricingPage() {
                   ]}
                   onReview={() => setSection('confirm')}
                   next={<button type="button" className="ax-p4-primary" disabled={working} onClick={() => void goShipping()}>
-                    {working ? '이동 준비 중…' : '제작·배송 시작하기 →'}
+                    {working ? '이동 준비 중…' : studio?.returnToScreen==='plan'?'작업 목록으로 돌아가기 →':'제작·배송 시작하기 →'}
                   </button>}
                 />
               )}

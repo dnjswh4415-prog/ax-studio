@@ -226,3 +226,28 @@ test('existing rows may be opened while never-started rows remain sequential',()
   const changed=applyWorkflowEdit(previous,'productionQuantity','200');
   assert.equal(changed.p5,'');assert.equal(stageEntryBlocker('shipping',changed),undefined);
 });
+
+test('advisory changes do not prevent independent hard-edit undo',()=>{
+  const old={p1:'완료',p2:'완료',p4:'완료',p5:'완료',p3:'완료',material:'유리',unitPrice:'15000'};
+  let edited=applyWorkflowEdit(old,'material','종이');
+  edited=applyWorkflowEdit(edited,'unitPrice','20000');
+  edited=applyWorkflowEdit(edited,'unitPrice','15000');
+  assert.equal(edited.p4,'완료');assert.equal(edited.p3,'완료');
+  assert.equal(edited.reviewSteps,'product');
+  assert.equal(edited.advisorySteps,'brand|pricing|shipping|sns_channel');
+});
+test('legacy approvals recover only when dedicated DB confirms matching saved inputs',()=>{
+  const {reconcileOfficialStages}=load('workspaceRestore');
+  const old={p1:'완료',p2:'',p4:'',p5:'',p3:'',brandingDirty:'YES',brandName:'두번향',
+    unitPrice:'15000',productionQuantity:'100',shippingDailyCapacity:'10',reviewSteps:'brand|pricing|shipping|sns_channel'};
+  const records=[{step:'brand',confirmed:true,fields:{brandName:'두번향'}},
+    {step:'pricing',confirmed:true,fields:{unitPrice:'15000',productionQuantity:'100'}},
+    {step:'shipping',confirmed:true,fields:{shippingDailyCapacity:'10'},dependencies:{productionQuantity:'100'}}];
+  const repaired=reconcileOfficialStages(old,records);
+  assert.equal(repaired.p2,'완료');assert.equal(repaired.p4,'완료');assert.equal(repaired.p5,'완료');
+  assert.equal(repaired.p3,'');assert.equal(repaired.reviewSteps,'sns_channel');
+  const changed=reconcileOfficialStages({...old,productionQuantity:'200'},records);
+  assert.equal(changed.p4,'');assert.equal(changed.p5,'');assert.equal(changed.productionQuantity,'200');
+  assert.equal(reconcileOfficialStages({...repaired,unitPrice:'20000'},records).p4,'');
+  assert.equal(reconcileOfficialStages({...old,brandName:''},records).p2,'');
+});

@@ -41,9 +41,9 @@ export function advisoryReviewSteps(values: Readonly<StudioValues>): WorkflowSte
   return workflowOrder.filter(step => String(values.advisorySteps ?? '').split('|').includes(step));
 }
 type Origins = Partial<Record<WorkflowStep, Record<string, string>>>;
-function readOrigins(values: Readonly<StudioValues>): Origins {
+function readOrigins(values: Readonly<StudioValues>, advisory = false): Origins {
   try {
-    const raw = JSON.parse(String(values.reviewOrigins ?? '{}'));
+    const raw = JSON.parse(String(values[advisory?'advisoryOrigins':'reviewOrigins'] ?? '{}'));
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
     const result: Origins = {};
     for (const step of workflowOrder) {
@@ -51,7 +51,7 @@ function readOrigins(values: Readonly<StudioValues>): Origins {
       if (entries && typeof entries === 'object' && !Array.isArray(entries)) {
         result[step] = Object.fromEntries(Object.entries(entries)
           .filter(([key, value]) => typeof value === 'string' &&
-            (impactedStagesForEdit(key).includes(step) || advisoryStages(key).includes(step)))) as Record<string,string>;
+            (advisory ? advisoryStages(key) : impactedStagesForEdit(key)).includes(step))) as Record<string,string>;
       }
     }
     return result;
@@ -76,7 +76,8 @@ export function applyStageConfirmation(values: Readonly<StudioValues>, step: Wor
   const restored = removeReviewStep(values, step);
   const origins = readOrigins(values);
   delete origins[step];
-  return { ...restored, [flags[step]]:'완료', reviewOrigins:JSON.stringify(origins),
+  const advice=readOrigins(values,true);delete advice[step];
+  return { ...restored, [flags[step]]:'완료', reviewOrigins:JSON.stringify(origins), advisoryOrigins:JSON.stringify(advice),
     advisorySteps:advisoryReviewSteps(values).filter(item=>item!==step).join('|'),
     ...(step === 'brand' ? { brandingDirty:'NO' } : {}) };
 }
@@ -118,34 +119,36 @@ export function applyWorkflowEdit(
   if (normalized(field, previous[field]) === normalized(field, value)) return next;
   const hard = impactedStagesForEdit(field);
   const soft = advisoryStages(field).filter(step=>!(step==='brand' && previous.brandingExists==='YES'));
-  for (const step of [...new Set([...hard,...soft])]) {
+  for (const step of hard) {
     const confirmed = previous[flags[step]] === '완료';
     const tracked = origins[step];
-    // Legacy review flags have no trustworthy baseline; leave them pending.
     if (!confirmed && !tracked) continue;
     if (needsReview.has(step) && !tracked) continue;
-    if (advisory.has(step) && !tracked && !hard.includes(step)) continue;
     const changes = tracked ?? {};
-    if (!Object.hasOwn(changes, field)) changes[field] = normalized(field, previous[field]);
-    if (changes[field] === normalized(field,value)) delete changes[field];
-    if (hard.includes(step)) {
-      if (confirmed) needsReview.add(step);
-      if (needsReview.has(step)) {
-        next[flags[step]] = '';
-        if (step==='brand') next.brandingDirty='YES';
-      }
-    } else if (confirmed) advisory.add(step);
-    if (Object.keys(changes).length) origins[step]=changes;
-    else {
+    if (!Object.hasOwn(changes,field)) changes[field]=normalized(field,previous[field]);
+    if (changes[field]===normalized(field,value)) delete changes[field];
+    if (Object.keys(changes).length) {
+      origins[step]=changes;needsReview.add(step);next[flags[step]]='';
+      if(step==='brand')next.brandingDirty='YES';
+    } else {
       delete origins[step];
-      advisory.delete(step);
-      if (needsReview.delete(step)) {
+      if(needsReview.delete(step)) {
         next[flags[step]]='완료';
-        if (step==='brand') next.brandingDirty='NO';
+        if(step==='brand')next.brandingDirty='NO';
       }
     }
   }
-  return { ...next, reviewOrigins:JSON.stringify(origins),
+  const advice=readOrigins(previous,true);
+  for(const step of soft) {
+    const tracked=advice[step];
+    if(!tracked && (advisory.has(step) || (previous[flags[step]]!=='완료' && !needsReview.has(step))))continue;
+    const changes=tracked??{};
+    if(!Object.hasOwn(changes,field))changes[field]=normalized(field,previous[field]);
+    if(changes[field]===normalized(field,value))delete changes[field];
+    if(Object.keys(changes).length){advice[step]=changes;advisory.add(step);}
+    else {delete advice[step];advisory.delete(step);}
+  }
+  return { ...next, reviewOrigins:JSON.stringify(origins),advisoryOrigins:JSON.stringify(advice),
     reviewSteps:workflowOrder.filter(step=>needsReview.has(step)).join('|'),
     advisorySteps:workflowOrder.filter(step=>advisory.has(step)).join('|') };
 }

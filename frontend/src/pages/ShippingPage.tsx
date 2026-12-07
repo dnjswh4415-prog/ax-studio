@@ -384,7 +384,7 @@ export default function ShippingPage() {
                   onReview={() => setPhase('review')}
                   onEdit={() => setPhase('edit')}
                   next={<button type="button" className="ax-ship-primary"
-                    onClick={() => studio?.navigate('sns_channel', { p5: '완료' })}>다음 단계: 홍보 및 SNS →</button>}
+                    onClick={() => studio?.navigate(studio.returnToScreen==='plan'?'plan':'sns_channel')}>{studio?.returnToScreen==='plan'?'작업 목록으로 돌아가기 →':'다음 단계: 홍보 및 SNS →'}</button>}
                 />
               )}
               {error && <p className="ax-ship-warning" role="alert">{error}</p>}

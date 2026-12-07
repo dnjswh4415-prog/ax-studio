@@ -2,7 +2,8 @@
 import './ax-tokens.css';
 import { fieldKey, normalizeValues, isSensitiveField, projectValues, hydrateMissingFields } from './fields';
 import { saveAxGoal } from './goalApi';
-import { saveSalesPlanDraft, type SalesPlanInputs } from './salesPlanApi';
+import { saveSalesPlanDraft, loadSalesPlan, salesPlanToStudioValues, type SalesPlanInputs } from './salesPlanApi';
+import { loadShippingPlan, shippingPlanToStudioValues } from './shippingPlanApi';
 import { saveProduct } from './productApi';
 import { validateProductData } from './productValidation';
 import { getOrGenerateTargetSuggestions } from './targetAiApi';
@@ -22,7 +23,7 @@ import './ax-unified-coach-ui.css';
 import { workflowSteps, workflowStepForScreen, workflowOrder, isProjectWorkspaceScreen, brandNamingScreen, type WorkflowStep } from './workflow';
 import { workflowStatus, firstIncompletePrerequisite, stageEntryBlocker } from './workflowStatus';
 import { applyWorkflowEdit, applyStageConfirmation, impactedStagesForEdit, applyBrandConceptSelection } from './workflowEdits';
-import { restoreWorkspaceValues } from './workspaceRestore';
+import { restoreWorkspaceValues, reconcileOfficialStages } from './workspaceRestore';
 import { applyCoachPatch } from './coachApply';
 import { useState, useRef, useEffect, useCallback, Suspense, type CSSProperties } from 'react';
 import { screenRoutes, pageComponents, type StudioScreen } from './routing';
@@ -432,7 +433,7 @@ export default function StudioFlow({
       }
       const revision = draftRevision.current;
       const to = target as StudioScreen;
-      const snapshot = projectValues(currentValues);
+      const snapshot = projectValues(currentValues.p1==='완료'?currentValues:applyWorkflowEdit(currentValues,'p1',''));
       productSavePending.current = true;
       setBusy(true);
       setDraftStatus('saving');
@@ -450,6 +451,8 @@ export default function StudioFlow({
           return;
         }
         savedRevision.current = Math.max(savedRevision.current, revision);
+        latestValuesRef.current={...latestValuesRef.current,...snapshot};
+        setValues(latestValuesRef.current);
         setDraftStatus('saved');
         completeNavigation(to, set);
       })().catch((error: unknown) => {
@@ -664,25 +667,32 @@ export default function StudioFlow({
   };
 
   const continueProject = async (project: Pick<AxProjectSummary, 'id' | 'title' | 'lastScreen' | 'goalType' | 'fullyCompleted'>, target?: string, oauthQuery?: string) => {
-    if (restorePending.current || goalSelectionPending.current) return false;
+    if (restorePending.current || goalSelectionPending.current || brandingSavePending.current || productSavePending.current || targetSavePending.current) return false;
     restorePending.current=true;
     setRestoring(true);
     try {
       // 정식 저장된 브랜딩 정보도 이어하기에서 복원합니다.
-      const [persisted, brand, snapshot] = await Promise.all([
+      const [persisted, brand, snapshot, sales, shipping] = await Promise.all([
         loadSavedWorkspace(project.id), loadBranding(project.id), loadAxDraft(project.id),
+        loadSalesPlan(project.id).catch(()=>null), loadShippingPlan(project.id).catch(()=>null),
       ]);
       const brandValues: StudioValues = brand ? {
         brandingConcept: brand.conceptCode, brandingConceptName: brand.conceptName,
         brandName: brand.brandName ?? '', slogan: brand.slogan ?? '', tone: brand.tone ?? '',
       } : {};
       // 임시저장은 최신 미확정 변경사항이므로 정식 데이터보다 나중에 덮어씌운다.
-      const recovered = restoreWorkspaceValues(persisted, brandValues, snapshot?.values);
+      const restored = restoreWorkspaceValues(persisted, brandValues, snapshot?.values);
+      const official: Parameters<typeof reconcileOfficialStages>[1][number][]=[];
+      if(brand && ['CONFIRMED','CONCEPT_SELECTED'].includes(brand.status))official.push({step:'brand',confirmed:brand.status==='CONFIRMED',fields:brandValues});
+      if(sales?.inputs && ['CONFIRMED','DRAFT'].includes(sales.status))official.push({step:'pricing',confirmed:sales.status==='CONFIRMED',fields:salesPlanToStudioValues(sales.inputs)});
+      if(shipping?.inputs && shipping.calculation && ['CONFIRMED','DRAFT'].includes(shipping.status))official.push({step:'shipping',confirmed:shipping.status==='CONFIRMED'&&!shipping.salesPlanChanged,
+        canRestore:shipping.salesPlanConfirmed,fields:shippingPlanToStudioValues(shipping.inputs),dependencies:{productionQuantity:shipping.calculation.productionQuantity,expectedSales:shipping.calculation.expectedSales,shippingCost:shipping.calculation.shippingCost}});
+      const recovered = reconcileOfficialStages(restored,official);
+      const repaired=JSON.stringify(recovered)!==JSON.stringify(restored);
       // DB and draft are actual stored inputs, including values that happen to match a design example.
       // Completed projects open at the editable stage list, not a locked result screen.
       const savedStatus = workflowStatus(recovered);
-      const finished = project.fullyCompleted === true ||
-        (['product','brand','pricing','shipping','sns_channel'] as WorkflowStep[])
+      const finished = (['product','brand','pricing','shipping','sns_channel'] as WorkflowStep[])
           .every(step => savedStatus[step] !== 'pending');
       const current = target || (finished ? 'plan' : snapshot?.screen || project.lastScreen || 'setup');
       const normalizedScreen = aliases[current] || current;
@@ -704,6 +714,10 @@ export default function StudioFlow({
       latestValuesRef.current=restoredValues;
       setValues(restoredValues);
       setDraftStatus('saved');
+      if(repaired){
+        const revision=++draftRevision.current;
+        void persistDraftNow(false,safeScreen,restoredValues,revision);
+      }
       setInternal(safeScreen);
       onScreenChange?.(safeScreen);
       if (oauthQuery) window.history.replaceState({}, '', `/${safeScreen}` + (safeScreen === 'sns_youtube' ? oauthQuery : ''));
@@ -769,6 +783,7 @@ export default function StudioFlow({
           if (keys.every(key => Number.isFinite(numbers[key]) && numbers[key] >= 0) &&
             numbers.expectedSales <= numbers.productionQuantity) {
               const record=await saveSalesPlanDraft(numbers);
+              if(activeProjectId()!==projectId)return;
               if(record.status!=='CONFIRMED') {
                 const next=applyWorkflowEdit(latestValuesRef.current,'p4','');
                 latestValuesRef.current=next;setValues(next);
@@ -786,8 +801,10 @@ export default function StudioFlow({
   const returnToWork = () => {
     if (!returnToScreen) return;
     const destination = returnToScreen;
-    const status = workflowStatus(latestValuesRef.current);
-    const missing = destination === 'plan' ? undefined : firstIncompletePrerequisite(workflowStepForScreen(destination) || 'sns_channel', status);
+    const destinationStep=workflowStepForScreen(destination);
+    const missing = destinationStep ? (destination.startsWith('sns_')&&destination!=='sns_channel'
+      ? firstIncompletePrerequisite(destinationStep,workflowStatus(latestValuesRef.current))
+      : stageEntryBlocker(destinationStep,latestValuesRef.current)) : undefined;
     if (missing) {
       setNotice(`${workflowSteps[missing].label}의 수정 내용을 먼저 확정해주세요. 기존 작성값은 그대로 유지돼요.`);
       return;
@@ -803,6 +820,7 @@ export default function StudioFlow({
       setNotice('작업 중인 프로젝트와 AX 코치 연결을 확인해주세요.');
       return false;
     }
+    if(brandingSavePending.current || productSavePending.current || targetSavePending.current || restoring)return false;
     const { next, applied } = applyCoachPatch(screen, latestValuesRef.current, changes);
     if (!applied.length) {
       setNotice('현재 화면에서 적용 가능한 수정 항목이 없어요.');
