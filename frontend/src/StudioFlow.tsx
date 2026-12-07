@@ -810,9 +810,7 @@ export default function StudioFlow({
       return;
     }
     void persistDraftNow(false, destination).then(ok => {
-      if (ok) {
-        navigate(destination);
-      }
+      if (ok) completeNavigation(destination);
     });
   };
   const applyCoachChanges = async (changes: Record<string, string>): Promise<boolean> => {

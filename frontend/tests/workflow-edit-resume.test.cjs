@@ -251,3 +251,12 @@ test('legacy approvals recover only when dedicated DB confirms matching saved in
   assert.equal(reconcileOfficialStages({...repaired,unitPrice:'20000'},records).p4,'');
   assert.equal(reconcileOfficialStages({...old,brandName:''},records).p2,'');
 });
+
+test('legacy stale review marker cannot prevent a real edit invalidating a confirmed stage',()=>{
+  const original={p3:'완료',youtubeTitle:'기존 제목',reviewSteps:'sns_channel'};
+  const edited=applyWorkflowEdit(original,'youtubeTitle','새 제목');
+  assert.equal(edited.p3,'');
+  assert.equal(applyWorkflowEdit(edited,'youtubeTitle','기존 제목').p3,'완료');
+  const legacyBrand={brandingExists:'YES',brandName:'기존 브랜드'};
+  assert.equal(workflowStatus(applyWorkflowEdit(legacyBrand,'brandName','새 이름')).brand,'pending');
+});

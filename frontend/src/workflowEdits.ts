@@ -122,8 +122,14 @@ export function applyWorkflowEdit(
   for (const step of hard) {
     const confirmed = previous[flags[step]] === '완료';
     const tracked = origins[step];
-    if (!confirmed && !tracked) continue;
-    if (needsReview.has(step) && !tracked) continue;
+    if (!confirmed && !tracked) {
+      // A legacy existing-brand draft may have a name but no explicit p2 flag.
+      // Editing that brand must not silently retain the inferred completion.
+      if(step==='brand' && previous.brandingDirty!=='YES' && (previous.brandingExists==='YES' || (String(previous.brandName??'').trim() && (previous.brandingConcept==='MANUAL' || String(previous.slogan??'').trim())))){
+        needsReview.add(step);next[flags[step]]='';next.brandingDirty='YES';
+      }
+      continue;
+    }
     const changes = tracked ?? {};
     if (!Object.hasOwn(changes,field)) changes[field]=normalized(field,previous[field]);
     if (changes[field]===normalized(field,value)) delete changes[field];

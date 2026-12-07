@@ -54,7 +54,7 @@ export function reconcileOfficialStages(
     }
     // Older drafts may have lost flags because product edits were treated as
     // wholesale invalidations. Restore the exact matching official confirmation.
-    if(record.canRestore!==false && (next[flag]!=='완료' || (record.step==='brand' && next.brandingDirty==='YES'))){
+    if(record.canRestore!==false && (next[flag]!=='완료' || reviewRequiredSteps(next).includes(record.step) || (record.step==='brand' && next.brandingDirty==='YES'))){
       for(const [key,value] of Object.entries(record.fields))if(next[key]===undefined)next[key]=value;
       next=applyStageConfirmation(next,record.step as WorkflowStep);
     }
