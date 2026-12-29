@@ -13,9 +13,6 @@ target/
 # .env.local, .env.dev 등의 파일도 제외
 .env.*
 
-# 예제 파일은 GitHub에 올릴 수 있음
-!.env.example
-!.env.sample
 
 
 ### STS ###
