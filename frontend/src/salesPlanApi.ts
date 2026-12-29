@@ -40,9 +40,9 @@ export interface SalesPlanRecord {
   confirmedAt: string | null;
 }
 
-async function salesRequest<T>(method: 'GET' | 'PUT' | 'POST', suffix = '', payload?: SalesPlanInputs): Promise<T> {
+async function salesRequest<T>(method: 'GET' | 'PUT' | 'POST', suffix = '', payload?: SalesPlanInputs, requestedProjectId?: number): Promise<T> {
   const token = sessionStorage.getItem('ax_access_token');
-  const projectId = activeProjectId();
+  const projectId = requestedProjectId ?? activeProjectId();
   if (!token) throw new Error('로그인이 필요합니다.');
   if (!projectId) throw new Error('먼저 AX 프로젝트를 선택해주세요.');
   let response: Response;
@@ -69,8 +69,8 @@ async function salesRequest<T>(method: 'GET' | 'PUT' | 'POST', suffix = '', payl
 export function saveSalesPlanDraft(inputs: SalesPlanInputs) {
   return salesRequest<SalesPlanRecord>('PUT', '', inputs);
 }
-export function loadSalesPlan() {
-  return salesRequest<SalesPlanRecord | null>('GET');
+export function loadSalesPlan(projectId?:number) {
+  return salesRequest<SalesPlanRecord | null>('GET','',undefined,projectId);
 }
 export function previewSalesPlan(inputs: SalesPlanInputs) {
   return salesRequest<SalesPlanCalculation>('POST', '/calculate', inputs);

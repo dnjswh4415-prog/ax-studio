@@ -224,8 +224,8 @@ export function AXCoachPanel({ variant = 'default' }: { variant?: string }) {
             <details className="ax-coach-prompts" open={promptsOpen} onToggle={event=>setPromptsOpen(event.currentTarget.open)}>
               <summary>{promptsOpen?'추천 질문 접기':'추천 질문 펼치기'} <span aria-hidden="true">{promptsOpen?'⌃':'⌄'}</span></summary>
               <div className="ax-coach-prompt-chips">
-                <button type="button" onClick={() => studio.setValue('coachQuestion', suggestedQuestion)}>무엇을 준비하면 좋을까요?</button>
                 <button type="button" onClick={() => studio.setValue('coachQuestion', chat.history.messages.length?'추천 이유를 더 자세히 알려주세요.':(recommendation?.question||suggestedQuestion))}>추천 이유를 더 알고 싶어요</button>
+                <button type="button" onClick={() => studio.setValue('coachQuestion', suggestedQuestion)}>무엇을 준비하면 좋을까요?</button>
               </div>
             </details>
           )}

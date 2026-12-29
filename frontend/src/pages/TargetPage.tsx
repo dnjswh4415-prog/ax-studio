@@ -80,8 +80,6 @@ export default function TargetPage({ variant = 'target' }: { variant?: string })
             <section className="ax-target-ai">
               {variant === 'target' ? (
                 <div className="ax-target-intro">
-                  <h3>누구에게, 어떤 순간에 필요한 상품인가요?</h3>
-                  <p>앞에서 저장한 상품명, 소재, 제품 설명과 제작 의도를 AI가 분석합니다.</p>
                   <div className="ax-target-actions">
                     <button type="button" disabled={loading}
                       className="ax-target-btn ax-target-primary"
@@ -96,10 +94,6 @@ export default function TargetPage({ variant = 'target' }: { variant?: string })
               ) : null}
               {isProposal ? (
                 <>
-                  <header className="ax-target-intro">
-                    <h3>내 작품에 맞는 타깃 고객을 비교해요</h3>
-                    <p>AI가 상품의 실제 저장 정보를 바탕으로 3가지 고객·사용 순간·차별점 조합을 추천했어요.</p>
-                  </header>
                   {result?.analysis && <div className="ax-target-analysis">
                     <strong>AI 분석 요약</strong><p>{result.analysis}</p>
                   </div>}
@@ -129,7 +123,7 @@ export default function TargetPage({ variant = 'target' }: { variant?: string })
               ) : null}
               {isEditing ? (
                 <div className="ax-target-edit" id="ax-target-direct">
-                  <h3>직접 입력하기</h3><p>AI 추천 없이도 작성할 수 있어요. 타깃 고객, 사용 상황, 차별점을 모두 작성한 뒤 검토해 주세요.</p>
+
                   <FormField appearance="standard3" field="타깃 고객" value="예: 집에서 차를 즐기는 사람" />
                   <FormField appearance="standard3" field="사용 상황" value="예: 아침에 따뜻한 차를 마실 때" />
                   <label className="ax-target-difference" htmlFor="ax-target-differentiation">

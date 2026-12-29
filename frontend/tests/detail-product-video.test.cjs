@@ -17,6 +17,8 @@ test('detail image creation uses shared progress UI with real role counts',()=>{
   const source=read('pages/DetailPageWizard.tsx');
   assert.match(source,/AiAnalysisOverlay open=\{Boolean\(aiProgress\)\|\|previewRendering\}/);
   assert.match(source,/이미지를 생성 중입니다/);
-  assert.match(source,/index\+' \/ '\+remaining.length\+'장 완료/);
+  assert.match(source,/succeeded\+' \/ '\+total\+'장 생성/);
+  assert.match(source,/completed\+'장 처리 완료 · 실패 '\+failed.length/);
+  assert.doesNotMatch(source,/생성 및 저장/);
   assert.match(source,/setAiProgress\(null\)/);
 });

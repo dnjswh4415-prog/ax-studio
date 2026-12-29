@@ -2,6 +2,7 @@ import { useContext, useState } from 'react';
 import { StudioContext } from '../interaction';
 import { saveAxDraft } from '../draftApi';
 import { projectValues } from '../fields';
+import { applyStageConfirmation } from '../workflowEdits';
 import { DesignNode, DesignLink, DesignText, DesignButton } from '../interaction';
 import { ActionButton } from '../components/ActionButton';
 import { WorkspaceSidebar } from '../components/WorkspaceSidebar';
@@ -30,7 +31,7 @@ export default function SnsPreviewPage({ variant = 'sns_preview' }: { variant?: 
     setSaving(true);
     setSaveError('');
     try {
-      const values = projectValues({ ...studio.values, p3: '완료' });
+      const values = projectValues(applyStageConfirmation(studio.values,'sns_channel'));
       await saveAxDraft('sns_preview', values);
       studio.setValue('p3', '완료');
       studio.notice('홍보 콘텐츠를 저장했어요. 5단계 판매 준비를 완료했습니다.');

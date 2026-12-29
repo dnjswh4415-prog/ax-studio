@@ -28,6 +28,7 @@ import java.util.Map;
  * never download an arbitrary remote URL returned by a provider. */
 @Service
 public class AxDetailPageImageService {
+    private static final org.slf4j.Logger log=org.slf4j.LoggerFactory.getLogger(AxDetailPageImageService.class);
     private final JsonMapper json;
     private final String key, model;
     private final URI endpoint;
@@ -66,12 +67,18 @@ public class AxDetailPageImageService {
                     .header("Authorization","Bearer "+key).header("Content-Type","application/json")
                     .header("User-Agent","AX-Studio/2.0")
                     .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body))).build();
+            long started=System.nanoTime();
             var response = http.send(request,HttpResponse.BodyHandlers.ofString());
+            long upstreamMs=(System.nanoTime()-started)/1_000_000;
+            log.info("Detail-page image timing: refs={}, upstreamMs={}, status={}",refs.size(),upstreamMs,response.statusCode());
             if (response.statusCode()!=200)
                 throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
                         "학교 이미지 AI 요청 실패 (HTTP "+response.statusCode()+"). 모델 권한과 크레딧을 확인해주세요.");
             String url = json.readTree(response.body()).path("data").path(0).path("url").asText("");
-            return compress(url);
+            long compressionStarted=System.nanoTime();
+            String compressed=compress(url);
+            log.info("Detail-page image compression: elapsedMs={}",(System.nanoTime()-compressionStarted)/1_000_000);
+            return compressed;
         } catch (ResponseStatusException ex) { throw ex; }
         catch (InterruptedException ex) {
             Thread.currentThread().interrupt();

@@ -23,8 +23,8 @@ export function stageMicroProgress(screen: string, values: Readonly<StudioValues
       index = screen.startsWith('target') ? (/(edit|revised|proposal|applied)/.test(screen) ? 2 : 1) : 0;
       break;
     case 'brand':
-      labels = ['브랜드 방향', '이름·슬로건', '브랜드 확정'];
-      index = screen.startsWith('naming') ? (/(selected|mermun|ongeol)/.test(screen) ? 2 : 1) : 0;
+      labels = screen === 'naming_manual' ? ['브랜드 이름'] : ['브랜드 방향', '브랜드 이름'];
+      index = screen.startsWith('naming') ? labels.length - 1 : 0;
       break;
     case 'pricing':
       labels = ['판매 정보 입력', '예상 손익 확인', '판매 계획 확정'];

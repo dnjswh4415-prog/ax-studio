@@ -126,6 +126,14 @@ public class AxSalesPlanService {
     public AxSalesPlanResponse saveDraft(long projectId, long userId, AxSalesPlanRequest request) {
         checkOwner(projectId, userId, true);
         validate(request, false);
+        // Recalculating or saving an unchanged confirmed plan must not revoke confirmation.
+        List<Boolean> unchanged = jdbc.query("""
+                SELECT unit_cost, production_quantity, expected_sales, unit_price,
+                       shipping_cost, shipping_charged, fixed_cost, sales_fee_percent, status
+                FROM ax_sales_plans WHERE ax_project_id = ? FOR UPDATE
+                """, (rs, rowNum) -> "CONFIRMED".equals(rs.getString("status"))
+                        && sameInputs(readInputs(rs), request), projectId);
+        if (!unchanged.isEmpty() && unchanged.get(0)) return findSaved(projectId);
         jdbc.update("""
                 INSERT INTO ax_sales_plans (
                     ax_project_id, unit_cost, production_quantity, expected_sales,
@@ -175,9 +183,20 @@ public class AxSalesPlanService {
                 UPDATE ax_sales_plans
                 SET status = 'CONFIRMED', confirmed_at = COALESCE(confirmed_at, CURRENT_TIMESTAMP(6)),
                     updated_at = CURRENT_TIMESTAMP(6)
-                WHERE ax_project_id = ?
+                WHERE ax_project_id = ? AND status <> 'CONFIRMED'
                 """, projectId);
         return findSaved(projectId);
+    }
+
+    private boolean sameInputs(AxSalesPlanRequest a, AxSalesPlanRequest b) {
+        return a.unitCost().equals(b.unitCost())
+                && a.productionQuantity().equals(b.productionQuantity())
+                && a.expectedSales().equals(b.expectedSales())
+                && a.unitPrice().equals(b.unitPrice())
+                && a.shippingCost().equals(b.shippingCost())
+                && a.shippingCharged().equals(b.shippingCharged())
+                && a.fixedCost().equals(b.fixedCost())
+                && a.salesFeePercent().compareTo(b.salesFeePercent()) == 0;
     }
 
     private AxSalesPlanRequest readInputs(ResultSet rs) throws SQLException {

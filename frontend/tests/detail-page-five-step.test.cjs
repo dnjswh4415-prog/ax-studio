@@ -476,3 +476,92 @@ test('V17 revision 2 keeps legacy pages separate and identifies preserved assets
  delete result.design.qualityRevision;
  assert.doesNotMatch(buildDetailPageHtml({style:'premium',photos,result},'향수'),/v17-editorial/);
 });
+
+
+test('campaign batches bound concurrency, keep successful assets and skip automatic retries', async()=>{
+  const {runCampaignBatches}=loadTsSource('features/detail-page/campaignBatch');
+  let active=0,peak=0;const attempts=[],checkpoints=[],events=[];
+  await runCampaignBatches(['hero','detail','story','mood','hero'],async role=>{
+    attempts.push(role);active++;peak=Math.max(peak,active);
+    await new Promise(resolve=>setTimeout(resolve,role==='hero'?10:2));
+    active--;
+    if(role==='detail')throw new Error('HTTP 429');
+    return {role,data:role};
+  },async outcomes=>{
+    assert.equal(active,0,'no next pair starts during a checkpoint');
+    checkpoints.push(Array.from(outcomes,o=>o.ok?o.asset.role:'failed:'+o.role));
+  },(outcome,done,total)=>events.push([outcome.role,done,total]),()=>true,2);
+  assert.equal(peak,2);
+  assert.deepEqual(attempts,['hero','detail','story','mood']);
+  assert.deepEqual(checkpoints,[['hero','failed:detail'],['story','mood']]);
+  assert.equal(events.length,4);
+  assert.equal(events.at(-1)[1],4);
+  assert.equal(events.at(-1)[2],4);
+});
+
+test('campaign batches do not checkpoint after project switch or start new paid calls after save failure',async()=>{
+  const {runCampaignBatches}=loadTsSource('features/detail-page/campaignBatch');
+  let current=true,saved=0,attempted=[];
+  await runCampaignBatches(['a','b','c'],async role=>{
+    attempted.push(role);current=false;return role;
+  },async()=>{saved++},()=>{},()=>current,2);
+  assert.equal(saved,0);assert.deepEqual(attempted,['a','b']);
+  attempted=[];
+  await assert.rejects(runCampaignBatches(['a','b','c'],async role=>{
+    attempted.push(role);return role;
+  },async()=>{throw new Error('save failed')},()=>{},()=>true,2),/save failed/);
+  assert.deepEqual(attempted,['a','b']);
+});
+
+test('legacy campaign generation can remain sequential and stop after failure',async()=>{
+  const {runCampaignBatches}=loadTsSource('features/detail-page/campaignBatch');
+  const attempts=[];
+  await runCampaignBatches(['a','b','c'],async role=>{
+    attempts.push(role);throw new Error('failed');
+  },async outcomes=>outcomes.every(o=>o.ok),()=>{},()=>true,1);
+  assert.deepEqual(attempts,['a']);
+});
+
+
+test('V17 three-image batches preserve approved order and checkpoint 3 or 6 shots',async()=>{
+  const {runCampaignBatches}=loadTsSource('features/detail-page/campaignBatch');
+  for(const count of [3,6]){
+    let active=0,peak=0,stored=0;
+    const checkpoints=[],roles=Array.from({length:count},(_,i)=>i);
+    await runCampaignBatches(roles,async role=>{
+      active++;peak=Math.max(peak,active);
+      await new Promise(resolve=>setTimeout(resolve,12-role));
+      active--;return role;
+    },async outcomes=>{
+      assert.equal(active,0);
+      assert.deepEqual(Array.from(outcomes,o=>o.asset),roles.slice(stored,stored+3));
+      stored+=outcomes.length;checkpoints.push(stored);
+    },()=>{},()=>true,3);
+    assert.equal(peak,3);
+    assert.deepEqual(checkpoints,count===3?[3]:[3,6]);
+  }
+});
+
+test('V17 three-image batches keep successful shots without retrying a failed role',async()=>{
+  const {runCampaignBatches}=loadTsSource('features/detail-page/campaignBatch');
+  const attempts=[],saved=[];
+  await runCampaignBatches(['a','b','c','d','a'],async role=>{
+    attempts.push(role);if(role==='b')throw new Error('HTTP 429');return role;
+  },async outcomes=>{saved.push(Array.from(outcomes).filter(o=>o.ok).map(o=>o.asset));},()=>{},()=>true,3);
+  assert.deepEqual(attempts,['a','b','c','d']);
+  assert.deepEqual(saved,[['a','c'],['d']]);
+});
+
+test('V17 three-image batches stop on save failure or project switch',async()=>{
+  const {runCampaignBatches}=loadTsSource('features/detail-page/campaignBatch');
+  let attempts=[],current=true,saved=0;
+  await assert.rejects(runCampaignBatches([1,2,3,4],async role=>{
+    attempts.push(role);return role;
+  },async()=>{throw new Error('save failed');},()=>{},()=>true,3),/save failed/);
+  assert.deepEqual(attempts,[1,2,3]);
+  attempts=[];
+  await runCampaignBatches([1,2,3,4],async role=>{
+    attempts.push(role);current=false;return role;
+  },async()=>{saved++;},()=>{},()=>current,3);
+  assert.equal(saved,0);assert.deepEqual(attempts,[1,2,3]);
+});

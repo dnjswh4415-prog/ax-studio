@@ -64,7 +64,7 @@ function HeaderActions() {
       <CoachToggle />
       <div className="ax-workspace-save-area">
         <button type="button" className="ax-workspace-header-button ax-draft-save-button"
-          onClick={() => studio.save()} disabled={state === 'saving'}
+          onClick={() => studio.save()} disabled={state === 'saving'} aria-busy={state === 'saving'}
           title="작성 내용을 저장합니다. 입력 내용은 자동으로도 저장됩니다.">
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path d="M5 3h12l4 4v14H3V3h2Zm2 0v7h10V3M7 21v-8h10v8"

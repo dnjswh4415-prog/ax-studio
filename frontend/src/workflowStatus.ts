@@ -39,3 +39,14 @@ export function firstIncompletePrerequisite(
   const targetIndex = workflowOrder.indexOf(target);
   return workflowOrder.slice(0, targetIndex).find(step => status[step] === 'pending');
 }
+
+// Existing work can be opened for inspection/editing even if an earlier stage
+// is under review. New stages and SNS creation/publishing routes remain gated.
+export function stageEntryBlocker(
+  target: WorkflowStep, values: Readonly<StudioValues>, allowExisting = true,
+): WorkflowStep | undefined {
+  const state = workflowStatus(values);
+  const review = String(values.reviewSteps ?? '').split('|');
+  if (allowExisting && (state[target] !== 'pending' || review.includes(target))) return undefined;
+  return firstIncompletePrerequisite(target,state);
+}

@@ -1,7 +1,7 @@
 import { useContext } from 'react';
 import { DesignNode, StudioContext } from '../interaction';
 import { workflowSteps, workflowStepForScreen, workflowOrder, type WorkflowStep } from '../workflow';
-import { workflowStatus, firstIncompletePrerequisite } from '../workflowStatus';
+import { workflowStatus, stageEntryBlocker } from '../workflowStatus';
 import '../stage-progress-unified.css';
 import { stageMicroProgress } from '../stageMicroProgress';
 import { reviewRequiredSteps } from '../workflowEdits';
@@ -41,7 +41,7 @@ export function GlobalStageBar() {
         const info = workflowSteps[step];
         const completed = status[step] !== 'pending';
         const now = step === active;
-        const blocked = firstIncompletePrerequisite(step, status) !== undefined;
+        const blocked = stageEntryBlocker(step,ctx.values) !== undefined;
         return (
           <button
             key={step}
@@ -52,7 +52,7 @@ export function GlobalStageBar() {
             title={blocked ? '앞 단계를 먼저 완료해주세요' : review.has(step) && !completed ? '변경된 내용을 다시 확인하고 확정해주세요' : completed ? '완료한 단계 수정하기' : info.label}
             onClick={() => {
               if (blocked) {
-                const first = firstIncompletePrerequisite(step, status);
+                const first = stageEntryBlocker(step,ctx.values);
                 ctx.notice(`${workflowSteps[first!].label} 단계를 먼저 완료해주세요.`);
                 return;
               }
@@ -67,7 +67,7 @@ export function GlobalStageBar() {
         );
       })}
       </DesignNode>
-      {micro && <div className="ax-global-substep" aria-label={`${micro.stage} 세부 진행 단계`}>
+      {micro && <div className="ax-global-substep" data-stage={micro.stage} aria-label={`${micro.stage} 세부 진행 단계`}>
         <div className="ax-global-substep-bars" aria-hidden="true">
           {micro.labels.map((label, index) =>
             <span key={label} className={index <= micro.index ? 'is-active' : ''}/>)}

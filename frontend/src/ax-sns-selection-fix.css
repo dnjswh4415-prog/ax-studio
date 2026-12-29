@@ -12,15 +12,15 @@
 .ax-entry-root.ax-screen-sns[data-ax-sns-channel="유튜브"] [data-name="유튜브 선택"],
 .ax-entry-root.ax-screen-sns[data-ax-sns-channel="네이버 블로그"] [data-name="네이버 블로그 선택"] {
   background-color: #f5eae4 !important;
-  border: 2px solid #a6533b !important;
+  border: 2px solid var(--ax-accent) !important;
 }
 .ax-entry-root.ax-screen-sns[data-ax-sns-channel="인스타그램"] [data-name="인스타그램 선택"] .ax-5bd753b613 {
   display: block !important;
 }
 .ax-entry-root.ax-screen-sns[data-ax-sns-channel="유튜브"] [data-name="유튜브 선택"] .ax-1175922fbd,
 .ax-entry-root.ax-screen-sns[data-ax-sns-channel="네이버 블로그"] [data-name="네이버 블로그 선택"] .ax-1175922fbd {
-  border-color: #a6533b !important;
-  background-color: #a6533b !important;
+  border-color: var(--ax-accent) !important;
+  background-color: var(--ax-accent) !important;
   display: grid !important;
   place-items: center;
 }

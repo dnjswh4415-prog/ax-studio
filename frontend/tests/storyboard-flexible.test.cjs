@@ -48,7 +48,7 @@ test('no promotion data is invented in the manual fallback',()=>{
   assert.ok(scenes.every(scene=>!scene.direction.includes('12월')));
 });
 
-test('storyboard AI endpoint is authenticated, accepts one photo, and differs from paid video generation',()=>{
+test('storyboard AI endpoint is authenticated, accepts up to three photos, and differs from paid video generation',()=>{
   const api=read('src/youtubeStoryboardApi.ts');
   const controller=fs.readFileSync(path.join(__dirname,'../../src/main/java/com/localfunding/ax/controller/AxYoutubeController.java'),'utf8');
   const backend=fs.readFileSync(path.join(__dirname,'../../src/main/java/com/localfunding/ax/service/AxYoutubeMetadataService.java'),'utf8');
@@ -86,7 +86,9 @@ test('storyboard request uses real shared authorization and multipart without ch
   };
   const brief={topic:'제품',duration:'15초',objective:'소개',outline:'',strengths:'',promotion:''};
   const photo=new Blob(['test'],{type:'image/png'});
-  const result=await load('youtubeStoryboardApi').suggestYouTubeStoryboard(brief,photo);
+  const api=load('youtubeStoryboardApi');
+  const large=new Blob([new Uint8Array(8_000_000)],{type:'image/jpeg'});
+  const result=await api.suggestYouTubeStoryboard(brief,[photo,large,photo]);
   assert.equal(result.scenes.length,2);
   assert.equal(calls.length,1);
   assert.equal(calls[0].url,'/api/ax/projects/42/youtube/storyboard/suggest');
@@ -94,6 +96,16 @@ test('storyboard request uses real shared authorization and multipart without ch
   assert.equal(calls[0].options.headers.get('Authorization'),'Bearer test-token');
   assert.equal(calls[0].options.headers.get('Content-Type'),null);
   assert.equal(calls[0].options.body.get('brief'),JSON.stringify(brief));
-  assert.equal(calls[0].options.body.get('referencePhoto').type,'image/png');
+  const uploaded=calls[0].options.body.getAll('referencePhoto');
+  assert.equal(uploaded.length,3);
+  assert.equal(uploaded[0].type,'image/png');
+  assert.equal(uploaded[1].size,8_000_000);
+  assert.equal(uploaded[2].type,'image/png');
   assert.deepEqual(unauthorized,[[200,'test-token']]);
+  await assert.rejects(api.suggestYouTubeStoryboard(brief,[photo,photo,photo,photo]),/최대 3장/);
+  await assert.rejects(api.suggestYouTubeStoryboard(brief,[new Blob([new Uint8Array(8_000_001)],{type:'image/png'})]),/8MB/);
+  await assert.rejects(api.suggestYouTubeStoryboard(brief,[new Blob(['x'],{type:'image/webp'})]),/JPG\/PNG/);
+  assert.equal(calls.length,1,'invalid photos must not trigger AI calls');
+  await api.suggestYouTubeStoryboard(brief);
+  assert.equal(calls[1].options.body.getAll('referencePhoto').length,0);
 });

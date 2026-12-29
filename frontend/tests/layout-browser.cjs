@@ -58,6 +58,7 @@ async function viewportOnly(page) {
     const pricingInputs={unitCost:10000,productionQuantity:120,expectedSales:100,unitPrice:15000,shippingCost:3000,shippingCharged:0,fixedCost:0,salesFeePercent:0};
     const pricingCalculation={revenue:1500000,expenses:1500000,profit:0,breakeven:100,production:1200000,delivery:300000,commission:0,fixed:0,quantity:120,sold:100,salesRatio:.83,breakRatio:.83,contributionPerUnit:12000,breaksEvenWithinProduction:true,profitableAtExpectedSales:true};
     let pricingRecord=null;
+    let layoutSalesStatus='CONFIRMED';
     let revisitMessages=[];
     let firstHistoryFailure=true;
     page.on('pageerror',error=>browserErrors.push(error.message));
@@ -98,6 +99,7 @@ async function viewportOnly(page) {
         savedDrafts.push(JSON.parse(route.request().postData() || '{}'));
         return route.fulfill({status:204,body:''});
       }
+      if(url.pathname.endsWith('/sales-plan')&&token==='Bearer layout-test-only') return route.fulfill({json:{projectId:1,status:layoutSalesStatus,inputs:pricingInputs,calculation:pricingCalculation}});
       if(url.pathname.endsWith('/sales-plan')) return route.fulfill({status:204,body:''});
       if(url.pathname.endsWith('/shipping-plan')) return route.fulfill({status:404,contentType:'application/json',body:'{}'});
       if(/\/coach(?:\/|$)/.test(url.pathname)) {
@@ -226,6 +228,28 @@ async function viewportOnly(page) {
     await revisitDrawer.getByRole('button',{name:'질문 보내기'}).click();
     await revisitDrawer.getByText('재진입 답변 2',{exact:true}).waitFor();
     assert.equal(firstCoachPosts.at(-1).body.after,2);
+    // The inline quantity warning is an error, not a permanent red hint.
+    const produced=revisit.getByRole('textbox',{name:'제작 수량',exact:true});
+    const expectedSales=revisit.getByRole('textbox',{name:'예상 판매 수량',exact:true});
+    const quantityWarning=revisit.locator('.ax-p4-field').filter({has:expectedSales}).locator('.ax-p4-invalid');
+    const calculateButton=revisit.getByRole('button',{name:/예상 손익 확인하기/});
+    await produced.fill('100');
+    await expectedSales.fill('95');
+    assert.equal(await quantityWarning.count(),0,'valid quantity does not display an error');
+    await expectedSales.fill('100');
+    assert.equal(await quantityWarning.count(),0,'equal quantities do not display an error');
+    await expectedSales.fill('101');
+    await quantityWarning.waitFor();
+    assert.equal(await quantityWarning.getAttribute('role'),'alert');
+    assert.ok(await calculateButton.isDisabled(),'cannot calculate with sales above production');
+    await produced.fill('120');
+    await quantityWarning.waitFor({state:'detached'});
+    assert.equal(await calculateButton.isDisabled(),false,'correcting production clears the error');
+    await expectedSales.fill('121');
+    await quantityWarning.waitFor();
+    await expectedSales.fill('100');
+    await quantityWarning.waitFor({state:'detached'});
+    assert.equal(await calculateButton.isDisabled(),false,'correcting expected sales clears the error');
     // No forced clicks: the real footer and confirmation must be reachable
     // with the default-open coach at laptop resolution.
     await revisit.getByRole('button',{name:/예상 손익 확인하기/}).click();
@@ -241,6 +265,34 @@ async function viewportOnly(page) {
     assert.ok(savedDrafts.some(item=>item.screen==='shipping'&&item.values.p4==='완료'));
     await revisit.context().close();
     console.log('Chromium index reentry, coach continuity and full pricing transition: PASS');
+
+    // Real UI regression: edit stage 1 from the work list; existing independent
+    // stages remain open, and undo restores only the original confirmation.
+    const workList=await openCoachPage(1);
+    await workList.goto(origin+'/tests/layout-fixture.qa.html?screen=plan');
+    const productRow=workList.locator('[data-ax-step="product"]');
+    await productRow.getByText('수정하기',{exact:true}).click();
+    await workList.waitForURL('**/product');
+    const productInput=workList.locator('input[name="상품명 · 필수"]');
+    await productInput.fill('수정된 도자기');
+    await workList.getByRole('button',{name:/작업으로 복귀/}).click();
+    await workList.waitForURL('**/plan');
+    assert.equal(await productRow.getAttribute('data-ax-status'),'review');
+    assert.equal(await workList.locator('[data-ax-step="brand"]').getAttribute('data-ax-status'),'done');
+    const saleRow=workList.locator('[data-ax-step="pricing"]');
+    assert.equal(await saleRow.getAttribute('data-ax-status'),'done');
+    await saleRow.getByText('수정하기',{exact:true}).click();
+    await workList.waitForURL('**/pricing');
+    await workList.getByRole('button',{name:/작업으로 복귀/}).click();
+    await workList.waitForURL('**/plan');
+    await productRow.getByText('재확인하기',{exact:true}).click();
+    await workList.waitForURL('**/product');
+    await workList.locator('input[name="상품명 · 필수"]').fill('도자기');
+    await workList.getByRole('button',{name:/작업으로 복귀/}).click();
+    await workList.waitForURL('**/plan');
+    assert.equal(await productRow.getAttribute('data-ax-status'),'done');
+    await workList.context().close();
+    console.log('Chromium work list independent approvals and undo: PASS');
 
     const defaultCoach=await openCoachPage(1);
     await defaultCoach.goto(origin+'/tests/layout-fixture.qa.html?screen=product&coachOpen=1');
@@ -261,6 +313,10 @@ async function viewportOnly(page) {
       await page.setViewportSize(size);
       await page.goto(origin+'/tests/layout-fixture.qa.html?screen=landing');
       await page.locator('.ax-landing-hero').waitFor();
+      const brand=page.locator('.ax-landing-brand');
+      assert.equal(await brand.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)','hero wordmark has no white background');
+      assert.equal(await brand.evaluate(el=>getComputedStyle(el).boxShadow),'none','hero wordmark has no tile shadow');
+      await brand.locator('img').evaluate(el=>el.decode());
       const hero=await rect(page,'.ax-landing-hero');
       assert.ok(hero.left<=1 && hero.right>=size.width-20, 'landing fills viewport: '+JSON.stringify(hero));
       await viewportOnly(page);
@@ -276,15 +332,33 @@ async function viewportOnly(page) {
       console.error('Shipping view failed',{url:page.url(),body:(await page.locator('body').innerText()).slice(0,1200),errors:browserErrors});
       throw error;
     }
+    await page.getByRole('button',{name:'일정 확인하기 →'}).waitFor();
+    await page.waitForFunction(()=>!document.querySelector('.ax-ship-primary')?.disabled);
+    layoutSalesStatus='DRAFT';
+    await page.reload();
+    await page.locator('.ax-ship-blockers').waitFor();
+    assert.match(await page.locator('.ax-ship-blockers').innerText(),/임시저장 상태/);
+    assert.match(await page.locator('.ax-ship-actions').innerText(),/8 \/ 8칸 입력 · 진행 조건 확인 필요/);
+    assert.equal(await page.getByRole('button',{name:'일정 확인하기 →'}).isDisabled(),true);
+    assert.equal(await page.getByRole('button',{name:'판매 계획 확정하러 가기 →'}).count(),1);
+    layoutSalesStatus='CONFIRMED';
+    await page.reload();
+    await page.waitForFunction(()=>!document.querySelector('.ax-ship-primary')?.disabled);
+    assert.equal(await page.locator('.ax-ship-blockers').count(),0);
     const rail=await rect(page,'.ax-global-substep');
     const header=await rect(page,'.ax-workspace-header');
     const stageBar=await rect(page,'.ax-global-stage-bar');
     const canvasScale=await page.locator('.ax-entry-root').evaluate(el=>
       el.getBoundingClientRect().width/el.offsetWidth);
-    assert.ok(Math.abs(header.left+22*canvasScale-stageBar.left)<2,
-      'header and progress rail share the left inset');
-    assert.ok(Math.abs(header.right-20*canvasScale-stageBar.right)<2,
-      'header and progress rail share the right inset');
+    const taskWorkspace=await rect(page,'[data-name="Workspace"]');
+    assert.ok(Math.abs(taskWorkspace.left+22*canvasScale-stageBar.left)<2,
+      'centered task and progress rail share the left inset');
+    assert.ok(Math.abs(taskWorkspace.right-20*canvasScale-stageBar.right)<2,
+      'centered task and progress rail share the right inset');
+    assert.ok(stageBar.left>=header.left && stageBar.right<=header.right,
+      'centered rail stays within the shared header width');
+    assert.ok(Math.abs(rail.left-stageBar.left)<2 && Math.abs(rail.right-stageBar.right)<2,
+      'both progress rails align with the centered task');
     assert.ok(header.bottom<stageBar.top, 'stage rail does not cover header buttons');
     const headerControls=await page.locator('.ax-workspace-header-actions > *').evaluateAll(nodes=>
       nodes.map(node=>{const r=node.getBoundingClientRect();return {left:r.left,right:r.right};}));
@@ -326,18 +400,36 @@ async function viewportOnly(page) {
       await img.decode();
       const style=getComputedStyle(el), imageStyle=getComputedStyle(img);
       return {width:el.clientWidth,height:el.clientHeight,radius:style.borderRadius,
-        background:style.backgroundColor,iconWidth:parseFloat(imageStyle.width),
+        background:style.backgroundImage,source:img.src,iconWidth:parseFloat(imageStyle.width),
         iconHeight:parseFloat(imageStyle.height),loaded:img.naturalWidth>0};
     });
     assert.equal(markStyle.width,44);
     assert.equal(markStyle.height,44);
     assert.equal(markStyle.radius,'50%');
-    assert.equal(markStyle.background,'rgb(166, 83, 59)');
+    const answerMark=page.locator('.ax-coach-drawer .ax-coach-answer-heading .ax-coach-mark-icon').first();
+    await answerMark.waitFor();
+    const answerStyle=await answerMark.evaluate(el=>({background:getComputedStyle(el).backgroundImage,source:el.querySelector('img').src}));
+    assert.match(markStyle.background,/linear-gradient/,'header uses the shared warm gradient');
+    assert.equal(markStyle.background,answerStyle.background,'header and answer icons share the same gradient');
+    assert.equal(markStyle.source,answerStyle.source,'header and answer use the same SVG');
     assert.equal(markStyle.iconWidth,23);
     assert.equal(markStyle.iconHeight,23);
     assert.ok(markStyle.loaded,'original Figma star asset loads');
     const drawer=page.locator('.ax-coach-drawer');
     await drawer.locator('.ax-coach-prompt-chips button').first().waitFor();
+    const promptLayout=await drawer.locator('.ax-coach-prompt-chips').evaluate(el=>({
+      bounds:el.getBoundingClientRect().toJSON(),
+      buttons:[...el.querySelectorAll('button')].map(button=>({
+        ...button.getBoundingClientRect().toJSON(),
+        scrollWidth:button.scrollWidth,clientWidth:button.clientWidth,
+        scrollHeight:button.scrollHeight,clientHeight:button.clientHeight,
+        whiteSpace:getComputedStyle(button).whiteSpace
+      }))
+    }));
+    const [leftPrompt,rightPrompt]=promptLayout.buttons;
+    assert.equal(promptLayout.buttons.length,2);
+    assert.ok(Math.abs(leftPrompt.top-rightPrompt.top)<1 && leftPrompt.right<=rightPrompt.left,'suggested questions sit side by side');
+    assert.ok(promptLayout.buttons.every(b=>b.left>=promptLayout.bounds.left-1&&b.right<=promptLayout.bounds.right+1&&b.scrollWidth<=b.clientWidth+1&&b.scrollHeight<=b.clientHeight+1&&b.whiteSpace==='normal'),'suggested question labels wrap without clipping');
     const geometry=await drawer.evaluate(el=>{
       const box=selector=>el.querySelector(selector).getBoundingClientRect();
       const form=box('.ax-coach-form'), input=box('.ax-coach-form textarea'), send=box('.ax-coach-form button[type=submit]'), history=box('.ax-coach-history'), card=box('.ax-coach-recommendation'), composer=box('.ax-coach-composer');
@@ -411,14 +503,72 @@ async function viewportOnly(page) {
       await page.locator('.ax-workspace-header').waitFor();
       const shared=await rect(page,'.ax-workspace-header');
       const steps=await rect(page,'.ax-global-stage-bar');
-      assert.ok(Math.abs(shared.right-20*(shared.width/(await page.locator('.ax-workspace-header').evaluate(el=>el.offsetWidth)))-steps.right)<2,
-        'shared header matches stage bar on '+screen);
+      const workspace=await rect(page,'[data-name="Workspace"]');
+      assert.ok(Math.abs(workspace.right-20-steps.right)<2 && steps.right<=shared.right,
+        'stage bar aligns with centered task on '+screen);
       const controls=await page.locator('.ax-workspace-header-actions > *').evaluateAll(nodes=>
         nodes.map(node=>{const r=node.getBoundingClientRect();return {left:r.left,right:r.right};}));
       assert.ok(controls.every((item,i)=>!i || item.left>=controls[i-1].right-1),
         'header controls do not overlap on '+screen);
       await viewportOnly(page);
     }
+    // Promo Card design: accent-colored logo, tint tile by default, white
+    // tile on selection, single selection and no hover override of selection.
+    await page.goto(origin+'/tests/layout-fixture.qa.html?screen=sns_channel');
+    const snsCards=page.locator('.ax-yt-channel-card');
+    await snsCards.first().waitFor();
+    assert.equal(await snsCards.count(),2,'both SNS channels render');
+    const readSnsCard=card=>card.evaluate(el=>{
+      const cardStyle=getComputedStyle(el);
+      const tile=el.querySelector('.ax-yt-platform-icon');
+      const glyph=tile.querySelector('.ax-yt-platform-glyph');
+      const tileStyle=getComputedStyle(tile),glyphStyle=getComputedStyle(glyph);
+      const canvas=document.createElement('canvas').getContext('2d');
+      const color=value=>{canvas.fillStyle='#000';canvas.fillStyle=value.trim();return canvas.fillStyle;};
+      const token=name=>color(cardStyle.getPropertyValue(name));
+      return {
+        cardColor:color(cardStyle.backgroundColor),borderColor:color(cardStyle.borderTopColor),
+        borderWidth:cardStyle.borderTopWidth,opacity:cardStyle.opacity,
+        tileColor:color(tileStyle.backgroundColor),glyphColor:color(glyphStyle.backgroundColor),
+        mask:glyphStyle.maskImage,accent:token('--ax-accent'),tint:token('--ax-accent-tint'),
+        surface:token('--ax-surface'),border:token('--ax-border'),faint:token('--ax-text-faint')
+      };
+    });
+    const verifySnsCard=async(card,chosen,hovered=false)=>{
+      const style=await readSnsCard(card);
+      assert.equal(style.glyphColor,style.accent,'SNS logo uses design-system accent');
+      assert.notEqual(style.mask,'none','SNS SVG mask is applied');
+      assert.notEqual(style.glyphColor,style.tileColor,'SNS logo contrasts with icon tile');
+      assert.equal(style.tileColor,chosen?style.surface:style.tint,'icon tile follows selection state');
+      assert.equal(style.cardColor,chosen?style.tint:style.surface,'card background follows selection');
+      assert.equal(style.borderWidth,chosen?'2px':'1px','card border follows selection');
+      assert.equal(style.borderColor,chosen?style.accent:hovered?style.faint:style.border,'card border color follows state');
+    };
+    for(let i=0;i<2;i++){
+      // Decode the real mask asset so an invalid or missing SVG fails the test.
+      await snsCards.nth(i).locator('.ax-yt-platform-glyph').evaluate(async el=>{
+        const mask=getComputedStyle(el).maskImage;
+        const url=mask.match(/^url\(["']?(.*?)["']?\)$/)?.[1];
+        if(!url)throw new Error('Missing SNS mask URL: '+mask);
+        const image=new Image();image.src=url;await image.decode();
+      });
+      await snsCards.nth(i).click();
+      await page.waitForFunction(index=>document.querySelectorAll('.ax-yt-channel-card')[index]?.getAttribute('aria-pressed')==='true',i);
+      assert.equal(await snsCards.nth(1-i).getAttribute('aria-pressed'),'false','only one channel is selected');
+      await verifySnsCard(snsCards.nth(i),true,true);
+      await verifySnsCard(snsCards.nth(1-i),false);
+      await snsCards.nth(1-i).hover();
+      await verifySnsCard(snsCards.nth(1-i),false,true);
+      await verifySnsCard(snsCards.nth(i),true);
+    }
+    // Exercise the disabled appearance and native click guard without
+    // disabling either available channel in the production screen.
+    const disabledSnsCard=snsCards.first();
+    await disabledSnsCard.evaluate(el=>{el.disabled=true;});
+    assert.equal((await readSnsCard(disabledSnsCard)).opacity,'0.4','disabled card has 40% opacity');
+    await disabledSnsCard.evaluate(el=>el.click());
+    assert.equal(await disabledSnsCard.getAttribute('aria-pressed'),'false','disabled card cannot select');
+    await disabledSnsCard.evaluate(el=>{el.disabled=false;});
     // All five stages use the same native scale and shared header with the
     // coach docked, not only shipping and pricing variants.
     await page.setViewportSize({width:1700,height:850});
@@ -426,6 +576,7 @@ async function viewportOnly(page) {
       await page.goto(origin+'/tests/layout-fixture.qa.html?screen='+screen);
       try { await page.locator('.ax-workspace-header').waitFor({timeout:10000}); }
       catch(error){console.error('Workspace header missing',{screen,url:page.url(),body:(await page.locator('body').innerText()).slice(0,1200),errors:browserErrors});throw error;}
+      const bodyBefore=await rect(page,'[data-name="Workspace"]');
       const headerBefore=await rect(page,'.ax-workspace-header');
       const saveBefore=await rect(page,'.ax-workspace-header .ax-draft-save-button');
       await page.locator('.ax-header-coach-toggle').first().click();
@@ -438,7 +589,9 @@ async function viewportOnly(page) {
       assert.ok(Math.abs(headerBefore.height-headerAfter.height)<1,screen+' keeps header height');
       assert.ok(Math.abs(saveBefore.height-saveAfter.height)<1,screen+' keeps save size');
       const stageBar=await rect(page,'.ax-global-stage-bar');
-      assert.ok(Math.abs(headerAfter.right-20-stageBar.right)<2,screen+' aligns header and stage bar');
+      const bodyAfter=await rect(page,'[data-name="Workspace"]');
+      assert.ok(Math.abs(bodyAfter.width-bodyBefore.width)<1,screen+' keeps task width');
+      assert.ok(Math.abs(bodyAfter.right-20-stageBar.right)<2,screen+' aligns task and stage bar');
       await viewportOnly(page);
       await page.locator('.ax-coach-drawer button').filter({hasText:'닫기'}).first().click();
       await page.locator('.ax-coach-drawer').waitFor({state:'detached'});
@@ -509,7 +662,7 @@ async function viewportOnly(page) {
         await side.waitFor();
         assert.equal(await side.count(),1,screen+' only has one sidebar');
         const geometry=await side.evaluate(el=>{
-          const selectors=['.ax-home-mark','.ax-home-wordmark','.ax-home-workspace','.ax-home-nav','.ax-home-person','.ax-sidebar-logout'];
+          const selectors=['.ax-studio-wordmark','.ax-home-workspace','.ax-home-nav','.ax-home-person','.ax-sidebar-logout'];
           const rect=e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height];};
           return [rect(el),...selectors.map(q=>rect(el.querySelector(q)))];
         });
@@ -535,8 +688,8 @@ async function viewportOnly(page) {
       }
       for(const screen of ['login','signup','forgot','reset_sent']){
         await page.goto(origin+'/tests/layout-fixture.qa.html?screen='+screen);
-        const mark=await rect(page,'.ax-auth-brand .ax-home-mark');
-        assert.ok(Math.abs(mark.width-34)<1&&Math.abs(mark.height-34)<1,screen+' uses same logo size at '+width);
+        const mark=await rect(page,'.ax-auth-brand .ax-studio-wordmark');
+        assert.ok(Math.abs(mark.width-122)<1&&Math.abs(mark.height-22)<1,screen+' uses same logo size at '+width);
         assert.equal(await page.getByRole('button',{name:/로그아웃/}).count(),0);
       }
     }

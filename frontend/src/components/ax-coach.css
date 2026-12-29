@@ -3,7 +3,7 @@
   box-sizing: border-box;
   font-size: 16px;
   line-height: 1.55;
-  color: #302d2a;
+  color: var(--ax-ink);
 }
 
 .ax-entry-root .ax-coach-chat[data-open="false"] {
@@ -43,7 +43,7 @@
 
 .ax-coach-project span {
   font-size: 12px;
-  color: #756e68;
+  color: var(--ax-text-weak);
 }
 
 .ax-coach-project-name,
@@ -78,7 +78,7 @@
   font: inherit;
   padding: 5px 10px;
   border: 1px solid #d9cbc2;
-  border-radius: 8px;
+  border-radius: var(--ax-radius-md);
   background: white;
   color: #874530;
   cursor: pointer;
@@ -141,7 +141,7 @@
   flex-shrink: 0;
   padding: 8px 16px;
   border-top: 1px solid #eee8e2;
-  color: #756e68;
+  color: var(--ax-text-weak);
   font-size: 13px;
 }
 
@@ -152,7 +152,7 @@
 .ax-coach-prompts button {
   margin-top: 6px;
   max-width: 100%;
-  border-radius: 18px;
+  border-radius: var(--ax-radius-xl);
   text-align: left;
 }
 
@@ -177,7 +177,7 @@
   max-height: 155px;
   padding: 8px 10px;
   border: 1px solid #d9cbc2;
-  border-radius: 10px;
+  border-radius: var(--ax-radius-md);
   color: inherit;
   font: inherit;
   resize: vertical;

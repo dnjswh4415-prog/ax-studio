@@ -1,6 +1,7 @@
 import { useContext } from 'react';
 import { StudioContext } from '../interaction';
 import { checkSession, logoutSession } from '../sessionGuard';
+import perfumePhoto from '../assets/4254593b-eddc-4eaf-9f47-7bd1cb29df46.png';
 import landingHero from '../assets/ax-home-hero-photo.png';
 import '../landing-page.css';
 
@@ -26,7 +27,7 @@ export default function LandingPage() {
           <nav className="ax-landing-nav" aria-label="소개 페이지 메뉴">
             <button type="button" className="ax-landing-brand" onClick={() => scrollTo('ax-landing-top')}
               aria-label="AX Studio 페이지 맨 위로">
-              <span className="ax-landing-brand-mark">AX</span><strong>AX Studio</strong>
+              <img className="ax-studio-wordmark" src="/ax-studio.svg" width={122} height={22} alt="AX Studio"/>
             </button>
             <div className="ax-landing-nav-links">
               <button type="button" onClick={() => scrollTo('ax-landing-features')}>주요 기능</button>
@@ -60,7 +61,9 @@ export default function LandingPage() {
               </div>
             </div>
             <aside className="ax-landing-hero-mocks" aria-label="AX Studio 기능 예시">
-              <div className="ax-landing-profit-float"><small>▣ 예상 손익 · 예시</small>
+              <div className="ax-landing-profit-float">
+                <img className="ax-landing-product-photo" src={perfumePhoto} alt="예상 손익 예시 상품인 향수"/>
+                <small>시그니처 향수 예상 손익</small>
                 <strong>+424,000원</strong><div className="ax-landing-profit-track"><span /></div>
                 <small>62개부터 남아요 · 예상 판매 80개</small>
               </div>
@@ -79,8 +82,7 @@ export default function LandingPage() {
               {[...Array(2)].flatMap((_,j)=>[
                 ['도자기','가격 정하는 중'],['일러스트 굿즈','첫 게시물 준비 완료'],
                 ['가죽 소품','출고 준비 중'],['캔들','홍보 영상 만드는 중'],['키링','첫 주문 3건'],
-              ].map(([name,state],i)=><div className="ax-landing-mini-project" key={j+'-'+i}>
-                <div className={'ax-landing-mini-art tone-'+i}>이미지 교체 예정</div>
+              ].map(([name,state])=><div className="ax-landing-mini-project" key={j+'-'+name}>
                 <strong>{name}</strong><small>{state}</small>
               </div>))}
             </div>

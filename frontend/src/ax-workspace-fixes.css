@@ -30,7 +30,7 @@
   position:absolute!important;top:141px!important;left:222px!important;
   width:calc(100% - 242px)!important;max-width:none!important;
   height:38px!important;z-index:24!important;margin:0!important;
-  padding:5px 12px!important;background:#fff!important;
+  padding:5px 12px!important;background:var(--ax-surface)!important;
   box-shadow:0 1px 2px #302d2a08;
 }
 /* The task area has an explicit top and bottom. Neither the rail nor footer
@@ -98,19 +98,19 @@
   position:absolute!important;z-index:20;bottom:10px;left:222px;
   width:calc(100% - 242px);min-height:54px;display:flex;
   align-items:center;justify-content:space-between;gap:12px;padding:9px 12px;
-  border-top:1px solid #e8e1db;border-radius:10px;background:#fdfcfb;
+  border-top:1px solid #e8e1db;border-radius:var(--ax-radius-md);background:#fdfcfb;
   box-sizing:border-box;
 }
 .ax-entry-root .ax-workflow-bottom-nav button{
-  min-width:110px;padding:11px 15px;border-radius:9px;
-  border:1px solid #e5dcd6;background:#fff;color:#66554a;
-  font-size:13px;cursor:pointer;font-weight:650;
+  min-width:110px;padding:11px 15px;border-radius:var(--ax-radius-md);
+  border:1px solid #e5dcd6;background:var(--ax-surface);color:#66554a;
+  font-size:13px;cursor:pointer;font-weight:700;
 }
 .ax-entry-root .ax-workflow-bottom-nav .ax-workflow-next{
-  border-color:#a6533b;color:#fff;background:#a6533b;
+  border-color:var(--ax-accent);color:var(--ax-surface);background:var(--ax-accent);
 }
 .ax-entry-root .ax-workflow-bottom-nav button:disabled{opacity:.52;cursor:not-allowed}
-.ax-entry-root .ax-workflow-bottom-nav button:focus-visible{outline:2px solid #a6533b;outline-offset:2px}
+.ax-entry-root .ax-workflow-bottom-nav button:focus-visible{outline:2px solid var(--ax-accent);outline-offset:2px}
 
 /* Non-modal coach: no backdrop, both the form and the chat remain clickable. */
 .ax-coach-drawer-overlay{display:none!important}
@@ -127,14 +127,14 @@
 }
 .ax-entry-root .ax-signup-agreement-check{
   width:21px;height:21px;flex:none;display:grid;place-items:center;
-  background:#fff;border:1.5px solid #cdb8aa;border-radius:6px;
-  color:#fff;font-size:14px;font-weight:800;
+  background:var(--ax-surface);border:1.5px solid #cdb8aa;border-radius:6px;
+  color:var(--ax-surface);font-size:14px;font-weight:800;
 }
 .ax-entry-root .ax-signup-agreement-input:checked + .ax-signup-agreement-check{
-  background:#a6533b;border-color:#a6533b;
+  background:var(--ax-accent);border-color:var(--ax-accent);
 }
 .ax-entry-root .ax-signup-agreement-input:focus-visible + .ax-signup-agreement-check{
-  outline:2px solid #a6533b;outline-offset:2px;
+  outline:2px solid var(--ax-accent);outline-offset:2px;
 }
 .ax-entry-root .ax-signup-agreement>span:last-child{
   white-space:normal!important;line-height:1.65!important;min-width:0;
@@ -169,7 +169,7 @@
   display:inline-flex!important;align-items:center;justify-content:center;
   font-size:12px!important;font-weight:700!important;line-height:1.4!important;
   background:#fff7f0!important;color:#8a402a!important;border:1px solid #d7b2a3!important;
-  border-radius:8px!important;padding:7px 10px!important;margin-right:9px!important;
+  border-radius:var(--ax-radius-md)!important;padding:7px 10px!important;margin-right:9px!important;
   white-space:nowrap;cursor:pointer;
 }
 .ax-entry-root [data-ax-draft-slot="true"] .ax-header-return-to-work:hover{background:#f5e4dc!important;}
@@ -206,7 +206,7 @@
   gap:11px!important;
   box-sizing:border-box!important;
   padding:0 14px!important;
-  border-radius:9px!important;
+  border-radius:var(--ax-radius-md)!important;
   background:transparent;
   color:#7f7872;
   text-decoration:none;
@@ -215,11 +215,11 @@
 }
 .ax-entry-root .ax-sidebar-navigation > .ax-sidebar-nav-item:hover {
   background:#fbf2ed!important;
-  color:#a6533b;
+  color:var(--ax-accent);
 }
 .ax-entry-root .ax-sidebar-navigation > .ax-sidebar-nav-item.active {
   background:#f5eae4!important;
-  color:#a6533b!important;
+  color:var(--ax-accent)!important;
   font-weight:700;
 }
 .ax-entry-root .ax-sidebar-navigation .ax-sidebar-nav-icon{
@@ -274,4 +274,18 @@
   .ax-coach-docked .ax-workspace-header .ax-workspace-header-actions{gap:5px}
   .ax-coach-docked .ax-workspace-header .ax-workspace-header-button{padding-inline:6px!important}
   .ax-coach-docked .ax-workspace-header .ax-workspace-project-icon{width:32px;height:32px;flex-basis:32px}
+}
+
+/* Center the same reading column within the space beside the sidebar and coach. */
+.ax-entry-root.ax-workspace-screen[data-centered-task] {
+  --ax-task-left: calc(200px + (100% - 200px - var(--ax-task-width)) / 2);
+}
+.ax-entry-root.ax-workspace-screen[data-centered-task] [data-name="Workspace"] {
+  left: var(--ax-task-left) !important;
+  right: auto !important;
+  width: var(--ax-task-width) !important;
+}
+.ax-entry-root.ax-workspace-screen[data-centered-task] > :is(.ax-global-stage-bar, .ax-global-substep, .ax-workflow-bottom-nav) {
+  left: calc(var(--ax-task-left) + 22px) !important;
+  width: calc(var(--ax-task-width) - 42px) !important;
 }

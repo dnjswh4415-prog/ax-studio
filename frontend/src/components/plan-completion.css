@@ -1,0 +1,105 @@
+.ax-plan-completion {
+  font-family: "Asta Sans", "Noto Sans KR", sans-serif;
+}
+
+.ax-plan-completion-heading h1 {
+  margin: 5px 0;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.4;
+}
+
+.ax-plan-completion-heading p {
+  margin: 0 0 15px;
+  color: var(--ax-text-weak);
+  font: 500 16px/1.6 "Asta Sans", "Noto Sans KR", sans-serif;
+  letter-spacing: -0.005em;
+}
+
+.ax-plan-completion-summary {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: clamp(260px, 42vh, 400px);
+  padding-block: 24px;
+  box-sizing: border-box;
+}
+
+.ax-plan-completion-check {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: var(--ax-success-tint);
+  color: var(--ax-success);
+  font-size: 26px;
+}
+
+.ax-plan-completion-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: min(100%, 480px);
+  margin: 0;
+  padding-block: 18px;
+  border: 1px solid var(--ax-border);
+  border-radius: var(--ax-radius-lg);
+  background: var(--ax-surface);
+  box-sizing: border-box;
+  text-align: center;
+}
+
+.ax-plan-completion-metrics > div {
+  padding-inline: 8px;
+}
+
+.ax-plan-completion-metrics > div + div {
+  border-inline-start: 1px solid var(--ax-border);
+}
+
+.ax-plan-completion-metrics dt {
+  color: var(--ax-text-weak);
+  font-size: 14px;
+}
+
+.ax-plan-completion-metrics dd {
+  margin: 6px 0 0;
+  font-size: clamp(16px, 2vw, 22px);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.ax-plan-completion-metrics dd[data-tone="positive"] { color: var(--ax-success); }
+.ax-plan-completion-metrics dd[data-tone="negative"] { color: var(--ax-error); }
+
+.ax-plan-completion-actions {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 15px;
+  border-top: 1px solid var(--ax-border);
+}
+
+.ax-plan-completion-actions > button:first-child {
+  padding: 11px 17px;
+  border: 1px solid var(--ax-border);
+  border-radius: var(--ax-radius-md);
+  background: var(--ax-surface);
+  color: var(--ax-text-weak);
+  font: 600 13px/1.4 "Asta Sans", "Noto Sans KR", sans-serif;
+  cursor: pointer;
+}
+
+.ax-plan-completion-edit {
+  display: block;
+  margin: 14px auto 0;
+  border: 0;
+  background: none;
+  color: var(--ax-text-weak);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

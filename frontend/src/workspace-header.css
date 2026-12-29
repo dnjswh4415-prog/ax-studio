@@ -11,7 +11,7 @@
   justify-content: space-between;
   gap: 20px;
   padding: 0 20px 0 22px;
-  background: #fff;
+  background: var(--ax-surface);
   border-bottom: 1px solid #e9e2dc;
   color: #342f2c;
   overflow: hidden;
@@ -30,7 +30,7 @@
   height: 38px;
   display: grid;
   place-items: center;
-  border-radius: 11px;
+  border-radius: var(--ax-radius-md);
   background: #f3efe9;
   color: #5a4b43;
   font-size: 14px;
@@ -48,7 +48,7 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   font-size: 13px;
-  font-weight: 750;
+  font-weight: 800;
 }
 .ax-workspace-header .ax-workspace-project-copy > span {
   overflow: hidden;
@@ -67,14 +67,14 @@
 .ax-workspace-header .ax-workspace-progress-count {
   white-space: nowrap;
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 700;
   color: #6c5447;
 }
 .ax-workspace-header .ax-workspace-progress-track {
   width: 102px;
   height: 6px;
   flex: 0 0 102px;
-  border-radius: 999px;
+  border-radius: var(--ax-radius-pill);
   background: #ede9e5;
   overflow: hidden;
 }
@@ -82,7 +82,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: #a6533b;
+  background: var(--ax-accent);
   transition: width .2s ease;
 }
 .ax-workspace-header .ax-workspace-header-actions {
@@ -105,13 +105,13 @@
   flex: 0 0 auto;
   gap: 6px;
   border: 1px solid #e2d9d3 !important;
-  border-radius: 9px !important;
+  border-radius: var(--ax-radius-md) !important;
   padding: 0 12px !important;
   box-sizing: border-box;
-  background: #fff !important;
+  background: var(--ax-surface) !important;
   color: #62574f !important;
   font-size: 12px !important;
-  font-weight: 650 !important;
+  font-weight: 700 !important;
   line-height: 1.25 !important;
   white-space: nowrap;
   text-decoration: none !important;
@@ -127,7 +127,7 @@
   border-color: #be9a89 !important;
 }
 .ax-workspace-header .ax-workspace-header-button:focus-visible {
-  outline: 2px solid #a6533b;
+  outline: 2px solid var(--ax-accent);
   outline-offset: 2px;
 }
 .ax-workspace-header .ax-header-coach-toggle,
@@ -143,9 +143,9 @@
   color: #974d36 !important;
 }
 .ax-workspace-header .ax-header-coach-toggle[aria-expanded="true"] {
-  background: #a6533b !important;
-  border-color: #a6533b !important;
-  color: #fff !important;
+  background: var(--ax-accent) !important;
+  border-color: var(--ax-accent) !important;
+  color: var(--ax-surface) !important;
 }
 .ax-workspace-header .ax-header-return-to-work {
   background: #fffaf7 !important;
@@ -158,9 +158,9 @@
   gap: 6px;
 }
 .ax-workspace-header .ax-draft-save-button {
-  background: #a6533b !important;
-  border-color: #a6533b !important;
-  color: #fff !important;
+  background: var(--ax-accent) !important;
+  border-color: var(--ax-accent) !important;
+  color: var(--ax-surface) !important;
   font-weight: 700 !important;
   min-width: 100px;
 }
@@ -199,9 +199,9 @@
 }
 .ax-entry-root.ax-workspace-screen > .ax-workspace-header .ax-draft-save-button {
   display: inline-flex !important;
-  background: #a6533b !important;
-  color: #fff !important;
-  border: 1px solid #a6533b !important;
+  background: var(--ax-accent) !important;
+  color: var(--ax-surface) !important;
+  border: 1px solid var(--ax-accent) !important;
   padding: 0 12px !important;
   text-decoration: none !important;
 }
@@ -237,13 +237,13 @@
 .ax-entry-root .ax-coach-topbar .ax-header-coach-toggle{
   position:static!important;inset:auto!important;transform:none!important;margin:0!important;
   display:inline-flex!important;align-items:center;justify-content:center;gap:6px;flex:none;
-  width:auto!important;height:48px!important;padding:0 12px!important;border-radius:9px!important;
+  width:auto!important;height:48px!important;padding:0 12px!important;border-radius:var(--ax-radius-md)!important;
   border:1px solid #ddb6a5!important;background:#fff6f1!important;color:#974d36!important;
-  font-size:12px!important;font-weight:650!important;line-height:1.25!important;white-space:nowrap;
+  font-size:12px!important;font-weight:700!important;line-height:1.25!important;white-space:nowrap;
 }
-.ax-entry-root .ax-coach-topbar .ax-header-coach-toggle[aria-expanded="true"]{background:#a6533b!important;color:#fff!important;border-color:#a6533b!important}
+.ax-entry-root .ax-coach-topbar .ax-header-coach-toggle[aria-expanded="true"]{background:var(--ax-accent)!important;color:var(--ax-surface)!important;border-color:var(--ax-accent)!important}
 .ax-entry-root .ax-coach-topbar .ax-header-coach-toggle svg{width:16px;height:16px;flex:none}
-.ax-coach-drawer .ax-coach-scope-note{font-size:11px;line-height:1.55;color:#756e68;margin:0 14px 8px;padding:8px 10px;background:#faf5f0;border-radius:7px}
+.ax-coach-drawer .ax-coach-scope-note{font-size:11px;line-height:1.55;color:var(--ax-text-weak);margin:0 14px 8px;padding:8px 10px;background:#faf5f0;border-radius:7px}
 @media(max-width:1200px){.ax-entry-root .ax-coach-topbar .ax-header-coach-toggle{padding-inline:9px!important}}
 
 /* Fixed action widths keep the coach aligned across screens, including while

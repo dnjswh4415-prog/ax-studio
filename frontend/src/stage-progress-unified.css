@@ -28,9 +28,9 @@
   height: 34px;
   padding: 0 11px;
   border: 1px solid #e9e2dc;
-  border-radius: 9px;
-  background: #fff;
-  color: #756e68;
+  border-radius: var(--ax-radius-md);
+  background: var(--ax-surface);
+  color: var(--ax-text-weak);
   white-space: nowrap;
   font: 500 12px/1.3 'Noto Sans KR', sans-serif;
   cursor: pointer;
@@ -44,7 +44,7 @@
 }
 .ax-entry-root .ax-global-stage-chip.is-complete .ax-global-stage-marker {
   color: #249576;
-  font-weight: 750;
+  font-weight: 800;
 }
 .ax-entry-root .ax-global-stage-chip.is-current {
   border-color: #b5532d;
@@ -53,14 +53,14 @@
   font-weight: 700;
 }
 .ax-entry-root .ax-global-stage-chip.is-current .ax-global-stage-marker {
-  color: #fff;
+  color: var(--ax-surface);
   background: #b5532d;
   border-radius: 6px;
   width: 19px;
   height: 19px;
   text-align: center;
   line-height: 19px;
-  font-weight: 750;
+  font-weight: 800;
 }
 /* The stage bar is absolutely positioned (103..138px); every step must reserve
    its vertical space. Before this, SNS lacked the 56px offset that other steps

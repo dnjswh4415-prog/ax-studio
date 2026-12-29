@@ -5,20 +5,20 @@
 .ax-settings-steps > span { display:flex; gap:8px; align-items:center; }
 .ax-settings-steps i { height:1px; background:#e8e1db; flex:1; max-width:70px; }
 .ax-settings-steps .dot { border:1px solid #e8e1db; width:25px; height:25px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-style:normal; font-weight:600; color:#a8a09a; }
-.ax-settings-steps .completed { color:#a6533b; font-weight:600; }
+.ax-settings-steps .completed { color:var(--ax-accent); font-weight:600; }
 .ax-settings-steps .completed .dot { color:#3ca892; background:#e8f6f2; border:0; }
-.ax-settings-steps .current { color:#a6533b; font-weight:700; }
-.ax-settings-steps .current .dot { color:white; background:#a6533b; border:0; }
+.ax-settings-steps .current { color:var(--ax-accent); font-weight:700; }
+.ax-settings-steps .current .dot { color:white; background:var(--ax-accent); border:0; }
 .ax-settings-intro { margin:30px 0 24px; }
-.ax-settings-eyebrow { color:#a6533b; font-size:13px; font-weight:700; margin:0 0 10px; }
+.ax-settings-eyebrow { color:var(--ax-accent); font-size:13px; font-weight:700; margin:0 0 10px; }
 .ax-settings-intro h1 { color:#262321; font-size:29px; font-weight:700; margin:0 0 14px; line-height:1.4; }
 .ax-settings-intro > p:last-child { color:#8b827a; font-size:14px; margin:0; }
-.ax-settings-frame { border:1px solid #e9e2dd; border-radius:18px; padding:28px; background:white; }
+.ax-settings-frame { border:1px solid #e9e2dd; border-radius:var(--ax-radius-xl); padding:28px; background:white; }
 .ax-settings-section + .ax-settings-section { border-top:1px solid #ede8e4; margin-top:28px; padding-top:28px; }
 .ax-settings-section-head { display:flex; align-items:center; justify-content:space-between; }
 .ax-settings-section-head h2 { color:#29231f; font-size:19px; font-weight:700; margin:0; }
 .ax-settings-section-head > span { color:#b0a7a0; font-size:13px; }
-.ax-settings-help { color:#a6533b; font-size:14px; margin:12px 0 26px; }
+.ax-settings-help { color:var(--ax-accent); font-size:14px; margin:12px 0 26px; }
 .ax-settings-counts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
 .ax-settings-card, .ax-settings-goal { box-sizing:border-box; position:relative; text-align:left; cursor:pointer; border:1px solid #e8e1db; border-radius:12px; background:white; color:#29231f; transition:background-color .15s,border-color .15s; }
 .ax-settings-card:hover, .ax-settings-goal:hover { border-color:#b96d58; }
@@ -26,16 +26,16 @@
 .ax-settings-card strong { font-size:22px; }
 .ax-settings-card small, .ax-settings-goal small { font-size:14px; color:#a08d81; line-height:1.5; font-weight:400; }
 .ax-settings-radio { position:absolute; right:14px; top:22px; width:16px; height:16px; border:1px solid #e1d9d2; border-radius:50%; box-sizing:border-box; background:white; }
-.ax-settings-card.selected, .ax-settings-goal.selected { border-color:#a6533b; background:#fbf3ef; }
-.ax-settings-card.selected strong, .ax-settings-goal.selected strong { color:#a6533b; }
-.ax-settings-card.selected .ax-settings-radio, .ax-settings-goal.selected .ax-settings-radio { border:5px solid #a6533b; }
-.ax-settings-recommended { position:absolute; top:-13px; left:12px; padding:4px 9px; background:#f4e7df; color:#a6533b; border-radius:7px; font-size:11px; }
+.ax-settings-card.selected, .ax-settings-goal.selected { border-color:var(--ax-accent); background:#fbf3ef; }
+.ax-settings-card.selected strong, .ax-settings-goal.selected strong { color:var(--ax-accent); }
+.ax-settings-card.selected .ax-settings-radio, .ax-settings-goal.selected .ax-settings-radio { border:5px solid var(--ax-accent); }
+.ax-settings-recommended { position:absolute; top:-13px; left:12px; padding:4px 9px; background:#f4e7df; color:var(--ax-accent); border-radius:7px; font-size:11px; }
 .ax-settings-goals { display:flex; flex-direction:column; gap:12px; }
 .ax-settings-goal { min-height:91px; padding:22px 20px; display:flex; align-items:center; }
 .ax-settings-goal-text { display:flex; flex-direction:column; gap:6px; padding-right:28px; }
 .ax-settings-goal strong { font-size:16px; }
 .ax-settings-goal .ax-settings-radio { right:18px; top:calc(50% - 8px); }
-.ax-settings-hint { color:#867c73; font-size:13px; padding:15px 17px; background:#faf8f6; border-radius:9px; margin:18px 0 0; }
+.ax-settings-hint { color:#867c73; font-size:13px; padding:15px 17px; background:#faf8f6; border-radius:var(--ax-radius-md); margin:18px 0 0; }
 .ax-settings-preview-body { margin-top:20px; max-width:420px; }
 .ax-settings-preview-image { background:linear-gradient(110deg,#d4d6c9,#f2eee5); color:#4c4a40; border-radius:12px; min-height:200px; padding:24px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:20px; }
 .ax-settings-preview-image span { font-size:11px; letter-spacing:1px; }
@@ -46,11 +46,11 @@
 .ax-settings-preview-toolbar button:disabled { opacity:.4; cursor:default; }
 .ax-settings-slide-numbers { display:flex; gap:6px; margin-top:10px; }
 .ax-settings-slide-numbers button { border:1px solid #e7ded8; border-radius:6px; background:white; color:#837970; padding:6px 9px; cursor:pointer; }
-.ax-settings-slide-numbers button.active { background:#a6533b; color:white; }
+.ax-settings-slide-numbers button.active { background:var(--ax-accent); color:white; }
 .ax-settings-footer { display:flex; justify-content:space-between; align-items:center; padding:22px 0 26px; }
-.ax-settings-footer button { font-size:14px; border-radius:9px; padding:14px 18px; cursor:pointer; }
+.ax-settings-footer button { font-size:14px; border-radius:var(--ax-radius-md); padding:14px 18px; cursor:pointer; }
 .ax-settings-back { background:white; color:#837b74; border:1px solid #e7dfd9; }
-.ax-settings-next { background:#a6533b; border:1px solid #a6533b; color:white; font-weight:700; }
+.ax-settings-next { background:var(--ax-accent); border:1px solid var(--ax-accent); color:white; font-weight:700; }
 .ax-settings-next:disabled { opacity:.5; cursor:not-allowed; }
 
 
@@ -103,7 +103,7 @@
 .ax-entry-root .ax-settings-screen .ax-settings-preview-body { max-width: none; width: 100%; margin-top: 14px; }
 .ax-entry-root .ax-settings-screen .ax-settings-preview-image {
   width: 100%; min-height: 325px; box-sizing: border-box;
-  border-radius: 9px; padding: 16px; text-align: center;
+  border-radius: var(--ax-radius-md); padding: 16px; text-align: center;
 }
 .ax-entry-root .ax-settings-screen .ax-settings-preview-image strong { font-size: 16px; }
 .ax-entry-root .ax-settings-screen .ax-settings-preview-image span,
@@ -116,3 +116,12 @@
 
 /* 브라우저가 작아도 전체 Figma 화면은 StudioFlow에서 축소되므로
    내부 카드들만 별도로 겹치거나 아래로 이동시키지 않습니다. */
+
+.ax-entry-root .ax-settings-screen .ax-settings-counts { grid-template-columns: repeat(auto-fit,minmax(min(100%,220px),1fr)); gap: var(--ax-gutter); }
+.ax-entry-root .ax-settings-screen .ax-settings-card { min-height: 136px; padding: 24px; gap: 12px; border-radius: var(--ax-radius-lg); border-color: var(--ax-border); background: var(--ax-surface); }
+.ax-entry-root .ax-settings-screen .ax-settings-card:hover { border-color: var(--ax-text-faint); box-shadow: var(--ax-shadow-sm); }
+.ax-entry-root .ax-settings-screen .ax-settings-card.selected { padding: 23px; border: 2px solid var(--ax-accent); background: var(--ax-accent-tint); }
+.ax-entry-root .ax-settings-screen .ax-settings-card strong { font-size: 22px; line-height: 1.4; color: var(--ax-ink); }
+.ax-entry-root .ax-settings-screen .ax-settings-card small { font-size: 14px; line-height: 1.6; font-weight: 500; color: var(--ax-text-weak); }
+
+.ax-settings-card .ax-settings-recommended { position: static; align-self: flex-start; background: var(--ax-accent); color: var(--ax-surface); padding: 5px 12px; border-radius: var(--ax-radius-pill); font-size: 13px; font-weight: 700; letter-spacing: .03em; }

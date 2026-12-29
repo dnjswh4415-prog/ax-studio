@@ -16,7 +16,7 @@ function load(file) {
   });
   return module.exports;
 }
-const {applyWorkflowEdit,applyStageConfirmation,impactedStagesForEdit,reviewRequiredSteps} = load('workflowEdits');
+const {applyWorkflowEdit,applyStageConfirmation,impactedStagesForEdit,reviewRequiredSteps,applyBrandConceptSelection} = load('workflowEdits');
 const {restoreWorkspaceValues} = load('workspaceRestore');
 const {workflowStatus}=load('workflowStatus');
 test('existing brand is not completed until manual name is saved; slogan optional',()=>{
@@ -28,7 +28,10 @@ test('existing brand is not completed until manual name is saved; slogan optiona
   const flow=fs.readFileSync(path.join(src,'StudioFlow.tsx'),'utf8');
   const naming=fs.readFileSync(path.join(src,'pages/BrandNamingPage.tsx'),'utf8');
   assert.match(flow,/hasBrand \? 'naming_manual' : 'brand'/);
-  assert.match(naming,/if \(!projectId \|\| standalone \|\|/);
+  assert.doesNotMatch(naming, /useEffect\(/);
+  assert.match(naming, /onClick=\{\(\) => void regenerate\(\)\}/);
+  const chosen = applyStageConfirmation({...pending, brandingConcept:'B', brandName:'새 이름', slogan:''}, 'brand');
+  assert.equal(workflowStatus(chosen).brand, 'done');
 });
 
 test('editing a brand slogan does not invalidate sales and production',()=>{
@@ -50,7 +53,9 @@ test('edits invalidate only data-dependent confirmations, not saved values',()=>
   const old={material:'유리',p1:'완료',p2:'완료',p4:'완료',p5:'완료',p3:'완료',unitCost:'9000',shippingBufferDays:'4'};
   const physical=applyWorkflowEdit(old,'material','종이');
   assert.equal(physical.unitCost,'9000'); assert.equal(physical.shippingBufferDays,'4');
-  assert.equal(physical.reviewSteps,'product|brand|pricing|shipping|sns_channel');
+  assert.equal(physical.reviewSteps,'product');
+  assert.equal(physical.advisorySteps,'brand|pricing|shipping|sns_channel');
+  assert.equal(physical.p2,'완료');assert.equal(physical.p4,'완료');assert.equal(physical.p5,'완료');assert.equal(physical.p3,'완료');
   const price=applyWorkflowEdit(old,'unitPrice','15000');
   assert.equal(price.p5,'완료');assert.equal(price.p2,'완료');
   assert.equal(price.p4,'');assert.equal(price.p3,'');
@@ -65,8 +70,8 @@ test('external branding is not needlessly reset by editing an earlier product de
   assert.equal(next.brandingDirty,'NO');
   assert.equal(next.p2,'보유 · 생략');
   assert.equal(next.p4,'완료');assert.equal(next.p5,'완료');
-  assert.equal(next.p1,'');assert.equal(next.p3,'');
-  assert.equal(next.reviewSteps,'product|sns_channel');
+  assert.equal(next.p1,'');assert.equal(next.p3,'완료');
+  assert.equal(next.reviewSteps,'product');assert.equal(next.advisorySteps,'sns_channel');
 });
 test('old confirmation flags and cleared values do not turn into completion by editing',()=>{
   const old={slogan:'old',p2:'',p4:'완료',p5:'완료',p3:'완료',reviewSteps:'brand|sns_channel'};
@@ -156,4 +161,102 @@ test('flow preserves draft before route switch, and return navigation checks pre
   assert.match(header,/ax-header-return-to-work/);
   const figmaActions=fs.readFileSync(path.join(src,'components/AXPageFixes.tsx'),'utf8');
   assert.ok(figmaActions.includes("nextScreen = 'pricing'"), 'Figma naming confirmation must not skip to SNS');
+});
+
+test('reopening or reselecting an unchanged confirmed B keeps the name and later steps',()=>{
+  const old={p1:'완료',p2:'완료',p4:'완료',p5:'완료',brandingDirty:'NO',
+    brandingConcept:'B',brandingConceptName:'15ml 무드 포켓',brandName:'두번향',slogan:'오늘의 향',tone:'차분함'};
+  const same=applyBrandConceptSelection(old,{conceptCode:'B',conceptName:'15ml 무드 포켓',
+    status:'CONFIRMED',brandName:'두번향',slogan:'오늘의 향',tone:'차분함'});
+  assert.equal(same.brandName,'두번향');
+  assert.equal(workflowStatus(same).brand,'done');
+  assert.equal(same.p4,'완료');assert.equal(same.p5,'완료');
+  assert.equal(load('workflow').brandNamingScreen(same),'naming_b');
+  assert.equal(load('workflow').brandNamingScreen({...same,brandingConcept:'A'}),'naming');
+});
+test('switching A/B clears the old name and draft, then explicit confirmation unlocks sales without clearing it',()=>{
+  const old={p1:'완료',p2:'완료',p4:'완료',p5:'완료',p3:'완료',brandingDirty:'NO',
+    brandingConcept:'B',brandingConceptName:'15ml 무드 포켓',brandName:'두번향',
+    slogan:'옛 문구',tone:'옛 말투',brandTone:'옛 말투',unitPrice:'15000',shippingDailyCapacity:'15'};
+  const switched=applyBrandConceptSelection(old,{conceptCode:'A',conceptName:'두 번의 전환',
+    status:'CONCEPT_SELECTED',brandName:null,slogan:null,tone:null});
+  assert.equal(switched.brandName,'');assert.equal(switched.slogan,'');
+  assert.equal(switched.tone,'');assert.equal(switched.brandTone,'');
+  assert.equal(workflowStatus(switched).brand,'pending');
+  assert.equal(switched.p4,'완료');assert.equal(switched.p5,'완료');
+  assert.equal(switched.reviewSteps,'brand|sns_channel');
+  const restored=restoreWorkspaceValues({}, {brandName:'두번향'}, switched);
+  assert.equal(restored.brandName,'');
+  const confirmed=applyStageConfirmation({...restored,brandName:'새 이름'},'brand');
+  assert.equal(workflowStatus(confirmed).brand,'done');
+  assert.equal(load('workflowStatus').firstIncompletePrerequisite('pricing',workflowStatus(confirmed)),undefined);
+  assert.equal(confirmed.unitPrice,'15000');assert.equal(confirmed.shippingDailyCapacity,'15');
+  assert.equal(confirmed.p4,'완료');assert.equal(confirmed.p5,'완료');
+  assert.equal(confirmed.reviewSteps,'sns_channel');
+  const regenerated=applyBrandConceptSelection(old,{conceptCode:'B',conceptName:'새로운 B',
+    status:'CONCEPT_SELECTED'});
+  assert.equal(regenerated.brandName,'');assert.equal(workflowStatus(regenerated).brand,'pending');
+});
+
+test('undo survives draft reload and restores only locally invalidated stages',()=>{
+  const old={p1:'완료',p2:'완료',p4:'완료',p5:'완료',p3:'완료',material:'유리',dimensions:'15ml',unitPrice:'15000'};
+  let next=applyWorkflowEdit(old,'material','종이');
+  next=applyWorkflowEdit(next,'dimensions','30ml');
+  next=JSON.parse(JSON.stringify(next));
+  next=applyWorkflowEdit(next,'material','유리');
+  assert.equal(next.p1,'');assert.equal(next.advisorySteps,'brand|pricing|shipping|sns_channel');
+  next=applyWorkflowEdit(next,'dimensions','15ml');
+  assert.equal(next.p1,'완료');assert.equal(next.reviewSteps,'');assert.equal(next.advisorySteps,'');
+  let price=applyWorkflowEdit(old,'unitPrice','20000');
+  price=applyWorkflowEdit(price,'p4',''); // dedicated server reports DRAFT
+  price=applyWorkflowEdit(price,'unitPrice','15000');
+  assert.equal(price.p4,'');assert.equal(price.p5,'완료');
+  assert.equal(applyWorkflowEdit(old,'unitPrice','15,000').p4,'완료');
+});
+test('existing rows may be opened while never-started rows remain sequential',()=>{
+  const {stageEntryBlocker}=load('workflowStatus');
+  const previous={p1:'완료',p2:'완료',p4:'완료',p5:'완료',material:'유리'};
+  const edited=applyWorkflowEdit(previous,'material','종이');
+  assert.equal(stageEntryBlocker('brand',edited),undefined);
+  assert.equal(stageEntryBlocker('shipping',edited),undefined);
+  assert.equal(stageEntryBlocker('sns_channel',edited),'product');
+  assert.equal(stageEntryBlocker('shipping',edited,false),'product');
+  const newProject={};
+  assert.equal(stageEntryBlocker('pricing',newProject),'product');
+  const changed=applyWorkflowEdit(previous,'productionQuantity','200');
+  assert.equal(changed.p5,'');assert.equal(stageEntryBlocker('shipping',changed),undefined);
+});
+
+test('advisory changes do not prevent independent hard-edit undo',()=>{
+  const old={p1:'완료',p2:'완료',p4:'완료',p5:'완료',p3:'완료',material:'유리',unitPrice:'15000'};
+  let edited=applyWorkflowEdit(old,'material','종이');
+  edited=applyWorkflowEdit(edited,'unitPrice','20000');
+  edited=applyWorkflowEdit(edited,'unitPrice','15000');
+  assert.equal(edited.p4,'완료');assert.equal(edited.p3,'완료');
+  assert.equal(edited.reviewSteps,'product');
+  assert.equal(edited.advisorySteps,'brand|pricing|shipping|sns_channel');
+});
+test('legacy approvals recover only when dedicated DB confirms matching saved inputs',()=>{
+  const {reconcileOfficialStages}=load('workspaceRestore');
+  const old={p1:'완료',p2:'',p4:'',p5:'',p3:'',brandingDirty:'YES',brandName:'두번향',
+    unitPrice:'15000',productionQuantity:'100',shippingDailyCapacity:'10',reviewSteps:'brand|pricing|shipping|sns_channel'};
+  const records=[{step:'brand',confirmed:true,fields:{brandName:'두번향'}},
+    {step:'pricing',confirmed:true,fields:{unitPrice:'15000',productionQuantity:'100'}},
+    {step:'shipping',confirmed:true,fields:{shippingDailyCapacity:'10'},dependencies:{productionQuantity:'100'}}];
+  const repaired=reconcileOfficialStages(old,records);
+  assert.equal(repaired.p2,'완료');assert.equal(repaired.p4,'완료');assert.equal(repaired.p5,'완료');
+  assert.equal(repaired.p3,'');assert.equal(repaired.reviewSteps,'sns_channel');
+  const changed=reconcileOfficialStages({...old,productionQuantity:'200'},records);
+  assert.equal(changed.p4,'');assert.equal(changed.p5,'');assert.equal(changed.productionQuantity,'200');
+  assert.equal(reconcileOfficialStages({...repaired,unitPrice:'20000'},records).p4,'');
+  assert.equal(reconcileOfficialStages({...old,brandName:''},records).p2,'');
+});
+
+test('legacy stale review marker cannot prevent a real edit invalidating a confirmed stage',()=>{
+  const original={p3:'완료',youtubeTitle:'기존 제목',reviewSteps:'sns_channel'};
+  const edited=applyWorkflowEdit(original,'youtubeTitle','새 제목');
+  assert.equal(edited.p3,'');
+  assert.equal(applyWorkflowEdit(edited,'youtubeTitle','기존 제목').p3,'완료');
+  const legacyBrand={brandingExists:'YES',brandName:'기존 브랜드'};
+  assert.equal(workflowStatus(applyWorkflowEdit(legacyBrand,'brandName','새 이름')).brand,'pending');
 });

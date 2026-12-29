@@ -39,9 +39,9 @@
 }
 .ax-entry-root .ax-setup-readable .ax-setup-form-fields textarea:focus,
 .ax-entry-root .ax-setup-readable .ax-setup-form-fields input:focus{
-  outline:2px solid #a6533b;
+  outline:2px solid var(--ax-accent);
   outline-offset:0;
-  border-color:#a6533b;
+  border-color:var(--ax-accent);
 }
 .ax-entry-root .ax-setup-readable .ax-setup-form-fields input::placeholder,
 .ax-entry-root .ax-setup-readable .ax-setup-form-fields textarea::placeholder{

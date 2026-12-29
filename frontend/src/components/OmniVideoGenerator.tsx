@@ -13,7 +13,7 @@ type Props = {
   scenes: YouTubeScene[];
   plannedLength: string;
   video: File | null;
-  referencePhoto?: File | null;
+  referencePhotos?: readonly File[];
   onVideoReady: (file: File | null) => void;
   onJobState?: (status: 'processing' | 'completed' | 'failed', saved: boolean) => void;
 };
@@ -34,8 +34,8 @@ function defaultPrompt(brief: Brief, scenes: YouTubeScene[]): string {
   ].filter(Boolean).join('\n').slice(0, 4000);
 }
 
-export default function OmniVideoGenerator({ brief, scenes, plannedLength, video, referencePhoto, onVideoReady, onJobState }: Props) {
-  const [photos, setPhotos] = useState<File[]>(() => referencePhoto ? [referencePhoto] : []);
+export default function OmniVideoGenerator({ brief, scenes, plannedLength, video, referencePhotos, onVideoReady, onJobState }: Props) {
+  const [photos, setPhotos] = useState<File[]>(() => [...(referencePhotos || [])]);
   const [previews, setPreviews] = useState<string[]>([]);
   const [videoPreviewUrl, setVideoPreviewUrl] = useState('');
   const [lead, setLead] = useState(0);

@@ -55,7 +55,7 @@ const appearances: Record<string, InternalViewProps> = {
     className3: 'ax-b9cd3659ce',
     content: '작품의 기본 정보를 정리해요',
     className4: 'ax-26a449c16c',
-    content2: '상품기획 · 1/3 상품 정보 → 2/3 타깃·사용 상황 → 3/3 차별점',
+    content2: '판매할 상품의 소재와 구성, 사용 방법을 작성해 주세요.',
     showcontent: true,
     content3: 'AI 제안 확인',
     name: "action|{'to':'target_applied'}",
@@ -66,15 +66,15 @@ const appearances: Record<string, InternalViewProps> = {
   },
   target: {
     ...baseAppearance,
-    content: '누구의 어떤 순간에 필요할까요?',
-    content2: '상품기획 · 2/3 타깃·사용 상황 · 아직 적용한 내용 없음',
+    content: '누구에게, 어떤 순간에 필요한 상품인가요?',
+    content2: '저장한 상품 정보로 AI 추천을 받거나 직접 입력할 수 있어요.',
   },
   target_applied: {
     ...baseAppearance,
     className3: 'ax-b9cd3659ce',
-    content: '제안을 내 작품에 맞게 검토해요',
+    content: '내 작품에 맞는 타깃 고객을 비교해요',
     className4: 'ax-26a449c16c',
-    content2: '상품기획 · 적용됨 / 아직 확정되지 않음',
+    content2: '추천 고객과 사용 상황을 비교한 뒤 내 상품에 맞는 제안을 적용해 주세요.',
     showcontent: true,
     name2:
       "action|{'to':'brand','set':{'p1':'완료','next':'상품 방향에 맞는 브랜드 콘셉트를 선택해요','status':'상품기획 완료 · 브랜딩 준비 중'}}",
@@ -92,14 +92,14 @@ const appearances: Record<string, InternalViewProps> = {
   target_proposal: {
     ...baseAppearance,
     content: '수정안을 비교해주세요',
-    content2: '적용 전후를 비교해요. ‘이 수정안 적용’을 눌러야 작업 내용이 바뀌어요.',
+    content2: '제안을 적용하면 타깃 고객, 사용 상황, 상품 차별점이 작성란에 반영돼요.',
   },
   target_edit: {
     ...baseAppearance,
     className3: 'ax-b9cd3659ce',
     content: '내 문장으로 직접 수정해요',
     className4: 'ax-26a449c16c',
-    content2: '상품기획 · 직접 작성한 내용을 검토해요.',
+    content2: '타깃 고객, 사용 상황, 상품 차별점을 내 상품에 맞게 작성해 주세요.',
     showcontent: true,
     name2: "action|{'to':'target_revised'}",
     name2Interaction: {
@@ -358,15 +358,16 @@ const appearances: Record<string, InternalViewProps> = {
 
 export interface TaskHeadingProps {
   variant?: string;
+  description?: string;
 }
 
-export function TaskHeading({ variant = 'default' }: TaskHeadingProps) {
+export function TaskHeading({ variant = 'default', description }: TaskHeadingProps) {
   const props = appearances[variant] || appearances.default;
   return (
     <DesignNode className={props.className} data-name="Task heading">
       <DesignNode className={props.className2} data-name="Title">
         <DesignText className={props.className3}>{props.content}</DesignText>
-        <DesignText className={props.className4}>{props.content2}</DesignText>
+        <DesignText className={props.className4}>{description ?? props.content2}</DesignText>
       </DesignNode>
       {props.showcontent ? (
         <DesignNode className="ax-aac518f179" data-name="Editing actions">

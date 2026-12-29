@@ -1,58 +1,45 @@
-import { useContext, useEffect, useState } from 'react';
-import { StudioContext } from '../interaction';
-import { activeProjectId } from '../workspaceApi';
-import { listDetailVersions, type DetailVersion } from '../detailPageApi';
+import { useId, useState, type ReactNode } from 'react';
+import type { DetailVersion } from '../detailPageApi';
+import { archiveDate } from '../features/project-results/archiveData';
 import '../detail-results.css';
 
-/** Real saved product-page versions on the existing Results collection page. */
-export default function DetailPageResultsPanel() {
-  const studio = useContext(StudioContext);
-  const projectId = activeProjectId();
-  const [versions, setVersions] = useState<DetailVersion[]>([]);
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(true);
-  const registerCoachWriting=studio?.registerCoachWriting;
-  useEffect(()=>{
-    if(!registerCoachWriting||!projectId||loading||error)return;
-    return registerCoachWriting('document',projectId,{
-      detailSavedCount:versions.length,
-      detailSavedTitles:versions.slice(0,10).map(v=>v.title+' ('+v.createdAt.slice(0,10)+')').join('\n').slice(0,900)
-    });
-  },[registerCoachWriting,projectId,versions,loading,error]);
+type Props = {
+  versions?: DetailVersion[];
+  children?: ReactNode;
+  onOpen: (version: DetailVersion, button: HTMLButtonElement) => void;
+  onCreate: () => void;
+};
 
-  useEffect(() => {
-    let alive = true;
-    if (!projectId) { setVersions([]); setLoading(false); return; }
-    setLoading(true);
-    void listDetailVersions(projectId).then(items => {
-      if (alive) setVersions(items);
-    }).catch(reason => {
-      if (alive) setError(reason instanceof Error ? reason.message : '결과물 조회 실패');
-    }).finally(() => { if (alive) setLoading(false); });
-    return () => { alive = false; };
-  }, [projectId]);
+const titleOf = (item: DetailVersion) => item.title.trim() || '상품 상세페이지';
 
-  const open = (id: number) => {
-    if (!projectId) return;
-    sessionStorage.setItem('ax_detail_page_open_project', String(projectId));
-    sessionStorage.setItem('ax_detail_open_version', String(id));
-    studio?.navigate('detail_page');
-  };
-
+export default function DetailPageResultsPanel({ versions, children, onOpen, onCreate }: Props) {
+  const searchId = useId();
+  const [query, setQuery] = useState('');
+  const filter = query.trim().toLocaleLowerCase('ko-KR');
+  const visible = (versions ?? []).filter(item => titleOf(item).toLocaleLowerCase('ko-KR').includes(filter));
+  const hasVersions = (versions?.length ?? 0) > 0;
   return <section className="ax-detail-results-panel" aria-label="저장된 상품 상세페이지">
     <div className="ax-detail-results-heading">
-      <div><small>DETAIL PAGE</small><h2>상품 상세페이지 결과물</h2></div>
-      <button type="button" onClick={() => studio?.navigate('detail_page')}>+ 새 상세페이지 제작</button>
+      <div><h2>상품 상세페이지 결과물</h2><p>저장한 버전을 확인하고 PNG로 내려받을 수 있어요.</p></div>
+      {versions && <button type="button" onClick={onCreate}>상세페이지 제작하기</button>}
     </div>
-    {loading && <p role="status">상세페이지 결과물을 불러오는 중...</p>}
-    {error && <p role="alert" className="error">{error}</p>}
-    {!loading && !error && versions.length === 0 &&
-      <p>아직 저장된 상세페이지가 없어요. 기존 프로젝트 정보를 활용해 첫 번째 결과물을 만들어 보세요.</p>}
-    {!loading && !error && versions.length > 0 &&
-      <div className="ax-detail-results-list">{versions.map(item =>
-        <button type="button" key={item.id} onClick={() => open(item.id)}>
-          <span><strong>{item.title}</strong><small>저장일 {item.createdAt.slice(0,10)}</small></span>
-          <b>열기 →</b>
-        </button>)}</div>}
+    {children}
+    {versions?.length === 0 && <p className="ax-results-empty">아직 저장된 상세페이지가 없어요. 제작 화면에서 결과물 모음에 저장하면 여기에 표시돼요.</p>}
+    {hasVersions && <>
+      <div className="ax-results-search">
+        <label htmlFor={searchId}>저장본 제목 검색</label>
+        <div><input id={searchId} type="search" value={query} placeholder="저장본 제목 입력" onChange={event => setQuery(event.currentTarget.value)} />
+          {query && <button type="button" onClick={() => { setQuery(''); document.getElementById(searchId)?.focus(); }}>검색 지우기</button>}</div>
+        {filter && <span className="ax-results-note" role="status">검색 결과 {visible.length}개</span>}
+      </div>
+      {visible.length ? <ul className="ax-detail-results-list">{visible.map(item =>
+        <li key={item.id}><button type="button" onClick={event => onOpen(item, event.currentTarget)}>
+          <span><strong>{titleOf(item)}</strong><small>저장일 {archiveDate(item.createdAt)} · 버전 #{item.id}</small></span>
+          <span className="ax-results-row-action">
+            {item.id === versions?.[0]?.id && versions.length > 1 && <em className="ax-results-badge">최신</em>}
+            <b>저장본 보기 <span aria-hidden="true">→</span></b>
+          </span>
+        </button></li>)}</ul> : <p className="ax-results-empty">일치하는 제목이 없어요. 다른 검색어로 찾아보세요.</p>}
+    </>}
   </section>;
 }

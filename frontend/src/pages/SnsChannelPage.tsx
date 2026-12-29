@@ -3,8 +3,6 @@ import { DesignNode, StudioContext } from '../interaction';
 import { WorkspaceSidebar } from '../components/WorkspaceSidebar';
 import { ProjectHeader } from '../components/ProjectHeader';
 import { AXCoachPanel } from '../components/AXCoachPanel';
-import instagramIcon from '../assets/73f5fc55-788d-447b-bb27-60a62f24d935.svg';
-import youtubeIcon from '../assets/d080782b-a811-4ecb-8efa-b0c258193ccd.svg';
 import '../youtube-sns.css';
 
 /** 5단계 채널 선택 및 프로젝트별 Instagram 계정 연결. */
@@ -21,22 +19,21 @@ export default function SnsChannelPage() {
           <DesignNode className="ax-b8d0d3aabf" data-name="Task content">
             <section className="ax-yt-screen ax-yt-channel">
               <header className="ax-yt-heading">
-                <span>홍보 및 SNS · 채널 선택</span>
                 <h1>어디에서 브랜드를 알릴까요?</h1>
                 <p>홍보할 채널을 선택하고 프로젝트에 사용할 계정을 연결해 주세요.</p>
               </header>
               <div className="ax-yt-channel-cards">
                 <button type="button" className={'ax-yt-channel-card' + (instagramSelected ? ' selected' : '')}
                   aria-pressed={instagramSelected} onClick={() => studio?.setValue('snsChannel','인스타그램')}>
-                  <div className="ax-yt-platform-icon"><img src={instagramIcon} alt="" /></div>
+                  <span className="ax-yt-platform-icon" aria-hidden="true"><span className="ax-yt-platform-glyph ax-yt-platform-instagram" /></span>
                   <div><h2>인스타그램</h2><p>사진과 짧은 영상으로 브랜드의 분위기를 전해요.</p></div>
-                  <span className="ax-yt-check">{instagramSelected ? '✓' : '+'}</span>
+                  <span aria-hidden="true" className="ax-yt-check">→</span>
                 </button>
                 <button type="button" className={'ax-yt-channel-card' + (selected ? ' selected' : '')}
                   aria-pressed={selected} onClick={() => studio?.setValue('snsChannel','유튜브')}>
-                  <span className="ax-yt-platform-icon"><img src={youtubeIcon} alt="" /></span>
+                  <span className="ax-yt-platform-icon" aria-hidden="true"><span className="ax-yt-platform-glyph ax-yt-platform-youtube" /></span>
                   <span><strong>유튜브</strong><small>영상으로 상품의 이야기와 사용 장면을 자세히 전해요.</small></span>
-                  <span className="ax-yt-check">{selected ? '✓' : '+'}</span>
+                  <span aria-hidden="true" className="ax-yt-check">→</span>
                 </button>
               </div>
               <div className="ax-yt-help-card">

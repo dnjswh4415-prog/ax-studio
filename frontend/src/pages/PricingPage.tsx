@@ -1,3 +1,4 @@
+import { PlanCompletion } from '../components/PlanCompletion';
 import { useContext, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { DesignNode, StudioContext } from '../interaction';
@@ -108,7 +109,11 @@ export default function PricingPage() {
     if (!projectId || !studio || loaded) return;
     let cancelled = false;
     void loadSalesPlan().then(record => {
-      if (cancelled || !record) return;
+      if (cancelled) return;
+      if (!record || record.status !== 'CONFIRMED') {
+        studio.setValue('p4', '');
+      }
+      if (!record) return;
       // Load persisted inputs without marking them as user edits or invalidating completed stages.
       studio.hydratePageValues(salesPlanToStudioValues(record.inputs));
       setOfficial(record.calculation);
@@ -133,7 +138,6 @@ export default function PricingPage() {
       ? (cleaned.match(/^\d{0,3}(?:\.\d{0,2})?/)?.[0] ?? '')
       : cleaned.slice(0, 12);
     studio.setValue(key, normalized);
-    if (values.p4 === '완료') studio.setValue('p4', '');
     setOfficial(null);
     setError('');
   };
@@ -156,7 +160,8 @@ export default function PricingPage() {
     setWorking(true); setError('');
     try {
       const result = await previewSalesPlan(input);
-      await saveSalesPlanDraft(input);
+      const saved = await saveSalesPlanDraft(input);
+      if (saved.status !== 'CONFIRMED') studio.setValue('p4', '');
       setOfficial(result);
       setSection('analysis');
     } catch (e) {
@@ -191,8 +196,9 @@ export default function PricingPage() {
     if (!studio || working || values.p4!=='완료') return;
     setWorking(true);setError('');
     try{
-      await saveAxDraft('shipping',projectValues({...studio.values,pricingSubstep:'done'}));
-      studio.navigate('shipping');
+      const destination=studio.returnToScreen==='plan'?'plan':'shipping';
+      await saveAxDraft(destination,projectValues({...studio.values,pricingSubstep:'done'}));
+      studio.navigate(destination);
     }catch(e){setError(e instanceof Error?e.message:'다음 단계로 이동하지 못했어요. 다시 시도해주세요.');}
     finally{setWorking(false);}
   };
@@ -218,11 +224,9 @@ export default function PricingPage() {
           </span>}
           <span className="ax-p4-unit">{qty ? '개' : fee ? '%' : '원'}</span>
         </span>
-        {key === 'expectedSales' && (
-          <span className="ax-p4-invalid" role={exceedsProduction ? 'alert' : 'note'}>
-            {exceedsProduction
-              ? '예상 판매 수량이 제작 수량을 초과했습니다. 값을 수정해주세요.'
-              : '예상 판매 수량은 제작 수량보다 높을 수 없습니다.'}
+        {key === 'expectedSales' && exceedsProduction && (
+          <span className="ax-p4-invalid" role="alert">
+            예상 판매 수량이 제작 수량을 초과했습니다. 값을 수정해주세요.
           </span>
         )}
       </label>
@@ -247,17 +251,10 @@ export default function PricingPage() {
         <DesignNode className="ax-ae02c86c7b" data-name="Main workspace">
           <DesignNode className="ax-b8d0d3aabf" data-name="Task content">
             <section className="ax-p4-page" aria-label="판매 계획 3단계">
-              <div className="ax-p4-substep">
-                <span className={'ax-p4-dash '+(section==='input'?'active':'')}/>
-                <span className={'ax-p4-dash '+(section==='analysis'?'active':'')}/>
-                <span className={'ax-p4-dash '+(['confirm','done'].includes(section)?'active':'')}/>
-                <b>{section==='done'?'판매 계획 완료':section==='input'?'판매 정보 입력':section==='analysis'?'예상 손익 계산':'판매 계획 확정'}</b>
-              </div>
-              <div className="ax-p4-title">
-                <small>판매 계획</small>
+              {(section !== 'done' || !calc) && <div className="ax-p4-title">
                 <h2>{titles[section]}</h2>
                 <p>{descriptions[section]}</p>
-              </div>
+              </div>}
 
               {section==='input' && (
                 <>
@@ -341,7 +338,7 @@ export default function PricingPage() {
                   </div>
                   {!valid&&<p className="ax-p4-validation-note" role="status">{exceedsProduction?'예상 판매 수량은 제작 수량 이하여야 해요.':`입력 또는 범위를 확인해 주세요: ${invalidFields.map(field=>labels[field]).join(', ')}`}</p>}
                   <footer className="ax-p4-footer">
-                    <button type="button" className="ax-p4-light" onClick={()=>studio?.navigate(studio?.values.brandingExists === 'YES' ? 'plan' : 'naming')}>이전 단계</button>
+                    <button type="button" className="ax-p4-light" onClick={()=>studio?.navigate('brand')}>이전 단계</button>
                     <div>
                       <span className={valid?'complete':exceedsProduction?'invalid':''}>
                         {countFilled} / 8칸 입력 {exceedsProduction?' · 수량 확인 필요':valid?'완료':''}
@@ -430,20 +427,20 @@ export default function PricingPage() {
               )}
 
               {section==='done' && calc && (
-                <div className="ax-p4-success">
-                  <span className="ax-p4-checkmark">✓</span>
-                  <h2>판매 계획을 확정했어요</h2>
-                  <p>다음은 제작·배송 준비예요. 확정한 수량과 비용을 바탕으로 그대로 이어져요.</p>
-                  <div className="ax-p4-success-metrics">
-                    {summaryMini('제작 수량',count(input.productionQuantity))}
-                    {summaryMini('예상 판매',count(input.expectedSales))}
-                    {summaryMini('예상 손익',(calc.profit>=0?'+':'−')+money(Math.abs(calc.profit)),'green')}
-                  </div>
-                  <footer className="ax-p4-footer">
-                    <button type="button" className="ax-p4-light" onClick={()=>setSection('confirm')}>확정 내용 다시 보기</button>
-                    <button type="button" className="ax-p4-primary" disabled={working} onClick={()=>void goShipping()}>{working?'이동 준비 중…':'제작·배송 시작하기 →'}</button>
-                  </footer>
-                </div>
+                <PlanCompletion
+                  title={titles.done}
+                  description={descriptions.done}
+                  metrics={[
+                    { label: '제작 수량', value: count(input.productionQuantity) },
+                    { label: '예상 판매', value: count(input.expectedSales) },
+                    { label: '예상 손익', value: (calc.profit >= 0 ? '+' : '−') + money(Math.abs(calc.profit)),
+                      tone: calc.profit >= 0 ? 'positive' : 'negative' },
+                  ]}
+                  onReview={() => setSection('confirm')}
+                  next={<button type="button" className="ax-p4-primary" disabled={working} onClick={() => void goShipping()}>
+                    {working ? '이동 준비 중…' : studio?.returnToScreen==='plan'?'작업 목록으로 돌아가기 →':'제작·배송 시작하기 →'}
+                  </button>}
+                />
               )}
 
               {error && <p className="ax-p4-error" role="alert">{error}</p>}

@@ -28,6 +28,7 @@ class AxShippingPlanIntegrationTest {
     @Autowired UserService users;
     @Autowired AuthService auth;
     @Autowired AxGoalService goals;
+    @Autowired AxSalesPlanService salesPlans;
     @Autowired JsonMapper json;
     @LocalServerPort int port;
     final HttpClient http = HttpClient.newHttpClient();
@@ -85,6 +86,39 @@ class AxShippingPlanIntegrationTest {
         JsonNode restored = json.readTree(call(f, "GET", "", null, f.token()).body());
         assertEquals("CONFIRMED", restored.path("status").asText());
         assertEquals(20, restored.path("inputs").path("dailyCapacity").asInt());
+    }
+
+    @Test
+    void unchangedSalesSaveAndConfirmPreserveExistingShippingApproval() throws Exception {
+        Fixture f = fixture();
+        long userId = db.queryForObject("SELECT user_id FROM ax_projects WHERE id=?", Long.class, f.project());
+        var original = salesPlans.get(f.project(), userId);
+        assertEquals(200, call(f, "PUT", "", inputs(10), f.token()).statusCode());
+        assertEquals(200, call(f, "POST", "/confirm", null, f.token()).statusCode());
+        var repeated = salesPlans.saveDraft(f.project(), userId, original.inputs());
+        assertEquals("CONFIRMED", repeated.status());
+        assertEquals(original.updatedAt(), repeated.updatedAt());
+        assertEquals(original.updatedAt(), salesPlans.confirm(f.project(), userId).updatedAt());
+        assertFalse(json.readTree(call(f, "GET", "", null, f.token()).body()).path("salesPlanChanged").asBoolean());
+        var sameShipping = json.readTree(call(f, "PUT", "", inputs(10), f.token()).body());
+        assertEquals("CONFIRMED", sameShipping.path("status").asText());
+        var input = original.inputs();
+        var priceOnly = new com.localfunding.ax.dto.AxSalesPlanRequest(input.unitCost(), input.productionQuantity(),
+                input.expectedSales(), input.unitPrice()+100, input.shippingCost(), input.shippingCharged(),
+                input.fixedCost(), input.salesFeePercent());
+        salesPlans.saveDraft(f.project(), userId, priceOnly);
+        salesPlans.confirm(f.project(), userId);
+        var unchangedShipping=json.readTree(call(f, "GET", "", null, f.token()).body());
+        assertFalse(unchangedShipping.path("salesPlanChanged").asBoolean());
+        assertEquals("CONFIRMED", unchangedShipping.path("status").asText());
+        var changed = new com.localfunding.ax.dto.AxSalesPlanRequest(input.unitCost(), input.productionQuantity()+1,
+                input.expectedSales(), input.unitPrice(), input.shippingCost(), input.shippingCharged(),
+                input.fixedCost(), input.salesFeePercent());
+        assertEquals("DRAFT", salesPlans.saveDraft(f.project(), userId, changed).status());
+        assertEquals(409, call(f, "POST", "/confirm", null, f.token()).statusCode());
+        var stale = json.readTree(call(f, "GET", "", null, f.token()).body());
+        assertTrue(stale.path("salesPlanChanged").asBoolean());
+        assertFalse(stale.path("salesPlanConfirmed").asBoolean());
     }
 
     @Test

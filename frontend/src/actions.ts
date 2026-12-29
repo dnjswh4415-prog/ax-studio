@@ -1,6 +1,7 @@
 import type { StudioAction, StudioContextValue, StudioValues } from './interaction';
 import { saveAxDraft } from './draftApi';
 import { projectValues } from './fields';
+import { applyStageConfirmation } from './workflowEdits';
 
 /** Behavior is independent of the displayed label and Figma layer name. */
 export type StudioInteraction =
@@ -42,13 +43,15 @@ const previous: Record<string, string> = {
 function completeStage(
   c: StudioContextValue, nextScreen: string, step: number, extra: StudioValues = {},
 ) {
-  const completedValues: StudioValues = {
-    ...c.values,
-    ...extra,
-    [`p${step}`]: '완료',
-  };
+  const stage = step===3?'sns_channel':step===4?'pricing':step===5?'shipping':undefined;
+  const completedValues: StudioValues = stage
+    ? applyStageConfirmation({...c.values,...extra},stage)
+    : {...c.values,...extra,[`p${step}`]:'완료'};
   void saveAxDraft(nextScreen, projectValues(completedValues))
-    .then(() => c.navigate(nextScreen, { ...extra, [`p${step}`]: '완료' }))
+    .then(() => {
+      c.setValue(`p${step}`,'완료');
+      c.navigate(nextScreen, { ...extra, [`p${step}`]: '완료' });
+    })
     .catch((error: unknown) => {
       c.notice(error instanceof Error ? error.message : '완료 상태 저장에 실패했어요.');
     });

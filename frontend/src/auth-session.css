@@ -4,7 +4,7 @@
   max-width: 100%;
   box-sizing: border-box;
   border: 1px solid #efc8bb;
-  border-radius: 9px;
+  border-radius: var(--ax-radius-md);
   background: #fff5f1;
   color: #a33d30;
   padding: 11px 13px;

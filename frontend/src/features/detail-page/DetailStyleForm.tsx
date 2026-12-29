@@ -57,10 +57,6 @@ export default function DetailStyleForm({draft,busy,loadingDraft,hasProductPhoto
               <textarea maxLength={500} rows={3} placeholder="예: 브랜드의 따뜻한 분위기를 강조해 주세요. 실제 작성되지 않은 제품 효과나 할인은 사용하지 마세요."
                 disabled={busy} value={draft.notes} onChange={e => mutate({ notes: e.target.value })}/>
             </label>
-            <div className="ax-detail-tip">
-              <strong>더 풍부한 상세페이지를 제작해요</strong>
-              <p>GPT-6.2가 상품 유형별 구매 질문과 근거 정보를 연결해 기획안을 먼저 만들어요. 기획안을 확인하고 광고 이미지 수를 선택할 수 있습니다. 사진은 학교 Gateway로 전송되며 기획과 선택한 이미지 생성마다 학교 크레딧이 사용돼요. 선택한 길이를 우선 반영하고 확인된 정보만으로 부족한 지면을 보완해요. 목표를 채우지 못한 경우에는 이유를 표시합니다.</p>
-            </div>
             <div className="ax-detail-actions" style={{justifyContent:'flex-start'}}>
               <button type="button" className="ax-detail-secondary" disabled={busy||loadingDraft||!hasProductPhotos} onClick={()=>{void createAiCopy();}}>{busy?'학교 AI 작업 중...':draft.result?.aiGenerated?'기획안 다시 만들기':'✦ AI 상세페이지 기획하기 →'}</button>
             </div>

@@ -10,17 +10,12 @@ import { applyStageConfirmation } from '../workflowEdits';
 import { getYouTubeStatus, startYouTubeOAuth, disconnectYouTube, uploadYouTubeVideo, suggestYouTubeMetadata,
   type ActiveYouTubeUpload, type YouTubeUploaded, type YouTubeChannelStatus } from '../youtubeApi';
 import { manualStoryScenes, timeStoryboard, extractFrames, showVideoTime, normalizePlannedLength, plannedLengths, type VideoFrame, type YouTubeScene } from '../youtubeStoryboard';
-import { suggestYouTubeStoryboard } from '../youtubeStoryboardApi';
+import { suggestYouTubeStoryboard, validateStoryboardPhotos, MAX_STORYBOARD_PHOTOS } from '../youtubeStoryboardApi';
 import OmniVideoGenerator from '../components/OmniVideoGenerator';
 import '../youtube-sns.css';
 
 type View = 'connect'|'choose'|'video'|'story'|'scenes'|'coach'|'making'|'complete'|'publish'|'success';
 const viewList: View[] = ['connect','choose','video','story','scenes','coach','making','complete','publish','success'];
-const label: Record<View,string> = {
-  connect:'채널 연결',choose:'영상 보유 여부',video:'영상·썸네일 준비',
-  story:'구성안 만들기',scenes:'구성안 결과',coach:'AI 영상 제작',making:'제작 중',complete:'영상 완성',
-  publish:'결과 확인·게시',success:'게시 완료',
-};
 const stepIndex: Record<View,number> = {
   connect:0,choose:1,video:2,story:2,scenes:2,coach:2,making:2,complete:2,publish:3,success:4,
 };
@@ -51,7 +46,7 @@ export default function SnsYoutubePage() {
   const [suggestingScenes,setSuggestingScenes] = useState(false);
   const [reviewingScenes,setReviewingScenes]=useState(false);
   const [reviewNotice,setReviewNotice]=useState('');
-  const [storyboardPhoto,setStoryboardPhoto] = useState<File|null>(null);
+  const [storyboardPhotos,setStoryboardPhotos] = useState<File[]>([]);
   const [progress,setProgress] = useState(0);
   const [published,setPublished] = useState<YouTubeUploaded|null>(null);
   const active = useRef<ActiveYouTubeUpload|null>(null);
@@ -158,7 +153,6 @@ export default function SnsYoutubePage() {
     </footer>;
   const header = (titleText:string,intro:string) =>
     <header className="ax-yt-heading">
-      <span>홍보 및 SNS · {label[view]}</span>
       <h1>{titleText}</h1><p>{intro}</p>
     </header>;
 
@@ -217,7 +211,7 @@ export default function SnsYoutubePage() {
     try {
       const suggestion = await suggestYouTubeStoryboard({
         topic,duration:length,objective,outline,strengths,promotion,
-      },storyboardPhoto);
+      },storyboardPhotos);
       const timed = timeStoryboard(suggestion.scenes,length);
       await transition('scenes',{
         youtubeScenes:JSON.stringify(timed),
@@ -423,18 +417,32 @@ export default function SnsYoutubePage() {
                   <h2>참고 사진 <small>(선택)</small></h2>
                   <p className="ax-yt-muted">실제 제품 사진을 첨부하면 AI 구성 추천에 참고해요. 사진 분석이 가능한 모델 설정이 필요하며, 첨부 사진은 추천 요청 시에만 사용해요.</p>
                   <label className="ax-yt-storyboard-photo-picker">
-                    <span>{storyboardPhoto ? storyboardPhoto.name : '제품 사진 선택 · JPG/PNG 4MB 이하'}</span>
-                    <input type="file" accept="image/jpeg,image/png"
+                    <span>제품 사진 선택 · JPG/PNG 장당 8MB 이하 · 최대 3장 ({storyboardPhotos.length}/3장)</span>
+                    <input type="file" accept="image/jpeg,image/png" multiple
+                      disabled={suggestingScenes || storyboardPhotos.length>=MAX_STORYBOARD_PHOTOS}
                       onChange={e=>{
-                        const photo=e.currentTarget.files?.[0]||null;
-                        if(photo && (!['image/jpeg','image/png'].includes(photo.type)||photo.size>4_000_000)){
-                          setError('참고 사진은 4MB 이하 JPG/PNG로 등록해주세요.');
-                        }else{setStoryboardPhoto(photo);setError('');}
+                        const incoming=Array.from(e.currentTarget.files||[]);
                         e.currentTarget.value='';
+                        if(!incoming.length)return;
+                        try {
+                          const next=[...storyboardPhotos,...incoming];
+                          validateStoryboardPhotos(next);
+                          setStoryboardPhotos(next);setError('');
+                        } catch(reason) {
+                          setError(reason instanceof Error?reason.message:'참고 사진을 확인해주세요.');
+                        }
                       }}/>
                   </label>
-                  {storyboardPhoto&&<button type="button" className="ax-yt-link"
-                    onClick={()=>setStoryboardPhoto(null)}>사진 선택 취소</button>}
+                  {storyboardPhotos.length>0&&<div className="ax-yt-storyboard-photo-list">
+                    {storyboardPhotos.map((photo,index)=><div key={index} className="ax-yt-storyboard-photo-row">
+                      <span>{index+1}. {photo.name}</span>
+                      <button type="button" className="ax-yt-link" disabled={suggestingScenes}
+                        aria-label={photo.name+' 삭제'}
+                        onClick={()=>{setStoryboardPhotos(photos=>photos.filter((_,i)=>i!==index));setError('');}}>삭제</button>
+                    </div>)}
+                    <button type="button" className="ax-yt-link" disabled={suggestingScenes}
+                      onClick={()=>{setStoryboardPhotos([]);setError('');}}>전체 선택 취소</button>
+                  </div>}
                   <div className="ax-yt-note"><strong>추천과 실제 생성은 달라요</strong>
                     <p>AI 구성 추천은 장면별 글 초안을 만드는 기능이고, 별도 영상 생성 버튼을 누를 때만 학교 영상 Gateway가 실행돼요. 자동 이미지 검색/이미지 생성은 아직 연결돼 있지 않아요.</p>
                   </div>
@@ -528,7 +536,7 @@ export default function SnsYoutubePage() {
                 </div>
                 <div className={'ax-yt-coach-side ax-yt-video-'+view}>
                   <OmniVideoGenerator
-                    referencePhoto={storyboardPhoto}
+                    referencePhotos={storyboardPhotos}
                     brief={{brand,product,topic,audience:v(values,'targetCustomer'),
                       differentiation:v(values,'differentiation'),
                       style:v(values,'brandConcept',v(values,'brandSlogan',v(values,'slogan')))}}

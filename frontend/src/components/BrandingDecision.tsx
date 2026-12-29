@@ -55,8 +55,8 @@ export function BrandingDecision({ onExisting, onCreate, onCancel }: BrandingDec
           <span style={{ fontSize: 13, color: '#756e68' }}>기존 브랜드명 직접 입력 → 3단계 판매 계획</span>
         </button>
         <button type="button" disabled={saving} onClick={() => void choose(onCreate)}
-          style={{ width: '100%', display: 'block', textAlign: 'left', border: '1px solid #a6533b',
-            background: '#fbf5f1', borderRadius: 11, padding: '15px 17px', marginBottom: 10,
+          style={{ width: '100%', display: 'block', textAlign: 'left', border: '1px solid #e5dfd8',
+            background: '#fff', borderRadius: 11, padding: '15px 17px', marginBottom: 10,
             cursor: saving ? 'wait' : 'pointer', color: '#302d2a' }}>
           <strong style={{ display: 'block', marginBottom: 4, fontSize: 15 }}>아니요, 지금부터 만들래요</strong>
           <span style={{ fontSize: 13, color: '#756e68' }}>직접 이름을 작성하거나 AI 추천으로 브랜드 만들기</span>

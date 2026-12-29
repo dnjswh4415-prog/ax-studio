@@ -1,30 +1,20 @@
-/* A compact functional gallery inside the legacy Results collection page. */
-.ax-entry-root .ax-detail-results-panel {
-  display:flex;flex-direction:column;gap:15px;min-width:0;width:100%;
-  margin:14px 0 28px;padding:23px;border:1px solid #e7d9cd;border-radius:14px;
-  background:#fff;box-shadow:0 5px 20px #2f1f150b;flex-shrink:0;
+/* Saved-detail list layout; the archive owns the shared panel and control styles. */
+.ax-entry-root .ax-detail-results-panel { display: flex; flex-direction: column; gap: 16px; }
+.ax-entry-root .ax-detail-results-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.ax-entry-root .ax-detail-results-list { display: grid; gap: 8px; padding: 0; margin: 0; list-style: none; }
+.ax-entry-root .ax-detail-results-list button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  width: 100%;
+  border-radius: var(--ax-radius-lg);
+  background: var(--ax-bg);
+  text-align: start;
 }
-.ax-entry-root .ax-detail-results-heading {
-  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
-}
-.ax-entry-root .ax-detail-results-heading small {font-size:10px;color:#a6533b;letter-spacing:1px}
-.ax-entry-root .ax-detail-results-heading h2 {font-size:17px;margin:5px 0 0;color:#382e28}
-.ax-entry-root .ax-detail-results-heading button {
-  background:#a6533b;color:#fff;border:0;border-radius:9px;padding:11px 15px;
-  font-size:12px;font-weight:750;cursor:pointer;
-}
-.ax-entry-root .ax-detail-results-panel>p{font-size:12px;line-height:1.65;color:#86766c}
-.ax-entry-root .ax-detail-results-panel>p.error{color:#b33c31}
-.ax-entry-root .ax-detail-results-list{display:flex;flex-direction:column;gap:8px}
-.ax-entry-root .ax-detail-results-list button{
-  display:flex;align-items:center;justify-content:space-between;gap:15px;
-  border:1px solid #ebe1d9;border-radius:9px;background:#fefcf9;
-  padding:12px;text-align:left;cursor:pointer;
-}
-.ax-entry-root .ax-detail-results-list button span{display:flex;flex-direction:column;gap:6px;min-width:0}
-.ax-entry-root .ax-detail-results-list button strong{font-size:12px;color:#4d3b32;overflow-wrap:anywhere}
-.ax-entry-root .ax-detail-results-list button small{font-size:10px;color:#a39186}
-.ax-entry-root .ax-detail-results-list button b{font-size:11px;color:#a6533b;white-space:nowrap}
-@media(max-width:650px){
-  .ax-entry-root .ax-detail-results-panel{padding:14px}
-}
+.ax-entry-root .ax-detail-results-list button > span:first-child { display: grid; gap: 4px; min-width: 0; }
+.ax-entry-root .ax-detail-results-list strong { color: var(--ax-ink); overflow-wrap: anywhere; }
+.ax-entry-root .ax-detail-results-list small { color: var(--ax-text-weak); font-size: 0.75rem; font-weight: 400; line-height: 1.6; }
+.ax-entry-root .ax-detail-results-list b { color: var(--ax-accent); font-size: 0.875rem; }
+.ax-entry-root .ax-detail-results-list .ax-results-row-action { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
